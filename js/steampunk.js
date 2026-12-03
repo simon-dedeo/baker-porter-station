@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=20';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=20';
-import { zetaCritical } from './zeta.js?v=20';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=21';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=21';
+import { zetaCritical } from './zeta.js?v=21';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -104,7 +104,7 @@ export class SteampunkPropSystem {
       terracotta: new THREE.MeshStandardMaterial({ map: textures.guastavinoMap, color: '#c88c66', roughness: 0.70, metalness: 0.05 }),
       parchment: new THREE.MeshStandardMaterial({ color: '#e6d8b8', roughness: 0.85, metalness: 0.02 }),
       blueprint: new THREE.MeshStandardMaterial({ color: '#1d4a7a', emissive: '#103058', emissiveIntensity: 0.45, roughness: 0.6 }),
-      limestone: new THREE.MeshStandardMaterial({ map: textures.terrazzoMap, color: '#cfc5b2', roughness: 0.84, metalness: 0.04 }),
+      limestone: new THREE.MeshStandardMaterial({ map: textures.limestoneMap || textures.terrazzoMap, color: '#d4cab6', roughness: 0.86, metalness: 0.03 }),
       glassTube: new THREE.MeshPhysicalMaterial({ color: '#9ee8ff', transparent: true, opacity: 0.30, roughness: 0.08, metalness: 0.1 }),
       plasmaCyan: new THREE.MeshBasicMaterial({ color: '#78e6f5' }),
       plasmaAmber: new THREE.MeshBasicMaterial({ color: '#f5be60' }),
@@ -189,37 +189,45 @@ export class SteampunkPropSystem {
 
     // 1. Place Landmark Hero Set-Pieces (Grad Lounge, Myst Linking Books, 4 Harmonic Tuning-Fork Relays!)
     const landmarkRoomIds = new Set();
-    const pickLandmarkRoom = (predicate, preferX = null) => {
-      const cands = flObj.rooms.filter(
-        (r) => !r.is219Suite && !landmarkRoomIds.has(r.id) && r.spaceType !== 'corridor' && r.spaceType !== 'stairway' && r.areaSqFt >= 140 && predicate(r)
-      );
+    const pickLandmarkRoom = (predicate, preferX = null, minWall = 1.45, minDoor = 1.55) => {
+      const cands = [];
+      for (const r of flObj.rooms) {
+        if (r.is219Suite || landmarkRoomIds.has(r.id) || r.spaceType === 'corridor' || r.spaceType === 'stairway' || r.areaSqFt < 150) continue;
+        if (!predicate(r)) continue;
+        const anchor = this._bestRoomAnchor(r, minWall, minDoor);
+        if (anchor) cands.push({ room: r, anchor });
+      }
       if (!cands.length) return null;
-      if (preferX !== null) cands.sort((a, b) => Math.abs(a.center[0] - preferX) - Math.abs(b.center[0] - preferX));
-      else cands.sort((a, b) => b.areaSqFt - a.areaSqFt);
-      landmarkRoomIds.add(cands[0].id);
+      if (preferX !== null) cands.sort((a, b) => Math.abs(a.anchor.x - preferX) - Math.abs(b.anchor.x - preferX));
+      else cands.sort((a, b) => b.room.areaSqFt - a.room.areaSqFt);
+      landmarkRoomIds.add(cands[0].room.id);
       return cands[0];
     };
 
     if (floorId === '1') {
       // THE GRAD LOUNGE (where you were napping!) — Floor 1 lounge closest to Baker Entrance!
-      const gradLounge = pickLandmarkRoom((r) => r.spaceType === 'lounge', this.world.spawn.x - 25) ||
-                         pickLandmarkRoom((r) => r.spaceType === 'study' || r.spaceType === 'conference', this.world.spawn.x - 25);
+      const gradLounge = pickLandmarkRoom((r) => r.spaceType === 'lounge', this.world.spawn.x - 25, 2.05, 1.85) ||
+                         pickLandmarkRoom((r) => r.spaceType === 'study' || r.spaceType === 'conference', this.world.spawn.x - 25, 2.05, 1.85);
       if (gradLounge) {
-        this.setpieces.buildGradLoungeDiorama(gradLounge.center[0], yAt(gradLounge.center[0]), gradLounge.center[1], 0, group, animators, interactables);
+        const { x: gx, z: gz } = gradLounge.anchor;
+        this.setpieces.buildGradLoungeDiorama(gx, yAt(gx), gz, 0, group, animators, interactables);
       }
       // Linking Book I — Pittsburgh Miracle (Philosophy room on Floor 1)
-      const philBook = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('philosophy'));
+      const philBook = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('philosophy'), null, 1.20, 1.50);
       if (philBook) {
-        this.setpieces.buildLinkingBookPedestal(philBook.center[0], yAt(philBook.center[0]), philBook.center[1], 0.4, 'pittsburgh_miracle', group, animators, interactables);
+        const { x: bx, z: bz } = philBook.anchor;
+        this.setpieces.buildLinkingBookPedestal(bx, yAt(bx), bz, 0.4, 'pittsburgh_miracle', group, animators, interactables);
       }
       // Harmonic Relay #1 (Philosophy) & #2 (Statistics)
-      const relayPhil = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('philosophy'));
+      const relayPhil = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('philosophy'), null, 1.45, 1.55);
       if (relayPhil) {
-        this.setpieces.buildHarmonicTuningForkRig(relayPhil.center[0], yAt(relayPhil.center[0]), relayPhil.center[1], 'relay_phil', 293.66, 'Philosophy Relay (D4)', group, animators, interactables, soundBeacons);
+        const { x: rx, z: rz } = relayPhil.anchor;
+        this.setpieces.buildHarmonicTuningForkRig(rx, yAt(rx), rz, 'relay_phil', 293.66, 'Philosophy Relay (D4)', group, animators, interactables, soundBeacons);
       }
-      const relayStat = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('statistics'));
+      const relayStat = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('statistics'), null, 1.45, 1.55);
       if (relayStat) {
-        this.setpieces.buildHarmonicTuningForkRig(relayStat.center[0], yAt(relayStat.center[0]), relayStat.center[1], 'relay_stat', 369.99, 'Statistics Relay (F#4)', group, animators, interactables, soundBeacons);
+        const { x: rx, z: rz } = relayStat.anchor;
+        this.setpieces.buildHarmonicTuningForkRig(rx, yAt(rx), rz, 'relay_stat', 369.99, 'Statistics Relay (F#4)', group, animators, interactables, soundBeacons);
       }
       // Porter 100 Auditorium — Linking Book II (Riemannian Signal) + giant chalkboard!
       const aud100 = flObj.rooms.find((r) => r.id === '100' || r.spaceType === 'auditorium');
@@ -229,25 +237,28 @@ export class SteampunkPropSystem {
       }
     } else if (floorId === 'A') {
       // Level A Subterranean Spine — Linking Book III & Harmonic Relay #3 (CEE / Engineering)
-      const lvlABook = pickLandmarkRoom((r) => r.spaceType === 'auditorium' || r.areaSqFt > 350);
+      const lvlABook = pickLandmarkRoom((r) => r.spaceType === 'auditorium' || r.areaSqFt > 350, null, 1.25, 1.55);
       if (lvlABook) {
-        this.setpieces.buildLinkingBookPedestal(lvlABook.center[0], yAt(lvlABook.center[0]), lvlABook.center[1], 0.2, 'dietrich_alchemy', group, animators, interactables);
+        const { x: bx, z: bz } = lvlABook.anchor;
+        this.setpieces.buildLinkingBookPedestal(bx, yAt(bx), bz, 0.2, 'dietrich_alchemy', group, animators, interactables);
       }
-      const relayEng = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('civil') || (r.dept || '').toLowerCase().includes('mechanical') || r.spaceType === 'lab');
+      const relayEng = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('civil') || (r.dept || '').toLowerCase().includes('mechanical') || r.spaceType === 'lab', null, 1.45, 1.55);
       if (relayEng) {
-        this.setpieces.buildHarmonicTuningForkRig(relayEng.center[0], yAt(relayEng.center[0]), relayEng.center[1], 'relay_eng', 440.0, 'Level A Engineering Relay (A4)', group, animators, interactables, soundBeacons);
+        const { x: rx, z: rz } = relayEng.anchor;
+        this.setpieces.buildHarmonicTuningForkRig(rx, yAt(rx), rz, 'relay_eng', 440.0, 'Level A Engineering Relay (A4)', group, animators, interactables, soundBeacons);
       }
       soundBeacons.push({ x: 20, z: 0, kind: 'hydraulic', radius: 55, active: true });
       soundBeacons.push({ x: -30, z: 0, kind: 'warning', radius: 48, active: true });
     } else if (floorId === '2') {
       // Floor 2 — Harmonic Relay #4 (History / English) + Suite 219 Blueprint Linking Book right outside 219!
-      const relayHist = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('history') || (r.dept || '').toLowerCase().includes('english'));
+      const relayHist = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('history') || (r.dept || '').toLowerCase().includes('english'), null, 1.45, 1.55);
       if (relayHist) {
-        this.setpieces.buildHarmonicTuningForkRig(relayHist.center[0], yAt(relayHist.center[0]), relayHist.center[1], 'relay_hist', 587.33, 'Upper Archive Relay (D5)', group, animators, interactables, soundBeacons);
+        const { x: rx, z: rz } = relayHist.anchor;
+        this.setpieces.buildHarmonicTuningForkRig(rx, yAt(rx), rz, 'relay_hist', 587.33, 'Upper Archive Relay (D5)', group, animators, interactables, soundBeacons);
       }
       if (this.world.orb219) {
-        const bx = this.world.orb219.x + 6.4;
-        const bz = this.world.orb219.z + 2.2;
+        const bx = this.world.orb219.x + 6.0;
+        const bz = this.world.orb219.z + 2.6;
         this.setpieces.buildLinkingBookPedestal(bx, yAt(bx), bz, -Math.PI * 0.5, 'orb_219_blueprint', group, animators, interactables);
         // Framed Nano-Banana plates flanking the 219 Suite Rotunda!
         this.setpieces.buildCustomArtDisplay(this.world.orb219.x - 5.2, yAt(this.world.orb219.x - 5.2), this.world.orb219.z - 4.2, 0.7, 'orb_219_blueprint', 'Suite 219 Containment Rotunda Cross-Section', group, interactables);
@@ -260,9 +271,6 @@ export class SteampunkPropSystem {
       const room = flObj.rooms[i];
       if (room.is219Suite || landmarkRoomIds.has(room.id)) continue;
 
-      const [cx, cz] = room.center;
-      const cy = yAt(cx);
-
       if (room.spaceType === 'corridor') {
         if (room.areaSqFt >= 120) {
           this._decorateCorridor(room, flObj, floorId, reservedPts, group, animators, interactables, soundBeacons, yAt, rand);
@@ -270,32 +278,33 @@ export class SteampunkPropSystem {
         continue;
       }
 
+      if (room.spaceType === 'stairway' || room.spaceType === 'restroom' || room.spaceType === 'utility' || room.areaSqFt < 85) continue;
+
+      const anchor = this._bestRoomAnchor(room, 0.96, 1.35);
+      if (!anchor) continue;
+      const { x: cx, z: cz, wallClear } = anchor;
+      const cy = yAt(cx);
+
       // Keep spawn entrance and stair/lift landings clear for regular rooms
       if (floorId === '1' && Math.hypot(cx - this.world.spawn.x, cz - this.world.spawn.z) < 5.5) continue;
       if (reservedPts.some(([rx, rz]) => Math.hypot(cx - rx, cz - rz) < 4.2)) continue;
 
-      if (room.spaceType === 'stairway' || room.spaceType === 'restroom' || room.spaceType === 'utility' || room.areaSqFt < 80) continue;
-
-      // Ensure centerpiece has safe clearance from every wall (>= 0.85m) and doorway (>= 1.25m)
-      if (!this._hasRoomClearance(room, cx, cz, 0.82, 1.20)) continue;
-
       const yaw = rand() * Math.PI * 2;
       this.setpieces.decorateRoomEnsemble(room, cx, cy, cz, yaw, group, rand);
-      this._placeDepartmentPiece(room, cx, cy, cz, yaw, group, animators, interactables, soundBeacons, rand);
+      this._placeDepartmentPiece(room, cx, cy, cz, yaw, group, animators, interactables, soundBeacons, rand, wallClear);
     }
 
     // 2. Baker Ground Floor Entrance vestibule lanterns, regulator lever & evacuation tableau
     if (floorId === '1') {
-      const sx = this.world.spawn.x;
       // Twin entrance chronometer pedestals tucked near the north & south vestibule walls (wide center aisle!)
-      this._buildEntranceChronometer(149.8, yAt(149.8), -5.3, group, animators);
+      this._buildEntranceChronometer(150.4, yAt(150.4), -4.92, group, animators);
       this._buildEntranceChronometer(149.8, yAt(149.8), 0.75, group, animators);
 
       // Regulator lever mounted cleanly beside the south vestibule wall
       this._buildInteractiveLever(148.8, yAt(148.8), 1.05, Math.PI, 'Corridor Regulator Lever', group, animators, interactables);
 
-      // Evacuation clutter tucked along solid lobby walls, strictly clear of every doorway
-      this._buildAbandonedSpacesuit(142.2, yAt(142.2), -5.95, 0.15, group);
+      // Evacuation clutter tucked along solid lobby walls, strictly inside corridor & clear of every doorway
+      this._buildAbandonedSpacesuit(142.2, yAt(142.2), -5.02, 0.08, group);
       this._buildEvacuationLuggage(142.5, yAt(142.5), 0.95, Math.PI - 0.15, group, rand);
       this._buildEvacuationBarrier(136.0, yAt(136.0), -0.3, Math.PI + 0.12, group, animators, soundBeacons, false);
       this._buildSpilledBookCart(132.4, yAt(132.4), 1.05, Math.PI - 0.1, group, rand);
@@ -305,8 +314,8 @@ export class SteampunkPropSystem {
       // CMU Lean Club A-frame signs near the entrance and further down the spine
       this._buildLeanClubSign(147.8, yAt(147.8), -1.6, Math.PI * 0.5 + 0.25, 0, group, interactables);
       this._buildLeanClubSign(121.0, yAt(121.0), -3.35, 0.4, 1, group, interactables);
-      // Single framed "Making Math" course ad on the corridor wall about one door down from the entrance
-      this._buildMakingMathPoster(145.00, yAt(145.00), 1.44, Math.PI + 0.09, 0, false, group, interactables);
+      // Single framed "Making Math" course ad flush on the corridor wall about one door down from the entrance
+      this._buildMakingMathPoster(145.00, yAt(145.00), 1.405, Math.PI + 0.09, 0, false, group, interactables);
       this._scatterMakingMathFlyers(145.0, yAt(145.0), 0.85, 3, group, rand);
     }
 
@@ -375,9 +384,10 @@ export class SteampunkPropSystem {
     return null;
   }
 
-  _placeDepartmentPiece(room, cx, cy, cz, yaw, group, animators, interactables, soundBeacons, rand) {
+  _placeDepartmentPiece(room, cx, cy, cz, yaw, group, animators, interactables, soundBeacons, rand, wallClear = 2.0) {
     const dept = (room.dept || '').toLowerCase();
     const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+    const isCompactRoom = wallClear < 1.32;
 
     if (room.spaceType === 'auditorium') {
       this._buildLecturePodium(cx, cy, cz, yaw, group, animators, interactables);
@@ -385,8 +395,8 @@ export class SteampunkPropSystem {
       return;
     }
 
-    // Departmental rooms may feature a magic-lantern text projector — every quote appears AT MOST ONCE across the station!
-    if (rand() < 0.22) {
+    // Departmental rooms with generous clearance (>= 1.32m) may feature a magic-lantern text projector!
+    if (!isCompactRoom && rand() < 0.24) {
       const tKey = this._deptTextKey(dept);
       const entry = this._drawUniqueQuote(tKey);
       if (entry) {
@@ -396,7 +406,20 @@ export class SteampunkPropSystem {
     }
 
     let kind;
-    if (dept.includes('philosophy')) {
+    if (isCompactRoom) {
+      // Compact pedestal instruments (< 0.65m radius) so smaller offices never clip walls!
+      if (dept.includes('philosophy')) kind = pick(['polyhedron', 'orrery', 'folio:fludd_monochord', 'folio:kepler_solids', 'alembic']);
+      else if (dept.includes('history')) kind = pick(['globe', 'folio:cellarius_atlas', 'barometer', 'clock']);
+      else if (dept.includes('english') || dept.includes('press')) kind = pick(['folio:diderot_press', 'clock', 'tapeDeck']);
+      else if (dept.includes('languages') || dept.includes('linguistic')) kind = pick(['phonograph', 'folio:kircher_mundus', 'reckoner']);
+      else if (dept.includes('statistics')) kind = pick(['galton', 'reckoner', 'folio:kepler_solids', 'orrery']);
+      else if (dept.includes('civil') || dept.includes('environmental')) kind = pick(['barometer', 'alembic', 'polyhedron']);
+      else if (dept.includes('psychology') || dept.includes('neuroscience')) kind = pick(['zoetrope', 'microscope', 'folio:vesalius_anatomy']);
+      else if (dept.includes('social & decision')) kind = pick(['reckoner', 'galton', 'globe', 'clock']);
+      else if (dept.includes('architecture') || dept.includes('design')) kind = pick(['polyhedron', 'barometer', 'folio:diderot_astronomy']);
+      else if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('fms')) kind = pick(['condenser', 'barometer', 'gearTower']);
+      else kind = pick(['orrery', 'polyhedron', 'microscope', 'barometer', 'clock', 'reckoner', 'alembic']);
+    } else if (dept.includes('philosophy')) {
       kind = pick(['polyhedron', 'orrery', 'alchemicalBench', 'foucault', 'organ', 'chalkboard:0', 'art:dietrich_alchemy', 'folio:fludd_monochord', 'folio:kepler_solids', 'telescope', 'tapeDeck']);
     } else if (dept.includes('history')) {
       kind = pick(['globe', 'library', 'art:pittsburgh_miracle', 'art:miami_gaiasphere', 'easel:kircher_mundus', 'folio:cellarius_atlas', 'cabinet', 'barometer', 'chalkboard:1', 'tapeDeck']);
@@ -2333,24 +2356,74 @@ export class SteampunkPropSystem {
     return out;
   }
 
-  _hasRoomClearance(room, px, pz, minWallD, minDoorD) {
-    if (!this._pointInPoly(px, pz, room.polygon)) return false;
+  _measureRoomClearance(room, px, pz) {
+    if (!this._pointInPoly(px, pz, room.polygon)) return null;
+    if (room.holes) {
+      for (const h of room.holes) {
+        if (this._pointInPoly(px, pz, h)) return null;
+      }
+    }
+    let minWall = Infinity;
+    let minDoor = Infinity;
     for (const e of (room.edges || [])) {
       const vx = e.x2 - e.x1, vz = e.z2 - e.z1;
       const l2 = vx * vx + vz * vz;
       if (l2 < 1e-6) continue;
       const t = Math.max(0, Math.min(1, ((px - e.x1) * vx + (pz - e.z1) * vz) / l2));
       const dWall = Math.hypot(px - (e.x1 + vx * t), pz - (e.z1 + vz * t));
-      if (dWall < minWallD) return false;
+      if (dWall < minWall) minWall = dWall;
       if (e.openings) {
         for (const op of e.openings) {
           const ox = e.x1 + vx * op.t;
           const oz = e.z1 + vz * op.t;
-          if (Math.hypot(px - ox, pz - oz) < minDoorD) return false;
+          const dDoor = Math.hypot(px - ox, pz - oz);
+          if (dDoor < minDoor) minDoor = dDoor;
         }
       }
     }
-    return true;
+    return { wallClear: minWall, doorClear: minDoor };
+  }
+
+  _bestRoomAnchor(room, minWallD, minDoorD) {
+    const [cx, cz] = room.center;
+    const c0 = this._measureRoomClearance(room, cx, cz);
+    if (c0 && c0.wallClear >= Math.max(minWallD, 1.45) && c0.doorClear >= minDoorD) {
+      return { x: cx, z: cz, wallClear: c0.wallClear, doorClear: c0.doorClear };
+    }
+    let best = (c0 && c0.wallClear >= minWallD && c0.doorClear >= minDoorD)
+      ? { x: cx, z: cz, wallClear: c0.wallClear, doorClear: c0.doorClear }
+      : null;
+
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const [px, pz] of room.polygon) {
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (pz < minZ) minZ = pz;
+      if (pz > maxZ) maxZ = pz;
+    }
+    const spanX = maxX - minX - minWallD * 1.6;
+    const spanZ = maxZ - minZ - minWallD * 1.6;
+    if (spanX > 0.2 && spanZ > 0.2) {
+      const stepsX = Math.min(9, Math.max(3, Math.ceil(spanX / 0.85)));
+      const stepsZ = Math.min(9, Math.max(3, Math.ceil(spanZ / 0.85)));
+      for (let ix = 0; ix <= stepsX; ix++) {
+        const gx = minX + minWallD * 0.8 + (ix / stepsX) * spanX;
+        for (let iz = 0; iz <= stepsZ; iz++) {
+          const gz = minZ + minWallD * 0.8 + (iz / stepsZ) * spanZ;
+          const m = this._measureRoomClearance(room, gx, gz);
+          if (!m || m.wallClear < minWallD || m.doorClear < minDoorD) continue;
+          if (!best || m.wallClear > best.wallClear) {
+            best = { x: gx, z: gz, wallClear: m.wallClear, doorClear: m.doorClear };
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  _hasRoomClearance(room, px, pz, minWallD, minDoorD) {
+    const m = this._measureRoomClearance(room, px, pz);
+    return Boolean(m && m.wallClear >= minWallD && m.doorClear >= minDoorD);
   }
 
   _decorateCorridor(room, flObj, floorId, reservedPts, group, animators, interactables, soundBeacons, yAt, rand) {

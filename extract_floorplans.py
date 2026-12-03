@@ -888,7 +888,12 @@ def build_walls_and_doors(fl_data):
     rooms = fl_data["rooms"]
     door_arcs = fl_data["door_arcs"]
 
-    building_hull = unary_union([r["poly"].buffer(0.85) for r in rooms]).buffer(-0.30)
+    u_raw = unary_union([r["poly"].buffer(2.20) for r in rooms]).buffer(-1.40)
+    u_geoms = list(u_raw.geoms) if isinstance(u_raw, MultiPolygon) else ([u_raw] if not u_raw.is_empty else [])
+    building_hull = unary_union([
+        Polygon(g.exterior, [ring for ring in g.interiors if Polygon(ring).area >= 160.0])
+        for g in u_geoms
+    ]) if u_geoms else Polygon()
     room_bboxes = [r["poly"].bounds for r in rooms]
 
     def find_room_across_wall(mx, mz, nx, nz, exclude_idx):
@@ -940,9 +945,25 @@ def build_walls_and_doors(fl_data):
                 if r["poly"].contains(Point(mx + nx * 0.15, mz + nz * 0.15)) and not r["poly"].contains(Point(mx - nx * 0.15, mz - nz * 0.15)):
                     nx, nz = -nx, -nz
 
-                q_far = Point(mx + nx * 1.65, mz + nz * 1.65)
+                q_far = Point(mx + nx * 1.85, mz + nz * 1.85)
                 neighbor = find_room_across_wall(mx, mz, nx, nz, i)
-                is_ext = (neighbor is None) and (not building_hull.contains(q_far))
+                is_baker_portal = (fl == "1" and mx > 151.0 and abs(mz - (-2.3)) < 6.0)
+                if neighbor is not None:
+                    is_ext = False
+                elif is_baker_portal:
+                    is_ext = True
+                elif building_hull.contains(q_far):
+                    is_ext = False
+                else:
+                    ray = LineString([(mx + nx * 0.18, mz + nz * 0.18), (mx + nx * 5.2, mz + nz * 5.2)])
+                    rb = ray.bounds
+                    hit_room = any(
+                        rj != i
+                        and not (rb[2] < room_bboxes[rj][0] or rb[0] > room_bboxes[rj][2] or rb[3] < room_bboxes[rj][1] or rb[1] > room_bboxes[rj][3])
+                        and ray.intersects(rooms[rj]["poly"])
+                        for rj in range(len(rooms))
+                    )
+                    is_ext = not hit_room
 
                 edge_line = LineString([(x1, z1), (x2, z2)])
                 openings = []

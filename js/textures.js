@@ -2,7 +2,7 @@
 // (Henry Hornbostel buff/red Kittanning brick, Guastavino herringbone terracotta vaults,
 // speckled institutional terrazzo, aged plaster, reclaimed oak, and riveted brass)
 import * as THREE from '../vendor/three.module.min.js';
-import { createCampusFlyerTextures } from './media.js?v=20';
+import { createCampusFlyerTextures } from './media.js?v=21';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -365,25 +365,25 @@ export function createTextures() {
   ];
   const archivalPlates = {};
   for (const name of plateNames) {
-    const t = loader.load(`assets/plates/${name}.jpg?v=20`);
+    const t = loader.load(`assets/plates/${name}.jpg?v=21`);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     archivalPlates[name] = t;
   }
 
   // Photographic texture maps (generated, then optimized for the web)
-  const crateWoodMap = loader.load('assets/textures/crate_wood.jpg?v=20');
+  const crateWoodMap = loader.load('assets/textures/crate_wood.jpg?v=21');
   crateWoodMap.colorSpace = THREE.SRGBColorSpace;
   crateWoodMap.wrapS = crateWoodMap.wrapT = THREE.RepeatWrapping;
   crateWoodMap.anisotropy = 4;
-  const antiqueGlobeMap = loader.load('assets/textures/antique_globe.jpg?v=20');
+  const antiqueGlobeMap = loader.load('assets/textures/antique_globe.jpg?v=21');
   antiqueGlobeMap.colorSpace = THREE.SRGBColorSpace;
   antiqueGlobeMap.anisotropy = 4;
 
   // 11. Realistic CMU Campus Student Group Posters (512x680 varied photocopy/tabloid/tear-off styles)
   const flyerTextures = createCampusFlyerTextures();
 
-  // 12. Cork Bulletin Board Texture (authentic Baker-Porter hallway boards)
+  // 12. Cork Bulletin Board & Carved Indiana Limestone Textures
   const corkC = makeCanvas(256, 256);
   const cctx = corkC.getContext('2d');
   cctx.fillStyle = '#8b6342';
@@ -393,6 +393,21 @@ export function createTextures() {
     cctx.fillRect(rand() * 256, rand() * 256, 2 + rand() * 5, 2 + rand() * 5);
   }
   const corkMap = finishTex(corkC, 2, 1);
+
+  const stoneC = makeCanvas(256, 256);
+  const stctx = stoneC.getContext('2d');
+  stctx.fillStyle = '#c8beaa';
+  stctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 2) {
+    const band = Math.sin(y * 0.09) * 6 + (rand() - 0.5) * 8;
+    stctx.fillStyle = `rgb(${198 + band}, ${188 + band}, ${168 + band})`;
+    stctx.fillRect(0, y, 256, 2);
+  }
+  for (let i = 0; i < 1800; i++) {
+    stctx.fillStyle = rand() > 0.5 ? 'rgba(65,56,42,0.12)' : 'rgba(248,242,228,0.14)';
+    stctx.fillRect(rand() * 256, rand() * 256, 1 + rand() * 4, 1 + rand() * 3);
+  }
+  const limestoneMap = finishTex(stoneC, 2, 2);
 
   return {
     brickMap,
@@ -404,6 +419,7 @@ export function createTextures() {
     brassPlateMap,
     labFloorMap,
     corkMap,
+    limestoneMap,
     crateWoodMap,
     antiqueGlobeMap,
     archivalPlates,

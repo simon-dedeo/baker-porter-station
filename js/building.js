@@ -453,8 +453,14 @@ export class BuildingEngine {
         mergedEdgeIntervals[ri].push(merged);
         for (const m of merged) {
           const midS = (m.s0 + m.s1) * 0.5;
+          const opId = allInteriorOps.length;
+          m.opId = opId;
           allInteriorOps.push({
+            id: opId,
             ri,
+            ei,
+            s0: m.s0,
+            s1: m.s1,
             roomH: rH,
             x: e.x1 + edx * midS,
             z: e.z1 + edz * midS,
@@ -467,18 +473,21 @@ export class BuildingEngine {
       }
     }
 
-    const findPartnerOpening = (ri, x1, z1, dx, dz, s0, s1, onx, onz) => {
+    // Step 2b: Deduplicate close (< 3.6m) duplicate door openings between the SAME two rooms
+    // (e.g. stepped doorway alcoves where one CAD door arc projected onto adjacent alcove walls),
+    // always keeping the thinnest-cavity (smallest perpDist) opening!
+    const rawFindPartner = (ri, x1, z1, dx, dz, s0, s1, onx, onz, skipSet = null) => {
       const midS = (s0 + s1) * 0.5;
       const mx = x1 + dx * midS;
       const mz = z1 + dz * midS;
       let best = null;
-      let bestDist = 2.30;
+      let bestDist = 2.95;
       for (const pop of allInteriorOps) {
         if (pop.ri === ri) continue;
-        // Partner MUST sit on an opposing wall facing back across the doorway
+        if (skipSet && skipSet.has(pop.id)) continue;
         if (onx * pop.nx + onz * pop.nz > -0.58) continue;
         const perp = (pop.x - mx) * onx + (pop.z - mz) * onz;
-        if (perp < -0.28 || perp > 2.25) continue;
+        if (perp < -0.28 || perp > 2.90) continue;
         const pMidS = (pop.x - x1) * dx + (pop.z - z1) * dz;
         const ovStart = Math.max(s0, pMidS - pop.width * 0.5);
         const ovEnd = Math.min(s1, pMidS + pop.width * 0.5);
@@ -491,6 +500,55 @@ export class BuildingEngine {
       }
       return best;
     };
+
+    const pairDoorCands = new Map();
+    for (const op of allInteriorOps) {
+      if (op.kind !== 'door') continue;
+      const e = flObj.rooms[op.ri].edges[op.ei];
+      const dx = (e.x2 - e.x1) / e.len;
+      const dz = (e.z2 - e.z1) / e.len;
+      const match = rawFindPartner(op.ri, e.x1, e.z1, dx, dz, op.s0, op.s1, op.nx, op.nz, null);
+      if (!match || match.pop.kind !== 'door') continue;
+      const a = Math.min(op.ri, match.pop.ri);
+      const b = Math.max(op.ri, match.pop.ri);
+      const pk = `${a}_${b}`;
+      if (!pairDoorCands.has(pk)) pairDoorCands.set(pk, []);
+      pairDoorCands.get(pk).push({
+        perp: match.perp,
+        ow: match.ovEnd - match.ovStart,
+        tx: (op.x + match.pop.x) * 0.5,
+        tz: (op.z + match.pop.z) * 0.5,
+        id1: op.id,
+        id2: match.pop.id,
+      });
+    }
+
+    const suppressedOps = new Set();
+    for (const list of pairDoorCands.values()) {
+      list.sort((a, b) => (a.perp - b.perp) || (b.ow - a.ow));
+      const keptCenters = [];
+      const keptIds = new Set();
+      for (const c of list) {
+        const sameDoor = keptCenters.some(([kx, kz]) => Math.hypot(c.tx - kx, c.tz - kz) <= 0.68);
+        if (sameDoor) {
+          keptIds.add(c.id1);
+          keptIds.add(c.id2);
+          continue;
+        }
+        const closeDup = keptCenters.some(([kx, kz]) => Math.hypot(c.tx - kx, c.tz - kz) < 3.65);
+        if (closeDup) {
+          if (!keptIds.has(c.id1)) suppressedOps.add(c.id1);
+          if (!keptIds.has(c.id2)) suppressedOps.add(c.id2);
+        } else {
+          keptCenters.push([c.tx, c.tz]);
+          keptIds.add(c.id1);
+          keptIds.add(c.id2);
+        }
+      }
+    }
+
+    const findPartnerOpening = (ri, x1, z1, dx, dz, s0, s1, onx, onz) =>
+      rawFindPartner(ri, x1, z1, dx, dz, s0, s1, onx, onz, suppressedOps);
 
     for (let ri = 0; ri < flObj.rooms.length; ri++) {
       const room = flObj.rooms[ri];
@@ -739,6 +797,7 @@ export class BuildingEngine {
           let cur = 0;
 
           for (const iv of edgeIntervals) {
+            if (iv.opId != null && suppressedOps.has(iv.opId)) continue;
             const s0 = Math.max(cur + 0.01, iv.s0);
             const s1 = Math.min(len - 0.01, iv.s1);
             if (s1 - s0 < 0.58) continue;
@@ -762,6 +821,10 @@ export class BuildingEngine {
               perpDist,
               sharedRoomH: Math.min(roomH, partner.roomH),
               partnerRi: partner.ri,
+              partnerX: partner.x,
+              partnerZ: partner.z,
+              partnerNx: partner.nx,
+              partnerNz: partner.nz,
             });
             cur = oEnd;
           }
@@ -797,16 +860,7 @@ export class BuildingEngine {
                   bulb.translate(lx + inx * 0.04, ly + 0.06, lz + inz * 0.04);
                   addGeo('sconceGlow', bulb);
 
-                  // Engaged Hornbostel masonry pilaster beside corridor bays (flush against wall, zero flicker)
-                  if (segLen >= 5.5) {
-                    const pFrac = Math.min(0.92, frac + 0.32);
-                    const px = sx + (ex - sx) * pFrac + inx * 0.085;
-                    const pz = sz + (ez - sz) * pFrac + inz * 0.085;
-                    const py = baseY + this.getSlopeY(px);
-                    addGeo('interiorBrickWall', makeOrientedBox(px, py + roomH * 0.5, pz, 0.28, roomH - 0.04, 0.16, angleY));
-                  }
-
-                  // Cork bulletin boards & pinned CMU student group posters (offset cleanly off wall)
+                  // Cork bulletin boards & pinned CMU student group posters (offset cleanly off wall, never colliding with sconces)
                   if (this.materials.flyerMats.length > 0 && segLen >= 3.2) {
                     const fx = sx + (ex - sx) * frac + inx * 0.04;
                     const fz = sz + (ez - sz) * frac + inz * 0.04;
@@ -830,10 +884,14 @@ export class BuildingEngine {
                         group.add(fmMesh);
                       }
                     } else {
+                      const sFrac = segLen >= 4.2 ? Math.min(0.86, frac + 0.16) : frac;
+                      const sfx = sx + (ex - sx) * sFrac + inx * 0.022;
+                      const sfz = sz + (ez - sz) * sFrac + inz * 0.022;
+                      const sfy = baseY + this.getSlopeY(sfx) + 1.62;
                       const fm = this.materials.flyerMats[flyerIdx % this.materials.flyerMats.length];
                       flyerIdx++;
                       const fmMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.58), fm);
-                      fmMesh.position.set(fx - inx * 0.01, fy, fz - inz * 0.01);
+                      fmMesh.position.set(sfx, sfy, sfz);
                       fmMesh.rotation.y = faceYaw;
                       fmMesh.rotation.z = ((flyerIdx % 5) - 2) * 0.025;
                       group.add(fmMesh);
@@ -856,8 +914,8 @@ export class BuildingEngine {
               const ow = sp.e - sp.s;
 
               // Center the doorway tunnel & sliding door halfway across the actual inter-wall cavity!
-              const halfCav = Math.min(1.25, sp.perpDist * 0.5);
-              const tunnelD = Math.max(0.46, Math.min(2.6, sp.perpDist) + 0.18);
+              const halfCav = sp.perpDist * 0.5;
+              const tunnelD = Math.max(0.28, sp.perpDist + 0.08);
               const tx = mx + edge.nx * halfCav;
               const tz = mz + edge.nz * halfCav;
               const passHalfW = Math.max(0.40, ow * 0.5 + 0.02);
@@ -870,10 +928,10 @@ export class BuildingEngine {
                 doorDedup.add(dKey);
                 const trimMat = sp.kind === 'orb_arch' ? 'brassTrim' : 'woodTrim';
                 // Full-depth top lintel soffit, left & right jambs, AND floor threshold bridge sealing the entire wall cavity!
-                addGeo(trimMat, makeOrientedBox(tx, my + openH + 0.04, tz, ow + 0.18, 0.16, tunnelD, angleY));
-                addGeo(trimMat, makeOrientedBox(sx + edge.nx * halfCav, my + openH * 0.5, sz + edge.nz * halfCav, 0.14, openH + 0.04, tunnelD, angleY));
-                addGeo(trimMat, makeOrientedBox(ex + edge.nx * halfCav, my + openH * 0.5, ez + edge.nz * halfCav, 0.14, openH + 0.04, tunnelD, angleY));
-                addGeo('woodTrim', makeOrientedBox(tx, my + 0.008, tz, ow + 0.16, 0.022, tunnelD, angleY));
+                addGeo(trimMat, makeOrientedBox(tx, my + openH + 0.04, tz, ow + 0.14, 0.16, tunnelD, angleY));
+                addGeo(trimMat, makeOrientedBox(sx + edge.nx * halfCav, my + openH * 0.5, sz + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
+                addGeo(trimMat, makeOrientedBox(ex + edge.nx * halfCav, my + openH * 0.5, ez + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
+                addGeo('woodTrim', makeOrientedBox(tx, my + 0.008, tz, ow + 0.12, 0.022, tunnelD, angleY));
 
                 // Add Star-Trek-style parting translucent frosted-glass sliding doors!
                 if (sp.kind === 'door' && ow <= 2.35) {
@@ -930,13 +988,13 @@ export class BuildingEngine {
 
                     const aIsHall = room.spaceType === 'corridor' || room.spaceType === 'stairway';
                     const bIsHall = partnerRoom && (partnerRoom.spaceType === 'corridor' || partnerRoom.spaceType === 'stairway');
-                    // Place flush on the corridor-facing wall above the wooden lintel
+                    // Place flush on the corridor-facing wall above the wooden lintel using that wall's exact surface & normal
                     const onSideB = !aIsHall && bIsHall;
-                    const wallX = onSideB ? mx + edge.nx * sp.perpDist : mx;
-                    const wallZ = onSideB ? mz + edge.nz * sp.perpDist : mz;
-                    const outNx = onSideB ? edge.nx : inx;
-                    const outNz = onSideB ? edge.nz : inz;
-                    const plaqueY = baseY + this.getSlopeY(wallX) + openH + 0.15 + plaqueH * 0.5;
+                    const wallX = (onSideB && sp.partnerX != null) ? sp.partnerX : (onSideB ? mx + edge.nx * sp.perpDist : mx);
+                    const wallZ = (onSideB && sp.partnerZ != null) ? sp.partnerZ : (onSideB ? mz + edge.nz * sp.perpDist : mz);
+                    const outNx = (onSideB && sp.partnerNx != null) ? -sp.partnerNx : (onSideB ? edge.nx : inx);
+                    const outNz = (onSideB && sp.partnerNz != null) ? -sp.partnerNz : (onSideB ? edge.nz : inz);
+                    const plaqueY = baseY + this.getSlopeY(wallX) + openH + 0.16 + plaqueH * 0.5;
                     const faceYaw = Math.atan2(outNx, outNz);
 
                     const frame = new THREE.Mesh(this.unitBoxGeo, this.materials.brassTrim);
@@ -1133,99 +1191,6 @@ export class BuildingEngine {
     return out;
   }
 
-  _clipSegOutsideBox(c, p, hwOverride = null, hdOverride = null) {
-    const hw = hwOverride !== null ? hwOverride : p.hw;
-    const hd = hdOverride !== null ? hdOverride : p.hd;
-    const u1 = (c.x1 - p.x) * p.dx + (c.z1 - p.z) * p.dz;
-    const v1 = (c.x1 - p.x) * p.nx + (c.z1 - p.z) * p.nz;
-    const u2 = (c.x2 - p.x) * p.dx + (c.z2 - p.z) * p.dz;
-    const v2 = (c.x2 - p.x) * p.nx + (c.z2 - p.z) * p.nz;
-    const du = u2 - u1;
-    const dv = v2 - v1;
-    let t0 = 0.0;
-    let t1 = 1.0;
-    const tests = [
-      [-du, u1 + hw],
-      [du, hw - u1],
-      [-dv, v1 + hd],
-      [dv, hd - v1],
-    ];
-    for (let k = 0; k < 4; k++) {
-      const a = tests[k][0];
-      const b = tests[k][1];
-      if (Math.abs(a) < 1e-9) {
-        if (b < 0) return [c];
-      } else {
-        const t = b / a;
-        if (a < 0) {
-          if (t > t1) return [c];
-          if (t > t0) t0 = t;
-        } else {
-          if (t < t0) return [c];
-          if (t < t1) t1 = t;
-        }
-      }
-    }
-    if (t0 >= t1) return [c];
-    const out = [];
-    if (t0 > 0.006) {
-      out.push({
-        x1: c.x1,
-        z1: c.z1,
-        x2: c.x1 + (c.x2 - c.x1) * t0,
-        z2: c.z1 + (c.z2 - c.z1) * t0,
-        nx: c.nx,
-        nz: c.nz,
-        isExt: c.isExt,
-      });
-    }
-    if (t1 < 0.994) {
-      out.push({
-        x1: c.x1 + (c.x2 - c.x1) * t1,
-        z1: c.z1 + (c.z2 - c.z1) * t1,
-        x2: c.x2,
-        z2: c.z2,
-        nx: c.nx,
-        nz: c.nz,
-        isExt: c.isExt,
-      });
-    }
-    return out;
-  }
-
-  _carveDoorwayPassages(rawColliders, doorPassages) {
-    if (!doorPassages || doorPassages.length === 0) return rawColliders;
-    const out = [];
-    for (const c of rawColliders) {
-      const cMinX = Math.min(c.x1, c.x2);
-      const cMaxX = Math.max(c.x1, c.x2);
-      const cMinZ = Math.min(c.z1, c.z2);
-      const cMaxZ = Math.max(c.z1, c.z2);
-      let segs = [c];
-      for (let i = 0; i < doorPassages.length; i++) {
-        const p = doorPassages[i];
-        const r = p.hw + p.hd + 0.2;
-        if (cMaxX < p.x - r || cMinX > p.x + r || cMaxZ < p.z - r || cMinZ > p.z + r) continue;
-        // Trim any stray 0.34m courtyard-corner tip on exterior-flagged segments if it pokes directly into an interior doorway throat
-        const hwUse = c.isExt ? 0.34 : p.hw;
-        const hdUse = c.isExt ? 0.34 : p.hd;
-        const next = [];
-        for (let s = 0; s < segs.length; s++) {
-          const pieces = this._clipSegOutsideBox(segs[s], p, hwUse, hdUse);
-          for (let k = 0; k < pieces.length; k++) next.push(pieces[k]);
-        }
-        segs = next;
-        if (segs.length === 0) break;
-      }
-      for (const sg of segs) {
-        if (Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) > 0.02) {
-          out.push(sg);
-        }
-      }
-    }
-    return out;
-  }
-
   _normalizeDeptName(dept) {
     if (!dept) return '';
     if (dept.toLowerCase().includes('pghbusiness')) return 'Business Administration';
@@ -1279,7 +1244,7 @@ export class BuildingEngine {
       h = Math.imul(h, 16777619) >>> 0;
     }
     const isFeaturedSpace = ['classroom', 'auditorium', 'lab', 'conference', 'lounge', 'meeting'].includes(target.spaceType);
-    const threshold = fromCorridor ? (isFeaturedSpace ? 46 : 28) : 10;
+    const threshold = fromCorridor ? (isFeaturedSpace ? 56 : 36) : 12;
     if ((h % 100) >= threshold) return null;
 
     const dept = this._normalizeDeptName(target.dept);
