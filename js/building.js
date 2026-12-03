@@ -114,6 +114,9 @@ export class BuildingEngine {
     this.textures = textures;
     this.bounds = worldData.bounds;
     this.materials = this._createMaterials(textures);
+    this.doorSignMatCache = new Map();
+    this.unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+    this.unitPlaneGeo = new THREE.PlaneGeometry(1, 1);
     this.builtFloors = new Map(); // floorId -> { group, colliders, doors, sconces, rooms }
   }
 
@@ -668,7 +671,15 @@ export class BuildingEngine {
             if (oStart - cur > 0.002) {
               spans.push({ s: cur, e: oStart, solid: true });
             }
-            spans.push({ s: oStart, e: oEnd, solid: false, kind: effKind, perpDist, sharedRoomH: Math.min(roomH, partner.roomH) });
+            spans.push({
+              s: oStart,
+              e: oEnd,
+              solid: false,
+              kind: effKind,
+              perpDist,
+              sharedRoomH: Math.min(roomH, partner.roomH),
+              partnerRi: partner.ri,
+            });
             cur = oEnd;
           }
           if (len - cur > 0.002) {
@@ -818,6 +829,33 @@ export class BuildingEngine {
 
                   const leftLeaf = makeSlidingLeaf(-1);
                   const rightLeaf = makeSlidingLeaf(1);
+
+                  // Occasionally mount an engraved brass-framed department plaque on the door leaf at eye level
+                  const partnerRoom = sp.partnerRi != null ? flObj.rooms[sp.partnerRi] : null;
+                  const signSpec = this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW);
+                  if (signSpec) {
+                    const plaqueW = Math.min(0.41, halfW - 0.09);
+                    const plaqueH = plaqueW * (224 / 512);
+                    const plaqueY = Math.min(leafH - 0.34, 1.56);
+                    const signMat = this._getDoorSignMaterial(signSpec);
+
+                    const frame = new THREE.Mesh(this.unitBoxGeo, this.materials.brassTrim);
+                    frame.scale.set(plaqueW + 0.022, plaqueH + 0.022, 0.040);
+                    frame.position.set(0, plaqueY, 0);
+                    rightLeaf.add(frame);
+
+                    const frontPlate = new THREE.Mesh(this.unitPlaneGeo, signMat);
+                    frontPlate.scale.set(plaqueW, plaqueH, 1);
+                    frontPlate.position.set(0, plaqueY, 0.022);
+                    rightLeaf.add(frontPlate);
+
+                    const backPlate = new THREE.Mesh(this.unitPlaneGeo, signMat);
+                    backPlate.scale.set(plaqueW, plaqueH, 1);
+                    backPlate.position.set(0, plaqueY, -0.022);
+                    backPlate.rotation.y = Math.PI;
+                    rightLeaf.add(backPlate);
+                  }
+
                   doorGroup.add(leftLeaf);
                   doorGroup.add(rightLeaf);
                   group.add(doorGroup);
@@ -904,6 +942,228 @@ export class BuildingEngine {
     };
     this.builtFloors.set(floorId, built);
     return built;
+  }
+
+  _normalizeDeptName(dept) {
+    if (!dept) return '';
+    if (dept.toLowerCase().includes('pghbusiness')) return 'Business Administration';
+    return dept.trim();
+  }
+
+  _isSignableRoom(r) {
+    if (!r) return false;
+    if (['corridor', 'stairway', 'restroom', 'utility', 'mechanical', 'telecom'].includes(r.spaceType)) {
+      return false;
+    }
+    const d = this._normalizeDeptName(r.dept);
+    if (!d) return false;
+    const skip = new Set([
+      'Baker–Porter Common',
+      'FMS Operations – Maintenance',
+      'FMS Operations – Custodial',
+      'Communications Cabling Infrastructure',
+      'Network Operations',
+      'Telecommunications',
+      'Independent Vendors',
+    ]);
+    return !skip.has(d);
+  }
+
+  _pickDoorSignSpec(floorId, dKey, roomA, roomB, halfW) {
+    if (halfW < 0.44) return null;
+    const aIsHall = roomA && (roomA.spaceType === 'corridor' || roomA.spaceType === 'stairway');
+    const bIsHall = roomB && (roomB.spaceType === 'corridor' || roomB.spaceType === 'stairway');
+
+    let target = null;
+    let fromCorridor = false;
+    if (aIsHall && this._isSignableRoom(roomB)) {
+      target = roomB;
+      fromCorridor = true;
+    } else if (bIsHall && this._isSignableRoom(roomA)) {
+      target = roomA;
+      fromCorridor = true;
+    } else if (this._isSignableRoom(roomA)) {
+      target = roomA;
+    } else if (this._isSignableRoom(roomB)) {
+      target = roomB;
+    }
+    if (!target) return null;
+
+    // Deterministic hash so signs appear occasionally (~28% of hallway doors, ~45% on labs/classrooms/lounges)
+    const keyStr = `${floorId}:${dKey}:${target.id}`;
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < keyStr.length; i++) {
+      h ^= keyStr.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    const isFeaturedSpace = ['classroom', 'auditorium', 'lab', 'conference', 'lounge', 'meeting'].includes(target.spaceType);
+    const threshold = fromCorridor ? (isFeaturedSpace ? 46 : 28) : 10;
+    if ((h % 100) >= threshold) return null;
+
+    const dept = this._normalizeDeptName(target.dept);
+    const rawId = String(target.id || '').split('_')[0];
+    const hasCleanId = Boolean(rawId && !rawId.includes('-'));
+    const cx = Array.isArray(target.center) ? target.center[0] : 0;
+    const hallName = cx > 40 ? 'BAKER HALL' : (cx < -42 ? 'PORTER HALL' : 'BAKER–PORTER');
+    const header = hasCleanId ? `${hallName}  ·  ROOM ${rawId}` : `${hallName}  ·  CARNEGIE MELLON`;
+
+    const roleMap = {
+      office: 'FACULTY & STAFF OFFICE',
+      lab: 'RESEARCH LABORATORY',
+      classroom: 'SEMINAR & LECTURE ROOM',
+      auditorium: 'LECTURE AUDITORIUM',
+      conference: 'CONFERENCE SUITE',
+      meeting: 'MEETING ROOM',
+      study: 'STUDY & COMPUTING',
+      lounge: 'DEPARTMENT LOUNGE',
+    };
+    const subtitle = target.is219Suite ? 'SUITE 219 OBSERVATORY' : (roleMap[target.spaceType] || 'DEPARTMENT SUITE');
+    return { header, dept, subtitle };
+  }
+
+  _getDoorSignMaterial({ header, dept, subtitle }) {
+    const cacheKey = `${header}|${dept}|${subtitle}`;
+    if (this.doorSignMatCache.has(cacheKey)) {
+      return this.doorSignMatCache.get(cacheKey);
+    }
+
+    const W = 512;
+    const H = 224;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+
+    const dl = dept.toLowerCase();
+    const isSciEng =
+      dl.includes('engineering') ||
+      dl.includes('statistics') ||
+      dl.includes('psychology') ||
+      dl.includes('neuroscience') ||
+      dl.includes('cluster');
+
+    // Deep architectural enamel / oiled-walnut background
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    if (isSciEng) {
+      bgGrad.addColorStop(0, '#1a2833');
+      bgGrad.addColorStop(1, '#101a22');
+    } else {
+      bgGrad.addColorStop(0, '#291d15');
+      bgGrad.addColorStop(1, '#19110c');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Double brass border + corner brass screw heads
+    ctx.strokeStyle = '#cfa352';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, W - 16, H - 16);
+    ctx.strokeStyle = 'rgba(228, 193, 122, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(16, 16, W - 32, H - 32);
+
+    for (const [sx, sy] of [[28, 28], [W - 28, 28], [28, H - 28], [W - 28, H - 28]]) {
+      ctx.fillStyle = '#c89b48';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#3b2a14';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sx - 3.5, sy - 3.5);
+      ctx.lineTo(sx + 3.5, sy + 3.5);
+      ctx.stroke();
+    }
+
+    const maxTextW = W - 68; // 444px safe interior width
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const fitFont = (text, weight, maxPx, minPx, family) => {
+      let px = maxPx;
+      while (px > minPx) {
+        ctx.font = `${weight} ${px}px ${family}`;
+        if (ctx.measureText(text).width <= maxTextW) break;
+        px -= 1;
+      }
+      return px;
+    };
+
+    // 1. Top room / hall header
+    ctx.fillStyle = '#d8b46c';
+    fitFont(header, '600', 17, 12, '"Trebuchet MS", Helvetica, sans-serif');
+    ctx.fillText(header, W * 0.5, 41, maxTextW);
+
+    // 2. Main Department Title (1 or 2 balanced lines, guaranteed auto-fitted)
+    const upperDept = dept.toUpperCase();
+    let lines = [upperDept];
+    if (upperDept.length > 18 && upperDept.includes(' ')) {
+      const words = upperDept.split(/\s+/);
+      let bestSplit = 1;
+      let bestDiff = Infinity;
+      for (let k = 1; k < words.length; k++) {
+        const l1 = words.slice(0, k).join(' ');
+        const l2 = words.slice(k).join(' ');
+        const diff = Math.abs(l1.length - l2.length);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestSplit = k;
+        }
+      }
+      lines = [words.slice(0, bestSplit).join(' '), words.slice(bestSplit).join(' ')];
+    }
+
+    ctx.fillStyle = '#f7ebd2';
+    if (lines.length === 1) {
+      fitFont(lines[0], 'bold', 33, 16, 'Georgia, "Times New Roman", serif');
+      ctx.fillText(lines[0], W * 0.5, 108, maxTextW);
+    } else {
+      const p1 = fitFont(lines[0], 'bold', 27, 15, 'Georgia, "Times New Roman", serif');
+      const p2 = fitFont(lines[1], 'bold', 27, 15, 'Georgia, "Times New Roman", serif');
+      const sharedPx = Math.min(p1, p2);
+      ctx.font = `bold ${sharedPx}px Georgia, "Times New Roman", serif`;
+      ctx.fillText(lines[0], W * 0.5, 91, maxTextW);
+      ctx.fillText(lines[1], W * 0.5, 125, maxTextW);
+    }
+
+    // Thin brass divider rule with center diamond
+    const ruleY = 158;
+    ctx.strokeStyle = 'rgba(212, 170, 90, 0.72)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(74, ruleY);
+    ctx.lineTo(W * 0.5 - 12, ruleY);
+    ctx.moveTo(W * 0.5 + 12, ruleY);
+    ctx.lineTo(W - 74, ruleY);
+    ctx.stroke();
+    ctx.fillStyle = '#d4aa5a';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5, ruleY - 4.5);
+    ctx.lineTo(W * 0.5 + 5.5, ruleY);
+    ctx.lineTo(W * 0.5, ruleY + 4.5);
+    ctx.lineTo(W * 0.5 - 5.5, ruleY);
+    ctx.closePath();
+    ctx.fill();
+
+    // 3. Bottom space-role subtitle
+    ctx.fillStyle = '#cbb997';
+    fitFont(subtitle, '600', 17, 12, '"Trebuchet MS", Helvetica, sans-serif');
+    ctx.fillText(subtitle, W * 0.5, 184, maxTextW);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.44,
+      metalness: 0.14,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    this.doorSignMatCache.set(cacheKey, mat);
+    return mat;
   }
 
   pointInPoly(x, z, pts) {

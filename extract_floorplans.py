@@ -170,6 +170,8 @@ def canonicalize_dept(raw_txt):
         ("fmsoperationscustodial", "FMS Operations – Custodial"),
         ("fmsoperationsmaintenance", "FMS Operations – Maintenance"),
         ("independentvendors", "Independent Vendors"),
+        ("pghbusiness", "Business Administration"),
+        ("businessadministration", "Business Administration"),
     ]
     for needle, label in CANON:
         if needle in compact:
