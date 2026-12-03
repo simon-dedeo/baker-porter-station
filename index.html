@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -45,6 +45,29 @@
   <div id="interact-prompt" class="hidden" role="button">
     <span class="key-badge" id="interact-key">E</span>
     <span id="interact-text">Interact</span>
+  </div>
+
+  <!-- Nearby Shadow Proximity Chat Prompt -->
+  <div id="shadow-chat-pill" class="hidden" role="button">
+    <span class="key-badge chat-badge" id="shadow-chat-key">C</span>
+    <span id="shadow-chat-label">Message nearby ghost</span>
+  </div>
+
+  <!-- Floating Proximity Shadow Chat Window -->
+  <div id="chat-panel" class="hud-panel hidden" role="dialog" aria-label="Shadow Chat">
+    <div class="chat-header">
+      <div class="chat-header-info">
+        <div id="chat-peer-title" class="chat-peer-title">Ghost</div>
+        <div id="chat-peer-status" class="chat-peer-status">Nearby</div>
+      </div>
+      <button id="close-chat" type="button" class="brass-btn chat-close-btn" title="Close chat [Esc]">×</button>
+    </div>
+    <div id="chat-peers" class="chat-peers hidden"></div>
+    <div id="chat-messages" class="chat-messages"></div>
+    <form id="chat-form" class="chat-form" autocomplete="off">
+      <input id="chat-input" type="text" maxlength="220" placeholder="Speak to this ghost…" autocomplete="off" />
+      <button id="chat-send" type="submit" class="brass-btn">Send</button>
+    </form>
   </div>
 
   <!-- Touch joystick (shown under the left thumb on phones/tablets) -->
@@ -175,6 +198,7 @@
         <span><b>Mouse</b> Look (click or drag)</span>
         <span><b>Shift</b> Faster Walk</span>
         <span><b>E</b> Interact / Stairs</span>
+        <span><b>C</b> Message Nearby Ghost</span>
         <span><b>M</b> Floor Plan</span>
       </div>
     </div>
@@ -183,6 +207,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=11"></script>
+  <script type="module" src="js/main.js?v=12"></script>
 </body>
 </html>

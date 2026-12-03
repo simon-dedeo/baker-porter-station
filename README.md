@@ -42,8 +42,10 @@ You wake at the Baker Hall ground-floor entrance. Explore the halls on foot.
   four to bring Suite 219 into resonance.
 - **Spatial sound.** All audio is synthesized with the Web Audio API: shortwave radio,
   taped lectures, warning chimes, Riemannian prime-ratio pulses, telegraphs, and more.
-- **Other visitors appear as shadows.** A small Go WebSocket relay shares positions in a
-  binary format. It has been load-tested at 1,000 simultaneous visitors.
+- **Other visitors appear as shadows — and you can speak to them nearby.** A small Go
+  WebSocket relay shares positions in a binary format (load-tested at 1,000 simultaneous
+  visitors) and relays direct messages between visitors standing within speaking distance
+  on the same floor.
 - **Getting around.** Doors slide open as you approach. You can walk up and down the
   stairs, which open through real holes in the floors and ceilings. Lifts, a minimap, and
   a full floor-plan view are also available.
@@ -69,7 +71,7 @@ automatically. Add `?mobile` or `?desktop` to the URL to force one mode.
 | --- | --- |
 | Left thumb (anywhere on the left half) | Floating joystick: walk; push to the edge to stride |
 | Right thumb | Drag to look |
-| Tap the glowing prompt | Interact |
+| Tap the glowing prompt | Interact / message nearby ghost |
 | On-screen buttons | Map, floors, Suite 219, sound |
 
 On touch devices the renderer uses a lighter budget: no antialiasing, a pixel ratio
@@ -81,6 +83,7 @@ capped at 1.5, and fewer point lights.
 | Mouse | Look (click to lock the pointer, or drag) |
 | Shift | Walk faster |
 | E / Space | Interact |
+| C | Open chat with nearby ghost (within 8.5 m) |
 | M | Full floor plan |
 | F | Lift / floor selector |
 

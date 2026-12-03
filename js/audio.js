@@ -725,6 +725,24 @@ export class SoundEngine {
     src.start(t, Math.random() * 1.5, 0.18);
   }
 
+  playShadowWhisper() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    [659.25, 987.77].forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      g.gain.setValueAtTime(0.001, t + i * 0.09);
+      g.gain.linearRampToValueAtTime(0.09, t + i * 0.09 + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0004, t + i * 0.09 + 0.75);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + i * 0.09);
+      osc.stop(t + i * 0.09 + 0.8);
+    });
+  }
+
   playDiscoveryMotif() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

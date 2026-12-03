@@ -27,6 +27,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -39,8 +40,10 @@ const (
 	tickInterval   = 166 * time.Millisecond    // ~6 Hz
 	readTimeout    = 45 * time.Second
 	writeTimeout   = 4 * time.Second
-	maxPayloadLen  = 128
-	idleBootSec    = 30 * 60 // 30 minutes for non-CMU visitors
+	maxPayloadLen  = 512
+	maxChatBytes   = 240
+	maxChatRangeSq = int64(1600) * int64(1600) // 16m max proximity for direct shadow chat
+	idleBootSec    = 30 * 60                   // 30 minutes for non-CMU visitors
 )
 
 var (
@@ -153,6 +156,7 @@ type Hub struct {
 	peakOnline atomic.Int64
 	lastTickUs atomic.Int64
 	totalMsgs  atomic.Uint64
+	chatMsgs   atomic.Uint64
 	idleBoots  atomic.Uint64
 	byFloor    [numFloors]atomic.Int32
 }
@@ -198,7 +202,7 @@ func (h *Hub) register(conn net.Conn, ip string) (*Client, error) {
 		ip:     ip,
 		isCMU:  isCMUIP(ip),
 		conn:   conn,
-		sendCh: make(chan []byte, 3),
+		sendCh: make(chan []byte, 8),
 		done:   make(chan struct{}),
 	}
 	c.packedState.Store(packState(2, 15233, -455, 16384, 0))
@@ -433,20 +437,12 @@ func (h *Hub) runBroadcastLoop() {
 						p += 10
 					}
 
-					if !me.c.closed.Load() {
+					// Keep headroom in sendCh so chat/welcome/pong/boot control frames are never dropped
+					if !me.c.closed.Load() && len(me.c.sendCh) < 4 {
 						select {
 						case me.c.sendCh <- frame:
 							sentCount.Add(1)
 						default:
-							select {
-							case <-me.c.sendCh:
-							default:
-							}
-							select {
-							case me.c.sendCh <- frame:
-								sentCount.Add(1)
-							default:
-							}
 						}
 					}
 				}
@@ -533,14 +529,16 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Send initial welcome frame (0x04, isCMU)
-	welcome := encodeWSBinaryFrame(2)
-	welcome[len(welcome)-2] = 0x04
+	// Send initial welcome frame: [0x04, isCMU, selfIdLo, selfIdHi]
+	welcome := encodeWSBinaryFrame(4)
+	wOff := len(welcome) - 4
+	welcome[wOff] = 0x04
 	if c.isCMU {
-		welcome[len(welcome)-1] = 1
+		welcome[wOff+1] = 1
 	} else {
-		welcome[len(welcome)-1] = 0
+		welcome[wOff+1] = 0
 	}
+	binary.LittleEndian.PutUint16(welcome[wOff+2:wOff+4], c.id)
 	c.sendCh <- welcome
 
 	go func() {
@@ -566,6 +564,8 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 	var hdr [2]byte
 	var maskKey [4]byte
 	var payload [maxPayloadLen]byte
+	chatTokens := 5.0
+	lastChatCheck := time.Now()
 
 	for {
 		_ = conn.SetReadDeadline(time.Now().Add(readTimeout))
@@ -626,7 +626,82 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 				if next != prev || (flags&8) != 0 {
 					c.lastMoveUnix.Store(time.Now().Unix())
 				}
+			} else if plen >= 4 && payload[0] == 0x05 && c.active.Load() {
+				// Proximity shadow chat: [0x05, targetId (uint16 LE), utf8 text...]
+				now := time.Now()
+				chatTokens += now.Sub(lastChatCheck).Seconds() * 1.5
+				if chatTokens > 5.0 {
+					chatTokens = 5.0
+				}
+				lastChatCheck = now
+				if chatTokens >= 1.0 {
+					chatTokens -= 1.0
+					targetID := binary.LittleEndian.Uint16(payload[1:3])
+					msg := sanitizeChatText(payload[3:plen])
+					if len(msg) > 0 && targetID != 0 && targetID != c.id {
+						c.lastMoveUnix.Store(now.Unix())
+						h.relayProximityChat(c, targetID, msg)
+					}
+				}
 			}
+		}
+	}
+}
+
+func sanitizeChatText(raw []byte) []byte {
+	// Replace control characters with spaces and enforce valid UTF-8 <= maxChatBytes
+	clean := make([]byte, 0, minInt(len(raw), maxChatBytes))
+	for len(raw) > 0 {
+		r, size := utf8.DecodeRune(raw)
+		raw = raw[size:]
+		if r == utf8.RuneError && size == 1 {
+			continue
+		}
+		if r < 0x20 || r == 0x7f {
+			clean = append(clean, ' ')
+			continue
+		}
+		var buf [4]byte
+		n := utf8.EncodeRune(buf[:], r)
+		if len(clean)+n > maxChatBytes {
+			break
+		}
+		clean = append(clean, buf[:n]...)
+	}
+	return []byte(strings.TrimSpace(string(clean)))
+}
+
+func (h *Hub) relayProximityChat(sender *Client, targetID uint16, msg []byte) {
+	h.mu.RLock()
+	target := h.clients[targetID]
+	h.mu.RUnlock()
+	if target == nil || target.closed.Load() || !target.active.Load() {
+		return
+	}
+
+	flA, xA, zA, _, _ := unpackState(sender.packedState.Load())
+	flB, xB, zB, _, _ := unpackState(target.packedState.Load())
+	if flA != flB {
+		return
+	}
+	dx := int64(xA) - int64(xB)
+	dz := int64(zA) - int64(zB)
+	if dx*dx+dz*dz > maxChatRangeSq {
+		return
+	}
+
+	plen := 3 + len(msg)
+	frame := encodeWSBinaryFrame(plen)
+	off := len(frame) - plen
+	frame[off] = 0x05
+	binary.LittleEndian.PutUint16(frame[off+1:off+3], sender.id)
+	copy(frame[off+3:], msg)
+
+	if !target.closed.Load() {
+		select {
+		case target.sendCh <- frame:
+			h.chatMsgs.Add(1)
+		default:
 		}
 	}
 }
@@ -686,6 +761,7 @@ func (h *Hub) handleHealth(w http.ResponseWriter, _ *http.Request) {
 		"byFloor":     floors,
 		"lastTickMs":  float64(h.lastTickUs.Load()) / 1000.0,
 		"totalFrames": h.totalMsgs.Load(),
+		"chatMsgs":    h.chatMsgs.Load(),
 		"idleBoots":   h.idleBoots.Load(),
 		"goroutines":  runtime.NumGoroutine(),
 		"allocMB":     math.Round(float64(ms.Alloc)/1048576.0*10) / 10,

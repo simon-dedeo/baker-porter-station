@@ -2,18 +2,20 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=11';
-import { createSolarSystem } from './solarSystem.js?v=11';
-import { BuildingEngine } from './building.js?v=11';
-import { SteampunkPropSystem } from './steampunk.js?v=11';
-import { SoundEngine } from './audio.js?v=11';
-import { ShadowVisitorSystem } from './shadows.js?v=11';
-import { TouchControls, isTouchDevice } from './touch.js?v=11';
+import { createTextures } from './textures.js?v=12';
+import { createSolarSystem } from './solarSystem.js?v=12';
+import { BuildingEngine } from './building.js?v=12';
+import { SteampunkPropSystem } from './steampunk.js?v=12';
+import { SoundEngine } from './audio.js?v=12';
+import { ShadowVisitorSystem } from './shadows.js?v=12';
+import { TouchControls, isTouchDevice } from './touch.js?v=12';
 
 const EYE_HEIGHT = 1.68;
 const PLAYER_RADIUS = 0.28;
 const WALK_SPEED = 5.6;
 const SPRINT_SPEED = 11.4;
+const CHAT_OPEN_RADIUS = 8.5;
+const CHAT_KEEP_RADIUS = 14.0;
 
 class BakerPorterGame {
   constructor() {
@@ -99,6 +101,14 @@ class BakerPorterGame {
     this.activeRelays = new Set();
     this.foundJournals = new Set();
 
+    // Proximity shadow messaging state
+    this.selfGhostId = 0;
+    this.chatOpen = false;
+    this.activeChatPeerId = null;
+    this.chatThreads = new Map(); // peerId -> Array<{ fromMe, text }>
+    this.unreadPeers = new Map(); // peerId -> lastPreviewText
+    this._lastChatUiSync = 0;
+
     this._initFloatingDust();
     this._bindEvents();
     this.touch = new TouchControls(this.canvas, {
@@ -112,6 +122,7 @@ class BakerPorterGame {
         this.lastActivityAt = performance.now();
         this.sound.init();
       },
+      isBlocked: () => this._isModalOpen() || this._isTypingInInput(),
     });
     this._startTitleStatusPolling();
     this._loadWorld();
@@ -187,11 +198,13 @@ class BakerPorterGame {
     this._closeModals();
     document.exitPointerLock?.();
     if (this.shadows) this.shadows.disconnect();
+    this._closeChatPanel();
     document.getElementById('crosshair').classList.add('hidden');
     document.getElementById('location-plaque').classList.add('hidden');
     document.getElementById('minimap-wrap').classList.add('hidden');
     document.getElementById('controls-bar').classList.add('hidden');
     document.getElementById('interact-prompt').classList.add('hidden');
+    document.getElementById('shadow-chat-pill').classList.add('hidden');
     const notice = document.getElementById('idle-notice');
     if (notice && reason) {
       notice.textContent = reason;
@@ -205,7 +218,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=11');
+      const resp = await fetch('data/meta.json?v=12');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -215,8 +228,12 @@ class BakerPorterGame {
       this.building = new BuildingEngine(this.world, this.textures, { maxLights: this.isTouch ? 6 : 16 });
       this.props = new SteampunkPropSystem(this.world, this.building, this.textures);
       this.shadows = new ShadowVisitorSystem(this.scene, this.building, {
-        onWelcome: (isCMU) => { this.isCMU = isCMU; },
+        onWelcome: (isCMU, selfId) => {
+          this.isCMU = isCMU;
+          if (selfId) this.selfGhostId = selfId;
+        },
         onIdleBoot: () => this._returnToMainScreen('Returned to the main screen after 30 minutes of stillness.'),
+        onChatMessage: (senderId, text) => this._handleIncomingChat(senderId, text),
       });
 
       await this.setFloor(this.world.spawn.floor, this.world.spawn.x, this.world.spawn.z, this.world.spawn.yaw, true);
@@ -238,7 +255,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=11`)
+      const p = fetch(`data/floor_${floorId}.json?v=12`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -420,6 +437,15 @@ class BakerPorterGame {
       if (!this.started) return;
       this.lastActivityAt = performance.now();
       this.hadRecentInput = true;
+
+      if (this._isTypingInInput()) {
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          this._closeChatPanel();
+        }
+        return;
+      }
+
       const code = e.code;
       this.keys.add(code);
 
@@ -429,13 +455,19 @@ class BakerPorterGame {
       } else if (code === 'KeyF') {
         e.preventDefault();
         this.openQuickLiftModal();
+      } else if (code === 'KeyC') {
+        if (!this._isModalOpen()) {
+          e.preventDefault();
+          this._openNearestOrUnreadChat();
+        }
       } else if (code === 'KeyE' || code === 'Space') {
         if (!this._isModalOpen() && this.nearestInteract) {
           e.preventDefault();
           this._interact();
         }
       } else if (code === 'Escape') {
-        this._closeModals();
+        if (this.chatOpen) this._closeChatPanel();
+        else this._closeModals();
       }
     });
 
@@ -483,6 +515,25 @@ class BakerPorterGame {
       this._interact();
     });
 
+    // Proximity shadow messaging UI events
+    document.getElementById('shadow-chat-pill').addEventListener('click', () => {
+      this.sound.init();
+      this._openNearestOrUnreadChat();
+    });
+    document.getElementById('close-chat').addEventListener('click', () => {
+      this._closeChatPanel();
+    });
+    const chatInput = document.getElementById('chat-input');
+    chatInput.addEventListener('focus', () => {
+      this.keys.clear();
+      this.touch?.reset();
+      document.exitPointerLock?.();
+    });
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      this._submitChatMessage();
+    });
+
     // Room inspection on the full floor plan (hover with a mouse, tap on touch screens)
     const fCanvas = document.getElementById('fullmap-canvas');
     const inspect = (e) => {
@@ -512,6 +563,242 @@ class BakerPorterGame {
     this.hadRecentInput = true;
     const msg = this.nearestInteract.action(this.sound, this);
     if (msg) this.showToast(msg);
+  }
+
+  _isTypingInInput() {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = el.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || Boolean(el.isContentEditable);
+  }
+
+  _ghostLabel(id) {
+    return `Ghost #${id}`;
+  }
+
+  _getThread(peerId) {
+    if (!this.chatThreads.has(peerId)) {
+      this.chatThreads.set(peerId, []);
+    }
+    return this.chatThreads.get(peerId);
+  }
+
+  _handleIncomingChat(senderId, text) {
+    const thread = this._getThread(senderId);
+    thread.push({ fromMe: false, text });
+    if (thread.length > 80) thread.shift();
+
+    this.sound.playShadowWhisper();
+
+    if (this.chatOpen && this.activeChatPeerId === senderId) {
+      this.unreadPeers.delete(senderId);
+      this._renderChatMessages();
+      this._syncChatHeaderAndPeers();
+    } else {
+      this.unreadPeers.set(senderId, text);
+      this._syncProximityChatUI(true);
+    }
+  }
+
+  _openNearestOrUnreadChat() {
+    if (!this.shadows || !this.started) return;
+    const nearby = this.shadows.getClosestShadows(this.pos.x, this.pos.z, CHAT_OPEN_RADIUS);
+    // Prioritize a nearby ghost who has sent us an unread message
+    for (const s of nearby) {
+      if (this.unreadPeers.has(s.id)) {
+        this.openChatWith(s.id);
+        return;
+      }
+    }
+    // Or any unread peer still within keep-alive range
+    for (const [peerId] of this.unreadPeers) {
+      if (this.shadows.getShadowDistance(peerId, this.pos.x, this.pos.z) <= CHAT_KEEP_RADIUS) {
+        this.openChatWith(peerId);
+        return;
+      }
+    }
+    if (nearby.length > 0) {
+      this.openChatWith(nearby[0].id);
+    } else if (this.chatOpen) {
+      this._closeChatPanel();
+    } else {
+      this.showToast('Walk closer to another ghost (within 8m) to message them.');
+    }
+  }
+
+  openChatWith(peerId) {
+    this._closeModals();
+    document.exitPointerLock?.();
+    this.keys.clear();
+    this.touch?.reset();
+    this.chatOpen = true;
+    this.activeChatPeerId = peerId;
+    this.unreadPeers.delete(peerId);
+    document.getElementById('chat-panel').classList.remove('hidden');
+    document.getElementById('shadow-chat-pill').classList.add('hidden');
+    this._renderChatMessages();
+    this._syncChatHeaderAndPeers();
+    const input = document.getElementById('chat-input');
+    if (!input.disabled) {
+      setTimeout(() => input.focus(), 20);
+    }
+  }
+
+  _closeChatPanel() {
+    this.chatOpen = false;
+    const input = document.getElementById('chat-input');
+    if (document.activeElement === input) input.blur();
+    document.getElementById('chat-panel').classList.add('hidden');
+    this._syncProximityChatUI(true);
+  }
+
+  _submitChatMessage() {
+    if (!this.chatOpen || !this.activeChatPeerId || !this.shadows) return;
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const dist = this.shadows.getShadowDistance(this.activeChatPeerId, this.pos.x, this.pos.z);
+    if (dist > CHAT_KEEP_RADIUS) {
+      this._syncChatHeaderAndPeers();
+      return;
+    }
+    if (this.shadows.sendChat(this.activeChatPeerId, text)) {
+      const thread = this._getThread(this.activeChatPeerId);
+      thread.push({ fromMe: true, text });
+      if (thread.length > 80) thread.shift();
+      input.value = '';
+      this.lastActivityAt = performance.now();
+      this.hadRecentInput = true;
+      this.sound.playClockTick();
+      this._renderChatMessages();
+      if (!this.isTouch) input.focus();
+    }
+  }
+
+  _renderChatMessages() {
+    const box = document.getElementById('chat-messages');
+    box.innerHTML = '';
+    const peerId = this.activeChatPeerId;
+    const hint = document.createElement('div');
+    hint.className = 'chat-hint';
+    hint.textContent = `Proximity channel with ${this._ghostLabel(peerId)} (carries up to 14m).`;
+    box.appendChild(hint);
+
+    const thread = this.chatThreads.get(peerId) || [];
+    for (const m of thread) {
+      const row = document.createElement('div');
+      row.className = 'chat-msg ' + (m.fromMe ? 'me' : 'them');
+      const who = document.createElement('div');
+      who.className = 'chat-msg-sender';
+      who.textContent = m.fromMe ? 'You' : this._ghostLabel(peerId);
+      const body = document.createElement('div');
+      body.textContent = m.text;
+      row.appendChild(who);
+      row.appendChild(body);
+      box.appendChild(row);
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  _syncChatHeaderAndPeers() {
+    if (!this.chatOpen || !this.activeChatPeerId || !this.shadows) return;
+    const peerId = this.activeChatPeerId;
+    const dist = this.shadows.getShadowDistance(peerId, this.pos.x, this.pos.z);
+    const inRange = dist <= CHAT_KEEP_RADIUS;
+
+    document.getElementById('chat-peer-title').textContent = this._ghostLabel(peerId);
+    const statusEl = document.getElementById('chat-peer-status');
+    const selfTag = this.selfGhostId ? ` · You: Ghost #${this.selfGhostId}` : '';
+    if (inRange) {
+      statusEl.textContent = `${dist.toFixed(1)}m away${selfTag}`;
+      statusEl.classList.remove('out-of-range');
+    } else {
+      statusEl.textContent = `Out of range — walk closer to talk${selfTag}`;
+      statusEl.classList.add('out-of-range');
+    }
+
+    const input = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('chat-send');
+    input.disabled = !inRange;
+    sendBtn.disabled = !inRange;
+    input.placeholder = inRange ? `Speak to ${this._ghostLabel(peerId)}…` : `${this._ghostLabel(peerId)} drifted out of range…`;
+
+    // Show peer switcher chips if multiple ghosts are nearby or have unread messages
+    const nearby = this.shadows.getClosestShadows(this.pos.x, this.pos.z, CHAT_KEEP_RADIUS);
+    const peerIds = [];
+    const addPeer = (id) => { if (id && !peerIds.includes(id)) peerIds.push(id); };
+    addPeer(peerId);
+    for (const s of nearby) addPeer(s.id);
+    for (const [uid] of this.unreadPeers) {
+      if (this.shadows.getShadowDistance(uid, this.pos.x, this.pos.z) <= CHAT_KEEP_RADIUS) addPeer(uid);
+    }
+
+    const peersWrap = document.getElementById('chat-peers');
+    if (peerIds.length > 1) {
+      peersWrap.innerHTML = '';
+      for (const id of peerIds) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        const unread = this.unreadPeers.has(id);
+        chip.className = 'chat-peer-chip' + (id === peerId ? ' active' : '') + (unread ? ' unread' : '');
+        const d = this.shadows.getShadowDistance(id, this.pos.x, this.pos.z);
+        const dTxt = Number.isFinite(d) ? ` (${Math.round(d)}m)` : '';
+        chip.textContent = `${this._ghostLabel(id)}${dTxt}${unread ? ' •' : ''}`;
+        chip.addEventListener('click', () => this.openChatWith(id));
+        peersWrap.appendChild(chip);
+      }
+      peersWrap.classList.remove('hidden');
+    } else {
+      peersWrap.classList.add('hidden');
+    }
+  }
+
+  _syncProximityChatUI(force = false) {
+    if (!this.started || !this.shadows || this._isModalOpen()) {
+      document.getElementById('shadow-chat-pill').classList.add('hidden');
+      return;
+    }
+    const now = performance.now();
+    if (!force && now - this._lastChatUiSync < 220) return;
+    this._lastChatUiSync = now;
+
+    if (this.chatOpen) {
+      document.getElementById('shadow-chat-pill').classList.add('hidden');
+      this._syncChatHeaderAndPeers();
+      return;
+    }
+
+    const pill = document.getElementById('shadow-chat-pill');
+    const label = document.getElementById('shadow-chat-label');
+    const nearby = this.shadows.getClosestShadows(this.pos.x, this.pos.z, CHAT_OPEN_RADIUS);
+
+    // Check for any unread message from a ghost still within keep-alive range
+    let unreadTarget = null;
+    for (const [uid, msg] of this.unreadPeers) {
+      const d = this.shadows.getShadowDistance(uid, this.pos.x, this.pos.z);
+      if (d <= CHAT_KEEP_RADIUS) {
+        unreadTarget = { id: uid, msg, dist: d };
+        break;
+      } else {
+        this.unreadPeers.delete(uid);
+      }
+    }
+
+    if (unreadTarget) {
+      const preview = unreadTarget.msg.length > 34 ? `${unreadTarget.msg.slice(0, 34)}…` : unreadTarget.msg;
+      label.textContent = `${this._ghostLabel(unreadTarget.id)}: “${preview}”`;
+      pill.classList.add('unread');
+      pill.classList.remove('hidden');
+    } else if (nearby.length > 0) {
+      const c = nearby[0];
+      const extra = nearby.length > 1 ? ` (+${nearby.length - 1})` : '';
+      label.textContent = `Message ${this._ghostLabel(c.id)} (${c.dist.toFixed(1)}m)${extra}`;
+      pill.classList.remove('unread');
+      pill.classList.remove('hidden');
+    } else {
+      pill.classList.add('hidden');
+    }
   }
 
   _isModalOpen() {
@@ -696,6 +983,7 @@ class BakerPorterGame {
   }
 
   _movePlayer(dt) {
+    this._sprinting = false;
     if (!this.started || this._isModalOpen()) return false;
 
     // Optional keyboard turn (Q/E or Left/Right arrow keys!)
@@ -1069,6 +1357,7 @@ class BakerPorterGame {
       );
       this.hadRecentInput = false;
       this.shadows.update(t, dt, this.activeFloorId);
+      this._syncProximityChatUI(false);
       if (t - this.lastShadowHudUpdate > 0.8) {
         this.lastShadowHudUpdate = t;
         const shEl = document.getElementById('hud-shadows');

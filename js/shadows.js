@@ -24,18 +24,22 @@ function makeShadowDiscTexture() {
 }
 
 export class ShadowVisitorSystem {
-  constructor(scene, building, { onIdleBoot = null, onWelcome = null } = {}) {
+  constructor(scene, building, { onIdleBoot = null, onWelcome = null, onChatMessage = null } = {}) {
     this.scene = scene;
     this.building = building;
     this.onIdleBoot = onIdleBoot;
     this.onWelcome = onWelcome;
+    this.onChatMessage = onChatMessage;
 
     this.ws = null;
     this.connected = false;
     this.shouldStayConnected = false;
     this.isCMU = false;
+    this.selfId = 0;
     this.reconnectDelay = 1500;
     this.reconnectTimer = null;
+    this._textEncoder = new TextEncoder();
+    this._textDecoder = new TextDecoder('utf-8');
 
     this.totalOnline = 1;
     this.floorOnline = 1;
@@ -218,9 +222,23 @@ export class ShadowVisitorSystem {
     const dv = new DataView(buf);
     const op = dv.getUint8(0);
     if (op === 0x04) {
-      // Welcome frame: [0x04, isCMU]
+      // Welcome frame: [0x04, isCMU, selfIdLo, selfIdHi]
       this.isCMU = dv.getUint8(1) === 1;
-      if (this.onWelcome) this.onWelcome(this.isCMU);
+      if (buf.byteLength >= 4) {
+        this.selfId = dv.getUint16(2, true);
+      }
+      if (this.onWelcome) this.onWelcome(this.isCMU, this.selfId);
+      return;
+    }
+    if (op === 0x05) {
+      // Incoming proximity chat frame: [0x05, senderId (uint16 LE), utf8 text...]
+      if (buf.byteLength < 4) return;
+      const senderId = dv.getUint16(1, true);
+      const text = this._textDecoder.decode(new Uint8Array(buf, 3)).trim();
+      if (!text) return;
+      const s = this.shadows.get(senderId);
+      if (s) s.spokeUntil = performance.now() + 3500;
+      if (this.onChatMessage) this.onChatMessage(senderId, text);
       return;
     }
     if (op === 0x03) {
@@ -385,8 +403,10 @@ export class ShadowVisitorSystem {
       dummy.updateMatrix();
       this.poolMesh.setMatrixAt(idx, dummy.matrix);
 
-      // 5. Faint spectral wisp at chest height (slightly brighter when moving or in 219 Suite!)
-      const wispScale = sc * (s.in219 ? 1.45 : (s.moving ? 1.05 : 0.72));
+      // 5. Faint spectral wisp at chest height (pulses brightly when speaking or in 219 Suite!)
+      const isSpeaking = s.spokeUntil && performance.now() < s.spokeUntil;
+      const speakPulse = isSpeaking ? (1.9 + 0.45 * Math.sin(t * 10.0)) : 1.0;
+      const wispScale = sc * (s.in219 ? 1.45 : (s.moving ? 1.05 : 0.72)) * speakPulse;
       dummy.position.set(s.x - Math.sin(s.yaw) * 0.14, floorY + 1.24 + bobY, s.z - Math.cos(s.yaw) * 0.14);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.setScalar(wispScale);
@@ -409,6 +429,53 @@ export class ShadowVisitorSystem {
       this.poolMesh.instanceMatrix.needsUpdate = true;
       this.wispMesh.instanceMatrix.needsUpdate = true;
     }
+  }
+
+  sendChat(targetId, text) {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    const trimmed = String(text || '').trim();
+    if (!trimmed || !targetId) return false;
+    // Encode valid UTF-8 up to 240 bytes without splitting multi-byte code points
+    let encoded = this._textEncoder.encode(trimmed);
+    if (encoded.byteLength > 240) {
+      const sliced = Array.from(trimmed);
+      while (sliced.length > 0) {
+        sliced.pop();
+        encoded = this._textEncoder.encode(sliced.join(''));
+        if (encoded.byteLength <= 240) break;
+      }
+    }
+    if (encoded.byteLength === 0) return false;
+    const frame = new Uint8Array(3 + encoded.byteLength);
+    frame[0] = 0x05;
+    frame[1] = targetId & 0xff;
+    frame[2] = (targetId >> 8) & 0xff;
+    frame.set(encoded, 3);
+    try {
+      this.ws.send(frame.buffer);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  getClosestShadows(px, pz, maxDist = 8.5) {
+    const out = [];
+    for (const s of this.shadows.values()) {
+      if (s.fadingOut || s.alpha < 0.08) continue;
+      const dist = Math.hypot(s.x - px, s.z - pz);
+      if (dist <= maxDist) {
+        out.push({ id: s.id, dist, x: s.x, z: s.z, in219: s.in219 });
+      }
+    }
+    out.sort((a, b) => a.dist - b.dist);
+    return out;
+  }
+
+  getShadowDistance(id, px, pz) {
+    const s = this.shadows.get(id);
+    if (!s || s.fadingOut || s.alpha < 0.05) return Infinity;
+    return Math.hypot(s.x - px, s.z - pz);
   }
 
   getNearbyForMap() {

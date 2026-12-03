@@ -17,10 +17,11 @@ const JOY_RADIUS = 58;
 const LOOK_SENS = 0.0052;
 
 export class TouchControls {
-  constructor(surface, { onLook, onActivity }) {
+  constructor(surface, { onLook, onActivity, isBlocked = null }) {
     this.surface = surface;
     this.onLook = onLook;
     this.onActivity = onActivity;
+    this.isBlocked = isBlocked;
     this.enabled = false;
 
     this.moveX = 0; // strafe, -1..1 (right positive)
@@ -42,6 +43,10 @@ export class TouchControls {
     surface.addEventListener('touchmove', this._onMove, { passive: false });
     surface.addEventListener('touchend', this._onEnd, { passive: false });
     surface.addEventListener('touchcancel', this._onEnd, { passive: false });
+    window.addEventListener('blur', () => this.reset());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.reset();
+    });
   }
 
   setEnabled(on) {
@@ -59,7 +64,7 @@ export class TouchControls {
   }
 
   _onStart(e) {
-    if (!this.enabled) return;
+    if (!this.enabled || (this.isBlocked && this.isBlocked())) return;
     e.preventDefault();
     for (const t of e.changedTouches) {
       if (t.clientX < window.innerWidth * 0.5 && this.joyId === null) {
@@ -82,7 +87,7 @@ export class TouchControls {
   }
 
   _onMove(e) {
-    if (!this.enabled) return;
+    if (!this.enabled || (this.isBlocked && this.isBlocked())) return;
     e.preventDefault();
     for (const t of e.changedTouches) {
       if (t.identifier === this.joyId) {
@@ -127,7 +132,7 @@ export class TouchControls {
     const ny = d > 0 ? dy / Math.min(d, JOY_RADIUS) : 0;
     this.moveX = nx * live;
     this.moveY = -ny * live;
-    this.sprint = mag > 0.92;
+    this.sprint = mag > 0.86;
     this.base.classList.toggle('sprint', this.sprint);
   }
 }

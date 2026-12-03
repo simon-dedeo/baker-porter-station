@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=11';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=11';
-import { zetaCritical } from './zeta.js?v=11';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=12';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=12';
+import { zetaCritical } from './zeta.js?v=12';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -149,7 +149,6 @@ export class SteampunkPropSystem {
     const interactables = [];
     const stairZones = [];
     const soundBeacons = [];
-    let orbController = null;
 
     const rand = seededRand(floorId.charCodeAt(0) * 9973 + 42);
     const yAt = (x) => this.building.getFloorY(floorId, x);
@@ -284,10 +283,10 @@ export class SteampunkPropSystem {
       this._buildLeanClubSign(147.6, yAt(147.6), 0.55, Math.PI + 0.25, 0, group, interactables);
       this._buildLeanClubSign(121.0, yAt(121.0), -4.4, 0.4, 1, group, interactables);
       this._scatterMakingMathFlyers(144.5, yAt(144.5), -1.2, 4, group, rand);
-      // "Making Math" course ads right by the starting point
-      this._buildMakingMathPoster(152.55, yAt(152.55), 1.22, Math.PI, 0, false, group, interactables);
+      // "Making Math" course ads right by the starting point (easel in immediate FOV + north/south walls)
+      this._buildMakingMathPoster(150.6, yAt(150.6), 1.21, Math.PI, 0, false, group, interactables);
       this._buildMakingMathPoster(141.4, yAt(141.4), -6.52, 0, 1, false, group, interactables);
-      this._buildMakingMathPoster(149.4, yAt(149.4), -0.2, 1.95, 0, true, group, interactables);
+      this._buildMakingMathPoster(146.8, yAt(146.8), -1.65, 2.08, 0, true, group, interactables);
       this._scatterMakingMathFlyers(136.5, yAt(136.5), -3.9, 3, group, rand);
     }
 
@@ -312,7 +311,7 @@ export class SteampunkPropSystem {
     if (floorId === '2' && this.world.orb219) {
       const ox = this.world.orb219.x;
       const oz = this.world.orb219.z;
-      orbController = this._build219SuiteMassiveOrb(ox, yAt(ox), oz, group, animators, interactables);
+      this._build219SuiteMassiveOrb(ox, yAt(ox), oz, group, animators, interactables);
       soundBeacons.push({ x: ox + 12, z: oz, kind: 'riemann', radius: 34 });
     }
     // Baker Entrance subtle warning chime & radio signal near east portico on Floor 1
@@ -320,7 +319,7 @@ export class SteampunkPropSystem {
       soundBeacons.push({ x: this.world.spawn.x - 14, z: this.world.spawn.z, kind: 'warning', radius: 28 });
     }
 
-    const built = { group, animators, interactables, stairZones, soundBeacons, orbController };
+    const built = { group, animators, interactables, stairZones, soundBeacons };
     this.builtFloors.set(floorId, built);
     return built;
   }
@@ -1515,7 +1514,7 @@ export class SteampunkPropSystem {
 
   // Pick the clearest of 16 headings (slight preference for the CAD-specified yaw).
   _pickStairYaw(colliders, x, z, halfW, preferYaw, avoidYaw = null) {
-    let best = { yaw: preferYaw, clear: -1 };
+    let best = { yaw: preferYaw, clear: -1, score: -Infinity };
     for (let k = 0; k < 16; k++) {
       const yaw = (k / 16) * Math.PI * 2;
       if (avoidYaw !== null) {
@@ -1525,7 +1524,7 @@ export class SteampunkPropSystem {
       const clear = this._stairClearance(colliders, x, z, Math.cos(yaw), -Math.sin(yaw), halfW, 6.0);
       const pd = Math.abs(Math.atan2(Math.sin(yaw - preferYaw), Math.cos(yaw - preferYaw)));
       const score = clear - pd * 0.15;
-      if (score > best.clear) best = { yaw, clear, score };
+      if (score > best.score) best = { yaw, clear, score };
     }
     if (best.clear < 0) best.clear = 2.0;
     return best;
@@ -3065,8 +3064,6 @@ export class SteampunkPropSystem {
       }
       posAttr.needsUpdate = true;
     });
-
-    return { worldPos: new THREE.Vector3(x, y + orbCenterY, z) };
   }
 
   // =========================================================================
@@ -3096,7 +3093,7 @@ export class SteampunkPropSystem {
     const body = new THREE.Group();
     body.rotation.x = 1.15;          // fallen over sideways
     body.rotation.z = -0.04;
-    body.position.set(-2.1, 0.62, 0); // resting with its lowest loops on the terrazzo
+    body.position.set(-2.1, 0.71, 0); // outer loop tangent on the terrazzo floor (y >= 0.001)
     g.add(body);
 
     const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 900, 0.035, 8, false), this.mats.brass);
@@ -3245,6 +3242,13 @@ export class SteampunkPropSystem {
     poster.position.set(0, cy, standing ? 0.04 : 0.042);
     poster.rotation.x = tilt;
     g.add(poster);
+    if (standing) {
+      const backPoster = new THREE.Mesh(new THREE.PlaneGeometry(W, H), this._mathFlyerMat((variant + 1) % 2));
+      backPoster.position.set(0, cy, -0.002);
+      backPoster.rotation.y = Math.PI;
+      backPoster.rotation.x = -tilt;
+      g.add(backPoster);
+    }
     interactables.push({
       x, y: y + 1.4, z, radius: 2.4,
       label: 'Read Course Poster (Making Math)',
