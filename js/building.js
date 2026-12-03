@@ -402,6 +402,31 @@ export class BuildingEngine {
         shape.lineTo(pts[i][0], -pts[i][1]);
       }
       shape.closePath();
+      if (room.holes) {
+        for (const hPts of room.holes) {
+          if (!hPts || hPts.length < 3) continue;
+          const hPath = new THREE.Path();
+          hPath.moveTo(hPts[0][0], -hPts[0][1]);
+          for (let i = 1; i < hPts.length; i++) {
+            hPath.lineTo(hPts[i][0], -hPts[i][1]);
+          }
+          hPath.closePath();
+          shape.holes.push(hPath);
+        }
+      }
+      if (room.holes) {
+        for (const hPts of room.holes) {
+          if (hPts && hPts.length >= 3) {
+            const hPath = new THREE.Path();
+            hPath.moveTo(hPts[0][0], -hPts[0][1]);
+            for (let i = 1; i < hPts.length; i++) {
+              hPath.lineTo(hPts[i][0], -hPts[i][1]);
+            }
+            hPath.closePath();
+            shape.holes.push(hPath);
+          }
+        }
+      }
 
       // Micro-offset corridors vs rooms by 6mm so overlapping CAD threshold polygons never Z-fight
       const floorBias = room.spaceType === 'corridor' ? 0.006 : 0.0;
@@ -892,12 +917,15 @@ export class BuildingEngine {
     return inside;
   }
 
-  // Point-in-polygon room lookup for HUD
+  // Point-in-polygon room lookup for HUD (respects doughnut corridor holes)
   findRoomAt(floorId, x, z) {
     const fl = this.world.floors.find((f) => f.id === floorId);
     if (!fl || !fl.rooms) return null;
     for (const r of fl.rooms) {
-      if (this.pointInPoly(x, z, r.polygon)) return r;
+      if (this.pointInPoly(x, z, r.polygon)) {
+        if (r.holes && r.holes.some((h) => this.pointInPoly(x, z, h))) continue;
+        return r;
+      }
     }
     return null;
   }

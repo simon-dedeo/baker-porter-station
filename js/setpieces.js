@@ -18,7 +18,7 @@ export const FIELD_JOURNALS = {
   grad_lounge: {
     id: 'grad_lounge',
     artKey: 'miami_gaiasphere',
-    artUrl: 'assets/art/miami_gaiasphere.jpg?v=16',
+    artUrl: 'assets/art/miami_gaiasphere.jpg?v=17',
     dept: 'Graduate Lounge · Evacuation Note',
     title: 'Departure for the Miami Gaiasphere',
     author: 'Left beside your mug — 03:40 Station Time',
@@ -27,7 +27,7 @@ export const FIELD_JOURNALS = {
   pittsburgh_miracle: {
     id: 'pittsburgh_miracle',
     artKey: 'pittsburgh_miracle',
-    artUrl: 'assets/art/pittsburgh_miracle.jpg?v=16',
+    artUrl: 'assets/art/pittsburgh_miracle.jpg?v=17',
     dept: 'Philosophy · Field Journal I',
     title: 'On the Launching of the Halls',
     author: 'Notes of an Alchemist, Baker 1st Floor',
@@ -36,7 +36,7 @@ export const FIELD_JOURNALS = {
   riemannian_signal: {
     id: 'riemannian_signal',
     artKey: 'riemannian_signal',
-    artUrl: 'assets/art/riemannian_signal.jpg?v=16',
+    artUrl: 'assets/art/riemannian_signal.jpg?v=17',
     dept: 'Porter 100 Auditorium · Field Journal II',
     title: 'Non-Periodic Prime Harmonics',
     author: 'Marginalia on the Lecture Slate',
@@ -45,7 +45,7 @@ export const FIELD_JOURNALS = {
   dietrich_alchemy: {
     id: 'dietrich_alchemy',
     artKey: 'dietrich_alchemy',
-    artUrl: 'assets/art/dietrich_alchemy.jpg?v=16',
+    artUrl: 'assets/art/dietrich_alchemy.jpg?v=17',
     dept: 'Level A Subterranean Spine · Field Journal III',
     title: 'Four Relays Beneath the Slope',
     author: 'Maintenance & Engineering Log',
@@ -54,7 +54,7 @@ export const FIELD_JOURNALS = {
   orb_219_blueprint: {
     id: 'orb_219_blueprint',
     artKey: 'orb_219_blueprint',
-    artUrl: 'assets/art/orb_219_blueprint.jpg?v=16',
+    artUrl: 'assets/art/orb_219_blueprint.jpg?v=17',
     dept: 'Suite 219 Observatory · Field Journal IV',
     title: 'The Containment Rotunda',
     author: 'Final Entry — Dietrich Theosophical Archive',
@@ -78,7 +78,7 @@ export function createSetpieceTextures() {
   ];
   const customArt = {};
   for (const name of artNames) {
-    const t = loader.load(`assets/art/${name}.jpg?v=16`);
+    const t = loader.load(`assets/art/${name}.jpg?v=17`);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     customArt[name] = t;
@@ -195,7 +195,7 @@ export function createSetpieceTextures() {
     return tex;
   }
 
-  const persianRug = loader.load('assets/textures/persian_rug.jpg?v=16');
+  const persianRug = loader.load('assets/textures/persian_rug.jpg?v=17');
   persianRug.colorSpace = THREE.SRGBColorSpace;
   persianRug.anisotropy = 4;
 

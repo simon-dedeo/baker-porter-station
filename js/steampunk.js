@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=16';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=16';
-import { zetaCritical } from './zeta.js?v=16';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=17';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=17';
+import { zetaCritical } from './zeta.js?v=17';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -294,21 +294,21 @@ export class SteampunkPropSystem {
       this._buildInteractiveLever(lx, yAt(lx), lz, Math.PI, 'Corridor Regulator Lever', group, animators, interactables);
 
       // Immediate abandoned-evacuation clutter flanking the wide Baker Entrance lobby (center aisle wide open!)
-      this._buildAbandonedSpacesuit(148.6, yAt(148.6), -5.6, 0.25, group);
+      this._buildAbandonedSpacesuit(148.6, yAt(148.6), -4.9, 0.25, group);
       this._buildEvacuationLuggage(145.2, yAt(145.2), 0.35, Math.PI - 0.2, group, rand);
-      this._buildTippedChairLantern(140.2, yAt(140.2), -5.3, 0.15, group, animators, rand);
+      this._buildTippedChairLantern(140.8, yAt(140.8), -4.85, 0.15, group, animators, rand);
       this._buildEvacuationBarrier(136.0, yAt(136.0), -0.3, Math.PI + 0.12, group, animators, soundBeacons, false);
-      this._buildSpilledBookCart(130.5, yAt(130.5), -5.7, 0.2, group, rand);
+      this._buildSpilledBookCart(130.5, yAt(130.5), -3.55, 0.2, group, rand);
 
       // Abandoned Riemann zeta sculpture toppled across the lobby floor
       this._buildZetaSculpture(143.0, yAt(143.0), -2.6, 0.35, group, animators, interactables);
       // CMU Lean Club A-frame signs near the entrance and further down the spine
       this._buildLeanClubSign(147.6, yAt(147.6), 0.55, Math.PI + 0.25, 0, group, interactables);
-      this._buildLeanClubSign(121.0, yAt(121.0), -4.4, 0.4, 1, group, interactables);
+      this._buildLeanClubSign(121.0, yAt(121.0), -3.45, 0.4, 1, group, interactables);
       this._scatterMakingMathFlyers(144.5, yAt(144.5), -1.2, 4, group, rand);
       // Single framed "Making Math" course ad on the corridor wall about one door down from the entrance
-      this._buildMakingMathPoster(145.42, yAt(145.42), 1.46, Math.PI, 0, false, group, interactables);
-      this._scatterMakingMathFlyers(136.5, yAt(136.5), -3.9, 3, group, rand);
+      this._buildMakingMathPoster(145.00, yAt(145.00), 1.44, Math.PI + 0.09, 0, false, group, interactables);
+      this._scatterMakingMathFlyers(136.5, yAt(136.5), -3.5, 3, group, rand);
     }
 
     // 3. REAL PHYSICAL WALKABLE 3D STAIRCASES (including Room 188 curved Guastavino stair!)
