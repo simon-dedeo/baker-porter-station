@@ -108,8 +108,9 @@ function makeOrientedBox(cx, cy, cz, w, h, d, angleY) {
 }
 
 export class BuildingEngine {
-  constructor(worldData, textures) {
+  constructor(worldData, textures, { maxLights = 16 } = {}) {
     this.world = worldData;
+    this.maxLights = maxLights;
     this.textures = textures;
     this.bounds = worldData.bounds;
     this.materials = this._createMaterials(textures);
@@ -859,7 +860,7 @@ export class BuildingEngine {
     for (const la of lightAnchors) {
       if (chosenLights.every((c) => Math.hypot(c.x - la.x, c.z - la.z) > 17.5)) {
         chosenLights.push(la);
-        if (chosenLights.length >= 16) break;
+        if (chosenLights.length >= this.maxLights) break;
       }
     }
     for (const la of chosenLights) {

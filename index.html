@@ -2,9 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -38,20 +42,23 @@
   </div>
 
   <!-- Center Interaction Prompt -->
-  <div id="interact-prompt" class="hidden">
-    <span class="key-badge">E</span>
+  <div id="interact-prompt" class="hidden" role="button">
+    <span class="key-badge" id="interact-key">E</span>
     <span id="interact-text">Interact</span>
   </div>
+
+  <!-- Touch joystick (shown under the left thumb on phones/tablets) -->
+  <div id="joy-base" class="hidden"><div id="joy-knob"></div></div>
 
   <!-- Toast Notification -->
   <div id="toast" class="hidden"></div>
 
   <!-- Bottom Control Strip -->
   <div id="controls-bar" class="hud-panel hidden">
-    <span><b>WASD</b> Walk</span>
-    <span><b>Shift</b> Stride</span>
-    <span><b>Mouse</b> Look</span>
-    <span><b>E</b> Interact</span>
+    <span class="kb-only"><b>WASD</b> Walk</span>
+    <span class="kb-only"><b>Shift</b> Stride</span>
+    <span class="kb-only"><b>Mouse</b> Look</span>
+    <span class="kb-only"><b>E</b> Interact</span>
     <button id="btn-map" class="brass-btn"><b>M</b> Map</button>
     <button id="btn-lift" class="brass-btn"><b>F</b> Floors</button>
     <button id="btn-orb-compass" class="brass-btn"><b>219</b> Suite</button>
@@ -157,7 +164,13 @@
       <div id="idle-notice" class="idle-notice hidden"></div>
       <div id="loading-status" class="loading-status">Loading station floor plans…</div>
       <button id="enter-btn" class="enter-btn" disabled>Wake Up at Baker Entrance</button>
-      <div class="title-controls">
+      <div class="title-controls touch-only">
+        <span><b>Left thumb</b> Walk (push far to stride)</span>
+        <span><b>Right thumb</b> Look</span>
+        <span><b>Tap prompt</b> Interact</span>
+        <span>Landscape recommended</span>
+      </div>
+      <div class="title-controls kb-only">
         <span><b>WASD</b> Walk</span>
         <span><b>Mouse</b> Look (click or drag)</span>
         <span><b>Shift</b> Faster Walk</span>
@@ -170,6 +183,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=9"></script>
+  <script type="module" src="js/main.js?v=10"></script>
 </body>
 </html>

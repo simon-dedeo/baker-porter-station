@@ -2,12 +2,13 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=9';
-import { createSolarSystem } from './solarSystem.js?v=9';
-import { BuildingEngine } from './building.js?v=9';
-import { SteampunkPropSystem } from './steampunk.js?v=9';
-import { SoundEngine } from './audio.js?v=9';
-import { ShadowVisitorSystem } from './shadows.js?v=9';
+import { createTextures } from './textures.js?v=10';
+import { createSolarSystem } from './solarSystem.js?v=10';
+import { BuildingEngine } from './building.js?v=10';
+import { SteampunkPropSystem } from './steampunk.js?v=10';
+import { SoundEngine } from './audio.js?v=10';
+import { ShadowVisitorSystem } from './shadows.js?v=10';
+import { TouchControls, isTouchDevice } from './touch.js?v=10';
 
 const EYE_HEIGHT = 1.68;
 const PLAYER_RADIUS = 0.28;
@@ -17,8 +18,15 @@ const SPRINT_SPEED = 11.4;
 class BakerPorterGame {
   constructor() {
     this.canvas = document.getElementById('game-canvas');
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // Phones/tablets get touch controls and a lighter render budget
+    this.isTouch = isTouchDevice();
+    document.body.classList.toggle('touch', this.isTouch);
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: !this.isTouch,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isTouch ? 1.5 : 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
@@ -93,13 +101,25 @@ class BakerPorterGame {
 
     this._initFloatingDust();
     this._bindEvents();
+    this.touch = new TouchControls(this.canvas, {
+      onLook: (dYaw, dPitch) => {
+        if (!this.started || this._isModalOpen()) return;
+        this.yaw -= dYaw;
+        this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dPitch));
+        this.hadRecentInput = true;
+      },
+      onActivity: () => {
+        this.lastActivityAt = performance.now();
+        this.sound.init();
+      },
+    });
     this._startTitleStatusPolling();
     this._loadWorld();
   }
 
   _initFloatingDust() {
     // Myst-like sunlit floating dust motes around the player
-    const count = 180;
+    const count = this.isTouch ? 70 : 180;
     const pos = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       pos[i * 3] = (Math.random() - 0.5) * 26;
@@ -163,6 +183,7 @@ class BakerPorterGame {
 
   _returnToMainScreen(reason) {
     this.started = false;
+    this.touch?.setEnabled(false);
     this._closeModals();
     document.exitPointerLock?.();
     if (this.shadows) this.shadows.disconnect();
@@ -184,14 +205,14 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=9');
+      const resp = await fetch('data/meta.json?v=10');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
       statusEl.textContent = 'Preparing Floor 1…';
       await this.ensureFloorLoaded(this.world.spawn.floor);
 
-      this.building = new BuildingEngine(this.world, this.textures);
+      this.building = new BuildingEngine(this.world, this.textures, { maxLights: this.isTouch ? 6 : 16 });
       this.props = new SteampunkPropSystem(this.world, this.building, this.textures);
       this.shadows = new ShadowVisitorSystem(this.scene, this.building, {
         onWelcome: (isCMU) => { this.isCMU = isCMU; },
@@ -217,7 +238,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=9`)
+      const p = fetch(`data/floor_${floorId}.json?v=10`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -340,7 +361,18 @@ class BakerPorterGame {
       this.lastActivityAt = performance.now();
       this.sound.init();
       if (this.shadows) this.shadows.connect();
-      this.canvas.requestPointerLock?.();
+      if (this.isTouch) {
+        this.touch.setEnabled(true);
+        const el = document.documentElement;
+        const fs = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (fs) {
+          Promise.resolve(fs.call(el))
+            .then(() => screen.orientation?.lock?.('landscape'))
+            .catch(() => {});
+        }
+      } else {
+        this.canvas.requestPointerLock?.();
+      }
       this.showToast('Baker Hall ground floor entrance. Walk west along the corridor, or climb Room 188 stairs.');
     });
 
@@ -350,7 +382,7 @@ class BakerPorterGame {
     });
 
     this.canvas.addEventListener('mousedown', (e) => {
-      if (!this.started || this._isModalOpen()) return;
+      if (!this.started || this._isModalOpen() || this.isTouch) return;
       this.sound.init();
       if (!this.pointerLocked && e.button === 0) {
         this.isDragging = true;
@@ -400,8 +432,7 @@ class BakerPorterGame {
       } else if (code === 'KeyE' || code === 'Space') {
         if (!this._isModalOpen() && this.nearestInteract) {
           e.preventDefault();
-          const msg = this.nearestInteract.action(this.sound, this);
-          if (msg) this.showToast(msg);
+          this._interact();
         }
       } else if (code === 'Escape') {
         this._closeModals();
@@ -446,9 +477,15 @@ class BakerPorterGame {
       }
     });
 
-    // Hover room inspection on Full Blueprint Map
+    // Tap/click the interaction prompt to interact (primary method on touch screens)
+    document.getElementById('interact-prompt').addEventListener('click', () => {
+      this.sound.init();
+      this._interact();
+    });
+
+    // Room inspection on the full floor plan (hover with a mouse, tap on touch screens)
     const fCanvas = document.getElementById('fullmap-canvas');
-    fCanvas.addEventListener('mousemove', (e) => {
+    const inspect = (e) => {
       if (!this._fullMapTransform) return;
       const rect = fCanvas.getBoundingClientRect();
       const cx = (e.clientX - rect.left) * (fCanvas.width / rect.width);
@@ -464,7 +501,17 @@ class BakerPorterGame {
       } else {
         infoEl.textContent = 'Exterior — Solar System';
       }
-    });
+    };
+    fCanvas.addEventListener('mousemove', inspect);
+    fCanvas.addEventListener('pointerdown', inspect);
+  }
+
+  _interact() {
+    if (!this.started || this._isModalOpen() || !this.nearestInteract) return;
+    this.lastActivityAt = performance.now();
+    this.hadRecentInput = true;
+    const msg = this.nearestInteract.action(this.sound, this);
+    if (msg) this.showToast(msg);
   }
 
   _isModalOpen() {
@@ -663,13 +710,20 @@ class BakerPorterGame {
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) move.sub(forward);
     if (this.keys.has('KeyD')) move.add(right);
     if (this.keys.has('KeyA')) move.sub(right);
+    // Analog touch joystick (partial push = slower walk)
+    if (this.touch && (this.touch.moveX || this.touch.moveY)) {
+      move.addScaledVector(forward, this.touch.moveY);
+      move.addScaledVector(right, this.touch.moveX);
+    }
 
-    const isMoving = move.lengthSq() > 0.0001;
-    const isSprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    const moveMag = Math.min(1, move.length());
+    const isMoving = moveMag > 0.01;
+    const isSprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || Boolean(this.touch?.sprint);
+    this._sprinting = isSprinting;
 
     if (isMoving) {
       move.normalize();
-      const speed = isSprinting ? SPRINT_SPEED : WALK_SPEED;
+      const speed = (isSprinting ? SPRINT_SPEED : WALK_SPEED) * moveMag;
       const stepX = move.x * speed * dt;
       const stepZ = move.z * speed * dt;
 
@@ -1002,7 +1056,7 @@ class BakerPorterGame {
 
     // Update other visitor shadows (instanced silhouettes + 6 Hz binary position sync!)
     if (this.shadows && this.started) {
-      const isSprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+      const isSprinting = Boolean(this._sprinting);
       this.shadows.sendState(
         this.activeFloorId,
         this.pos.x,

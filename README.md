@@ -62,6 +62,19 @@ Without the relay, the game runs in solo mode.
 
 ### Controls
 
+The game works on phones and tablets as well as desktops. Touch controls switch on
+automatically. Add `?mobile` or `?desktop` to the URL to force one mode.
+
+| Touch | Action |
+| --- | --- |
+| Left thumb (anywhere on the left half) | Floating joystick: walk; push to the edge to stride |
+| Right thumb | Drag to look |
+| Tap the glowing prompt | Interact |
+| On-screen buttons | Map, floors, Suite 219, sound |
+
+On touch devices the renderer uses a lighter budget: no antialiasing, a pixel ratio
+capped at 1.5, and fewer point lights.
+
 | Key | Action |
 | --- | --- |
 | WASD / arrows | Walk |
@@ -131,6 +144,7 @@ Horizontal dimensions are scaled by 1.42× to make first-person navigation comfo
 | `js/audio.js` | Spatial Web Audio soundscape |
 | `js/solarSystem.js` | The view outside the windows |
 | `js/shadows.js` | Visitor shadows and the WebSocket client |
+| `js/touch.js` | Touch joystick and look controls for phones and tablets |
 | `server/` | Go presence relay and load tester |
 
 ## Credits
