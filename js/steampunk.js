@@ -1,0 +1,3223 @@
+// Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
+// Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
+import * as THREE from '../vendor/three.module.min.js';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=9';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=9';
+import { zetaCritical } from './zeta.js?v=9';
+
+const PLATE_TITLES = {
+  kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
+  hooke_microscope: 'Robert Hooke — Micrographia (1665)',
+  hooke_flea: 'Robert Hooke — Micrographia Plate (1665)',
+  kircher_mundus: 'Athanasius Kircher — Mundus Subterraneus (1665)',
+  kircher_optics: 'Athanasius Kircher — Ars Magna Lucis et Umbrae (1646)',
+  diderot_press: 'Diderot & d’Alembert — Encyclopédie, Printing Plate (1762)',
+  diderot_astronomy: 'Diderot & d’Alembert — Encyclopédie, Armillary Plate (1762)',
+  cellarius_atlas: 'Andreas Cellarius — Harmonia Macrocosmica (1660)',
+  fludd_monochord: 'Robert Fludd — Utriusque Cosmi Historia (1617)',
+  galileo_moon: 'Galileo Galilei — Sidereus Nuncius (1610)',
+  vesalius_anatomy: 'Andreas Vesalius — De Humani Corporis Fabrica (1543)',
+};
+
+function seededRand(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function makeGearGeometry(radius, teeth, thickness = 0.09, holeRatio = 0.28) {
+  const shape = new THREE.Shape();
+  const innerR = radius * 0.84;
+  const outerR = radius;
+  const step = (Math.PI * 2) / teeth;
+  for (let i = 0; i < teeth; i++) {
+    const a0 = i * step;
+    const a1 = a0 + step * 0.22;
+    const a2 = a0 + step * 0.32;
+    const a3 = a0 + step * 0.68;
+    const a4 = a0 + step * 0.78;
+    if (i === 0) shape.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+    else shape.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+    shape.lineTo(Math.cos(a1) * innerR, Math.sin(a1) * innerR);
+    shape.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+    shape.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
+    shape.lineTo(Math.cos(a4) * innerR, Math.sin(a4) * innerR);
+  }
+  shape.closePath();
+
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, radius * holeRatio, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 8 });
+  geo.translate(0, 0, -thickness * 0.5);
+  return geo;
+}
+
+function makePlaqueTexture(title, subtitle) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 160;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#241a11';
+  ctx.fillRect(0, 0, 512, 160);
+  ctx.strokeStyle = '#c89e4e';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(8, 8, 496, 144);
+  ctx.fillStyle = '#f2dca8';
+  ctx.font = 'bold 34px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 72);
+  ctx.fillStyle = '#bfa678';
+  ctx.font = '24px Trebuchet MS, sans-serif';
+  ctx.fillText(subtitle, 256, 118);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export class SteampunkPropSystem {
+  constructor(worldData, building, textures) {
+    this.world = worldData;
+    this.building = building;
+    this.textures = textures;
+    this.builtFloors = new Map();
+
+    this.mats = {
+      brass: new THREE.MeshStandardMaterial({ map: textures.brassPlateMap, color: '#d4a64a', roughness: 0.34, metalness: 0.80 }),
+      copper: new THREE.MeshStandardMaterial({ map: textures.brassPlateMap, color: '#c06a44', roughness: 0.38, metalness: 0.76 }),
+      darkIron: new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.62, metalness: 0.72 }),
+      mahogany: new THREE.MeshStandardMaterial({ map: textures.woodDoorMap, color: '#5c361f', roughness: 0.50, metalness: 0.08 }),
+      oak: new THREE.MeshStandardMaterial({ map: textures.woodDoorMap, color: '#8a5d38', roughness: 0.54, metalness: 0.06 }),
+      terracotta: new THREE.MeshStandardMaterial({ map: textures.guastavinoMap, color: '#c88c66', roughness: 0.70, metalness: 0.05 }),
+      parchment: new THREE.MeshStandardMaterial({ color: '#e6d8b8', roughness: 0.85, metalness: 0.02 }),
+      blueprint: new THREE.MeshStandardMaterial({ color: '#1d4a7a', emissive: '#103058', emissiveIntensity: 0.45, roughness: 0.6 }),
+      limestone: new THREE.MeshStandardMaterial({ color: '#d5cdc0', roughness: 0.82, metalness: 0.04 }),
+      glassTube: new THREE.MeshPhysicalMaterial({ color: '#9ee8ff', transparent: true, opacity: 0.30, roughness: 0.08, metalness: 0.1 }),
+      plasmaCyan: new THREE.MeshBasicMaterial({ color: '#78e6f5' }),
+      plasmaAmber: new THREE.MeshBasicMaterial({ color: '#f5be60' }),
+      plasmaRuby: new THREE.MeshBasicMaterial({ color: '#df654e' }),
+      gaugeFace: new THREE.MeshBasicMaterial({ color: '#f3e7c9' }),
+      bookRed: new THREE.MeshStandardMaterial({ color: '#7c2f2a', roughness: 0.75 }),
+      bookGreen: new THREE.MeshStandardMaterial({ color: '#2f5741', roughness: 0.75 }),
+      bookBlue: new THREE.MeshStandardMaterial({ color: '#2c4268', roughness: 0.75 }),
+      bookOchre: new THREE.MeshStandardMaterial({ color: '#9b7438', roughness: 0.75 }),
+      emeraldFlask: new THREE.MeshPhysicalMaterial({ color: '#3ee090', emissive: '#14663e', emissiveIntensity: 0.55, transparent: true, opacity: 0.78, roughness: 0.12 }),
+      amberFlask: new THREE.MeshPhysicalMaterial({ color: '#f5b041', emissive: '#784808', emissiveIntensity: 0.5, transparent: true, opacity: 0.78, roughness: 0.12 }),
+      leydenGlass: new THREE.MeshPhysicalMaterial({ color: '#64a8e8', transparent: true, opacity: 0.55, roughness: 0.12, metalness: 0.1 }),
+      cardboard: new THREE.MeshStandardMaterial({ color: '#9c7d56', roughness: 0.92, metalness: 0.02 }),
+      crateWood: new THREE.MeshStandardMaterial({ map: textures.crateWoodMap, color: '#c9b49a', roughness: 0.86, metalness: 0.03 }),
+      suitCanvas: new THREE.MeshStandardMaterial({ color: '#cfc5b0', roughness: 0.86, metalness: 0.05 }),
+      suitAccent: new THREE.MeshStandardMaterial({ color: '#9e472d', roughness: 0.65, metalness: 0.15 }),
+      projBeam: new THREE.MeshBasicMaterial({ color: '#ffe09c', transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+      plateMats: Object.fromEntries(
+        Object.entries(textures.archivalPlates || {}).map(([k, tex]) => [
+          k,
+          new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82, metalness: 0.02 }),
+        ])
+      ),
+    };
+    this.textScreenCache = new Map();
+    this.setTex = createSetpieceTextures();
+    this.setpieces = new SetpieceBuilder(this.mats, this.setTex);
+
+    this.geos = {
+      gearBig: makeGearGeometry(0.60, 14, 0.08),
+      gearMed: makeGearGeometry(0.38, 11, 0.07),
+      gearSmall: makeGearGeometry(0.24, 8, 0.06),
+      pedestal: new THREE.CylinderGeometry(0.42, 0.54, 0.85, 8),
+      boiler: new THREE.CylinderGeometry(0.44, 0.44, 1.50, 14),
+      pipeTall: new THREE.CylinderGeometry(0.055, 0.055, 2.35, 8),
+      tubeGlass: new THREE.CylinderGeometry(0.23, 0.23, 1.40, 14),
+      plasmaCore: new THREE.CylinderGeometry(0.10, 0.10, 1.20, 10),
+      sphereNode: new THREE.SphereGeometry(0.11, 12, 10),
+      torusRing: new THREE.TorusGeometry(0.52, 0.03, 8, 28),
+    };
+  }
+
+  buildFloorProps(floorId) {
+    if (this.builtFloors.has(floorId)) return this.builtFloors.get(floorId);
+
+    const flObj = this.world.floors.find((f) => f.id === floorId);
+    if (!flObj) return null;
+
+    const group = new THREE.Group();
+    group.name = `Props_${floorId}`;
+    const animators = [];
+    const interactables = [];
+    const stairZones = [];
+    const soundBeacons = [];
+    let orbController = null;
+
+    const rand = seededRand(floorId.charCodeAt(0) * 9973 + 42);
+    const yAt = (x) => this.building.getFloorY(floorId, x);
+
+    // Collect stair & lift centers on this floor so room objects never collide with them
+    const reservedPts = [];
+    for (const st of (this.world.stairs || [])) {
+      const ld = st.landings.find((l) => l.floor === floorId);
+      if (ld) reservedPts.push([ld.x, ld.z]);
+    }
+    for (const lf of (this.world.lifts || [])) {
+      const s = lf.stops.find((st) => st.floor === floorId);
+      if (s) reservedPts.push([s.x, s.z]);
+    }
+
+    // 1. Place Landmark Hero Set-Pieces (Grad Lounge, Myst Linking Books, 4 Harmonic Tuning-Fork Relays!)
+    const landmarkRoomIds = new Set();
+    const pickLandmarkRoom = (predicate, preferX = null) => {
+      const cands = flObj.rooms.filter(
+        (r) => !r.is219Suite && !landmarkRoomIds.has(r.id) && r.spaceType !== 'corridor' && r.spaceType !== 'stairway' && r.areaSqFt >= 140 && predicate(r)
+      );
+      if (!cands.length) return null;
+      if (preferX !== null) cands.sort((a, b) => Math.abs(a.center[0] - preferX) - Math.abs(b.center[0] - preferX));
+      else cands.sort((a, b) => b.areaSqFt - a.areaSqFt);
+      landmarkRoomIds.add(cands[0].id);
+      return cands[0];
+    };
+
+    if (floorId === '1') {
+      // THE GRAD LOUNGE (where you were napping!) — Floor 1 lounge closest to Baker Entrance!
+      const gradLounge = pickLandmarkRoom((r) => r.spaceType === 'lounge', this.world.spawn.x - 25) ||
+                         pickLandmarkRoom((r) => r.spaceType === 'study' || r.spaceType === 'conference', this.world.spawn.x - 25);
+      if (gradLounge) {
+        this.setpieces.buildGradLoungeDiorama(gradLounge.center[0], yAt(gradLounge.center[0]), gradLounge.center[1], 0, group, animators, interactables);
+      }
+      // Linking Book I — Pittsburgh Miracle (Philosophy room on Floor 1)
+      const philBook = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('philosophy'));
+      if (philBook) {
+        this.setpieces.buildLinkingBookPedestal(philBook.center[0], yAt(philBook.center[0]), philBook.center[1], 0.4, 'pittsburgh_miracle', group, animators, interactables);
+      }
+      // Harmonic Relay #1 (Philosophy) & #2 (Statistics)
+      const relayPhil = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('philosophy'));
+      if (relayPhil) {
+        this.setpieces.buildHarmonicTuningForkRig(relayPhil.center[0], yAt(relayPhil.center[0]), relayPhil.center[1], 'relay_phil', 293.66, 'Philosophy Relay (D4)', group, animators, interactables, soundBeacons);
+      }
+      const relayStat = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('statistics'));
+      if (relayStat) {
+        this.setpieces.buildHarmonicTuningForkRig(relayStat.center[0], yAt(relayStat.center[0]), relayStat.center[1], 'relay_stat', 369.99, 'Statistics Relay (F#4)', group, animators, interactables, soundBeacons);
+      }
+      // Porter 100 Auditorium — Linking Book II (Riemannian Signal) + giant chalkboard!
+      const aud100 = flObj.rooms.find((r) => r.id === '100' || r.spaceType === 'auditorium');
+      if (aud100) {
+        this.setpieces.buildLinkingBookPedestal(aud100.center[0] - 2.6, yAt(aud100.center[0]), aud100.center[1] + 2.0, 0.3, 'riemannian_signal', group, animators, interactables);
+        this.setpieces.buildChalkboardEasel(aud100.center[0] + 2.8, yAt(aud100.center[0]), aud100.center[1] - 2.2, -0.4, 0, group, interactables);
+      }
+    } else if (floorId === 'A') {
+      // Level A Subterranean Spine — Linking Book III & Harmonic Relay #3 (CEE / Engineering)
+      const lvlABook = pickLandmarkRoom((r) => r.spaceType === 'auditorium' || r.areaSqFt > 350);
+      if (lvlABook) {
+        this.setpieces.buildLinkingBookPedestal(lvlABook.center[0], yAt(lvlABook.center[0]), lvlABook.center[1], 0.2, 'dietrich_alchemy', group, animators, interactables);
+      }
+      const relayEng = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('civil') || (r.dept || '').toLowerCase().includes('mechanical') || r.spaceType === 'lab');
+      if (relayEng) {
+        this.setpieces.buildHarmonicTuningForkRig(relayEng.center[0], yAt(relayEng.center[0]), relayEng.center[1], 'relay_eng', 440.0, 'Level A Engineering Relay (A4)', group, animators, interactables, soundBeacons);
+      }
+      soundBeacons.push({ x: 20, z: 0, kind: 'hydraulic', radius: 55, active: true });
+      soundBeacons.push({ x: -30, z: 0, kind: 'warning', radius: 48, active: true });
+    } else if (floorId === '2') {
+      // Floor 2 — Harmonic Relay #4 (History / English) + Suite 219 Blueprint Linking Book right outside 219!
+      const relayHist = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('history') || (r.dept || '').toLowerCase().includes('english'));
+      if (relayHist) {
+        this.setpieces.buildHarmonicTuningForkRig(relayHist.center[0], yAt(relayHist.center[0]), relayHist.center[1], 'relay_hist', 587.33, 'Upper Archive Relay (D5)', group, animators, interactables, soundBeacons);
+      }
+      if (this.world.orb219) {
+        const bx = this.world.orb219.x + 6.4;
+        const bz = this.world.orb219.z + 2.2;
+        this.setpieces.buildLinkingBookPedestal(bx, yAt(bx), bz, -Math.PI * 0.5, 'orb_219_blueprint', group, animators, interactables);
+        // Framed Nano-Banana plates flanking the 219 Suite Rotunda!
+        this.setpieces.buildCustomArtDisplay(this.world.orb219.x - 5.2, yAt(this.world.orb219.x - 5.2), this.world.orb219.z - 4.2, 0.7, 'orb_219_blueprint', 'Suite 219 Containment Rotunda Cross-Section', group, interactables);
+        this.setpieces.buildCustomArtDisplay(this.world.orb219.x - 5.2, yAt(this.world.orb219.x - 5.2), this.world.orb219.z + 4.2, 2.4, 'riemannian_signal', 'Intercepted Riemannian Prime-Harmonic Spectrum', group, interactables);
+      }
+    }
+
+    // 2. Department-specific objects, CAD sculptures, archival projectors & companion scholar ensembles
+    for (let i = 0; i < flObj.rooms.length; i++) {
+      const room = flObj.rooms[i];
+      if (room.is219Suite || landmarkRoomIds.has(room.id)) continue;
+
+      const [cx, cz] = room.center;
+      const cy = yAt(cx);
+
+      if (room.spaceType === 'corridor') {
+        if (room.areaSqFt >= 120) {
+          this._decorateCorridor(room, floorId, reservedPts, group, animators, interactables, soundBeacons, yAt, rand);
+        }
+        continue;
+      }
+
+      // Keep spawn entrance and stair/lift landings clear for regular rooms
+      if (floorId === '1' && Math.hypot(cx - this.world.spawn.x, cz - this.world.spawn.z) < 5.5) continue;
+      if (reservedPts.some(([rx, rz]) => Math.hypot(cx - rx, cz - rz) < 4.2)) continue;
+
+      if (room.spaceType === 'stairway' || room.areaSqFt < 45) continue;
+
+      const yaw = rand() * Math.PI * 2;
+      this.setpieces.decorateRoomEnsemble(room, cx, cy, cz, yaw, group, rand);
+      this._placeDepartmentPiece(room, cx, cy, cz, yaw, group, animators, interactables, soundBeacons, rand);
+    }
+
+    // 2. Baker Ground Floor Entrance vestibule lanterns, regulator lever & evacuation tableau
+    if (floorId === '1') {
+      const sx = this.world.spawn.x;
+      const sz = this.world.spawn.z;
+      for (const zOff of [-2.4, 2.4]) {
+        const px = sx - 6.8;
+        const pz = sz + zOff;
+        this._buildEntranceChronometer(px, yAt(px), pz, group, animators);
+      }
+      const lx = sx - 4.4, lz = sz + 2.4;
+      this._buildInteractiveLever(lx, yAt(lx), lz, Math.PI, 'Corridor Regulator Lever', group, animators, interactables);
+
+      // Immediate abandoned-evacuation clutter flanking the wide Baker Entrance lobby (center aisle wide open!)
+      this._buildAbandonedSpacesuit(148.6, yAt(148.6), -5.6, 0.25, group);
+      this._buildEvacuationLuggage(145.2, yAt(145.2), 0.35, Math.PI - 0.2, group, rand);
+      this._buildTippedChairLantern(140.2, yAt(140.2), -5.3, 0.15, group, animators, rand);
+      this._buildEvacuationBarrier(136.0, yAt(136.0), -0.3, Math.PI + 0.12, group, animators, soundBeacons, false);
+      this._buildSpilledBookCart(130.5, yAt(130.5), -5.7, 0.2, group, rand);
+
+      // Abandoned Riemann zeta sculpture toppled across the lobby floor
+      this._buildZetaSculpture(143.0, yAt(143.0), -2.6, 0.35, group, animators, interactables);
+      // CMU Lean Club A-frame signs near the entrance and further down the spine
+      this._buildLeanClubSign(147.6, yAt(147.6), 0.55, Math.PI + 0.25, 0, group, interactables);
+      this._buildLeanClubSign(121.0, yAt(121.0), -4.4, 0.4, 1, group, interactables);
+      this._scatterMakingMathFlyers(144.5, yAt(144.5), -1.2, 4, group, rand);
+      this._scatterMakingMathFlyers(136.5, yAt(136.5), -3.9, 3, group, rand);
+    }
+
+    // 3. REAL PHYSICAL WALKABLE 3D STAIRCASES (including Room 188 curved Guastavino stair!)
+    for (const st of (this.world.stairs || [])) {
+      const idx = st.landings.findIndex((l) => l.floor === floorId);
+      if (idx === -1) continue;
+      const cur = st.landings[idx];
+      const below = idx > 0 ? st.landings[idx - 1] : null;
+      const above = idx < st.landings.length - 1 ? st.landings[idx + 1] : null;
+      this._buildStaircase(cur, above, below, st, group, interactables, stairZones, yAt);
+    }
+
+    // 4. Vertical Brass Lift Stations
+    for (const lift of (this.world.lifts || [])) {
+      const stop = lift.stops.find((s) => s.floor === floorId);
+      if (!stop) continue;
+      this._buildLiftStation(stop.x, yAt(stop.x), stop.z, lift, group, animators, interactables);
+    }
+
+    // 5. The 219 Suite Massive Glowing Orb (Floor 2) + Riemannian signal beacon nearby
+    if (floorId === '2' && this.world.orb219) {
+      const ox = this.world.orb219.x;
+      const oz = this.world.orb219.z;
+      orbController = this._build219SuiteMassiveOrb(ox, yAt(ox), oz, group, animators, interactables);
+      soundBeacons.push({ x: ox + 12, z: oz, kind: 'riemann', radius: 34 });
+    }
+    // Baker Entrance subtle warning chime & radio signal near east portico on Floor 1
+    if (floorId === '1') {
+      soundBeacons.push({ x: this.world.spawn.x - 14, z: this.world.spawn.z, kind: 'warning', radius: 28 });
+    }
+
+    const built = { group, animators, interactables, stairZones, soundBeacons, orbController };
+    this.builtFloors.set(floorId, built);
+    return built;
+  }
+
+  // =========================================================================
+  // DEPARTMENT-SPECIFIC ROOM OBJECTS, ARCHIVAL TEXT PROJECTORS & INSTRUMENTS
+  // =========================================================================
+  _deptTextKey(dept) {
+    if (dept.includes('philosophy')) return 'philosophy';
+    if (dept.includes('history')) return 'history';
+    if (dept.includes('english') || dept.includes('press')) return 'english';
+    if (dept.includes('languages') || dept.includes('linguistic')) return 'languages';
+    if (dept.includes('statistics')) return 'statistics';
+    if (dept.includes('civil') || dept.includes('environmental')) return 'civil';
+    if (dept.includes('psychology') || dept.includes('neuroscience')) return 'psychology';
+    if (dept.includes('social & decision')) return 'sds';
+    if (dept.includes('architecture') || dept.includes('design')) return 'architecture';
+    if (dept.includes('dean') || dept.includes('provost') || dept.includes('registrar') || dept.includes('enrollment')) return 'dietrich';
+    if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('network') || dept.includes('cluster') || dept.includes('cabling') || dept.includes('telecom') || dept.includes('fms')) return 'engineering';
+    return 'dietrich';
+  }
+
+  _placeDepartmentPiece(room, cx, cy, cz, yaw, group, animators, interactables, soundBeacons, rand) {
+    const dept = (room.dept || '').toLowerCase();
+    const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+
+    if (room.spaceType === 'auditorium') {
+      this._buildLecturePodium(cx, cy, cz, yaw, group, animators, interactables);
+      this._buildTapeDeck(cx + 2.2, cy, cz - 1.2, yaw, 'Looping Lecture Tape', group, animators, interactables, soundBeacons);
+      return;
+    }
+
+    // ~24% of departmental rooms feature a glowing magic-lantern text projector or archival reader screen!
+    if (rand() < 0.24) {
+      const tKey = this._deptTextKey(dept);
+      const entries = ARCHIVAL_TEXTS[tKey] || ARCHIVAL_TEXTS.dietrich;
+      const entry = entries[Math.floor(rand() * entries.length)];
+      this._buildArchivalProjector(cx, cy, cz, yaw, entry, room.dept || 'Baker–Porter Archive', rand() > 0.45 ? 'amber' : 'cyan', group, animators, interactables);
+      return;
+    }
+
+    let kind;
+    if (dept.includes('philosophy')) {
+      kind = pick(['polyhedron', 'orrery', 'alchemicalBench', 'foucault', 'organ', 'chalkboard:0', 'art:dietrich_alchemy', 'folio:fludd_monochord', 'folio:kepler_solids', 'telescope', 'tapeDeck']);
+    } else if (dept.includes('history')) {
+      kind = pick(['globe', 'library', 'art:pittsburgh_miracle', 'art:miami_gaiasphere', 'easel:kircher_mundus', 'folio:cellarius_atlas', 'cabinet', 'barometer', 'chalkboard:1', 'tapeDeck']);
+    } else if (dept.includes('english') || dept.includes('press')) {
+      kind = pick(['press', 'library', 'organ', 'folio:diderot_press', 'art:pittsburgh_miracle', 'cameraObscura', 'clock', 'pneumatic', 'tapeDeck']);
+    } else if (dept.includes('languages') || dept.includes('linguistic')) {
+      kind = pick(['phonograph', 'library', 'telegraph', 'folio:kircher_mundus', 'art:riemannian_signal', 'cabinet', 'reckoner', 'radioConsole']);
+    } else if (dept.includes('statistics')) {
+      kind = pick(['galton', 'reckoner', 'chalkboard:2', 'chalkboard:0', 'telegraph', 'foucault', 'art:riemannian_signal', 'folio:kepler_solids', 'orrery']);
+    } else if (dept.includes('civil') || dept.includes('environmental')) {
+      kind = pick(['bridge', 'flume', 'foucault', 'pneumatic', 'barometer', 'art:pittsburgh_miracle', 'drafting', 'alchemicalBench']);
+    } else if (dept.includes('psychology') || dept.includes('neuroscience')) {
+      kind = pick(['zoetrope', 'microscope', 'art:alienist_mindmap', 'cameraObscura', 'alchemicalBench', 'folio:vesalius_anatomy', 'easel:hooke_flea', 'cabinet', 'tapeDeck']);
+    } else if (dept.includes('social & decision')) {
+      kind = pick(['balance', 'reckoner', 'galton', 'chalkboard:2', 'telegraph', 'globe', 'art:miami_gaiasphere', 'clock']);
+    } else if (dept.includes('architecture') || dept.includes('design')) {
+      kind = pick(['drafting', 'foucault', 'art:orb_219_blueprint', 'art:pittsburgh_miracle', 'cameraObscura', 'easel:kircher_optics', 'telescope', 'balance']);
+    } else if (dept.includes('dean') || dept.includes('provost') || dept.includes('registrar') || dept.includes('enrollment')) {
+      kind = pick(['clock', 'organ', 'alchemicalBench', 'pneumatic', 'art:dietrich_alchemy', 'art:miami_gaiasphere', 'cabinet', 'globe', 'radioConsole']);
+    } else if (dept.includes('mechanical') || dept.includes('electrical')) {
+      kind = pick(['gearTower', 'hauksbee', 'pneumatic', 'foucault', 'condenser', 'barometer', 'easel:hooke_microscope', 'bridge', 'radioConsole']);
+    } else if (dept.includes('network') || dept.includes('cluster') || dept.includes('cabling') || dept.includes('telecom')) {
+      kind = pick(['switchboard', 'telegraph', 'radioConsole', 'hauksbee', 'pneumatic', 'reckoner', 'art:riemannian_signal', 'condenser']);
+    } else if (dept.includes('fms') || room.spaceType === 'mechanical' || room.spaceType === 'utility') {
+      kind = pick(['boiler', 'pneumatic', 'alchemicalBench', 'gearTower', 'barometer', 'hauksbee', 'radioConsole']);
+    } else {
+      kind = pick([
+        'orrery', 'foucault', 'organ', 'alchemicalBench', 'pneumatic', 'telegraph', 'chalkboard:1',
+        'telescope', 'alembic', 'microscope', 'hauksbee', 'cameraObscura', 'reckoner', 'cabinet',
+        'art:dietrich_alchemy', 'art:pittsburgh_miracle', 'art:alienist_mindmap',
+      ]);
+    }
+
+    if (kind.startsWith('folio:')) {
+      this._buildArchivalFolioLectern(cx, cy, cz, yaw, kind.slice(6), group, interactables);
+    } else if (kind.startsWith('easel:')) {
+      this._buildArchivalEasel(cx, cy, cz, yaw, kind.slice(6), group, interactables);
+    } else if (kind.startsWith('chalkboard:')) {
+      this.setpieces.buildChalkboardEasel(cx, cy, cz, yaw, Number(kind.slice(11)), group, interactables);
+    } else if (kind.startsWith('art:')) {
+      const k = kind.slice(4);
+      const captions = {
+        miami_gaiasphere: 'The Miami Gaiasphere — Destination Habitat',
+        riemannian_signal: 'Riemannian Signal Harmonics — Intercept Plate',
+        dietrich_alchemy: 'Alchemists & Theosophists of Dietrich College',
+        pittsburgh_miracle: 'The Pittsburgh Miracle — Orbital Ascent',
+        orb_219_blueprint: 'Suite 219 Containment Rotunda Cross-Section',
+        alienist_mindmap: 'Alienist Treatise on Optics & Perception',
+      };
+      this.setpieces.buildCustomArtDisplay(cx, cy, cz, yaw, k, captions[k] || 'Archival Plate', group, interactables);
+    } else if (kind === 'foucault') this.setpieces.buildFoucaultPendulum(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'organ') this.setpieces.buildPipeOrganConsole(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
+    else if (kind === 'alchemicalBench') this.setpieces.buildSinuousAlchemicalBench(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
+    else if (kind === 'pneumatic') this.setpieces.buildPneumaticDispatchTerminal(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
+    else if (kind === 'telegraph') this.setpieces.buildTelegraphDesk(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
+    else if (kind === 'tapeDeck') {
+      this._buildTapeDeck(cx, cy, cz, yaw, `${room.dept || 'Archive'} Recorded Lecture`, group, animators, interactables, soundBeacons);
+    } else if (kind === 'radioConsole') {
+      this._buildRadioConsole(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
+    } else if (kind === 'polyhedron') this._buildPhilosophyPolyhedron(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'orrery') this._buildCelestialOrrery(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'globe') this._buildHistoryGlobeArchive(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'library') this._buildLibraryStack(cx, cy, cz, yaw, group, rand);
+    else if (kind === 'press') this._buildPrintingPress(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'phonograph') this._buildLinguisticsPhonograph(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'galton') this._buildStatisticsGaltonBoard(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'bridge') this._buildCivilTrussBridge(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'flume') this._buildHydraulicFlume(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'zoetrope') this._buildPsychologyZoetrope(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'balance') this._buildDecisionBalance(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'drafting') this._buildArchitectureDraftingTable(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'clock') this._buildGrandfatherClock(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'switchboard') this._buildTelecomSwitchboard(cx, cy, cz, yaw, group, animators, interactables, rand);
+    else if (kind === 'gearTower') this._buildGearTower(cx, cy, cz, yaw, group, animators, interactables, rand);
+    else if (kind === 'condenser') this._buildCondenserCoil(cx, cy, cz, yaw, group, animators, interactables, rand);
+    else if (kind === 'boiler') this._buildCopperBoiler(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'telescope') this._buildBrassTelescope(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'alembic') this._buildAlchemicalAlembic(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'microscope') this._buildHookeMicroscope(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'hauksbee') this._buildHauksbeeElectrostatic(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'cameraObscura') this._buildCameraObscura(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'reckoner') this._buildLeibnizReckoner(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'barometer') this._buildTorricelliBarometer(cx, cy, cz, yaw, group, animators, interactables);
+    else if (kind === 'cabinet') this._buildWunderkammerCabinet(cx, cy, cz, yaw, group, rand);
+  }
+
+  // 15. BRASS REFRACTING TELESCOPE ON MAHOGANY TRIPOD (Galileo / Hevelius)
+  _buildBrassTelescope(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 1.48, 8), this.mats.mahogany);
+      leg.position.set(Math.cos(a) * 0.34, 0.68, Math.sin(a) * 0.34);
+      leg.rotation.z = Math.cos(a) * 0.28;
+      leg.rotation.x = -Math.sin(a) * 0.28;
+      g.add(leg);
+    }
+    const mount = new THREE.Group();
+    mount.position.y = 1.42;
+    g.add(mount);
+
+    const cradle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.22, 10), this.mats.brass);
+    mount.add(cradle);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.048, 1.55, 14), this.mats.brass);
+    tube.rotation.z = Math.PI * 0.36;
+    tube.position.set(0.08, 0.14, 0);
+    mount.add(tube);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.08, 12), this.mats.plasmaCyan);
+    lens.position.set(0.76, 0.48, 0);
+    lens.rotation.y = Math.PI / 2;
+    mount.add(lens);
+
+    let sweep = 1;
+    animators.push((t, dt, boost) => {
+      mount.rotation.y = Math.sin(t * 0.28 * sweep * boost + x) * 0.55;
+    });
+    interactables.push({
+      x, y: y + 1.4, z, radius: 2.6,
+      label: 'Slew Brass Refracting Telescope',
+      action: (sound) => {
+        sweep = sweep === 1 ? 2.8 : 1;
+        sound.playLeverClunk();
+        return 'Telescope azimuth gear turned toward the outer planets.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 16. ALCHEMICAL COPPER ALEMBIC STILL (Dietrich College Alchemists & Theosophists)
+  _buildAlchemicalAlembic(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.86, 0.78), this.mats.oak);
+    bench.position.y = 0.43;
+    g.add(bench);
+
+    // Copper brazier & glowing ember ring
+    const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.30, 12), this.mats.darkIron);
+    brazier.position.set(-0.36, 1.01, 0);
+    g.add(brazier);
+    const ember = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), this.mats.plasmaRuby);
+    ember.position.set(-0.36, 1.15, 0);
+    g.add(ember);
+
+    // Copper cucurbit & dome helm
+    const cucurbit = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), this.mats.copper);
+    cucurbit.position.set(-0.36, 1.44, 0);
+    g.add(cucurbit);
+    const helm = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.34, 14), this.mats.brass);
+    helm.position.set(-0.36, 1.78, 0);
+    g.add(helm);
+
+    // Angled copper retort condensing beak -> glowing green receiving flask
+    const beak = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.055, 0.92, 8), this.mats.copper);
+    beak.position.set(0.06, 1.56, 0);
+    beak.rotation.z = 0.92;
+    g.add(beak);
+    const flask = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), this.mats.emeraldFlask);
+    flask.position.set(0.42, 1.12, 0);
+    g.add(flask);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.24, 10), this.mats.glassTube);
+    neck.position.set(0.42, 1.38, 0);
+    g.add(neck);
+
+    let simmer = 1;
+    animators.push((t) => {
+      ember.scale.setScalar(0.92 + 0.12 * Math.sin(t * 4.2 * simmer + z));
+      flask.scale.setScalar(0.98 + 0.03 * Math.sin(t * 2.6 * simmer));
+    });
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.6,
+      label: 'Stoke Alchemical Alembic',
+      action: (sound) => {
+        simmer = simmer === 1 ? 2.5 : 1;
+        sound.playSteamHiss(0.09);
+        return 'Distillate bubbles gently through the copper retort.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 17. ROBERT HOOKE COMPOUND BRASS MICROSCOPE (1665 Micrographia)
+  _buildHookeMicroscope(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.86, 0.72), this.mats.mahogany);
+    table.position.y = 0.43;
+    g.add(table);
+
+    const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.08, 16), this.mats.brass);
+    basePlate.position.set(0.18, 0.90, 0);
+    g.add(basePlate);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.78, 8), this.mats.brass);
+    pillar.position.set(0.28, 1.30, 0);
+    g.add(pillar);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.065, 0.62, 14), this.mats.copper);
+    barrel.position.set(0.16, 1.36, 0);
+    barrel.rotation.z = -0.32;
+    g.add(barrel);
+
+    // Water-globe condenser lamp beside the microscope (as drawn in Micrographia!)
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.28, 12), this.mats.brass);
+    lampBase.position.set(-0.26, 1.00, 0);
+    g.add(lampBase);
+    const globeLens = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), this.mats.amberFlask);
+    globeLens.position.set(-0.22, 1.24, 0);
+    g.add(globeLens);
+
+    let focus = 0;
+    animators.push((t) => {
+      barrel.position.y = 1.36 + Math.sin(t * 1.2 + focus) * 0.025;
+      globeLens.scale.setScalar(0.97 + 0.04 * Math.sin(t * 3.1));
+    });
+    interactables.push({
+      x, y: y + 1.2, z, radius: 2.5,
+      label: 'Focus Hooke Compound Microscope',
+      action: (sound) => {
+        focus += 1.5;
+        sound.playLeverClunk();
+        return 'Brass focus barrel turned over the cork specimen stage.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 18. HAUKSBEE ELECTROSTATIC GLASS GLOBE & LEYDEN JAR BATTERY (1706)
+  _buildHauksbeeElectrostatic(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.88, 0.72), this.mats.oak);
+    frame.position.y = 0.44;
+    g.add(frame);
+
+    const wheel = new THREE.Mesh(this.geos.gearBig, this.mats.brass);
+    wheel.position.set(-0.36, 1.32, 0);
+    g.add(wheel);
+
+    const glassGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 14), this.mats.glassTube);
+    glassGlobe.position.set(0.22, 1.34, 0);
+    g.add(glassGlobe);
+    const innerSpark = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), this.mats.plasmaCyan);
+    innerSpark.position.set(0.22, 1.34, 0);
+    g.add(innerSpark);
+
+    // 3 Leyden condenser jars in a row
+    for (let k = -1; k <= 1; k++) {
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.28, 10), this.mats.leydenGlass);
+      jar.position.set(0.56, 1.02, k * 0.20);
+      g.add(jar);
+      const rod = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), this.mats.brass);
+      rod.position.set(0.56, 1.22, k * 0.20);
+      g.add(rod);
+    }
+
+    let charge = 1;
+    animators.push((t, dt, boost) => {
+      wheel.rotation.z -= dt * 1.8 * charge * boost;
+      glassGlobe.rotation.y += dt * 3.6 * charge * boost;
+      innerSpark.scale.setScalar(0.75 + 0.35 * Math.abs(Math.sin(t * 5.0 * charge)));
+    });
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.6,
+      label: 'Crank Electrostatic Glass Globe',
+      action: (sound) => {
+        charge = charge === 1 ? 3.0 : 1;
+        sound.playSteamHiss(0.07);
+        return 'Pale electrostatic glow brightens inside the evacuated sphere.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 19. CAMERA OBSCURA OPTICAL CABINET (Kircher, Ars Magna Lucis et Umbrae)
+  _buildCameraObscura(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.92, 0.95), this.mats.mahogany);
+    stand.position.y = 0.46;
+    g.add(stand);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.78, 1.05), this.mats.mahogany);
+    box.position.y = 1.30;
+    g.add(box);
+    const lensBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.36, 14), this.mats.brass);
+    lensBarrel.rotation.x = Math.PI / 2;
+    lensBarrel.position.set(0, 1.32, 0.62);
+    g.add(lensBarrel);
+    const lensGlass = new THREE.Mesh(new THREE.CircleGeometry(0.12, 12), this.mats.plasmaAmber);
+    lensGlass.position.set(0, 1.32, 0.81);
+    g.add(lensGlass);
+
+    // Frosted ground-glass viewing screen tilted on top
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66), this.mats.plateMats.kircher_optics || this.mats.parchment);
+    screen.rotation.x = -Math.PI * 0.42;
+    screen.position.set(0, 1.74, -0.04);
+    g.add(screen);
+
+    let slide = 0;
+    animators.push((t) => {
+      lensBarrel.position.z = 0.62 + Math.sin(t * 0.9 + slide) * 0.05;
+    });
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.5,
+      label: 'Adjust Camera Obscura Lens',
+      action: (sound) => {
+        slide += 1.6;
+        sound.playLeverClunk();
+        return 'Brass lens sleeve focused onto the ground-glass screen.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 20. LEIBNIZ STEPPED RECKONER / MECHANICAL CALCULATOR DESK
+  _buildLeibnizReckoner(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.86, 0.78), this.mats.oak);
+    desk.position.y = 0.43;
+    g.add(desk);
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.28, 0.46), this.mats.brass);
+    housing.position.set(0, 1.00, 0);
+    g.add(housing);
+
+    const dials = [];
+    for (let i = 0; i < 6; i++) {
+      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 12), this.mats.gaugeFace);
+      dial.position.set(-0.38 + i * 0.15, 1.16, 0.04);
+      g.add(dial);
+      dials.push(dial);
+    }
+    const crank = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 8), this.mats.copper);
+    crank.position.set(0.62, 1.06, 0);
+    crank.rotation.z = Math.PI / 2;
+    g.add(crank);
+
+    let cycles = 1;
+    animators.push((t, dt, boost) => {
+      dials.forEach((d, idx) => {
+        d.rotation.y += dt * (0.4 + idx * 0.22) * cycles * boost;
+      });
+    });
+    interactables.push({
+      x, y: y + 1.1, z, radius: 2.5,
+      label: 'Turn Stepped Reckoner Crank',
+      action: (sound) => {
+        cycles = cycles === 1 ? 3.5 : 1;
+        sound.playLeverClunk();
+        return 'Number drums stepped through a calculation cycle.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 21. TORRICELLI MERCURY BAROMETER COLUMN (1643)
+  _buildTorricelliBarometer(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.54, 2.32, 0.34), this.mats.mahogany);
+    stand.position.y = 1.16;
+    g.add(stand);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.85, 10), this.mats.glassTube);
+    tube.position.set(0, 1.24, 0.20);
+    g.add(tube);
+    const mercury = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.25, 8), new THREE.MeshStandardMaterial({ color: '#cfd8e4', roughness: 0.12, metalness: 0.95 }));
+    mercury.position.set(0, 0.95, 0.20);
+    g.add(mercury);
+    const dial = new THREE.Mesh(new THREE.CircleGeometry(0.18, 16), this.mats.gaugeFace);
+    dial.position.set(0, 2.02, 0.18);
+    g.add(dial);
+
+    animators.push((t) => {
+      mercury.scale.y = 0.95 + 0.08 * Math.sin(t * 0.7 + x);
+    });
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.4,
+      label: 'Read Atmospheric Barometer',
+      action: (sound) => {
+        sound.playClockTick();
+        return 'Station hull pressure steady at 760 mmHg.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 22. WUNDERKAMMER / APOTHECARY CURIOSITIES CABINET
+  _buildWunderkammerCabinet(x, y, z, yaw, group, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.48, 2.25, 0.52), this.mats.mahogany);
+    cab.position.y = 1.125;
+    g.add(cab);
+    const glassFront = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.92), this.mats.glassTube);
+    glassFront.position.set(0, 1.18, 0.27);
+    g.add(glassFront);
+
+    const vialMats = [this.mats.emeraldFlask, this.mats.amberFlask, this.mats.leydenGlass, this.mats.brass, this.mats.limestone];
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 5; col++) {
+        const m = vialMats[Math.floor(rand() * vialMats.length)];
+        const obj = rand() > 0.4
+          ? new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.24, 8), m)
+          : new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), m);
+        obj.position.set(-0.48 + col * 0.24, 0.42 + row * 0.46, 0.16);
+        g.add(obj);
+      }
+    }
+    group.add(g);
+  }
+
+  // 23. ANTIQUARIAN ARCHIVAL FOLIO LECTERN (Real 17th–18th c. Wikimedia Plates!)
+  _buildArchivalFolioLectern(x, y, z, yaw, plateKey, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.36, 1.08, 10), this.mats.mahogany);
+    ped.position.y = 0.54;
+    g.add(ped);
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.08, 0.86), this.mats.mahogany);
+    desk.position.set(0, 1.12, 0);
+    desk.rotation.x = 0.38;
+    g.add(desk);
+
+    const pMat = this.mats.plateMats[plateKey] || this.mats.parchment;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.76), pMat);
+    plate.position.set(0, 1.18, 0.02);
+    plate.rotation.x = -Math.PI / 2 + 0.38;
+    g.add(plate);
+
+    const title = PLATE_TITLES[plateKey] || 'Historical Archival Plate';
+    interactables.push({
+      x, y: y + 1.2, z, radius: 2.6,
+      label: `Inspect Archival Folio (${title})`,
+      action: (sound) => {
+        sound.playFootstep('wood');
+        return title;
+      },
+    });
+    group.add(g);
+  }
+
+  // 24. FRAMED ARCHIVAL ENGRAVING GALLERY EASEL (Real 17th–18th c. Wikimedia Plates!)
+  _buildArchivalEasel(x, y, z, yaw, plateKey, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    for (const sx of [-0.42, 0.42]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.05, 8), this.mats.mahogany);
+      leg.position.set(sx, 0.98, 0.08);
+      leg.rotation.x = -0.14;
+      g.add(leg);
+    }
+    const backLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.95, 8), this.mats.mahogany);
+    backLeg.position.set(0, 0.92, -0.34);
+    backLeg.rotation.x = 0.28;
+    g.add(backLeg);
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.18, 0.07), this.mats.mahogany);
+    frame.position.set(0, 1.54, 0.14);
+    frame.rotation.x = -0.14;
+    g.add(frame);
+    const pMat = this.mats.plateMats[plateKey] || this.mats.parchment;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 1.04), pMat);
+    plate.position.set(0, 1.54, 0.185);
+    plate.rotation.x = -0.14;
+    g.add(plate);
+
+    const title = PLATE_TITLES[plateKey] || 'Framed Archival Engraving';
+    interactables.push({
+      x, y: y + 1.4, z, radius: 2.7,
+      label: 'Examine Framed Engraving',
+      action: (sound) => {
+        sound.playClockTick();
+        return title;
+      },
+    });
+    group.add(g);
+  }
+
+  // 1. PHILOSOPHY: Floating Platonic Polyhedra in nested brass rings + lectern
+  _buildPhilosophyPolyhedron(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const ped = new THREE.Mesh(this.geos.pedestal, this.mats.mahogany);
+    ped.position.y = 0.425;
+    g.add(ped);
+
+    const cradle = new THREE.Group();
+    cradle.position.y = 1.65;
+    g.add(cradle);
+
+    const outer = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 0), new THREE.MeshStandardMaterial({ color: '#c9a050', wireframe: true }));
+    const inner = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), this.mats.plasmaAmber);
+    const ring = new THREE.Mesh(this.geos.torusRing, this.mats.brass);
+    cradle.add(outer, inner, ring);
+
+    let speed = 1;
+    animators.push((t, dt, boost) => {
+      outer.rotation.y += dt * 0.4 * speed * boost;
+      outer.rotation.x += dt * 0.25 * speed * boost;
+      inner.rotation.y -= dt * 0.8 * speed * boost;
+      ring.rotation.z += dt * 0.35 * speed * boost;
+      cradle.position.y = 1.65 + Math.sin(t * 1.4 + x) * 0.05;
+    });
+
+    interactables.push({
+      x, y: y + 1.5, z, radius: 2.6,
+      label: 'Turn Philosophical Polyhedron',
+      action: (sound) => {
+        speed = speed === 1 ? 3.2 : 1;
+        sound.playLeverClunk();
+        return speed > 1 ? 'Polyhedral frame set into faster motion.' : 'Frame slowed to quiet rotation.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 2. HISTORY: Illuminated Antique Globe on turned oak stand + rolled scrolls
+  _buildHistoryGlobeArchive(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.46, 0.88, 10), this.mats.mahogany);
+    stand.position.y = 0.44;
+    g.add(stand);
+
+    const meridian = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.032, 8, 28), this.mats.brass);
+    meridian.position.y = 1.48;
+    meridian.rotation.z = 0.41; // Earth axial tilt 23.5 deg
+    g.add(meridian);
+
+    const globe = new THREE.Mesh(
+      new THREE.SphereGeometry(0.47, 24, 18),
+      new THREE.MeshStandardMaterial({ map: this.textures.antiqueGlobeMap, roughness: 0.55, metalness: 0.04 })
+    );
+    globe.position.y = 1.48;
+    globe.rotation.z = 0.41;
+    g.add(globe);
+
+    // Rolled parchment scrolls resting on a brass side rack
+    for (let k = 0; k < 3; k++) {
+      const scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.56, 8), this.mats.parchment);
+      scroll.rotation.z = Math.PI / 2;
+      scroll.position.set(0.0, 0.94 + k * 0.08, 0.46);
+      g.add(scroll);
+    }
+
+    let spin = 0.35;
+    animators.push((t, dt, boost) => {
+      globe.rotation.y += dt * spin * boost;
+    });
+
+    interactables.push({
+      x, y: y + 1.4, z, radius: 2.6,
+      label: 'Spin Historical Globe',
+      action: (sound) => {
+        spin = spin > 1 ? 0.35 : 2.6;
+        sound.playLeverClunk();
+        return 'The antique globe turns slowly on its meridian.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 3. ENGLISH / CMU PRESS: Mechanical Rotary Printing Press with rolling brass cylinders
+  _buildPrintingPress(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Cast-iron press bed & frame
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.85, 0.86), this.mats.darkIron);
+    bed.position.y = 0.425;
+    g.add(bed);
+    for (const sx of [-0.62, 0.62]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35, 0.72), this.mats.darkIron);
+      side.position.set(sx, 1.15, 0);
+      g.add(side);
+    }
+    const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.14, 14), this.mats.brass);
+    roller.rotation.z = Math.PI / 2;
+    roller.position.set(0, 1.32, 0);
+    g.add(roller);
+
+    const inkRoller = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.14, 12), this.mats.copper);
+    inkRoller.rotation.z = Math.PI / 2;
+    inkRoller.position.set(0, 1.66, 0.14);
+    g.add(inkRoller);
+
+    const flywheel = new THREE.Mesh(this.geos.gearBig, this.mats.brass);
+    flywheel.rotation.y = Math.PI / 2;
+    flywheel.position.set(0.76, 1.25, 0);
+    g.add(flywheel);
+
+    // Fresh parchment sheet resting on press bed
+    const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.02, 0.56), this.mats.parchment);
+    sheet.position.set(0, 0.87, 0.12);
+    g.add(sheet);
+
+    let speed = 1;
+    animators.push((t, dt, boost) => {
+      const s = speed * boost;
+      roller.rotation.x += dt * 1.4 * s;
+      inkRoller.rotation.x -= dt * 2.4 * s;
+      flywheel.rotation.z += dt * 1.1 * s;
+      sheet.position.z = 0.12 + Math.sin(t * 2.2 * s) * 0.16;
+    });
+
+    interactables.push({
+      x, y: y + 1.2, z, radius: 2.7,
+      label: 'Cycle Printing Press',
+      action: (sound) => {
+        speed = speed === 1 ? 2.8 : 1;
+        sound.playLeverClunk();
+        return speed > 1 ? 'Press rollers running.' : 'Press returned to idle pace.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 4. ENGLISH / GENERAL: Tall Floor-to-Ceiling Carved Oak Bookcase
+  _buildLibraryStack(x, y, z, yaw, group, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.35, 0.44), this.mats.mahogany);
+    frame.position.y = 1.175;
+    g.add(frame);
+
+    const bookMats = [this.mats.bookRed, this.mats.bookGreen, this.mats.bookBlue, this.mats.bookOchre];
+    for (let shelf = 0; shelf < 4; shelf++) {
+      const sy = 0.34 + shelf * 0.52;
+      for (let bx = -0.58; bx <= 0.58; bx += 0.16) {
+        const bh = 0.28 + rand() * 0.12;
+        const book = new THREE.Mesh(new THREE.BoxGeometry(0.11, bh, 0.32), bookMats[Math.floor(rand() * bookMats.length)]);
+        book.position.set(bx, sy + bh * 0.5, 0.08);
+        g.add(book);
+      }
+    }
+    const brassTop = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.08, 0.48), this.mats.brass);
+    brassTop.position.y = 2.38;
+    g.add(brassTop);
+    group.add(g);
+  }
+
+  // 5. LANGUAGES & LINGUISTICS: Brass Acoustic Phonograph Horn + Wax Cylinder
+  _buildLinguisticsPhonograph(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.05, 0.82), this.mats.mahogany);
+    cabinet.position.y = 0.525;
+    g.add(cabinet);
+
+    const platter = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 18), this.mats.darkIron);
+    platter.position.y = 1.09;
+    g.add(platter);
+
+    const hornNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.55, 10), this.mats.brass);
+    hornNeck.position.set(-0.18, 1.38, -0.15);
+    hornNeck.rotation.z = -0.45;
+    g.add(hornNeck);
+
+    const hornBell = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.72, 16, 1, true), this.mats.brass);
+    hornBell.position.set(0.12, 1.72, 0.06);
+    hornBell.rotation.z = -Math.PI * 0.62;
+    g.add(hornBell);
+
+    let speed = 1;
+    animators.push((t, dt, boost) => {
+      platter.rotation.y += dt * 2.2 * speed * boost;
+    });
+
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.6,
+      label: 'Wind Acoustic Phonograph',
+      action: (sound) => {
+        speed = speed === 1 ? 2.5 : 1;
+        sound.playLiftBell();
+        return 'Brass horn resonates with a faint archival recording.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 6. STATISTICS & DATA SCIENCE: Mechanical Galton Probability Board (Bell Curve!)
+  _buildStatisticsGaltonBoard(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.78, 0.48), this.mats.oak);
+    stand.position.y = 0.39;
+    g.add(stand);
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.56, 0.16), this.mats.mahogany);
+    frame.position.y = 1.56;
+    g.add(frame);
+
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.20, 1.44, 0.20), this.mats.glassTube);
+    glass.position.y = 1.56;
+    g.add(glass);
+
+    // Triangular brass peg lattice
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col <= row; col++) {
+        const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.22, 6), this.mats.brass);
+        peg.rotation.x = Math.PI / 2;
+        peg.position.set((col - row * 0.5) * 0.18, 2.08 - row * 0.16, 0.02);
+        g.add(peg);
+      }
+    }
+
+    // Glowing normal-distribution histogram bars along the bottom!
+    const heights = [0.08, 0.18, 0.36, 0.54, 0.62, 0.54, 0.36, 0.18, 0.08];
+    const bars = [];
+    heights.forEach((h, i) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.09, h, 0.12), this.mats.plasmaAmber);
+      bar.position.set((i - 4) * 0.125, 0.88 + h * 0.5, 0.02);
+      g.add(bar);
+      bars.push({ bar, baseH: h, idx: i });
+    });
+
+    let active = 1;
+    animators.push((t, dt, boost) => {
+      bars.forEach((b) => {
+        const s = 0.85 + 0.2 * Math.sin(t * 2.4 * active + b.idx * 0.6);
+        b.bar.scale.y = s;
+      });
+    });
+
+    interactables.push({
+      x, y: y + 1.4, z, radius: 2.6,
+      label: 'Release Galton Bead Cascade',
+      action: (sound) => {
+        active = active === 1 ? 3.0 : 1;
+        sound.playLeverClunk();
+        return 'Beads cascade through the brass pins into a bell curve.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 7. CIVIL & ENVIRONMENTAL ENGINEERING: Scale Brass Truss Bridge Model
+  _buildCivilTrussBridge(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Two masonry bridge piers + wooden display plinth
+    const table = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.84, 0.82), this.mats.oak);
+    table.position.y = 0.42;
+    g.add(table);
+    for (const sx of [-0.82, 0.82]) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.55, 0.58), this.mats.limestone);
+      pier.position.set(sx, 1.12, 0);
+      g.add(pier);
+    }
+    // Truss deck & arch chord
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.08, 0.46), this.mats.darkIron);
+    deck.position.y = 1.40;
+    g.add(deck);
+    for (const sz of [-0.21, 0.21]) {
+      const topChord = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.055, 0.055), this.mats.brass);
+      topChord.position.set(0, 1.88, sz);
+      g.add(topChord);
+      for (let i = -3; i <= 3; i++) {
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.52, 6), this.mats.brass);
+        strut.position.set(i * 0.23, 1.64, sz);
+        strut.rotation.z = (i % 2 === 0 ? 0.35 : -0.35);
+        g.add(strut);
+      }
+    }
+    // Tiny load-test brass carriage moving slowly across the span
+    const car = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.22), this.mats.copper);
+    car.position.set(0, 1.52, 0);
+    g.add(car);
+
+    let speed = 1;
+    animators.push((t, dt, boost) => {
+      car.position.x = Math.sin(t * 0.85 * speed * boost) * 0.72;
+    });
+
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.7,
+      label: 'Run Truss Load Test',
+      action: (sound) => {
+        speed = speed === 1 ? 3.0 : 1;
+        sound.playLeverClunk();
+        return 'Test carriage traversing the brass truss span.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 8. CIVIL & ENVIRONMENTAL ENGINEERING: Glass Hydraulic Flow Flume
+  _buildHydraulicFlume(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.92, 0.62), this.mats.darkIron);
+    base.position.y = 0.46;
+    g.add(base);
+    const channel = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.48, 0.44), this.mats.glassTube);
+    channel.position.y = 1.18;
+    g.add(channel);
+    const water = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.26, 0.36), this.mats.plasmaCyan);
+    water.position.y = 1.08;
+    g.add(water);
+    const wheel = new THREE.Mesh(this.geos.gearMed, this.mats.copper);
+    wheel.position.set(0, 1.32, 0);
+    g.add(wheel);
+
+    let flow = 1;
+    animators.push((t, dt, boost) => {
+      wheel.rotation.z -= dt * 1.8 * flow * boost;
+      water.scale.y = 0.92 + 0.08 * Math.sin(t * 3.5 * flow);
+    });
+
+    interactables.push({
+      x, y: y + 1.2, z, radius: 2.6,
+      label: 'Adjust Hydraulic Flume Flow',
+      action: (sound) => {
+        flow = flow === 1 ? 2.8 : 1;
+        sound.playSteamHiss(0.08);
+        return 'Hydraulic flow rate adjusted.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 9. PSYCHOLOGY / NEUROSCIENCE: Brass Optical Zoetrope Drum & Glass Dome
+  _buildPsychologyZoetrope(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const ped = new THREE.Mesh(this.geos.pedestal, this.mats.mahogany);
+    ped.position.y = 0.425;
+    g.add(ped);
+
+    const drum = new THREE.Group();
+    drum.position.y = 1.25;
+    g.add(drum);
+
+    const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.08, 20), this.mats.brass);
+    drum.add(basePlate);
+    // Slotted zoetrope brass staves
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      const stave = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.03), this.mats.darkIron);
+      stave.position.set(Math.cos(a) * 0.46, 0.30, Math.sin(a) * 0.46);
+      stave.rotation.y = -a + Math.PI / 2;
+      drum.add(stave);
+    }
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), this.mats.plasmaCyan);
+    core.position.y = 0.32;
+    drum.add(core);
+
+    let speed = 1;
+    animators.push((t, dt, boost) => {
+      drum.rotation.y += dt * 1.4 * speed * boost;
+      core.rotation.x += dt * 0.9 * speed;
+    });
+
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.6,
+      label: 'Spin Optical Zoetrope',
+      action: (sound) => {
+        speed = speed === 1 ? 3.5 : 1;
+        sound.playLeverClunk();
+        return 'Optical drum spinning at viewing cadence.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 10. SOCIAL & DECISION SCIENCES: Balanced Brass Decision Scales
+  _buildDecisionBalance(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.86, 0.78), this.mats.mahogany);
+    table.position.y = 0.43;
+    g.add(table);
+
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.05, 10), this.mats.brass);
+    post.position.y = 1.38;
+    g.add(post);
+
+    const beamPivot = new THREE.Group();
+    beamPivot.position.y = 1.86;
+    g.add(beamPivot);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.055, 0.055), this.mats.brass);
+    beamPivot.add(beam);
+
+    for (const s of [-0.52, 0.52]) {
+      const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.48, 6), this.mats.copper);
+      chain.position.set(s, -0.24, 0);
+      beamPivot.add(chain);
+      const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.14, 0.08, 14), this.mats.brass);
+      pan.position.set(s, -0.50, 0);
+      beamPivot.add(pan);
+      const weight = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), s < 0 ? this.mats.plasmaAmber : this.mats.plasmaCyan);
+      weight.position.set(s, -0.42, 0);
+      beamPivot.add(weight);
+    }
+
+    let tiltBias = 0;
+    animators.push((t, dt, boost) => {
+      beamPivot.rotation.z = tiltBias + Math.sin(t * 1.4 * boost + x) * 0.16;
+    });
+
+    interactables.push({
+      x, y: y + 1.4, z, radius: 2.6,
+      label: 'Shift Brass Balance Scale',
+      action: (sound) => {
+        tiltBias = tiltBias === 0 ? 0.24 : (tiltBias > 0 ? -0.24 : 0);
+        sound.playLeverClunk();
+        return 'Balance beam shifted toward equilibrium.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 11. ARCHITECTURE / DESIGN: Illuminated Blueprint Drafting Table + Scale Classical Dome
+  _buildArchitectureDraftingTable(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const legs = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.92, 0.86), this.mats.oak);
+    legs.position.y = 0.46;
+    g.add(legs);
+
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.06, 0.98), this.mats.mahogany);
+    board.position.set(0, 0.98, 0);
+    board.rotation.x = 0.20;
+    g.add(board);
+
+    const sheet = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.02, 0.78), this.mats.blueprint);
+    sheet.position.set(0, 1.02, 0);
+    sheet.rotation.x = 0.20;
+    g.add(sheet);
+
+    // Scale classical dome model mounted on a brass turntable beside the drawing
+    const model = new THREE.Group();
+    model.position.set(0.42, 1.08, -0.16);
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.22, 14), this.mats.limestone);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), this.mats.terracotta);
+    dome.position.y = 0.11;
+    model.add(drum, dome);
+    g.add(model);
+
+    let spin = 0.3;
+    animators.push((t, dt, boost) => {
+      model.rotation.y += dt * spin * boost;
+    });
+
+    interactables.push({
+      x, y: y + 1.2, z, radius: 2.6,
+      label: 'Rotate Architectural Model',
+      action: (sound) => {
+        spin = spin > 1 ? 0.3 : 2.2;
+        sound.playLeverClunk();
+        return 'Scale rotunda turned on its plinth.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 12. DEAN / PROVOST / REGISTRAR / ENROLLMENT: Tall Grandfather Pendulum Clock
+  _buildGrandfatherClock(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 2.38, 0.44), this.mats.mahogany);
+    body.position.y = 1.19;
+    g.add(body);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.18, 0.50), this.mats.brass);
+    crown.position.y = 2.44;
+    g.add(crown);
+
+    const dial = new THREE.Mesh(new THREE.CircleGeometry(0.24, 18), this.mats.gaugeFace);
+    dial.position.set(0, 1.98, 0.23);
+    g.add(dial);
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.18, 0.02), this.mats.darkIron);
+    hand.position.set(0, 1.98, 0.245);
+    g.add(hand);
+
+    const pendPivot = new THREE.Group();
+    pendPivot.position.set(0, 1.56, 0.23);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.82, 6), this.mats.brass);
+    rod.position.y = -0.41;
+    const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 14), this.mats.brass);
+    bob.rotation.x = Math.PI / 2;
+    bob.position.y = -0.82;
+    pendPivot.add(rod, bob);
+    g.add(pendPivot);
+
+    animators.push((t, dt, boost) => {
+      pendPivot.rotation.z = Math.sin(t * Math.PI * 1.0) * 0.24;
+      hand.rotation.z -= dt * 0.25 * boost;
+    });
+
+    interactables.push({
+      x, y: y + 1.5, z, radius: 2.6,
+      label: 'Chime Hall Clock',
+      action: (sound) => {
+        sound.playLiftBell();
+        return 'The brass clock chimes across the office.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 13. NETWORK / CLUSTER / CABLING / TELECOM: Brass Patch-Panel Switchboard
+  _buildTelecomSwitchboard(x, y, z, yaw, group, animators, interactables, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.05, 0.48), this.mats.darkIron);
+    rack.position.y = 1.025;
+    g.add(rack);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.12, 0.52), this.mats.brass);
+    bezel.position.y = 2.08;
+    g.add(bezel);
+
+    const lamps = [];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 5; c++) {
+        const lamp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.042, 8, 6),
+          (r + c) % 2 === 0 ? this.mats.plasmaCyan : this.mats.plasmaAmber
+        );
+        lamp.position.set(-0.38 + c * 0.19, 1.05 + r * 0.22, 0.25);
+        g.add(lamp);
+        lamps.push({ lamp, phase: rand() * 6.28 });
+      }
+    }
+
+    let rate = 1;
+    animators.push((t) => {
+      lamps.forEach((l) => {
+        const on = Math.sin(t * 3.2 * rate + l.phase) > -0.15;
+        l.lamp.scale.setScalar(on ? 1.05 : 0.45);
+      });
+    });
+
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.6,
+      label: 'Cycle Relay Switchboard',
+      action: (sound) => {
+        rate = rate === 1 ? 3.2 : 1;
+        sound.playLeverClunk();
+        return 'Signal relays rerouted across the panel.';
+      },
+    });
+    group.add(g);
+  }
+
+  // 14. AUDITORIUM: Ceremonial Lecture Podium + Brass Acoustic Canopy
+  _buildLecturePodium(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const lectern = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.22, 0.72), this.mats.mahogany);
+    lectern.position.y = 0.61;
+    g.add(lectern);
+    const folio = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.04, 0.44), this.mats.parchment);
+    folio.position.set(0, 1.25, 0);
+    folio.rotation.x = 0.22;
+    g.add(folio);
+
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.06, 10, 32), this.mats.brass);
+    halo.rotation.x = Math.PI / 2;
+    halo.position.y = 3.55;
+    g.add(halo);
+
+    animators.push((t, dt) => {
+      halo.rotation.z += dt * 0.18;
+    });
+    interactables.push({
+      x, y: y + 1.2, z, radius: 3.0,
+      label: 'Tap Lecture Podium Chime',
+      action: (sound) => {
+        sound.playLiftBell();
+        return 'A clear tone echoes through the auditorium.';
+      },
+    });
+    group.add(g);
+  }
+
+  // =========================================================================
+  // WALKABLE STAIRCASES — wall-aware flights with real stairwell openings
+  // =========================================================================
+  // Ray/segment distance along (dx,dz) from (ox,oz); returns Infinity if no hit.
+  _rayHit(ox, oz, dx, dz, c) {
+    const ex = c.x2 - c.x1, ez = c.z2 - c.z1;
+    const denom = dx * ez - dz * ex;
+    if (Math.abs(denom) < 1e-9) return Infinity;
+    const wx = c.x1 - ox, wz = c.z1 - oz;
+    const t = (wx * ez - wz * ex) / denom;
+    const u = (wx * dz - wz * dx) / denom;
+    return t >= 0 && u >= 0 && u <= 1 ? t : Infinity;
+  }
+
+  // Free run length along a direction, testing three parallel rays across the stair width.
+  _stairClearance(colliders, x, z, dirX, dirZ, halfW, maxLen) {
+    let best = maxLen;
+    const px = -dirZ, pz = dirX;
+    for (const off of [-halfW, 0, halfW]) {
+      const ox = x + px * off, oz = z + pz * off;
+      for (const c of colliders) {
+        const t = this._rayHit(ox, oz, dirX, dirZ, c);
+        if (t < best) best = t;
+      }
+    }
+    return best;
+  }
+
+  // Pick the clearest of 16 headings (slight preference for the CAD-specified yaw).
+  _pickStairYaw(colliders, x, z, halfW, preferYaw, avoidYaw = null) {
+    let best = { yaw: preferYaw, clear: -1 };
+    for (let k = 0; k < 16; k++) {
+      const yaw = (k / 16) * Math.PI * 2;
+      if (avoidYaw !== null) {
+        const d = Math.abs(Math.atan2(Math.sin(yaw - avoidYaw), Math.cos(yaw - avoidYaw)));
+        if (d < Math.PI * 0.5 - 1e-3) continue;
+      }
+      const clear = this._stairClearance(colliders, x, z, Math.cos(yaw), -Math.sin(yaw), halfW, 6.0);
+      const pd = Math.abs(Math.atan2(Math.sin(yaw - preferYaw), Math.cos(yaw - preferYaw)));
+      const score = clear - pd * 0.15;
+      if (score > best.clear) best = { yaw, clear, score };
+    }
+    if (best.clear < 0) best.clear = 2.0;
+    return best;
+  }
+
+  _shaftTexture(down) {
+    const key = down ? 'down' : 'up';
+    this._shaftTex = this._shaftTex || {};
+    if (this._shaftTex[key]) return this._shaftTex[key];
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 256;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#2a1d12');
+    g.addColorStop(0.55, '#0b0806');
+    g.addColorStop(1, '#020203');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 256);
+    // Painted treads receding into the shaft (gives depth to the opening)
+    for (let i = 0; i < 9; i++) {
+      const y = 14 + i * 24;
+      const a = Math.max(0, 0.42 - i * 0.05);
+      ctx.fillStyle = `rgba(214,170,110,${a})`;
+      ctx.fillRect(10 + i * 2, y, 108 - i * 4, 3);
+      ctx.fillStyle = `rgba(0,0,0,${0.35 + i * 0.05})`;
+      ctx.fillRect(10 + i * 2, y + 3, 108 - i * 4, 12);
+    }
+    // Faint brass handrail glints at the shaft edges
+    ctx.fillStyle = 'rgba(220,180,90,0.28)';
+    ctx.fillRect(4, 0, 3, 200);
+    ctx.fillRect(121, 0, 3, 200);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._shaftTex[key] = new THREE.MeshBasicMaterial({
+      map: tex,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+    });
+    return this._shaftTex[key];
+  }
+
+  _buildStaircase(cur, above, below, stairDef, group, interactables, stairZones, yAt) {
+    const x = cur.x;
+    const z = cur.z;
+    const fy = yAt(x);
+    const isGrand = stairDef.style === 'curved';
+    const width = isGrand ? 2.0 : 1.7;
+    const halfW = width * 0.5;
+    const ceilH = this.world.bounds.ceilingHeight || 4.2;
+    const stepMat = isGrand ? this.mats.terracotta : this.mats.oak;
+    const built = this.building.builtFloors.get(cur.floor);
+    const colliders = built ? built.colliders : [];
+    let upYaw = null;
+
+    // 1. ASCENDING FLIGHT — rises to a framed opening cut in the ceiling
+    if (above) {
+      const pick = this._pickStairYaw(colliders, x, z, halfW + 0.1, stairDef.yaw || 0);
+      upYaw = pick.yaw;
+      const run = Math.max(2.2, Math.min(4.2, pick.clear - 0.45));
+      const steps = 14;
+      const runStep = run / steps;
+      const riseStep = (ceilH - 0.15) / steps;
+
+      const g = new THREE.Group();
+      g.position.set(x, fy, z);
+      g.rotation.y = upYaw;
+      group.add(g);
+
+      for (let i = 0; i < steps; i++) {
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(runStep + 0.03, 0.06, width), stepMat);
+        tread.position.set(0.3 + (i + 0.5) * runStep, (i + 1) * riseStep - 0.03, 0);
+        g.add(tread);
+        const riser = new THREE.Mesh(new THREE.BoxGeometry(0.03, riseStep, width), this.mats.darkIron);
+        riser.position.set(0.3 + i * runStep, (i + 0.5) * riseStep, 0);
+        g.add(riser);
+      }
+      // Solid stringers under the flight so it never reads as floating planks
+      const flightLen = Math.hypot(run, ceilH - 0.15);
+      const slope = Math.atan2(ceilH - 0.15, run);
+      for (const sz of [-halfW - 0.04, halfW + 0.04]) {
+        const stringer = new THREE.Mesh(new THREE.BoxGeometry(flightLen, 0.3, 0.07), this.mats.mahogany);
+        stringer.rotation.z = slope;
+        stringer.position.set(0.3 + run * 0.5, (ceilH - 0.15) * 0.5 - 0.1, sz);
+        g.add(stringer);
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, flightLen, 8), this.mats.brass);
+        rail.rotation.z = Math.PI / 2 - slope;
+        rail.position.set(0.3 + run * 0.5, (ceilH - 0.15) * 0.5 + 0.9, sz);
+        g.add(rail);
+      }
+      // Newel posts at the foot
+      for (const sz of [-halfW - 0.04, halfW + 0.04]) {
+        const newel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 10), this.mats.brass);
+        newel.position.set(0.3, 0.55, sz);
+        g.add(newel);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), this.mats.brass);
+        cap.position.set(0.3, 1.14, sz);
+        g.add(cap);
+      }
+
+      // Ceiling opening over the upper half of the flight, with a deep coffered frame
+      const holeL = Math.min(run, 2.8);
+      const holeX = 0.3 + run - holeL * 0.5;
+      const holeW = width + 0.3;
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(holeL, holeW), this._shaftTexture(false));
+      hole.rotation.x = Math.PI / 2;
+      hole.position.set(holeX, ceilH - 0.02, 0);
+      g.add(hole);
+      for (const s of [-1, 1]) {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(holeL + 0.2, 0.38, 0.1), this.mats.limestone);
+        side.position.set(holeX, ceilH - 0.19, s * (holeW * 0.5 + 0.05));
+        g.add(side);
+        const end = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.38, holeW + 0.2), this.mats.limestone);
+        end.position.set(holeX + s * (holeL * 0.5 + 0.05), ceilH - 0.19, 0);
+        g.add(end);
+      }
+
+      const plaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.3, 0.42),
+        new THREE.MeshBasicMaterial({ map: makePlaqueTexture(`↑ FLOOR ${above.floor}`, stairDef.name), side: THREE.DoubleSide })
+      );
+      plaque.position.set(0.05, 2.2, halfW + 0.3);
+      plaque.rotation.y = Math.PI / 2;
+      g.add(plaque);
+
+      const dirX = Math.cos(upYaw);
+      const dirZ = -Math.sin(upYaw);
+      stairZones.push({
+        x: x + dirX * 0.3,
+        z: z + dirZ * 0.3,
+        dirX, dirZ,
+        length: run,
+        width: width + 0.4,
+        maxRise: ceilH * 0.85,
+        triggerProg: 0.3,
+        direction: 'up',
+        targetFloor: above.floor,
+        targetX: above.x,
+        targetZ: above.z,
+        label: `Floor ${above.floor}`,
+      });
+      interactables.push({
+        x: x + dirX * 0.8, y: fy + 1.3, z: z + dirZ * 0.8, radius: 2.6,
+        label: `Ascend ${stairDef.name} to Floor ${above.floor}`,
+        action: (sound, game) => {
+          sound.playFootstep('terrazzo');
+          if (game) game.setFloor(above.floor, above.x, above.z);
+          return `Ascended to Floor ${above.floor}.`;
+        },
+      });
+    }
+
+    // 2. DESCENDING FLIGHT — a railed stairwell opening cut into the floor
+    if (below) {
+      const pick = this._pickStairYaw(colliders, x, z, halfW + 0.1, (stairDef.yaw || 0) + Math.PI, upYaw);
+      const downYaw = pick.yaw;
+      const start = 0.5;
+      const len = Math.max(1.2, Math.min(2.8, pick.clear - start - 0.25));
+      const g = new THREE.Group();
+      g.position.set(x, fy, z);
+      g.rotation.y = downYaw;
+      group.add(g);
+
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(len, width), this._shaftTexture(true));
+      hole.rotation.x = -Math.PI / 2;
+      hole.rotation.z = Math.PI / 2;
+      hole.position.set(start + len * 0.5, 0.02, 0);
+      g.add(hole);
+      // Stone curb around the opening
+      for (const s of [-1, 1]) {
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(len + 0.16, 0.08, 0.08), this.mats.limestone);
+        curb.position.set(start + len * 0.5, 0.04, s * (halfW + 0.04));
+        g.add(curb);
+      }
+      const farCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, width + 0.16), this.mats.limestone);
+      farCurb.position.set(start + len + 0.04, 0.04, 0);
+      g.add(farCurb);
+      // First two treads just below the lip, visible at the open end
+      for (let i = 0; i < 2; i++) {
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, width - 0.06), stepMat);
+        tread.position.set(start + 0.15 + i * 0.3, 0.035 - i * 0.012, 0);
+        g.add(tread);
+      }
+      // Brass balustrade on the two long sides and far end (entry stays open)
+      const railY = 1.0;
+      for (const s of [-1, 1]) {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, len, 8), this.mats.brass);
+        rail.rotation.z = Math.PI / 2;
+        rail.position.set(start + len * 0.5, railY, s * (halfW + 0.04));
+        g.add(rail);
+        for (let k = 0; k <= 3; k++) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, railY, 6), this.mats.brass);
+          post.position.set(start + (k / 3) * len, railY * 0.5, s * (halfW + 0.04));
+          g.add(post);
+        }
+      }
+      const endRail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, width + 0.08, 8), this.mats.brass);
+      endRail.rotation.x = Math.PI / 2;
+      endRail.position.set(start + len, railY, 0);
+      g.add(endRail);
+
+      const plaqueD = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.2, 0.4),
+        new THREE.MeshBasicMaterial({ map: makePlaqueTexture(`↓ FLOOR ${below.floor}`, 'Descending Stair'), side: THREE.DoubleSide })
+      );
+      plaqueD.position.set(start + len + 0.06, 1.35, 0);
+      plaqueD.rotation.y = Math.PI / 2;
+      g.add(plaqueD);
+
+      const dirX = Math.cos(downYaw);
+      const dirZ = -Math.sin(downYaw);
+      stairZones.push({
+        x: x + dirX * start,
+        z: z + dirZ * start,
+        dirX, dirZ,
+        length: len,
+        width: width - 0.1,
+        maxRise: -1.4,
+        triggerProg: 0.3,
+        direction: 'down',
+        targetFloor: below.floor,
+        targetX: below.x,
+        targetZ: below.z,
+        label: `Floor ${below.floor}`,
+      });
+      interactables.push({
+        x: x + dirX * (start + 0.3), y: fy + 1.2, z: z + dirZ * (start + 0.3), radius: 2.4,
+        label: `Descend ${stairDef.name} to Floor ${below.floor}`,
+        action: (sound, game) => {
+          sound.playFootstep('terrazzo');
+          if (game) game.setFloor(below.floor, below.x, below.z);
+          return `Descended to Floor ${below.floor}.`;
+        },
+      });
+    }
+  }
+
+  // =========================================================================
+  // ARCHIVAL TEXT PROJECTORS, RADIO CONSOLES, TAPE DECKS & HALLWAY DETRITUS
+  // =========================================================================
+  _buildArchivalProjector(x, y, z, yaw, entry, deptLabel, theme, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Magic-lantern brass projector on wooden stand
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.26, 1.05, 8), this.mats.mahogany);
+    stand.position.set(0, 0.525, -0.78);
+    g.add(stand);
+    const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.48), this.mats.brass);
+    lantern.position.set(0, 1.20, -0.78);
+    g.add(lantern);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.22, 12), this.mats.copper);
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(0, 1.20, -0.46);
+    g.add(lens);
+
+    // Subtle volumetric projection light cone between lens and glass screen!
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.74, 1.05, 16, 1, true), this.mats.projBeam);
+    beam.rotation.x = -Math.PI / 2;
+    beam.position.set(0, 1.28, 0.08);
+    g.add(beam);
+
+    // 2. Freestanding brass-framed frosted projection screen displaying the pre-20th-c. text!
+    const cacheKey = `${entry.work}:${theme}`;
+    let screenMat = this.textScreenCache.get(cacheKey);
+    if (!screenMat) {
+      const tex = makeProjectionScreenTexture(entry, deptLabel, theme);
+      screenMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+      this.textScreenCache.set(cacheKey, screenMat);
+    }
+
+    for (const sx of [-0.88, 0.88]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 2.08, 8), this.mats.darkIron);
+      post.position.set(sx, 1.04, 0.62);
+      g.add(post);
+    }
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.84, 1.38, 0.055), this.mats.brass);
+    frame.position.set(0, 1.44, 0.62);
+    g.add(frame);
+    const screenFront = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 1.28), screenMat);
+    screenFront.position.set(0, 1.44, 0.655);
+    g.add(screenFront);
+    const screenBack = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 1.28), screenMat);
+    screenBack.position.set(0, 1.44, 0.585);
+    screenBack.rotation.y = Math.PI;
+    g.add(screenBack);
+
+    animators.push((t) => {
+      beam.material.opacity = 0.09 + 0.03 * Math.sin(t * 7.5 + x);
+    });
+
+    interactables.push({
+      x, y: y + 1.4, z, radius: 3.1,
+      label: `Read Projected Text (${entry.author})`,
+      action: (sound, game) => {
+        sound.playClockTick();
+        if (game && game.openTextReader) {
+          game.openTextReader(entry, deptLabel);
+          return null;
+        }
+        return `${entry.work} — ${entry.author}`;
+      },
+    });
+    group.add(g);
+  }
+
+  _buildTapeDeck(x, y, z, yaw, label, group, animators, interactables, soundBeacons) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.82, 0.58), this.mats.oak);
+    table.position.y = 0.41;
+    g.add(table);
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.46, 0.34), this.mats.darkIron);
+    chassis.position.set(0, 1.05, 0);
+    g.add(chassis);
+    // Twin spinning magnetic tape reels
+    const reelL = new THREE.Mesh(this.geos.gearSmall, this.mats.brass);
+    reelL.position.set(-0.20, 1.12, 0.19);
+    const reelR = new THREE.Mesh(this.geos.gearSmall, this.mats.brass);
+    reelR.position.set(0.20, 1.12, 0.19);
+    g.add(reelL, reelR);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), this.mats.plasmaAmber);
+    lamp.position.set(0, 0.90, 0.18);
+    g.add(lamp);
+
+    let playing = true;
+    animators.push((t, dt) => {
+      if (!playing) return;
+      reelL.rotation.z -= dt * 2.2;
+      reelR.rotation.z -= dt * 2.2;
+    });
+    const beacon = { x, z, kind: 'lecture', radius: 22, active: true };
+    soundBeacons.push(beacon);
+
+    interactables.push({
+      x, y: y + 1.1, z, radius: 2.6,
+      label: `Toggle ${label}`,
+      action: (sound) => {
+        playing = !playing;
+        beacon.active = playing;
+        sound.playLeverClunk();
+        return playing ? 'Magnetic lecture tape resumed.' : 'Magnetic lecture tape paused.';
+      },
+    });
+    group.add(g);
+  }
+
+  _buildRadioConsole(x, y, z, yaw, group, animators, interactables, soundBeacons) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.84, 0.62), this.mats.darkIron);
+    desk.position.y = 0.42;
+    g.add(desk);
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.44, 0.38), this.mats.darkIron);
+    receiver.position.set(0, 1.06, 0);
+    g.add(receiver);
+    const dial = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.14), this.mats.plasmaCyan);
+    dial.position.set(-0.12, 1.10, 0.20);
+    g.add(dial);
+    const speaker = new THREE.Mesh(new THREE.CircleGeometry(0.13, 14), this.mats.brass);
+    speaker.position.set(0.26, 1.06, 0.20);
+    g.add(speaker);
+    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 1.25, 6), this.mats.brass);
+    antenna.position.set(0.36, 1.82, -0.08);
+    g.add(antenna);
+
+    let on = true;
+    animators.push((t) => {
+      dial.visible = on && Math.sin(t * 14 + x) > -0.85;
+    });
+    const beacon = { x, z, kind: 'radio', radius: 26, active: true };
+    soundBeacons.push(beacon);
+
+    interactables.push({
+      x, y: y + 1.1, z, radius: 2.6,
+      label: 'Tune Shortwave Receiver',
+      action: (sound) => {
+        on = !on;
+        beacon.active = on;
+        sound.playSteamHiss(0.06);
+        return on ? 'Shortwave receiver scanning WRCT / W3VC bands.' : 'Shortwave receiver muted.';
+      },
+    });
+    group.add(g);
+  }
+
+  _buildAbandonedBoxes(x, y, z, yaw, group, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Brass-strapped wooden evacuation crate + stacked banker's boxes
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.58, 0.56), this.mats.crateWood);
+    crate.position.set(0, 0.29, 0);
+    g.add(crate);
+    for (const bx of [-0.36, 0.36]) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.60, 0.58), this.mats.brass);
+      strap.position.set(bx, 0.29, 0);
+      g.add(strap);
+    }
+    const box1 = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.36, 0.42), this.mats.cardboard);
+    box1.position.set(0.04, 0.76, -0.02);
+    box1.rotation.y = 0.28;
+    g.add(box1);
+    const box2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.38), this.mats.cardboard);
+    box2.position.set(0.64, 0.16, 0.10);
+    box2.rotation.y = -0.35;
+    g.add(box2);
+    // Open crate lid leaned beside the stack
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.04, 0.42), this.mats.crateWood);
+    lid.position.set(-0.54, 0.22, 0.12);
+    lid.rotation.z = 0.85;
+    lid.rotation.y = 0.3;
+    g.add(lid);
+
+    // Scattered loose evacuation papers & manifest sheets flat on the terrazzo floor!
+    for (let i = 0; i < 6; i++) {
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.32), this.mats.parchment);
+      sheet.rotation.x = -Math.PI / 2;
+      sheet.rotation.z = rand() * Math.PI * 2;
+      sheet.position.set(-0.65 + rand() * 1.55, 0.014 + i * 0.002, 0.36 + rand() * 0.52);
+      g.add(sheet);
+    }
+    group.add(g);
+  }
+
+  _buildAbandonedSpacesuit(x, y, z, yaw, group) {
+    // Discarded canvas-and-brass EVA spacesuit slumped against the corridor wall + tilted glass bubble helmet!
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Slumped canvas torso & backpack life-support canisters
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.74, 12), this.mats.suitCanvas);
+    torso.position.set(0, 0.38, -0.05);
+    torso.rotation.x = 0.28;
+    g.add(torso);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.44), this.mats.suitAccent);
+    strap.position.set(0, 0.44, -0.02);
+    g.add(strap);
+    // Chest telemetry pack with glowing amber indicator
+    const chestPack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.20, 0.12), this.mats.darkIron);
+    chestPack.position.set(0, 0.48, 0.24);
+    g.add(chestPack);
+    const statusDot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), this.mats.plasmaAmber);
+    statusDot.position.set(0.06, 0.50, 0.31);
+    g.add(statusDot);
+
+    for (const sx of [-0.12, 0.12]) {
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.58, 10), this.mats.copper);
+      tank.position.set(sx, 0.42, -0.34);
+      tank.rotation.x = 0.24;
+      g.add(tank);
+    }
+    // Outstretched slumped arms & boots
+    for (const sx of [-0.30, 0.30]) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.58, 8), this.mats.suitCanvas);
+      arm.position.set(sx, 0.26, 0.16);
+      arm.rotation.x = 1.15;
+      arm.rotation.z = sx * 0.8;
+      g.add(arm);
+    }
+    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.64, 8), this.mats.suitCanvas);
+    legL.position.set(-0.14, 0.09, 0.38);
+    legL.rotation.x = Math.PI / 2;
+    legL.rotation.z = 0.22;
+    g.add(legL);
+    const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.64, 8), this.mats.suitCanvas);
+    legR.position.set(0.18, 0.09, 0.34);
+    legR.rotation.x = Math.PI / 2;
+    legR.rotation.z = -0.34;
+    g.add(legR);
+
+    // Brass neck collar ring + discarded glass bubble helmet resting beside the suit!
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.032, 8, 18), this.mats.brass);
+    collar.rotation.x = Math.PI / 2 + 0.28;
+    collar.position.set(0, 0.75, 0.04);
+    g.add(collar);
+
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), this.mats.glassTube);
+    helmet.position.set(0.48, 0.22, 0.28);
+    g.add(helmet);
+    const helmetRim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.028, 8, 16), this.mats.brass);
+    helmetRim.position.set(0.48, 0.10, 0.34);
+    helmetRim.rotation.x = 1.1;
+    g.add(helmetRim);
+
+    group.add(g);
+  }
+
+  _buildAbandonedLabCart(x, y, z, yaw, group) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    for (const sy of [0.22, 0.84]) {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.54), this.mats.darkIron);
+      shelf.position.y = sy;
+      g.add(shelf);
+    }
+    for (const sx of [-0.44, 0.44]) {
+      for (const sz of [-0.24, 0.24]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.92, 6), this.mats.brass);
+        leg.position.set(sx, 0.46, sz);
+        g.add(leg);
+      }
+    }
+    // Glowing emerald carboy, amber flask, archive box & copper coil left behind
+    const carboy = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.36, 10), this.mats.emeraldFlask);
+    carboy.position.set(-0.24, 1.04, -0.02);
+    g.add(carboy);
+    const flask = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), this.mats.amberFlask);
+    flask.position.set(-0.02, 0.97, 0.12);
+    g.add(flask);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 0.32), this.mats.cardboard);
+    box.position.set(0.24, 0.99, -0.02);
+    box.rotation.y = 0.22;
+    g.add(box);
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.032, 8, 16), this.mats.copper);
+    coil.rotation.x = Math.PI / 2;
+    coil.position.set(0, 0.28, 0);
+    g.add(coil);
+
+    group.add(g);
+  }
+
+  _buildEvacuationLuggage(x, y, z, yaw, group, rand) {
+    // Brass-bound steamer trunk with popped lid, tilted leather suitcase, canvas duffel & dropped maps!
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.48, 0.50), this.mats.mahogany);
+    trunk.position.set(-0.10, 0.24, -0.04);
+    g.add(trunk);
+    for (const bx of [-0.46, 0.26]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.50, 0.52), this.mats.brass);
+      band.position.set(bx, 0.24, -0.04);
+      g.add(band);
+    }
+    // Popped-open steamer lid leaning back
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.12, 0.50), this.mats.mahogany);
+    lid.position.set(-0.10, 0.56, -0.22);
+    lid.rotation.x = -0.68;
+    g.add(lid);
+    // Spill of books & folded garments inside trunk
+    const book = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.28), this.mats.bookRed);
+    book.position.set(-0.22, 0.50, 0.04);
+    book.rotation.y = 0.4;
+    g.add(book);
+
+    // Tilted leather valise beside the trunk
+    const valise = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.38, 0.18), this.mats.suitAccent);
+    valise.position.set(0.54, 0.19, 0.12);
+    valise.rotation.y = -0.45;
+    valise.rotation.z = 0.18;
+    g.add(valise);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.016, 6, 12, Math.PI), this.mats.brass);
+    handle.position.set(0.51, 0.39, 0.12);
+    handle.rotation.y = -0.45;
+    g.add(handle);
+
+    // Rolled canvas duffel & brass scroll case
+    const duffel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.62, 10), this.mats.suitCanvas);
+    duffel.rotation.z = Math.PI / 2;
+    duffel.rotation.y = 0.32;
+    duffel.position.set(-0.56, 0.14, 0.28);
+    g.add(duffel);
+
+    for (let i = 0; i < 4; i++) {
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.30), this.mats.parchment);
+      sheet.rotation.x = -Math.PI / 2;
+      sheet.rotation.z = rand() * Math.PI * 2;
+      sheet.position.set(-0.2 + rand() * 1.0, 0.014 + i * 0.002, 0.34 + rand() * 0.38);
+      g.add(sheet);
+    }
+    group.add(g);
+  }
+
+  _buildTippedChairLantern(x, y, z, yaw, group, animators, rand) {
+    // Overturned wooden Dietrich office chair, spilled folder, and a warm glowing brass hand-lantern left on the floor!
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Tipped chair resting on its side
+    const chair = new THREE.Group();
+    chair.position.set(-0.22, 0.28, 0.05);
+    chair.rotation.z = Math.PI * 0.48;
+    chair.rotation.y = 0.35;
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.44), this.mats.oak);
+    seat.position.y = 0.44;
+    chair.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.46, 0.05), this.mats.oak);
+    back.position.set(0, 0.68, -0.20);
+    chair.add(back);
+    for (const lx of [-0.19, 0.19]) {
+      for (const lz of [-0.18, 0.18]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.44, 6), this.mats.oak);
+        leg.position.set(lx, 0.22, lz);
+        chair.add(leg);
+      }
+    }
+    g.add(chair);
+
+    // Glowing brass emergency hand-lantern sitting upright on the terrazzo
+    const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.09, 10), this.mats.brass);
+    lBase.position.set(0.42, 0.045, 0.16);
+    g.add(lBase);
+    const lGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.22, 10), this.mats.plasmaAmber);
+    lGlass.position.set(0.42, 0.20, 0.16);
+    g.add(lGlass);
+    const lCap = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.09, 10), this.mats.brass);
+    lCap.position.set(0.42, 0.35, 0.16);
+    g.add(lCap);
+
+    // Leather briefcase flat on the floor beside scattered memos
+    const brief = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.09, 0.30), this.mats.mahogany);
+    brief.position.set(0.12, 0.045, 0.32);
+    brief.rotation.y = 0.42;
+    g.add(brief);
+    for (let i = 0; i < 4; i++) {
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.28), this.mats.parchment);
+      sheet.rotation.x = -Math.PI / 2;
+      sheet.rotation.z = rand() * Math.PI * 2;
+      sheet.position.set(-0.1 + rand() * 0.85, 0.014 + i * 0.002, 0.28 + rand() * 0.42);
+      g.add(sheet);
+    }
+
+    animators.push((t) => {
+      lGlass.scale.setScalar(0.95 + 0.07 * Math.sin(t * 5.2 + x));
+    });
+    group.add(g);
+  }
+
+  _buildEvacuationBarrier(x, y, z, yaw, group, animators, soundBeacons, withSound) {
+    // Pushed-aside evacuation stanchion barrier & pulsing amber warning beacon!
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw + 0.14;
+
+    for (const sx of [-0.62, 0.62]) {
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.06, 10), this.mats.darkIron);
+      foot.position.set(sx, 0.03, 0);
+      g.add(foot);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.02, 8), this.mats.brass);
+      post.position.set(sx, 0.54, 0);
+      g.add(post);
+    }
+    const bar1 = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.12, 0.05), this.mats.suitAccent);
+    bar1.position.set(0, 0.84, 0);
+    g.add(bar1);
+    const bar2 = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.08, 0.04), this.mats.brass);
+    bar2.position.set(0, 0.56, 0);
+    g.add(bar2);
+
+    // Pulsing amber evacuation beacon lamp atop right post
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), this.mats.plasmaAmber);
+    beacon.position.set(0.62, 1.12, 0);
+    g.add(beacon);
+
+    animators.push((t) => {
+      const pulse = 0.72 + 0.42 * Math.max(0, Math.sin(t * 3.4 + x * 0.3));
+      beacon.scale.setScalar(pulse);
+    });
+    if (withSound) {
+      soundBeacons.push({ x, z, kind: 'warning', radius: 24, active: true });
+    }
+    group.add(g);
+  }
+
+  _buildCableReelConduit(x, y, z, yaw, group) {
+    // Heavy wooden/brass spool of copper umbilical conduit abandoned mid-unreel beside the wall
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    for (const sz of [-0.20, 0.20]) {
+      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 14), this.mats.crateWood);
+      flange.rotation.x = Math.PI / 2;
+      flange.position.set(0, 0.42, sz);
+      g.add(flange);
+    }
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.38, 12), this.mats.copper);
+    drum.rotation.x = Math.PI / 2;
+    drum.position.set(0, 0.42, 0);
+    g.add(drum);
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.52, 8), this.mats.darkIron);
+    axle.rotation.x = Math.PI / 2;
+    axle.position.set(0, 0.42, 0);
+    g.add(axle);
+
+    // Coiled copper conduit resting flat on terrazzo beside reel + brass toolbox
+    const coil1 = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.036, 8, 18), this.mats.copper);
+    coil1.rotation.x = Math.PI / 2;
+    coil1.position.set(0.64, 0.04, 0.14);
+    g.add(coil1);
+    const coil2 = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.032, 8, 16), this.mats.brass);
+    coil2.rotation.x = Math.PI / 2;
+    coil2.position.set(0.66, 0.095, 0.12);
+    g.add(coil2);
+    const toolbox = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.22, 0.22), this.mats.darkIron);
+    toolbox.position.set(-0.56, 0.11, 0.16);
+    toolbox.rotation.y = 0.28;
+    g.add(toolbox);
+
+    group.add(g);
+  }
+
+  _buildSpilledBookCart(x, y, z, yaw, group, rand) {
+    // Askew Dietrich College rolling book trolley with spilled leather-bound folios across the corridor floor
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw + 0.18;
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.86, 0.44), this.mats.oak);
+    frame.position.set(0, 0.50, 0);
+    g.add(frame);
+    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.48), this.mats.brass);
+    topTrim.position.set(0, 0.94, 0);
+    g.add(topTrim);
+
+    const bMats = [this.mats.bookRed, this.mats.bookGreen, this.mats.bookBlue, this.mats.bookOchre];
+    // Upright row of books on top shelf
+    for (let i = 0; i < 6; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.22), bMats[i % bMats.length]);
+      b.position.set(-0.34 + i * 0.11, 1.09, -0.02);
+      b.rotation.z = i === 5 ? -0.45 : 0;
+      g.add(b);
+    }
+    // Spilled books & open pages scattered on terrazzo floor in front of cart
+    for (let i = 0; i < 6; i++) {
+      const sb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.28), bMats[Math.floor(rand() * bMats.length)]);
+      sb.position.set(-0.55 + rand() * 1.25, 0.03 + (i % 2) * 0.03, 0.34 + rand() * 0.42);
+      sb.rotation.y = rand() * Math.PI * 2;
+      g.add(sb);
+    }
+    for (let i = 0; i < 3; i++) {
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.30), this.mats.parchment);
+      sheet.rotation.x = -Math.PI / 2;
+      sheet.rotation.z = rand() * Math.PI * 2;
+      sheet.position.set(-0.4 + rand() * 1.1, 0.014 + i * 0.002, 0.44 + rand() * 0.38);
+      g.add(sheet);
+    }
+    group.add(g);
+  }
+
+  // =========================================================================
+  // SHARED CORRIDOR & MECHANICAL INSTRUMENTS
+  // =========================================================================
+  _findCorridorZIntervals(poly, x) {
+    const zs = [];
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const x1 = poly[j][0], z1 = poly[j][1];
+      const x2 = poly[i][0], z2 = poly[i][1];
+      if ((x1 <= x && x2 > x) || (x2 <= x && x1 > x)) {
+        const t = (x - x1) / (x2 - x1);
+        zs.push(z1 + t * (z2 - z1));
+      }
+    }
+    zs.sort((a, b) => a - b);
+    const out = [];
+    for (let k = 0; k + 1 < zs.length; k += 2) {
+      out.push([zs[k], zs[k + 1]]);
+    }
+    return out;
+  }
+
+  _decorateCorridor(room, floorId, reservedPts, group, animators, interactables, soundBeacons, yAt, rand) {
+    let minX = Infinity, maxX = -Infinity;
+    for (const [px] of room.polygon) {
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+    }
+
+    // 1. Overhead brass corridor arches, hanging warm lanterns & ceiling clockwork gears
+    //    Uses true local polygon Z-slices so even L-shaped corridors (Floor 2, Level A) align dead-center!
+    if (maxX - minX > 16) {
+      for (let x = minX + 7; x < maxX - 6; x += 11.5) {
+        const intervals = this._findCorridorZIntervals(room.polygon, x);
+        for (const [zA, zB] of intervals) {
+          const width = zB - zA;
+          if (width < 2.2) continue;
+          const zMid = (zA + zB) * 0.5;
+          const fy = yAt(x);
+
+          const rib = new THREE.Group();
+          rib.position.set(x, fy, zMid);
+
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, Math.min(width - 0.15, 4.4)), this.mats.brass);
+          beam.position.y = 3.88;
+          rib.add(beam);
+
+          const lanternChain = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.56, 6), this.mats.darkIron);
+          lanternChain.position.y = 3.56;
+          rib.add(lanternChain);
+
+          const lanternCage = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.34, 6), this.mats.brass);
+          lanternCage.position.y = 3.26;
+          rib.add(lanternCage);
+
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), this.mats.plasmaAmber);
+          bulb.position.y = 3.26;
+          rib.add(bulb);
+
+          const ceilGear = new THREE.Mesh(this.geos.gearMed, rand() > 0.5 ? this.mats.brass : this.mats.copper);
+          ceilGear.rotation.x = Math.PI / 2;
+          ceilGear.position.set(0, 4.02, (rand() > 0.5 ? 1 : -1) * Math.min(1.0, width * 0.25));
+          rib.add(ceilGear);
+
+          const speed = (rand() > 0.5 ? 1 : -1) * (0.4 + rand() * 0.65);
+          animators.push((t, dt, boost) => {
+            ceilGear.rotation.z += dt * speed * boost;
+          });
+
+          group.add(rib);
+        }
+      }
+    }
+
+    // 2. Dense, unmistakable abandoned-ship corridor detritus hugging EVERY solid corridor wall!
+    //    Always stays 0.62m from the wall and verifies >= 1.75m clear aisle in front so walking is effortless.
+    const placedPts = [];
+    const spawnX = this.world.spawn.x;
+    const spawnZ = this.world.spawn.z;
+    let slot = Math.floor(rand() * 10);
+
+    for (const edge of room.edges) {
+      if (edge.len < 2.0) continue;
+      const dx = (edge.x2 - edge.x1) / edge.len;
+      const dz = (edge.z2 - edge.z1) / edge.len;
+      const inx = -edge.nx;
+      const inz = -edge.nz;
+      const faceYaw = Math.atan2(inx, inz);
+
+      // Build solid wall intervals staying >= 0.95m clear of every doorway/archway opening
+      const blocked = [];
+      for (const op of (edge.openings || [])) {
+        const half = Math.min(op.width * 0.5, edge.len * 0.46) + 0.95;
+        blocked.push([op.t * edge.len - half, op.t * edge.len + half]);
+      }
+      blocked.sort((a, b) => a[0] - b[0]);
+
+      const solidSpans = [];
+      let cur = 0.65;
+      for (const [b0, b1] of blocked) {
+        if (b0 - cur >= 1.6) solidSpans.push([cur, b0]);
+        if (b1 > cur) cur = b1;
+      }
+      if (edge.len - 0.65 - cur >= 1.6) {
+        solidSpans.push([cur, edge.len - 0.65]);
+      }
+
+      for (const [s0, s1] of solidSpans) {
+        const spanLen = s1 - s0;
+        const count = Math.max(1, Math.floor((spanLen + 1.2) / 5.4));
+        for (let k = 0; k < count; k++) {
+          const s = s0 + ((k + 0.5) / count) * spanLen;
+          const px = edge.x1 + dx * s + inx * 0.62;
+          const pz = edge.z1 + dz * s + inz * 0.62;
+
+          // Must be cleanly inside the corridor AND leave a generous >= 1.75m walkable lane in front!
+          if (!this._pointInPoly(px, pz, room.polygon)) continue;
+          if (!this._pointInPoly(px + inx * 1.25, pz + inz * 1.25, room.polygon)) continue;
+
+          // Keep Floor 1 immediate spawn point, stairs, and lifts unobstructed
+          if (floorId === '1' && Math.hypot(px - spawnX, pz - spawnZ) < 4.2) continue;
+          if (reservedPts.some(([rx, rz]) => Math.hypot(px - rx, pz - rz) < 2.8)) continue;
+          if (placedPts.some(([qx, qz]) => Math.hypot(px - qx, pz - qz) < 3.2)) continue;
+
+          placedPts.push([px, pz]);
+          const py = yAt(px);
+          const jitter = (rand() - 0.5) * 0.34;
+          const kind = slot % 10;
+          slot++;
+
+          if (kind === 0) {
+            this._buildAbandonedBoxes(px, py, pz, faceYaw + jitter, group, rand);
+            if (rand() < 0.55) this._scatterMakingMathFlyers(px + inx * 0.7, py, pz + inz * 0.7, 1 + Math.floor(rand() * 3), group, rand);
+          } else if (kind === 1) {
+            this._buildAbandonedSpacesuit(px, py, pz, faceYaw + jitter * 0.6, group);
+          } else if (kind === 2) {
+            this._buildEvacuationLuggage(px, py, pz, faceYaw + jitter, group, rand);
+            if (rand() < 0.55) this._scatterMakingMathFlyers(px + inx * 0.7, py, pz + inz * 0.7, 1 + Math.floor(rand() * 3), group, rand);
+          } else if (kind === 3) {
+            this._buildAbandonedLabCart(px, py, pz, faceYaw + jitter, group);
+          } else if (kind === 4) {
+            this._buildTippedChairLantern(px, py, pz, faceYaw + jitter, group, animators, rand);
+            if (rand() < 0.55) this._scatterMakingMathFlyers(px + inx * 0.7, py, pz + inz * 0.7, 1 + Math.floor(rand() * 3), group, rand);
+          } else if (kind === 5) {
+            this._buildEvacuationBarrier(px, py, pz, faceYaw, group, animators, soundBeacons, slot % 20 === 6);
+          } else if (kind === 6) {
+            this._buildCableReelConduit(px, py, pz, faceYaw + jitter * 0.5, group);
+          } else if (kind === 7) {
+            this._buildSpilledBookCart(px, py, pz, faceYaw + jitter, group, rand);
+            if (rand() < 0.55) this._scatterMakingMathFlyers(px + inx * 0.7, py, pz + inz * 0.7, 1 + Math.floor(rand() * 3), group, rand);
+          } else if (kind === 8) {
+            this._buildCorridorWallMachine(px, py, pz, faceYaw, group, animators, interactables, rand);
+          } else {
+            this._buildRadioConsole(px, py, pz, faceYaw, group, animators, interactables, soundBeacons);
+          }
+        }
+      }
+    }
+  }
+
+  _buildCorridorWallMachine(x, y, z, yaw, group, animators, interactables, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.02, 0.40), this.mats.darkIron);
+    base.position.y = 0.51;
+    g.add(base);
+
+    const brassTop = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.10, 0.46), this.mats.brass);
+    brassTop.position.y = 1.05;
+    g.add(brassTop);
+
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.82, 10), this.mats.glassTube);
+    tube.position.set(-0.15, 1.52, 0);
+    g.add(tube);
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.68, 8), rand() > 0.5 ? this.mats.plasmaCyan : this.mats.plasmaAmber);
+    glow.position.set(-0.15, 1.52, 0);
+    g.add(glow);
+
+    const g1 = new THREE.Mesh(this.geos.gearSmall, this.mats.brass);
+    g1.position.set(0.15, 1.46, 0.14);
+    g.add(g1);
+    const g2 = new THREE.Mesh(this.geos.gearSmall, this.mats.copper);
+    g2.position.set(0.30, 1.72, 0.14);
+    g2.scale.setScalar(0.72);
+    g.add(g2);
+
+    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 12), this.mats.gaugeFace);
+    dial.rotation.x = Math.PI / 2;
+    dial.position.set(0.12, 0.70, 0.21);
+    g.add(dial);
+
+    let speedMult = 1.0;
+    animators.push((t, dt, boost) => {
+      g1.rotation.z += dt * 1.0 * speedMult * boost;
+      g2.rotation.z -= dt * 1.45 * speedMult * boost;
+      glow.scale.y = 0.88 + 0.12 * Math.sin(t * 2.8 + x);
+    });
+
+    interactables.push({
+      x, y: y + 1.2, z, radius: 2.5,
+      label: 'Adjust Pressure Regulator',
+      action: (sound) => {
+        speedMult = speedMult > 1.5 ? 1.0 : 2.8;
+        sound.playLeverClunk();
+        return speedMult > 1.5 ? 'Regulator pressure raised.' : 'Regulator returned to steady pressure.';
+      },
+    });
+    group.add(g);
+  }
+
+  _buildGearTower(x, y, z, yaw, group, animators, interactables, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const ped = new THREE.Mesh(this.geos.pedestal, this.mats.darkIron);
+    ped.position.y = 0.425;
+    g.add(ped);
+
+    const frameL = new THREE.Mesh(this.geos.pipeTall, this.mats.brass);
+    frameL.position.set(-0.40, 1.52, 0);
+    g.add(frameL);
+    const frameR = new THREE.Mesh(this.geos.pipeTall, this.mats.brass);
+    frameR.position.set(0.40, 1.52, 0);
+    g.add(frameR);
+
+    const gBig = new THREE.Mesh(this.geos.gearBig, this.mats.brass);
+    gBig.position.set(0, 1.52, 0.12);
+    g.add(gBig);
+    const gMed = new THREE.Mesh(this.geos.gearMed, this.mats.copper);
+    gMed.position.set(0.36, 2.28, 0.12);
+    g.add(gMed);
+    const gSmall = new THREE.Mesh(this.geos.gearSmall, this.mats.brass);
+    gSmall.position.set(-0.30, 2.22, -0.12);
+    g.add(gSmall);
+
+    const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.88, 8), this.mats.copper);
+    piston.position.set(0, 1.2, -0.24);
+    g.add(piston);
+
+    const dir = rand() > 0.5 ? 1 : -1;
+    let overdrive = 1;
+    animators.push((t, dt, boost) => {
+      const s = overdrive * boost;
+      gBig.rotation.z += dt * 0.65 * dir * s;
+      gMed.rotation.z -= dt * 1.05 * dir * s;
+      gSmall.rotation.z += dt * 1.65 * dir * s;
+      piston.position.y = 1.24 + Math.sin(t * 2.4 * s + x) * 0.26;
+    });
+
+    interactables.push({
+      x, y: y + 1.4, z, radius: 2.6,
+      label: 'Engage Gear Assembly',
+      action: (sound) => {
+        overdrive = overdrive === 1 ? 2.8 : 1;
+        sound.playLeverClunk();
+        return overdrive > 1 ? 'Gear assembly engaged.' : 'Gear assembly slowed.';
+      },
+    });
+    group.add(g);
+  }
+
+  _buildCondenserCoil(x, y, z, yaw, group, animators, interactables, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const base = new THREE.Mesh(this.geos.pedestal, this.mats.copper);
+    base.position.y = 0.425;
+    g.add(base);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.42, 0.26, 10), this.mats.brass);
+    cap.position.y = 2.38;
+    g.add(cap);
+    const tube = new THREE.Mesh(this.geos.tubeGlass, this.mats.glassTube);
+    tube.position.y = 1.56;
+    g.add(tube);
+
+    const core = new THREE.Mesh(this.geos.plasmaCore, rand() > 0.45 ? this.mats.plasmaCyan : this.mats.plasmaAmber);
+    core.position.y = 1.56;
+    g.add(core);
+
+    const rings = [];
+    for (let k = 0; k < 3; k++) {
+      const r = new THREE.Mesh(this.geos.torusRing, this.mats.copper);
+      r.scale.setScalar(0.66);
+      r.rotation.x = Math.PI / 2;
+      r.position.y = 1.15 + k * 0.40;
+      g.add(r);
+      rings.push(r);
+    }
+
+    let charge = 1;
+    animators.push((t) => {
+      const pulse = 0.86 + 0.18 * Math.sin(t * 3.2 * charge + z);
+      core.scale.set(pulse, 1, pulse);
+      rings.forEach((r, idx) => {
+        r.position.y = 1.15 + idx * 0.40 + Math.sin(t * 2.0 + idx * 1.4) * 0.05;
+      });
+    });
+
+    interactables.push({
+      x, y: y + 1.4, z, radius: 2.6,
+      label: 'Modulate Induction Column',
+      action: (sound) => {
+        charge = charge === 1 ? 2.4 : 1;
+        sound.playLeverClunk();
+        return charge > 1 ? 'Induction column output raised.' : 'Induction column stabilized.';
+      },
+    });
+    group.add(g);
+  }
+
+  _buildCopperBoiler(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const tank = new THREE.Mesh(this.geos.boiler, this.mats.copper);
+    tank.rotation.z = Math.PI / 2;
+    tank.position.y = 1.05;
+    g.add(tank);
+
+    for (const lx of [-0.50, 0.50]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.85, 0.62), this.mats.darkIron);
+      leg.position.set(lx, 0.425, 0);
+      g.add(leg);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.032, 8, 18), this.mats.brass);
+      band.rotation.y = Math.PI / 2;
+      band.position.set(lx, 1.05, 0);
+      g.add(band);
+    }
+
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.13, 1.85, 10), this.mats.darkIron);
+    stack.position.set(0.30, 2.25, 0);
+    g.add(stack);
+
+    const gov = new THREE.Group();
+    gov.position.set(-0.28, 1.62, 0);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.52, 8), this.mats.brass);
+    gov.add(stem);
+    for (const s of [-1, 1]) {
+      const ball = new THREE.Mesh(this.geos.sphereNode, this.mats.brass);
+      ball.position.set(s * 0.22, 0.14, 0);
+      gov.add(ball);
+    }
+    g.add(gov);
+
+    const grate = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), this.mats.plasmaRuby);
+    grate.position.set(0, 1.05, 0.45);
+    g.add(grate);
+
+    let spin = 1;
+    animators.push((t, dt, boost) => {
+      gov.rotation.y += dt * 3.2 * spin * boost;
+    });
+
+    interactables.push({
+      x, y: y + 1.2, z, radius: 2.7,
+      label: 'Vent Boiler Valve',
+      action: (sound) => {
+        spin = spin === 1 ? 2.5 : 1;
+        sound.playSteamHiss(0.12);
+        sound.playLeverClunk();
+        return 'Steam vented through the manifold.';
+      },
+    });
+    group.add(g);
+  }
+
+  _buildCelestialOrrery(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const ped = new THREE.Mesh(this.geos.pedestal, this.mats.mahogany);
+    ped.position.y = 0.425;
+    g.add(ped);
+
+    const hub = new THREE.Group();
+    hub.position.y = 1.60;
+    g.add(hub);
+
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), this.mats.plasmaAmber);
+    hub.add(sun);
+
+    const ring1 = new THREE.Mesh(this.geos.torusRing, this.mats.brass);
+    ring1.rotation.x = Math.PI * 0.44;
+    hub.add(ring1);
+
+    const ring2 = new THREE.Mesh(this.geos.torusRing, this.mats.copper);
+    ring2.scale.setScalar(1.30);
+    ring2.rotation.x = Math.PI * 0.56;
+    ring2.rotation.y = 0.4;
+    hub.add(ring2);
+
+    const planet1 = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), this.mats.plasmaCyan);
+    planet1.position.set(0.52, 0, 0);
+    ring1.add(planet1);
+
+    const planet2 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), this.mats.brass);
+    planet2.position.set(-0.52, 0, 0);
+    ring2.add(planet2);
+
+    let speed = 1;
+    animators.push((t, dt, boost) => {
+      ring1.rotation.z += dt * 0.75 * speed * boost;
+      ring2.rotation.z -= dt * 0.48 * speed * boost;
+      hub.rotation.y += dt * 0.20 * speed * boost;
+    });
+
+    interactables.push({
+      x, y: y + 1.5, z, radius: 2.6,
+      label: 'Turn Brass Orrery',
+      action: (sound) => {
+        speed = speed === 1 ? 3.2 : 1;
+        sound.playLeverClunk();
+        return speed > 1 ? 'Orrery rings accelerated.' : 'Orrery returned to normal orbit.';
+      },
+    });
+    group.add(g);
+  }
+
+  _buildEntranceChronometer(x, y, z, group, animators) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.15, 8), this.mats.mahogany);
+    base.position.y = 0.575;
+    g.add(base);
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.14, 10), this.mats.brass);
+    collar.position.y = 1.20;
+    g.add(collar);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.03, 8, 24), this.mats.brass);
+    ring.position.y = 1.72;
+    g.add(ring);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), this.mats.plasmaAmber);
+    orb.position.y = 1.72;
+    g.add(orb);
+
+    animators.push((t, dt) => {
+      ring.rotation.y += dt * 0.75;
+      ring.rotation.x = Math.sin(t * 0.7) * 0.42;
+    });
+    group.add(g);
+  }
+
+  _buildInteractiveLever(x, y, z, yaw, name, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.05, 0.36), this.mats.darkIron);
+    stand.position.y = 0.525;
+    g.add(stand);
+
+    const armPivot = new THREE.Group();
+    armPivot.position.set(0, 1.02, 0);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.62, 8), this.mats.brass);
+    rod.position.y = 0.31;
+    armPivot.add(rod);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), this.mats.plasmaRuby);
+    knob.position.y = 0.62;
+    armPivot.add(knob);
+    g.add(armPivot);
+
+    let pulled = false;
+    let curAng = -0.55;
+    animators.push((t, dt) => {
+      const target = pulled ? 0.55 : -0.55;
+      curAng += (target - curAng) * Math.min(1, dt * 8);
+      armPivot.rotation.z = curAng;
+    });
+
+    interactables.push({
+      x, y: y + 1.2, z, radius: 2.7,
+      label: `Pull ${name}`,
+      action: (sound, game) => {
+        pulled = !pulled;
+        sound.playLeverClunk();
+        if (game && game.toggleMachineryBoost) game.toggleMachineryBoost(pulled);
+        return pulled ? 'Hall instruments accelerated.' : 'Hall instruments returned to steady cadence.';
+      },
+    });
+    group.add(g);
+  }
+
+  _buildLiftStation(x, y, z, lift, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+
+    const archH = 3.1;
+    for (const side of [-0.98, 0.98]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, archH, 10), this.mats.brass);
+      col.position.set(side, archH * 0.5, 0);
+      g.add(col);
+    }
+    const header = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.24, 0.32), this.mats.brass);
+    header.position.set(0, archH, 0);
+    g.add(header);
+
+    const dial = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16, 0, Math.PI), this.mats.plasmaAmber);
+    dial.position.set(0, archH + 0.12, 0.17);
+    g.add(dial);
+    const dialBack = dial.clone();
+    dialBack.rotation.y = Math.PI;
+    dialBack.position.z = -0.17;
+    g.add(dialBack);
+
+    const winch = new THREE.Mesh(this.geos.gearMed, this.mats.copper);
+    winch.position.set(0, archH + 0.38, 0);
+    g.add(winch);
+
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.08, 0.06, 16), this.mats.brass);
+    pad.position.y = 0.03;
+    g.add(pad);
+    const ringGlow = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.035, 8, 28), this.mats.plasmaCyan);
+    ringGlow.rotation.x = Math.PI / 2;
+    ringGlow.position.y = 0.07;
+    g.add(ringGlow);
+
+    animators.push((t, dt) => {
+      winch.rotation.z += dt * 0.75;
+      ringGlow.scale.setScalar(0.97 + 0.035 * Math.sin(t * 2.5));
+    });
+
+    interactables.push({
+      x, y: y + 1.4, z, radius: 3.2,
+      label: `Use ${lift.name}`,
+      isLift: true,
+      lift,
+      action: (sound, game) => {
+        sound.playLiftBell();
+        if (game && game.openLiftModal) game.openLiftModal(lift);
+        return null;
+      },
+    });
+    group.add(g);
+  }
+
+  // =========================================================================
+  // THE 219 SUITE MASSIVE GLOWING ORB
+  // =========================================================================
+  _build219SuiteMassiveOrb(x, y, z, group, animators, interactables) {
+    const sanctuary = new THREE.Group();
+    sanctuary.position.set(x, y, z);
+    group.add(sanctuary);
+
+    const orbCenterY = 3.7;
+
+    const dais1 = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.2, 0.14, 32), this.mats.brass);
+    dais1.position.y = 0.07;
+    sanctuary.add(dais1);
+    const dais2 = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.95, 0.22, 32), this.mats.mahogany);
+    dais2.position.y = 0.14;
+    sanctuary.add(dais2);
+
+    const modes = [
+      { name: 'Warm Gold', core: '#fff9e0', inner: '#76f2ff', outer: '#ffbe44', light1: '#ffd275', light2: '#66e8ff' },
+      { name: 'Solar Amber', core: '#ffffff', inner: '#ffaa38', outer: '#ff5228', light1: '#ff9d3b', light2: '#ffe182' },
+      { name: 'Indigo Violet', core: '#f6e8ff', inner: '#b56bff', outer: '#44c8ff', light1: '#c682ff', light2: '#5cd8ff' },
+      { name: 'Pale Emerald', core: '#ebfff4', inner: '#42ffaa', outer: '#ffd55e', light1: '#55ffba', light2: '#ffe078' },
+    ];
+    let modeIdx = 0;
+
+    const coreMat = new THREE.MeshBasicMaterial({ color: modes[0].core });
+    const orbCore = new THREE.Mesh(new THREE.SphereGeometry(1.68, 40, 32), coreMat);
+    orbCore.position.y = orbCenterY;
+    sanctuary.add(orbCore);
+
+    const innerShellMat = new THREE.MeshBasicMaterial({
+      color: modes[0].inner,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const innerShell = new THREE.Mesh(new THREE.SphereGeometry(2.10, 32, 24), innerShellMat);
+    innerShell.position.y = orbCenterY;
+    sanctuary.add(innerShell);
+
+    const latticeMat = new THREE.MeshBasicMaterial({
+      color: modes[0].outer,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+    });
+    const lattice = new THREE.Mesh(new THREE.IcosahedronGeometry(2.38, 2), latticeMat);
+    lattice.position.y = orbCenterY;
+    sanctuary.add(lattice);
+
+    const haloMat1 = new THREE.SpriteMaterial({
+      map: this.textures.orbGlowMap,
+      color: modes[0].inner,
+      transparent: true,
+      opacity: 0.86,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const halo1 = new THREE.Sprite(haloMat1);
+    halo1.position.y = orbCenterY;
+    halo1.scale.set(10.0, 10.0, 1);
+    sanctuary.add(halo1);
+
+    const haloMat2 = new THREE.SpriteMaterial({
+      map: this.textures.sunGlowMap,
+      color: modes[0].outer,
+      transparent: true,
+      opacity: 0.52,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const halo2 = new THREE.Sprite(haloMat2);
+    halo2.position.y = orbCenterY;
+    halo2.scale.set(14.5, 14.5, 1);
+    sanctuary.add(halo2);
+
+    const armillaryRings = [];
+    const ringSpecs = [
+      { r: 2.55, tube: 0.06, mat: this.mats.brass, speeds: [0.38, 0.28, 0.16] },
+      { r: 2.98, tube: 0.065, mat: this.mats.copper, speeds: [-0.30, 0.40, -0.18] },
+      { r: 3.42, tube: 0.055, mat: this.mats.brass, speeds: [0.22, -0.32, 0.34] },
+      { r: 3.85, tube: 0.07, mat: this.mats.brass, speeds: [-0.15, 0.19, -0.26] },
+    ];
+    ringSpecs.forEach((sp, idx) => {
+      const rg = new THREE.Group();
+      rg.position.y = orbCenterY;
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(sp.r, sp.tube, 10, 48), sp.mat);
+      rg.add(mesh);
+      for (let k = 0; k < 4; k++) {
+        const ang = (k / 4) * Math.PI * 2;
+        const node = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), k % 2 === 0 ? this.mats.plasmaAmber : this.mats.brass);
+        node.position.set(Math.cos(ang) * sp.r, Math.sin(ang) * sp.r, 0);
+        rg.add(node);
+      }
+      rg.rotation.set(idx * 0.7, idx * 1.1, idx * 0.5);
+      sanctuary.add(rg);
+      armillaryRings.push({ group: rg, speeds: sp.speeds });
+    });
+
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: modes[0].inner,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+    });
+    for (let k = 0; k < 4; k++) {
+      const ang = (k / 4) * Math.PI * 2 + Math.PI / 4;
+      const px = Math.cos(ang) * 4.8;
+      const pz = Math.sin(ang) * 4.8;
+
+      const pylon = new THREE.Group();
+      pylon.position.set(px, 0, pz);
+      pylon.rotation.y = -ang + Math.PI / 2;
+
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.2, 10), this.mats.darkIron);
+      col.position.y = 1.6;
+      pylon.add(col);
+      for (let c = 0; c < 4; c++) {
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.32 - c * 0.03, 0.045, 8, 18), this.mats.copper);
+        coil.rotation.x = Math.PI / 2;
+        coil.position.y = 2.05 + c * 0.34;
+        pylon.add(coil);
+      }
+      const emitter = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), this.mats.plasmaCyan);
+      emitter.position.y = 3.3;
+      pylon.add(emitter);
+      sanctuary.add(pylon);
+
+      const pStart = new THREE.Vector3(px, 3.3, pz);
+      const pEnd = new THREE.Vector3(0, orbCenterY, 0);
+      const bLen = pStart.distanceTo(pEnd);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.065, bLen, 8), beamMat);
+      beam.position.copy(pStart).add(pEnd).multiplyScalar(0.5);
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pEnd.clone().sub(pStart).normalize());
+      sanctuary.add(beam);
+    }
+
+    const moteCount = 240;
+    const motePos = new Float32Array(moteCount * 3);
+    const moteData = [];
+    for (let i = 0; i < moteCount; i++) {
+      const r = 2.1 + Math.random() * 5.6;
+      const a = Math.random() * Math.PI * 2;
+      const h = 0.4 + Math.random() * 6.6;
+      moteData.push({ r, a, h, speed: 0.22 + Math.random() * 0.48, rise: 0.18 + Math.random() * 0.35 });
+      motePos[i * 3] = Math.cos(a) * r;
+      motePos[i * 3 + 1] = h;
+      motePos[i * 3 + 2] = Math.sin(a) * r;
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({
+      map: this.textures.orbGlowMap,
+      color: '#ffefc2',
+      size: 0.28,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    sanctuary.add(new THREE.Points(moteGeo, moteMat));
+
+    const light1 = new THREE.PointLight(modes[0].light1, 10.5, 44, 1.3);
+    light1.position.set(0, orbCenterY + 0.5, 0);
+    sanctuary.add(light1);
+    const light2 = new THREE.PointLight(modes[0].light2, 6.5, 34, 1.35);
+    light2.position.set(0, orbCenterY - 1.2, 0);
+    sanctuary.add(light2);
+
+    const consX = x + 4.3, consZ = z;
+    const cons = new THREE.Group();
+    cons.position.set(4.3, 0, 0);
+    const cPed = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.15, 0.88), this.mats.mahogany);
+    cPed.position.y = 0.575;
+    cons.add(cPed);
+    const cTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 0.95), this.mats.brass);
+    cTop.position.y = 1.18;
+    cons.add(cTop);
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), this.mats.plasmaCyan);
+    crystal.position.y = 1.52;
+    cons.add(crystal);
+    sanctuary.add(cons);
+
+    interactables.push({
+      x: consX, y: y + 1.3, z: consZ, radius: 3.4,
+      label: 'Shift Orb Resonance',
+      action: (sound) => {
+        modeIdx = (modeIdx + 1) % modes.length;
+        const m = modes[modeIdx];
+        coreMat.color.set(m.core);
+        innerShellMat.color.set(m.inner);
+        latticeMat.color.set(m.outer);
+        haloMat1.color.set(m.inner);
+        haloMat2.color.set(m.outer);
+        beamMat.color.set(m.inner);
+        light1.color.set(m.light1);
+        light2.color.set(m.light2);
+        sound.playLiftBell();
+        return `219 Suite orb shifted to ${m.name}.`;
+      },
+    });
+
+    animators.push((t, dt, boost) => {
+      const pulse = 1 + Math.sin(t * 1.9) * 0.05;
+      const hoverY = orbCenterY + Math.sin(t * 1.0) * 0.16;
+
+      orbCore.position.y = hoverY;
+      orbCore.scale.setScalar(pulse);
+      innerShell.position.y = hoverY;
+      innerShell.scale.setScalar(1 + Math.cos(t * 1.6) * 0.07);
+      innerShell.rotation.y = t * 0.32;
+
+      lattice.position.y = hoverY;
+      lattice.rotation.y = -t * 0.36;
+      lattice.rotation.x = t * 0.18;
+
+      halo1.position.y = hoverY;
+      halo1.scale.set(10.0 * pulse, 10.0 * pulse, 1);
+      halo2.position.y = hoverY;
+      halo2.scale.set(14.5 * (1 + Math.cos(t * 1.2) * 0.08), 14.5 * (1 + Math.cos(t * 1.2) * 0.08), 1);
+
+      crystal.rotation.y = t * 1.4;
+      crystal.position.y = 1.52 + Math.sin(t * 2.2) * 0.05;
+
+      armillaryRings.forEach((ar) => {
+        ar.group.position.y = hoverY;
+        ar.group.rotation.x += dt * ar.speeds[0] * boost;
+        ar.group.rotation.y += dt * ar.speeds[1] * boost;
+        ar.group.rotation.z += dt * ar.speeds[2] * boost;
+      });
+
+      light1.intensity = 9.8 + Math.sin(t * 2.3) * 1.4;
+      light2.intensity = 6.0 + Math.cos(t * 1.7) * 1.1;
+
+      const posAttr = moteGeo.attributes.position;
+      for (let i = 0; i < moteCount; i++) {
+        const md = moteData[i];
+        md.a += dt * md.speed * boost;
+        md.h += dt * md.rise;
+        if (md.h > 7.0) md.h = 0.4;
+        posAttr.setXYZ(i, Math.cos(md.a) * md.r, md.h, Math.sin(md.a) * md.r);
+      }
+      posAttr.needsUpdate = true;
+    });
+
+    return { worldPos: new THREE.Vector3(x, y + orbCenterY, z) };
+  }
+
+  // =========================================================================
+  // ABANDONED RIEMANN ZETA SCULPTURE
+  // A brass tube tracing (Re ζ(½+it), Im ζ(½+it), t) for 0 ≤ t ≤ 38, toppled
+  // off its limestone plinth. Glowing beads mark the first non-trivial zeros
+  // where the curve passes through the origin.
+  // =========================================================================
+  _buildZetaSculpture(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const scaleXY = 0.42;   // |ζ| ≤ ~3 → ±1.3 m radius
+    const scaleT = 0.11;    // 38 units of t → ~4.2 m long
+    const tMax = 38;
+    const pts = [];
+    for (let i = 0; i <= 600; i++) {
+      const t = (i / 600) * tMax;
+      const [re, im] = zetaCritical(t);
+      // Curve axis (t) runs along local +X; the complex plane is the local YZ plane.
+      pts.push(new THREE.Vector3(t * scaleT, re * scaleXY, im * scaleXY));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+
+    // The sculpture lies on its side: rotate so the complex plane's "up" tilts toward the floor.
+    const body = new THREE.Group();
+    body.rotation.x = 1.15;          // fallen over sideways
+    body.rotation.z = -0.04;
+    body.position.set(-2.1, 0.62, 0); // resting with its lowest loops on the terrazzo
+    g.add(body);
+
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 900, 0.035, 8, false), this.mats.brass);
+    body.add(tube);
+    // Central spine (the critical-line axis) as a darker iron rod, snapped at one end
+    const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, tMax * scaleT * 0.86, 8), this.mats.darkIron);
+    spine.rotation.z = Math.PI / 2;
+    spine.position.x = tMax * scaleT * 0.43;
+    body.add(spine);
+
+    // The six non-trivial zeros with 0 < t < 38
+    const zeros = [14.134725, 21.022040, 25.010858, 30.424876, 32.935062, 37.586178];
+    const beads = [];
+    zeros.forEach((tz) => {
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), this.mats.plasmaCyan);
+      bead.position.set(tz * scaleT, 0, 0);
+      body.add(bead);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.012, 6, 20), this.mats.brass);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.copy(bead.position);
+      body.add(ring);
+      beads.push(bead);
+    });
+    // Pole at s = 1 is off the critical line; mark ζ(½) = −1.46 start with a copper cap
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), this.mats.copper);
+    cap.position.copy(pts[0]);
+    body.add(cap);
+
+    // Toppled limestone plinth with a cracked corner and brass plaque
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.62, 0.9), this.mats.limestone);
+    plinth.position.set(-2.55, 0.42, -0.35);
+    plinth.rotation.set(0.0, 0.3, Math.PI * 0.5 - 0.08);
+    g.add(plinth);
+    const chip = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12, 0), this.mats.limestone);
+    chip.position.set(-1.9, 0.06, 0.55);
+    g.add(chip);
+    const chip2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.07, 0), this.mats.limestone);
+    chip2.position.set(-1.6, 0.04, 0.82);
+    chip2.rotation.set(0.4, 0.9, 0.2);
+    g.add(chip2);
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.62, 0.2),
+      new THREE.MeshBasicMaterial({ map: makePlaqueTexture('ζ(½ + it)', 'Dietrich Mathematics Atrium') })
+    );
+    plaque.rotation.x = -Math.PI / 2;
+    plaque.rotation.z = 0.5;
+    plaque.position.set(-1.5, 0.012, -0.95);
+    g.add(plaque);
+
+    let pulse = 1;
+    animators.push((t) => {
+      beads.forEach((b, i) => b.scale.setScalar(0.8 + 0.3 * Math.max(0, Math.sin(t * 1.6 * pulse - i * 0.9))));
+    });
+    interactables.push({
+      x, y: y + 0.8, z, radius: 3.4,
+      label: 'Examine Toppled Zeta Sculpture',
+      action: (sound) => {
+        pulse = pulse === 1 ? 3 : 1;
+        sound.playTuningFork(311);
+        return 'ζ(½ + it), 0 ≤ t ≤ 38, in brass. It was knocked off its plinth during the evacuation. Six beads glow where the curve crosses zero.';
+      },
+    });
+    group.add(g);
+  }
+
+  // CMU LEAN CLUB A-FRAME SIDEWALK SIGN
+  _buildLeanClubSign(x, y, z, yaw, variant, group, interactables) {
+    this._leanSignMats = this._leanSignMats || [0, 1].map(
+      (v) => new THREE.MeshStandardMaterial({ map: makeLeanClubSignTexture(v), roughness: 0.7, metalness: 0.02 })
+    );
+    const mat = this._leanSignMats[variant % 2];
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+    const H = 1.15, W = 0.72, splay = 0.24;
+    for (const s of [-1, 1]) {
+      const panel = new THREE.Group();
+      panel.position.set(0, 0, s * 0.02);
+      panel.rotation.x = s * splay;
+      const board = new THREE.Mesh(new THREE.BoxGeometry(W + 0.06, H + 0.06, 0.03), this.mats.oak);
+      board.position.y = H * 0.5 + 0.04;
+      panel.add(board);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H * 0.98), mat);
+      face.position.set(0, H * 0.5 + 0.04, s * 0.017);
+      if (s < 0) face.rotation.y = Math.PI;
+      panel.add(face);
+      g.add(panel);
+    }
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, W + 0.06, 6), this.mats.brass);
+    hinge.rotation.z = Math.PI / 2;
+    hinge.position.y = H * Math.cos(splay) + 0.07;
+    g.add(hinge);
+    interactables.push({
+      x, y: y + 1.0, z, radius: 2.2,
+      label: 'Read CMU Lean Club Sign',
+      action: (sound) => {
+        sound.playPageTurn();
+        return 'CMU Lean Club — Lean 4 proof night, Wednesdays 5:30 PM, Baker 150. Someone has chalked "still sorry" under the theorem.';
+      },
+    });
+    group.add(g);
+  }
+
+  // Loose "MAKING MATH" course flyers dropped on the floor (two print runs)
+  _scatterMakingMathFlyers(x, y, z, count, group, rand) {
+    this._mathFlyerMats = this._mathFlyerMats || [0, 1].map(
+      (v) => new THREE.MeshStandardMaterial({
+        map: makeMakingMathFlyerTexture(v),
+        roughness: 0.9,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    this._flyerGeo = this._flyerGeo || new THREE.PlaneGeometry(0.30, 0.40);
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(this._flyerGeo, this._mathFlyerMats[rand() < 0.7 ? 0 : 1]);
+      m.rotation.x = -Math.PI / 2;
+      m.rotation.z = rand() * Math.PI * 2;
+      m.position.set(x + (rand() - 0.5) * 1.1, y + 0.016 + i * 0.002, z + (rand() - 0.5) * 1.1);
+      group.add(m);
+    }
+  }
+
+  _pointInPoly(x, z, pts) {
+    return this.building.pointInPoly(x, z, pts);
+  }
+}

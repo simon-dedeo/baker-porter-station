@@ -1,0 +1,746 @@
+// Procedural Web Audio API Soundscape for Baker–Porter Station
+// Inspired by Myst & Riven: louder, richer, spatially-faded signals across the halls —
+// shortwave radio broadcasts, reel-to-reel taped lectures, bulkhead warning chimes,
+// Riemannian prime-ratio alien pulses, pipe-organ resonance, telegraph relays,
+// glass harmonica overtones, hydraulic hull pumps, and tactile mechanical feedback.
+
+export class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.enabled = false;
+    this.muted = false;
+    this.orbGain = null;
+    this.stepTimer = 0;
+    this.clockTimer = 0;
+    this.steamTimer = 4.0;
+    this.hullGroanTimer = 14.0;
+
+    // Spatial signal channel gains
+    this.gains = {};
+    this.buses = {};
+    this.signalTimers = {
+      radio: 0.3,
+      lecture: 0.25,
+      warning: 1.8,
+      riemann: 1.4,
+      organ: 0.9,
+      telegraph: 0.4,
+      harmonica: 0.6,
+      hydraulic: 1.0,
+    };
+    this.morseIdx = 0;
+    this.harmonicBoost = 0; // increases as visitor activates Station Harmonic Relays!
+    this.sharedNoiseBuf = null;
+  }
+
+  init() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      this.ctx = new AC();
+    } catch (_) {
+      return;
+    }
+    this.sharedNoiseBuf = this._makeNoiseBuffer(2);
+
+    // Gentle mastering compressor so louder overlapping spatial cues stay clean and warm
+    const comp = this.ctx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.knee.value = 18;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.01;
+    comp.release.value = 0.2;
+    comp.connect(this.ctx.destination);
+
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.68;
+    this.master.connect(comp);
+    this.enabled = true;
+
+    this._startShipAmbience();
+    this._startOrbChoir();
+    this._startSpatialChannels();
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.68, this.ctx.currentTime, 0.08);
+    }
+    return this.muted;
+  }
+
+  setHarmonicCount(n) {
+    this.harmonicBoost = Math.min(4, Math.max(0, n));
+  }
+
+  _makeNoiseBuffer(seconds = 2) {
+    const len = this.ctx.sampleRate * seconds;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+
+  _startShipAmbience() {
+    const ctx = this.ctx;
+    const ambGain = ctx.createGain();
+    ambGain.gain.value = 0.16;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 190;
+    filter.connect(ambGain);
+    ambGain.connect(this.master);
+
+    [55, 82.41, 110.2].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      osc.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.value = i === 0 ? 0.55 : 0.22;
+      osc.connect(g);
+      g.connect(filter);
+      osc.start();
+    });
+
+    // Subtle air-circulation room tone
+    const bufLen = ctx.sampleRate * 3;
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const w = Math.random() * 2 - 1;
+      last = (last + 0.02 * w) / 1.02;
+      data[i] = last * 3.0;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    noise.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 340;
+    bp.Q.value = 1.6;
+    const nGain = ctx.createGain();
+    nGain.gain.value = 0.075;
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(this.master);
+    noise.start();
+  }
+
+  _startOrbChoir() {
+    const ctx = this.ctx;
+    this.orbGain = ctx.createGain();
+    this.orbGain.gain.value = 0.0;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1650;
+    lp.connect(this.orbGain);
+    this.orbGain.connect(this.master);
+
+    const freqs = [146.83, 220.0, 293.66, 369.99, 554.37, 659.25];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+      osc.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.value = 0.20 / (1 + idx * 0.22);
+
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.16 + idx * 0.06;
+      const lfoG = ctx.createGain();
+      lfoG.gain.value = 1.3 + idx * 0.45;
+      lfo.connect(lfoG);
+      lfoG.connect(osc.frequency);
+      lfo.start();
+
+      osc.connect(g);
+      g.connect(lp);
+      osc.start();
+    });
+  }
+
+  _startSpatialChannels() {
+    const ctx = this.ctx;
+    const noiseBuf = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
+
+    const makeChannel = (name, filterType, freq, q) => {
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      g.connect(this.master);
+      this.gains[name] = g;
+      if (filterType) {
+        const flt = ctx.createBiquadFilter();
+        flt.type = filterType;
+        flt.frequency.value = freq;
+        flt.Q.value = q;
+        flt.connect(g);
+        this.buses[name] = flt;
+      } else {
+        this.buses[name] = g;
+      }
+    };
+
+    // 1. Shortwave Radio Broadcasts (WRCT / W3VC static + drifting carrier + voice/Morse)
+    makeChannel('radio', 'bandpass', 1420, 2.0);
+    const rStatic = ctx.createBufferSource();
+    rStatic.buffer = noiseBuf;
+    rStatic.loop = true;
+    const rStaticG = ctx.createGain();
+    rStaticG.gain.value = 0.20;
+    rStatic.connect(rStaticG);
+    rStaticG.connect(this.buses.radio);
+    rStatic.start();
+
+    const rCarrier = ctx.createOscillator();
+    rCarrier.type = 'sine';
+    rCarrier.frequency.value = 1040;
+    const rLfo = ctx.createOscillator();
+    rLfo.frequency.value = 0.19;
+    const rLfoG = ctx.createGain();
+    rLfoG.gain.value = 180;
+    rLfo.connect(rLfoG);
+    rLfoG.connect(rCarrier.frequency);
+    const rCarG = ctx.createGain();
+    rCarG.gain.value = 0.055;
+    rCarrier.connect(rCarG);
+    rCarG.connect(this.buses.radio);
+    rCarrier.start();
+    rLfo.start();
+
+    // 2. Reel-to-Reel Tape-Recorded Lectures (warm hiss + formant vocal cadence)
+    makeChannel('lecture', 'bandpass', 820, 1.4);
+    const lHiss = ctx.createBufferSource();
+    lHiss.buffer = noiseBuf;
+    lHiss.loop = true;
+    const lHissG = ctx.createGain();
+    lHissG.gain.value = 0.10;
+    lHiss.connect(lHissG);
+    lHissG.connect(this.buses.lecture);
+    lHiss.start();
+
+    // 3-8. Bulkhead warnings, Riemannian pulses, Pipe Organ, Telegraph, Glass Harmonica, Hydraulics
+    makeChannel('warning', null, 0, 0);
+    makeChannel('riemann', null, 0, 0);
+    makeChannel('organ', 'lowpass', 1200, 0.8);
+    makeChannel('telegraph', 'bandpass', 2400, 1.8);
+    makeChannel('harmonica', 'lowpass', 2800, 0.7);
+    makeChannel('hydraulic', 'lowpass', 360, 1.0);
+  }
+
+  _playFormantSyllable(bus, basePitch, duration, vol) {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const src = ctx.createOscillator();
+    src.type = 'sawtooth';
+    src.frequency.setValueAtTime(basePitch, t);
+    src.frequency.linearRampToValueAtTime(basePitch * (0.86 + Math.random() * 0.28), t + duration);
+
+    const f1 = ctx.createBiquadFilter();
+    f1.type = 'bandpass';
+    f1.frequency.value = 380 + Math.random() * 540;
+    f1.Q.value = 5.0;
+
+    const f2 = ctx.createBiquadFilter();
+    f2.type = 'bandpass';
+    f2.frequency.value = 1100 + Math.random() * 1050;
+    f2.Q.value = 6.0;
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.001, t);
+    env.gain.linearRampToValueAtTime(vol, t + duration * 0.2);
+    env.gain.exponentialRampToValueAtTime(0.001, t + duration);
+
+    src.connect(f1);
+    src.connect(f2);
+    f1.connect(env);
+    f2.connect(env);
+    env.connect(bus);
+
+    src.start(t);
+    src.stop(t + duration + 0.02);
+  }
+
+  _playMorsePulse(bus) {
+    const pattern = [1, 3, 1, 1, 0, 3, 1, 3, 0, 1, 1, 3, 1, 0, 3, 3, 3, 0];
+    const tok = pattern[this.morseIdx % pattern.length];
+    this.morseIdx++;
+    if (tok === 0) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const dur = tok === 1 ? 0.075 : 0.21;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = 780;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.16, t + 0.01);
+    g.gain.setValueAtTime(0.16, t + dur - 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g);
+    g.connect(bus);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  _playWarningPing() {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    [[523.25, 0], [392.0, 0.40], [329.63, 0.80]].forEach(([freq, delay], i) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1100;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t + delay);
+      g.gain.linearRampToValueAtTime(i === 2 ? 0.14 : 0.22, t + delay + 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + delay + 1.25);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.buses.warning);
+      osc.start(t + delay);
+      osc.stop(t + delay + 1.3);
+    });
+  }
+
+  _playRiemannBurst() {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const primes = [233, 311, 419, 547, 709, 919, 1187];
+    const base = primes[Math.floor(Math.random() * primes.length)];
+    for (let k = 0; k < 4; k++) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(base * (1 + k * 0.37), t + k * 0.10);
+      osc.frequency.exponentialRampToValueAtTime(base * (0.70 + k * 0.53), t + k * 0.10 + 0.26);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t + k * 0.10);
+      g.gain.linearRampToValueAtTime(0.12, t + k * 0.10 + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + k * 0.10 + 0.32);
+      osc.connect(g);
+      g.connect(this.buses.riemann);
+      osc.start(t + k * 0.10);
+      osc.stop(t + k * 0.10 + 0.34);
+    }
+  }
+
+  _playOrganSwell() {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const chords = [
+      [130.81, 196.0, 261.63, 329.63],
+      [146.83, 220.0, 293.66, 369.99],
+      [110.0, 164.81, 220.0, 277.18],
+    ];
+    const ch = chords[Math.floor(Math.random() * chords.length)];
+    ch.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.085 / (1 + idx * 0.3), t + 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 3.2);
+      osc.connect(g);
+      g.connect(this.buses.organ);
+      osc.start(t);
+      osc.stop(t + 3.3);
+    });
+  }
+
+  _playTelegraphClick() {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(2200 + Math.random() * 600, t);
+    osc.frequency.exponentialRampToValueAtTime(480, t + 0.018);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.16, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.022);
+    osc.connect(g);
+    g.connect(this.buses.telegraph);
+    osc.start(t);
+    osc.stop(t + 0.025);
+  }
+
+  _playGlassHarmonicaNote() {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const notes = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
+    const f = notes[Math.floor(Math.random() * notes.length)];
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.12, t + 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0006, t + 2.4);
+    osc.connect(g);
+    g.connect(this.buses.harmonica);
+    osc.start(t);
+    osc.stop(t + 2.5);
+  }
+
+  _playHydraulicThump() {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(92, t);
+    osc.frequency.exponentialRampToValueAtTime(34, t + 0.36);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.28, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    osc.connect(g);
+    g.connect(this.buses.hydraulic);
+    osc.start(t);
+    osc.stop(t + 0.45);
+  }
+
+  _playHullGroan() {
+    // Distant structural bulkhead creak across the drifting station
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(74 + Math.random() * 24, t);
+    osc.frequency.linearRampToValueAtTime(52, t + 1.8);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 180;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.045, t + 0.55);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 2.1);
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 2.2);
+  }
+
+  update(dt, isMoving, isSprinting, surfaceType, orbProximity, signalProx = null) {
+    if (!this.enabled || !this.ctx || this.muted) return;
+
+    if (this.orbGain) {
+      const harmonicBonus = 1 + this.harmonicBoost * 0.14;
+      const target = Math.pow(Math.max(0, Math.min(1, orbProximity)), 1.45) * 0.56 * harmonicBonus;
+      this.orbGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.15);
+    }
+
+    if (signalProx && this.gains.radio) {
+      const now = this.ctx.currentTime;
+      const prox = (k) => Math.max(0, Math.min(1, signalProx[k] || 0));
+
+      const rP = prox('radio');
+      const lP = prox('lecture');
+      const wP = prox('warning');
+      const riP = prox('riemann');
+      const oP = prox('organ');
+      const tP = prox('telegraph');
+      const hP = prox('harmonica');
+      const hyP = prox('hydraulic');
+
+      this.gains.radio.gain.setTargetAtTime(rP * 0.72, now, 0.16);
+      this.gains.lecture.gain.setTargetAtTime(lP * 0.78, now, 0.16);
+      this.gains.warning.gain.setTargetAtTime(wP * 0.62, now, 0.18);
+      this.gains.riemann.gain.setTargetAtTime(riP * 0.58, now, 0.18);
+      this.gains.organ.gain.setTargetAtTime(oP * 0.65, now, 0.22);
+      this.gains.telegraph.gain.setTargetAtTime(tP * 0.60, now, 0.14);
+      this.gains.harmonica.gain.setTargetAtTime(hP * 0.62, now, 0.20);
+      this.gains.hydraulic.gain.setTargetAtTime(hyP * 0.68, now, 0.18);
+
+      if (rP > 0.03) {
+        this.signalTimers.radio -= dt;
+        if (this.signalTimers.radio <= 0) {
+          this.signalTimers.radio = 0.12 + Math.random() * 0.24;
+          if (Math.random() < 0.34) this._playMorsePulse(this.buses.radio);
+          else this._playFormantSyllable(this.buses.radio, 140 + Math.random() * 65, 0.11 + Math.random() * 0.17, 0.34);
+        }
+      }
+      if (lP > 0.03) {
+        this.signalTimers.lecture -= dt;
+        if (this.signalTimers.lecture <= 0) {
+          this.signalTimers.lecture = Math.random() < 0.18 ? 0.45 + Math.random() * 0.60 : 0.11 + Math.random() * 0.16;
+          this._playFormantSyllable(this.buses.lecture, 114 + Math.random() * 38, 0.14 + Math.random() * 0.18, 0.40);
+        }
+      }
+      if (wP > 0.03) {
+        this.signalTimers.warning -= dt;
+        if (this.signalTimers.warning <= 0) {
+          this.signalTimers.warning = 5.8 + Math.random() * 2.8;
+          this._playWarningPing();
+        }
+      }
+      if (riP > 0.03) {
+        this.signalTimers.riemann -= dt;
+        if (this.signalTimers.riemann <= 0) {
+          this.signalTimers.riemann = 2.2 + Math.random() * 2.8;
+          this._playRiemannBurst();
+        }
+      }
+      if (oP > 0.03) {
+        this.signalTimers.organ -= dt;
+        if (this.signalTimers.organ <= 0) {
+          this.signalTimers.organ = 3.8 + Math.random() * 2.4;
+          this._playOrganSwell();
+        }
+      }
+      if (tP > 0.03) {
+        this.signalTimers.telegraph -= dt;
+        if (this.signalTimers.telegraph <= 0) {
+          this.signalTimers.telegraph = Math.random() < 0.16 ? 0.55 + Math.random() * 0.7 : 0.065 + Math.random() * 0.09;
+          this._playTelegraphClick();
+        }
+      }
+      if (hP > 0.03) {
+        this.signalTimers.harmonica -= dt;
+        if (this.signalTimers.harmonica <= 0) {
+          this.signalTimers.harmonica = 1.6 + Math.random() * 1.8;
+          this._playGlassHarmonicaNote();
+        }
+      }
+      if (hyP > 0.03) {
+        this.signalTimers.hydraulic -= dt;
+        if (this.signalTimers.hydraulic <= 0) {
+          this.signalTimers.hydraulic = 1.45 + Math.random() * 0.35;
+          this._playHydraulicThump();
+        }
+      }
+    }
+
+    if (isMoving) {
+      this.stepTimer -= dt * (isSprinting ? 1.55 : 1.0);
+      if (this.stepTimer <= 0) {
+        this.stepTimer = 0.46;
+        this.playFootstep(surfaceType);
+      }
+    } else {
+      this.stepTimer = 0.12;
+    }
+
+    this.clockTimer -= dt;
+    if (this.clockTimer <= 0) {
+      this.clockTimer = 1.0;
+      this.playClockTick();
+    }
+
+    this.steamTimer -= dt;
+    if (this.steamTimer <= 0) {
+      this.steamTimer = 8.0 + Math.random() * 12.0;
+      this.playSteamHiss(0.055);
+    }
+
+    this.hullGroanTimer -= dt;
+    if (this.hullGroanTimer <= 0) {
+      this.hullGroanTimer = 18.0 + Math.random() * 22.0;
+      this._playHullGroan();
+    }
+  }
+
+  playFootstep(surface = 'terrazzo') {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const pitch = surface === 'wood' ? 115 : surface === 'metal' ? 210 : 155;
+    osc.type = surface === 'metal' ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(pitch + (Math.random() - 0.5) * 24, t);
+    osc.frequency.exponentialRampToValueAtTime(42, t + 0.08);
+    g.gain.setValueAtTime(0.11, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.1);
+  }
+
+  playClockTick() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(920 + Math.random() * 120, t);
+    osc.frequency.exponentialRampToValueAtTime(220, t + 0.025);
+    g.gain.setValueAtTime(0.022, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.03);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.035);
+  }
+
+  playSteamHiss(vol = 0.09) {
+    if (!this.ctx || this.muted || !this.sharedNoiseBuf) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.sharedNoiseBuf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1800;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(this.master);
+    src.start(t, Math.random() * 1.2, 0.55);
+  }
+
+  playDoorSlide() {
+    if (!this.ctx || this.muted || !this.sharedNoiseBuf) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.sharedNoiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(860, t);
+    bp.frequency.exponentialRampToValueAtTime(1520, t + 0.2);
+    bp.Q.value = 2.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.048, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.master);
+    src.start(t, Math.random() * 1.5, 0.24);
+  }
+
+  playLeverClunk() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    [320, 480, 180].forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(f, t + i * 0.05);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.45, t + i * 0.05 + 0.09);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 950;
+      g.gain.setValueAtTime(0.11, t + i * 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.05 + 0.1);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.master);
+      osc.start(t + i * 0.05);
+      osc.stop(t + i * 0.05 + 0.12);
+    });
+    this.playSteamHiss(0.11);
+  }
+
+  playLiftBell() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    [587.33, 880.0, 1174.66].forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      g.gain.setValueAtTime(0.15 / (i + 1), t);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 1.5);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 1.55);
+    });
+  }
+
+  playOrganChord(idx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const chords = [
+      [146.83, 220.0, 293.66, 369.99, 440.0],
+      [130.81, 196.0, 261.63, 329.63, 392.0],
+      [164.81, 246.94, 329.63, 415.30, 493.88],
+      [110.0, 164.81, 220.0, 293.66, 369.99],
+    ];
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1400;
+    lp.connect(this.master);
+    chords[idx % chords.length].forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = i % 2 === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.value = f;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.11 / (1 + i * 0.25), t + 0.14);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + 2.8);
+      osc.connect(g);
+      g.connect(lp);
+      osc.start(t);
+      osc.stop(t + 2.9);
+    });
+  }
+
+  playTuningFork(freq = 440) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    [freq, freq * 2.002].forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(i === 0 ? 0.20 : 0.05, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0004, t + 3.4);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 3.5);
+    });
+  }
+
+  playPageTurn() {
+    if (!this.ctx || this.muted || !this.sharedNoiseBuf) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.sharedNoiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2400;
+    bp.Q.value = 1.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.12, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.master);
+    src.start(t, Math.random() * 1.5, 0.18);
+  }
+
+  playDiscoveryMotif() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const notes = [293.66, 369.99, 440.0, 587.33]; // D major arpeggio
+    notes.forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = f;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t + i * 0.12);
+      g.gain.linearRampToValueAtTime(0.14, t + i * 0.12 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + i * 0.12 + 1.8);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + i * 0.12);
+      osc.stop(t + i * 0.12 + 1.9);
+    });
+  }
+}

@@ -1,0 +1,21 @@
+# Source floorplan PDFs are NOT distributed with this repository
+*.pdf
+
+# Large intermediate / debug outputs from the extractor
+data/world.json
+build/
+
+# Precompressed deploy artifacts
+*.gz
+*.zst
+
+# Local / OS / editor
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.env.*
+*.pem
+*.key
+server/shadow-relay
+server/loadtest

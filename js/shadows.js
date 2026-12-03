@@ -1,0 +1,430 @@
+// Myst-Like Visitor Shadows + High-Concurrency Binary WebSocket Presence Client
+// Renders up to 64 nearby visitors on the current floor as eerie shadowy silhouettes
+// using THREE.InstancedMesh (only 4 draw calls total!) with smooth 60 FPS interpolation.
+
+import * as THREE from '../vendor/three.module.min.js';
+
+const FLOOR_IDS = ['B', 'A', '1', '2', '3', '4'];
+const MAX_SHADOWS = 64;
+const SEND_INTERVAL_MS = 166; // 6 Hz max when moving
+const HEARTBEAT_MS = 2500;    // 0.4 Hz keepalive when standing still
+
+function makeShadowDiscTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, 'rgba(5, 4, 10, 0.85)');
+  g.addColorStop(0.55, 'rgba(8, 7, 16, 0.45)');
+  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+export class ShadowVisitorSystem {
+  constructor(scene, building, { onIdleBoot = null, onWelcome = null } = {}) {
+    this.scene = scene;
+    this.building = building;
+    this.onIdleBoot = onIdleBoot;
+    this.onWelcome = onWelcome;
+
+    this.ws = null;
+    this.connected = false;
+    this.shouldStayConnected = false;
+    this.isCMU = false;
+    this.reconnectDelay = 1500;
+    this.reconnectTimer = null;
+
+    this.totalOnline = 1;
+    this.floorOnline = 1;
+
+    this.shadows = new Map();
+    this.sendBuf = new ArrayBuffer(10);
+    this.sendView = new DataView(this.sendBuf);
+    this.lastSendTime = 0;
+    this.lastSentKey = '';
+
+    this.group = new THREE.Group();
+    this.group.name = 'VisitorShadows';
+    this.scene.add(this.group);
+
+    this._initInstancedMeshes();
+  }
+
+  connect() {
+    this.shouldStayConnected = true;
+    this._connect();
+  }
+
+  disconnect() {
+    this.shouldStayConnected = false;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.ws) {
+      try { this.ws.close(); } catch (_) {}
+      this.ws = null;
+    }
+    this.connected = false;
+    this.shadows.clear();
+    if (this.cloakMesh) {
+      this.cloakMesh.count = 0;
+      this.shroudMesh.count = 0;
+      this.headMesh.count = 0;
+      this.poolMesh.count = 0;
+      this.wispMesh.count = 0;
+    }
+  }
+
+  _initInstancedMeshes() {
+    // 1. Tall draped shadow silhouette cloak (deep translucent obsidian-violet)
+    const cloakGeo = new THREE.CylinderGeometry(0.15, 0.34, 1.48, 12, 1, false);
+    cloakGeo.translate(0, 0.78, 0);
+    const cloakMat = new THREE.MeshBasicMaterial({
+      color: '#070812',
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+    });
+    this.cloakMesh = new THREE.InstancedMesh(cloakGeo, cloakMat, MAX_SHADOWS);
+    this.cloakMesh.frustumCulled = false;
+    this.cloakMesh.count = 0;
+    this.group.add(this.cloakMesh);
+
+    // 2. Outer ghostly smoky shroud (slightly larger translucent indigo mist)
+    const shroudGeo = new THREE.CylinderGeometry(0.24, 0.48, 1.72, 10, 1, true);
+    shroudGeo.translate(0, 0.88, 0);
+    const shroudMat = new THREE.MeshBasicMaterial({
+      color: '#1b2038',
+      transparent: true,
+      opacity: 0.24,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.shroudMesh = new THREE.InstancedMesh(shroudGeo, shroudMat, MAX_SHADOWS);
+    this.shroudMesh.frustumCulled = false;
+    this.shroudMesh.count = 0;
+    this.group.add(this.shroudMesh);
+
+    // 3. Shadowed hooded head silhouette
+    const headGeo = new THREE.SphereGeometry(0.165, 12, 10);
+    const headMat = new THREE.MeshBasicMaterial({
+      color: '#05060c',
+      transparent: true,
+      opacity: 0.84,
+      depthWrite: false,
+    });
+    this.headMesh = new THREE.InstancedMesh(headGeo, headMat, MAX_SHADOWS);
+    this.headMesh.frustumCulled = false;
+    this.headMesh.count = 0;
+    this.group.add(this.headMesh);
+
+    // 4. Soft dark floor shadow pool hugging the terrazzo/wood floor
+    const poolGeo = new THREE.PlaneGeometry(1.35, 1.35);
+    poolGeo.rotateX(-Math.PI / 2);
+    const poolMat = new THREE.MeshBasicMaterial({
+      map: makeShadowDiscTexture(),
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    this.poolMesh = new THREE.InstancedMesh(poolGeo, poolMat, MAX_SHADOWS);
+    this.poolMesh.frustumCulled = false;
+    this.poolMesh.count = 0;
+    this.group.add(this.poolMesh);
+
+    // 5. Faint Myst-like spectral wisp pinpoint inside each shadow (gives subtle depth in dim corridors!)
+    const wispGeo = new THREE.SphereGeometry(0.045, 8, 6);
+    const wispMat = new THREE.MeshBasicMaterial({
+      color: '#a8d8ff',
+      transparent: true,
+      opacity: 0.55,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.wispMesh = new THREE.InstancedMesh(wispGeo, wispMat, MAX_SHADOWS);
+    this.wispMesh.frustumCulled = false;
+    this.wispMesh.count = 0;
+    this.group.add(this.wispMesh);
+
+    this._dummy = new THREE.Object3D();
+  }
+
+  _buildWSUrl() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    // Strip filename if any (e.g. /baker-porter/index.html -> /baker-porter/)
+    let basePath = location.pathname;
+    if (!basePath.endsWith('/')) {
+      const idx = basePath.lastIndexOf('/');
+      basePath = idx >= 0 ? basePath.slice(0, idx + 1) : '/';
+    }
+    return `${proto}//${location.host}${basePath}ws`;
+  }
+
+  _connect() {
+    if (this.ws) return;
+    try {
+      const url = this._buildWSUrl();
+      const ws = new WebSocket(url);
+      ws.binaryType = 'arraybuffer';
+      this.ws = ws;
+
+      ws.onopen = () => {
+        this.connected = true;
+        this.reconnectDelay = 1500;
+        this.lastSentKey = '';
+      };
+
+      ws.onmessage = (ev) => {
+        if (ev.data instanceof ArrayBuffer) {
+          this._handleBinarySnapshot(ev.data);
+        }
+      };
+
+      ws.onclose = () => {
+        this.connected = false;
+        this.ws = null;
+        if (this.shouldStayConnected) this._scheduleReconnect();
+      };
+
+      ws.onerror = () => {
+        try { ws.close(); } catch (_) {}
+      };
+    } catch (_) {
+      this._scheduleReconnect();
+    }
+  }
+
+  _scheduleReconnect() {
+    if (this.reconnectTimer) return;
+    // Jittered exponential backoff prevents thundering-herd reconnects at 1k users!
+    const jitter = 0.65 + Math.random() * 0.7;
+    const wait = Math.min(20000, this.reconnectDelay * jitter);
+    this.reconnectDelay = Math.min(20000, this.reconnectDelay * 1.6);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this._connect();
+    }, wait);
+  }
+
+  _handleBinarySnapshot(buf) {
+    if (buf.byteLength < 2) return;
+    const dv = new DataView(buf);
+    const op = dv.getUint8(0);
+    if (op === 0x04) {
+      // Welcome frame: [0x04, isCMU]
+      this.isCMU = dv.getUint8(1) === 1;
+      if (this.onWelcome) this.onWelcome(this.isCMU);
+      return;
+    }
+    if (op === 0x03) {
+      // Idle eviction from server (>30m idle on non-CMU IP)
+      this.disconnect();
+      if (this.onIdleBoot) this.onIdleBoot();
+      return;
+    }
+    if (op !== 0x02 || buf.byteLength < 6) return;
+
+    this.totalOnline = Math.max(1, dv.getUint16(1, true));
+    this.floorOnline = Math.max(1, dv.getUint16(3, true));
+    const count = dv.getUint8(5);
+    const now = performance.now();
+
+    const seen = new Set();
+    let off = 6;
+    for (let i = 0; i < count && off + 10 <= buf.byteLength; i++) {
+      const id = dv.getUint16(off, true);
+      const x = dv.getInt16(off + 2, true) / 100.0;
+      const z = dv.getInt16(off + 4, true) / 100.0;
+      const yaw = (dv.getUint16(off + 6, true) / 65535.0) * Math.PI * 2.0;
+      const flags = dv.getUint8(off + 8);
+      off += 10;
+
+      seen.add(id);
+      let s = this.shadows.get(id);
+      if (!s) {
+        s = {
+          id,
+          x, z,
+          tx: x, tz: z,
+          yaw, tyaw: yaw,
+          moving: (flags & 1) !== 0,
+          sprinting: (flags & 2) !== 0,
+          in219: (flags & 4) !== 0,
+          alpha: 0.0,
+          lastSeen: now,
+          phase: (id * 1.618) % (Math.PI * 2),
+        };
+        this.shadows.set(id, s);
+      } else {
+        // Snap if teleported far (e.g. lift), else smooth interpolate
+        if (Math.hypot(x - s.x, z - s.z) > 12.0) {
+          s.x = x;
+          s.z = z;
+        }
+        s.tx = x;
+        s.tz = z;
+        s.tyaw = yaw;
+        s.moving = (flags & 1) !== 0;
+        s.sprinting = (flags & 2) !== 0;
+        s.in219 = (flags & 4) !== 0;
+        s.lastSeen = now;
+      }
+    }
+
+    // Mark shadows no longer in AOI to fade out cleanly
+    for (const [id, s] of this.shadows.entries()) {
+      if (!seen.has(id) && now - s.lastSeen > 600) {
+        s.fadingOut = true;
+      } else {
+        s.fadingOut = false;
+      }
+    }
+  }
+
+  onFloorChanged() {
+    // Clear shadows from previous floor immediately
+    this.shadows.clear();
+    this.lastSentKey = '';
+  }
+
+  sendState(floorId, x, z, yaw, isMoving, isSprinting, in219Suite, activeInput = false) {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    const now = performance.now();
+    const flIdx = Math.max(0, FLOOR_IDS.indexOf(floorId));
+    const xCm = Math.max(-32000, Math.min(32000, Math.round(x * 100)));
+    const zCm = Math.max(-32000, Math.min(32000, Math.round(z * 100)));
+    const normYaw = ((yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const yawU16 = Math.round((normYaw / (Math.PI * 2)) * 65535) & 0xFFFF;
+    const flags = (isMoving ? 1 : 0) | (isSprinting ? 2 : 0) | (in219Suite ? 4 : 0) | (activeInput ? 8 : 0);
+
+    const key = `${flIdx}:${Math.round(xCm / 4)}:${Math.round(zCm / 4)}:${Math.round(yawU16 / 256)}:${flags}`;
+    const elapsed = now - this.lastSendTime;
+    if (key === this.lastSentKey && elapsed < HEARTBEAT_MS) return;
+    if (elapsed < SEND_INTERVAL_MS) return;
+
+    this.lastSendTime = now;
+    this.lastSentKey = key;
+
+    this.sendView.setUint8(0, 0x01);
+    this.sendView.setUint8(1, flIdx);
+    this.sendView.setInt16(2, xCm, true);
+    this.sendView.setInt16(4, zCm, true);
+    this.sendView.setUint16(6, yawU16, true);
+    this.sendView.setUint8(8, flags);
+    this.sendView.setUint8(9, 0);
+
+    try {
+      this.ws.send(this.sendBuf);
+    } catch (_) {}
+  }
+
+  update(t, dt, activeFloorId) {
+    const dummy = this._dummy;
+    let idx = 0;
+
+    for (const [id, s] of this.shadows.entries()) {
+      if (s.fadingOut) {
+        s.alpha -= dt * 2.2;
+        if (s.alpha <= 0.01) {
+          this.shadows.delete(id);
+          continue;
+        }
+      } else {
+        s.alpha = Math.min(1.0, s.alpha + dt * 2.6);
+      }
+
+      // Smooth position & shortest-arc yaw interpolation
+      const lerp = Math.min(1, dt * 8.5);
+      s.x += (s.tx - s.x) * lerp;
+      s.z += (s.tz - s.z) * lerp;
+      let dy = s.tyaw - s.yaw;
+      while (dy > Math.PI) dy -= Math.PI * 2;
+      while (dy < -Math.PI) dy += Math.PI * 2;
+      s.yaw += dy * lerp;
+
+      if (idx >= MAX_SHADOWS) continue;
+
+      const floorY = this.building.getFloorY(activeFloorId, s.x);
+      const stride = s.moving ? Math.sin(t * (s.sprinting ? 10.5 : 6.8) + s.phase) : Math.sin(t * 1.6 + s.phase) * 0.25;
+      const bobY = Math.abs(stride) * (s.moving ? 0.075 : 0.025);
+      const sway = stride * (s.moving ? 0.06 : 0.018);
+      const sc = s.alpha;
+
+      // 1. Draped shadow cloak
+      dummy.position.set(s.x, floorY + bobY, s.z);
+      dummy.rotation.set(s.moving ? 0.06 : 0, s.yaw, sway);
+      dummy.scale.set(sc, sc * (1.0 + Math.sin(t * 2.1 + s.phase) * 0.02), sc);
+      dummy.updateMatrix();
+      this.cloakMesh.setMatrixAt(idx, dummy.matrix);
+
+      // 2. Smoky outer shroud (gently drifting)
+      dummy.position.set(s.x, floorY + bobY * 0.6, s.z);
+      dummy.rotation.set(0, s.yaw + Math.sin(t * 0.9 + s.phase) * 0.35, -sway * 0.7);
+      dummy.scale.set(sc * (1 + Math.sin(t * 2.4 + s.phase) * 0.08), sc, sc * (1 + Math.cos(t * 2.1 + s.phase) * 0.08));
+      dummy.updateMatrix();
+      this.shroudMesh.setMatrixAt(idx, dummy.matrix);
+
+      // 3. Hooded head silhouette
+      dummy.position.set(s.x, floorY + 1.62 + bobY, s.z);
+      dummy.rotation.set(0, s.yaw, 0);
+      dummy.scale.set(sc, sc * 1.12, sc);
+      dummy.updateMatrix();
+      this.headMesh.setMatrixAt(idx, dummy.matrix);
+
+      // 4. Floor shadow pool
+      dummy.position.set(s.x, floorY + 0.025, s.z);
+      dummy.rotation.set(0, s.phase + t * 0.15, 0);
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      this.poolMesh.setMatrixAt(idx, dummy.matrix);
+
+      // 5. Faint spectral wisp at chest height (slightly brighter when moving or in 219 Suite!)
+      const wispScale = sc * (s.in219 ? 1.45 : (s.moving ? 1.05 : 0.72));
+      dummy.position.set(s.x - Math.sin(s.yaw) * 0.14, floorY + 1.24 + bobY, s.z - Math.cos(s.yaw) * 0.14);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(wispScale);
+      dummy.updateMatrix();
+      this.wispMesh.setMatrixAt(idx, dummy.matrix);
+
+      idx++;
+    }
+
+    this.cloakMesh.count = idx;
+    this.shroudMesh.count = idx;
+    this.headMesh.count = idx;
+    this.poolMesh.count = idx;
+    this.wispMesh.count = idx;
+
+    if (idx > 0) {
+      this.cloakMesh.instanceMatrix.needsUpdate = true;
+      this.shroudMesh.instanceMatrix.needsUpdate = true;
+      this.headMesh.instanceMatrix.needsUpdate = true;
+      this.poolMesh.instanceMatrix.needsUpdate = true;
+      this.wispMesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  getNearbyForMap() {
+    const out = [];
+    for (const s of this.shadows.values()) {
+      if (s.alpha > 0.1) out.push(s);
+    }
+    return out;
+  }
+
+  getStatusText(floorId) {
+    if (!this.connected) return 'Solo walk';
+    const otherTotal = Math.max(0, this.totalOnline - 1);
+    const otherFloor = Math.max(0, this.floorOnline - 1);
+    if (otherTotal === 0) return 'No other ghosts aboard';
+    const noun = otherTotal === 1 ? 'ghost' : 'ghosts';
+    return `${otherTotal} other ${noun} aboard · ${otherFloor} on Floor ${floorId}`;
+  }
+}

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baker–Porter Station · Carnegie Mellon Federation</title>
+  <link rel="stylesheet" href="style.css?v=9" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Reticle -->
+  <div id="crosshair" class="hidden"></div>
+
+  <!-- Top-Left Location Plaque -->
+  <div id="location-plaque" class="hud-panel hidden">
+    <div class="plaque-top">
+      <span id="hud-floor">Floor 1</span>
+      <span class="sep">·</span>
+      <span id="hud-room">Baker Ground Entrance</span>
+    </div>
+    <div class="plaque-sub">
+      <span id="hud-type">Public Corridor</span>
+      <span class="sep">·</span>
+      <span id="hud-dept">Baker–Porter Common</span>
+    </div>
+    <div class="plaque-wing" id="hud-wing">Baker Hall · East Entrance</div>
+    <div class="plaque-shadows" id="hud-shadows">Connecting…</div>
+  </div>
+
+  <!-- Top-Right Mini Floorplan -->
+  <div id="minimap-wrap" class="hud-panel hidden" title="Press M to expand floor plan">
+    <canvas id="minimap-canvas" width="220" height="110"></canvas>
+    <div class="minimap-caption">
+      <span id="minimap-floor-label">FLOOR 1 PLAN</span>
+      <span>[M] Expand</span>
+    </div>
+  </div>
+
+  <!-- Center Interaction Prompt -->
+  <div id="interact-prompt" class="hidden">
+    <span class="key-badge">E</span>
+    <span id="interact-text">Interact</span>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden"></div>
+
+  <!-- Bottom Control Strip -->
+  <div id="controls-bar" class="hud-panel hidden">
+    <span><b>WASD</b> Walk</span>
+    <span><b>Shift</b> Stride</span>
+    <span><b>Mouse</b> Look</span>
+    <span><b>E</b> Interact</span>
+    <button id="btn-map" class="brass-btn"><b>M</b> Map</button>
+    <button id="btn-lift" class="brass-btn"><b>F</b> Floors</button>
+    <button id="btn-orb-compass" class="brass-btn"><b>219</b> Suite</button>
+    <button id="btn-mute" class="brass-btn">Sound: On</button>
+  </div>
+
+  <!-- Expanded Floor Plan Modal (Press M) -->
+  <div id="fullmap-modal" class="modal hidden">
+    <div class="modal-card map-card">
+      <div class="modal-header">
+        <div>
+          <h2>Baker–Porter Hall — Floor Plans</h2>
+          <p id="fullmap-subtitle">Select a floor to inspect rooms, stairwells, and departments</p>
+        </div>
+        <button id="close-fullmap" class="brass-btn">Close [M]</button>
+      </div>
+      <div class="floor-tabs" id="fullmap-tabs"></div>
+      <div class="fullmap-stage">
+        <canvas id="fullmap-canvas" width="980" height="440"></canvas>
+      </div>
+      <div class="map-legend">
+        <span><i class="dot dot-you"></i> You</span>
+        <span><i class="dot dot-shadow"></i> Other Visitors</span>
+        <span><i class="dot dot-ext"></i> Perimeter Windows</span>
+        <span><i class="dot dot-stair"></i> Stairs</span>
+        <span><i class="dot dot-lift"></i> Lifts</span>
+        <span><i class="dot dot-orb"></i> 219 Suite (Floor 2)</span>
+        <span id="fullmap-hover-info" class="hover-info">Hover over any room to inspect its number, type &amp; department</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vertical Lift Floor Selector Modal -->
+  <div id="lift-modal" class="modal hidden">
+    <div class="modal-card lift-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="lift-title">Baker–Porter Lift</h2>
+          <p id="lift-desc">Choose a floor</p>
+        </div>
+        <button id="close-lift" class="brass-btn">Close [Esc]</button>
+      </div>
+      <div id="lift-buttons" class="lift-buttons"></div>
+    </div>
+  </div>
+
+  <!-- Archival Pre-20th-Century Text Reader Modal -->
+  <div id="reader-modal" class="modal hidden">
+    <div class="modal-card reader-card">
+      <div class="modal-header">
+        <div>
+          <div id="reader-dept" class="reader-dept">ARCHIVE</div>
+          <h2 id="reader-work">Title</h2>
+          <p id="reader-author">Author</p>
+        </div>
+        <button id="close-reader" class="brass-btn">Close [Esc]</button>
+      </div>
+      <blockquote id="reader-excerpt" class="reader-excerpt"></blockquote>
+    </div>
+  </div>
+
+  <!-- Myst-Style Illustrated Field Journal & Linking Panel Modal -->
+  <div id="journal-modal" class="modal hidden">
+    <div class="modal-card journal-card">
+      <div class="modal-header">
+        <div>
+          <div id="journal-dept" class="reader-dept">FIELD JOURNAL</div>
+          <h2 id="journal-title">Title</h2>
+          <p id="journal-author">Author</p>
+        </div>
+        <button id="close-journal" class="brass-btn">Close [Esc]</button>
+      </div>
+      <div class="journal-body">
+        <div class="journal-art-frame">
+          <img id="journal-img" alt="Archival linking panel" />
+        </div>
+        <p id="journal-text" class="journal-text"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Entry Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="crest">CARNEGIE MELLON FEDERATION</div>
+      <h1>BAKER–PORTER STATION</h1>
+      <div class="subtitle">Ten Thousand Years AD</div>
+      <p class="lore">
+        As Earth became increasingly uninhabitable, citizens of the <b>Pittsburgh Miracle</b> launched a
+        mission into deep space, in a desperate attempt to escape the <b>Riemannians</b>: hyperadvanced
+        aliens bombarding Earth's cities with unintelligible signals. When the various Colleges of
+        <b>Carnegie Mellon University</b> connected their habitats together, however, the Alchemists,
+        Alienists, and Theosophists of <b>Dietrich College</b> lost control of their building, and were
+        forced to abandon ship.
+      </p>
+      <p class="lore lore-mid">
+        All were evacuated to the <b>Miami Gaiasphere</b>.
+      </p>
+      <p class="lore lore-closing">
+        All except you, because you were napping in the grad lounge.
+      </p>
+      <div id="ghost-status" class="ghost-status">Checking station occupancy…</div>
+      <div id="idle-notice" class="idle-notice hidden"></div>
+      <div id="loading-status" class="loading-status">Loading station floor plans…</div>
+      <button id="enter-btn" class="enter-btn" disabled>Wake Up at Baker Entrance</button>
+      <div class="title-controls">
+        <span><b>WASD</b> Walk</span>
+        <span><b>Mouse</b> Look (click or drag)</span>
+        <span><b>Shift</b> Faster Walk</span>
+        <span><b>E</b> Interact / Stairs</span>
+        <span><b>M</b> Floor Plan</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floor Transition Curtain -->
+  <div id="fade-curtain" class="fade-curtain"></div>
+
+  <script type="module" src="js/main.js?v=9"></script>
+</body>
+</html>

@@ -1,0 +1,847 @@
+// CAD-Detailed Parametric Instruments (LatheGeometry, TubeGeometry, ExtrudeGeometry),
+// Chalkboard Diagrams, Woven Rugs, Companion Scholar Furniture, Grad Lounge Diorama,
+// and Myst-Style Illustrated Linking-Book Pedestals & Field Journals.
+
+import * as THREE from '../vendor/three.module.min.js';
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+// =========================================================================
+// 1. FIELD JOURNALS & LINKING-BOOK ENTRIES (Riven-style Environmental Narrative)
+// =========================================================================
+export const FIELD_JOURNALS = {
+  grad_lounge: {
+    id: 'grad_lounge',
+    artKey: 'miami_gaiasphere',
+    artUrl: 'assets/art/miami_gaiasphere.jpg?v=9',
+    dept: 'Graduate Lounge · Evacuation Note',
+    title: 'Departure for the Miami Gaiasphere',
+    author: 'Left beside your mug — 03:40 Station Time',
+    text: 'We tried waking you twice before the shuttle lock cycled. Dietrich College lost harmonic containment on the second floor around midnight—something in the 219 Suite began answering the Riemannian bursts on its own. Tepper and Mellon decoupled early and jumped ahead to the Miami Gaiasphere. If you wake up before the auxiliary pod returns: do not disable the four resonance forks, and if you go up to 219, listen closely before touching the console.',
+  },
+  pittsburgh_miracle: {
+    id: 'pittsburgh_miracle',
+    artKey: 'pittsburgh_miracle',
+    artUrl: 'assets/art/pittsburgh_miracle.jpg?v=9',
+    dept: 'Philosophy · Field Journal I',
+    title: 'On the Launching of the Halls',
+    author: 'Notes of an Alchemist, Baker 1st Floor',
+    text: 'When the steel bridges and brick halls of the Pittsburgh Miracle lifted out of the valleys, we brought our libraries, our optical benches, and our terracotta vaults intact. We thought distance alone would quiet the Riemannian transmissions. Instead, out past Mars and Saturn, the signals grew clearer—not louder, merely patient, like a theorem waiting for someone to notice its symmetry.',
+  },
+  riemannian_signal: {
+    id: 'riemannian_signal',
+    artKey: 'riemannian_signal',
+    artUrl: 'assets/art/riemannian_signal.jpg?v=9',
+    dept: 'Porter 100 Auditorium · Field Journal II',
+    title: 'Non-Periodic Prime Harmonics',
+    author: 'Marginalia on the Lecture Slate',
+    text: 'The W3VC radio club recorded forty hours of the bombardment before the evacuation. They are not words, nor even music in any terrestrial temperament: every carrier spike sits along the non-trivial zeros of the zeta function, folded across acoustic intervals that make the brass pipes in Baker Hall hum by themselves. The Alienists insisted the building was beginning to dream.',
+  },
+  dietrich_alchemy: {
+    id: 'dietrich_alchemy',
+    artKey: 'dietrich_alchemy',
+    artUrl: 'assets/art/dietrich_alchemy.jpg?v=9',
+    dept: 'Level A Subterranean Spine · Field Journal III',
+    title: 'Four Relays Beneath the Slope',
+    author: 'Maintenance & Engineering Log',
+    text: 'To keep the station from drifting into the outer belt, the Theosophists wired four brass tuning-fork relays across the departmental wings—drawing power from the lower steam conduits and feeding it upward through Room 188 into the second-floor rotunda. When all four relays sing in phase, the orb in Suite 219 shifts out of static and reveals its true geometry.',
+  },
+  orb_219_blueprint: {
+    id: 'orb_219_blueprint',
+    artKey: 'orb_219_blueprint',
+    artUrl: 'assets/art/orb_219_blueprint.jpg?v=9',
+    dept: 'Suite 219 Observatory · Field Journal IV',
+    title: 'The Containment Rotunda',
+    author: 'Final Entry — Dietrich Theosophical Archive',
+    text: 'We did not build the orb in 219; we only built the brass armillary cage around it after it condensed between the desks of History and Philosophy. Perhaps it is a lens, or perhaps it is an answer to the Riemannians. We left the doors translucent so whoever walks these halls next can see the light from down the corridor before deciding whether to step inside.',
+  },
+};
+
+// =========================================================================
+// 2. PROCEDURAL TEXTURES FOR CHALKBOARDS & WOVEN FLOOR RUGS
+// =========================================================================
+export function createSetpieceTextures() {
+  // Load the 6 bespoke Nano Banana artworks!
+  const loader = new THREE.TextureLoader();
+  const artNames = [
+    'miami_gaiasphere',
+    'riemannian_signal',
+    'dietrich_alchemy',
+    'pittsburgh_miracle',
+    'orb_219_blueprint',
+    'alienist_mindmap',
+  ];
+  const customArt = {};
+  for (const name of artNames) {
+    const t = loader.load(`assets/art/${name}.jpg?v=9`);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    customArt[name] = t;
+  }
+
+  // Dusty green-black university chalkboard textures (3 distinct variants!)
+  function makeChalkboard(variant) {
+    const W = 640, H = 384;
+    const c = makeCanvas(W, H);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = variant === 1 ? '#1e2c26' : '#202624';
+    ctx.fillRect(0, 0, W, H);
+    // Chalk dust clouds & eraser smudges
+    for (let i = 0; i < 65; i++) {
+      ctx.fillStyle = `rgba(230,238,228,${0.015 + Math.random() * 0.025})`;
+      ctx.beginPath();
+      ctx.arc(Math.random() * W, Math.random() * H, 18 + Math.random() * 52, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(242,242,232,0.82)';
+    ctx.fillStyle = 'rgba(244,244,234,0.88)';
+    ctx.lineWidth = 2;
+
+    if (variant === 0) {
+      // Riemann Zeta & Signal Analysis
+      ctx.font = 'italic 26px Georgia, serif';
+      ctx.fillText('ζ(s) = Σ n⁻ˢ = Π (1 − p⁻ˢ)⁻¹', 34, 58);
+      ctx.font = '18px "Trebuchet MS", sans-serif';
+      ctx.fillStyle = 'rgba(255,220,140,0.88)';
+      ctx.fillText('CRITICAL LINE  Re(s) = 1/2   ·   SIGNAL INTERCEPT #409', 34, 96);
+      // Draw a complex-plane wave interference spiral
+      ctx.beginPath();
+      for (let t = 0; t < 380; t++) {
+        const x = 40 + t * 1.45;
+        const y = 215 + Math.sin(t * 0.09) * 48 * Math.cos(t * 0.023) + Math.sin(t * 0.21) * 18;
+        if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      // Axis & zero ticks
+      ctx.strokeStyle = 'rgba(235,235,225,0.45)';
+      ctx.beginPath(); ctx.moveTo(34, 215); ctx.lineTo(600, 215); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,160,140,0.9)';
+      ctx.font = 'bold 20px Georgia, serif';
+      ctx.fillText('→ NON-PERIODIC!  CHECK SUITE 219 CONTAINMENT', 42, 344);
+    } else if (variant === 1) {
+      // Orbital Epicycles & Baker-Porter Drift Vector
+      ctx.font = '24px Georgia, serif';
+      ctx.fillText('ORBITAL DRIFT · SATURN → OUTER BELT', 34, 52);
+      // Nested Keplerian ellipses
+      for (let r = 1; r <= 4; r++) {
+        ctx.beginPath();
+        ctx.ellipse(210, 215, r * 38, r * 24, -0.22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,214,120,0.9)';
+      ctx.beginPath(); ctx.arc(210, 215, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(240,242,235,0.88)';
+      ctx.font = '19px Georgia, serif';
+      ctx.fillText('T² / a³ = 4π² / GM', 405, 140);
+      ctx.fillText('Δv = +0.042 m/s', 405, 182);
+      ctx.fillText('Hull Grade: 1.8m E→W', 405, 224);
+      ctx.fillStyle = 'rgba(160,230,255,0.88)';
+      ctx.fillText('Miami Gaiasphere: 14.2 AU', 405, 290);
+    } else {
+      // Bayesian Probability & Harmonic Relays
+      ctx.font = '26px Georgia, serif';
+      ctx.fillText('P(H | E) = P(E | H) · P(H) / P(E)', 38, 60);
+      // Bell curve sketch
+      ctx.beginPath();
+      for (let i = 0; i <= 260; i++) {
+        const u = (i - 130) / 42;
+        const x = 60 + i * 1.9;
+        const y = 270 - Math.exp(-0.5 * u * u) * 145;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(50, 272); ctx.lineTo(570, 272); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,222,138,0.88)';
+      ctx.font = '19px "Trebuchet MS", sans-serif';
+      ctx.fillText('4 HARMONIC RELAYS:  PHILOSOPHY · STATS · CEE · LEVEL A', 38, 336);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  // Ornate woven Persian-style scholar's floor rug texture
+  function makeRugTexture(primary, border, gold) {
+    const c = makeCanvas(256, 384);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = primary;
+    ctx.fillRect(0, 0, 256, 384);
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 22;
+    ctx.strokeRect(18, 18, 220, 348);
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(32, 32, 192, 320);
+    ctx.strokeRect(42, 42, 172, 300);
+    // Central geometric medallion
+    ctx.fillStyle = border;
+    ctx.beginPath();
+    ctx.moveTo(128, 118); ctx.lineTo(186, 192); ctx.lineTo(128, 266); ctx.lineTo(70, 192); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = gold;
+    ctx.beginPath(); ctx.arc(128, 192, 16, 0, Math.PI * 2); ctx.fill();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  const persianRug = loader.load('assets/textures/persian_rug.jpg?v=9');
+  persianRug.colorSpace = THREE.SRGBColorSpace;
+  persianRug.anisotropy = 4;
+
+  return {
+    customArt,
+    chalkboards: [makeChalkboard(0), makeChalkboard(1), makeChalkboard(2)],
+    rugs: [
+      persianRug,
+      makeRugTexture('#6e2426', '#21334a', '#cfa455'),
+      makeRugTexture('#24384e', '#692a22', '#d4ae62'),
+      makeRugTexture('#2b4232', '#5b341e', '#c9a154'),
+    ],
+  };
+}
+
+// =========================================================================
+// 3. CAD-DETAILED PARAMETRIC SET-PIECE BUILDERS
+// =========================================================================
+export class SetpieceBuilder {
+  constructor(mats, setTex) {
+    this.mats = mats;
+    this.setTex = setTex;
+
+    this.artMats = Object.fromEntries(
+      Object.entries(setTex.customArt).map(([k, tex]) => [
+        k,
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.04 }),
+      ])
+    );
+    this.chalkMats = setTex.chalkboards.map(
+      (tex) => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.90, metalness: 0.02 })
+    );
+    this.rugMats = setTex.rugs.map(
+      (tex) => new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.94,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      })
+    );
+
+    // Reusable LatheGeometry CAD profiles!
+    // Turned brass Foucault bob / Baroque chalice profile
+    const bobPts = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.11, 0.05),
+      new THREE.Vector2(0.22, 0.16),
+      new THREE.Vector2(0.24, 0.28),
+      new THREE.Vector2(0.16, 0.42),
+      new THREE.Vector2(0.05, 0.50),
+      new THREE.Vector2(0.0, 0.52),
+    ];
+    this.bobLatheGeo = new THREE.LatheGeometry(bobPts, 20);
+
+    // Blown-glass alchemical Florence flask profile
+    const flaskPts = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.16, 0.02),
+      new THREE.Vector2(0.22, 0.12),
+      new THREE.Vector2(0.20, 0.24),
+      new THREE.Vector2(0.07, 0.34),
+      new THREE.Vector2(0.06, 0.50),
+      new THREE.Vector2(0.08, 0.54),
+    ];
+    this.flaskLatheGeo = new THREE.LatheGeometry(flaskPts, 18);
+
+    // Extruded brass tuning fork profile!
+    const tfShape = new THREE.Shape();
+    tfShape.moveTo(-0.04, 0); tfShape.lineTo(0.04, 0);
+    tfShape.lineTo(0.04, 0.42); tfShape.lineTo(0.22, 0.52);
+    tfShape.lineTo(0.22, 1.48); tfShape.lineTo(0.14, 1.48);
+    tfShape.lineTo(0.14, 0.58); tfShape.lineTo(-0.14, 0.58);
+    tfShape.lineTo(-0.14, 1.48); tfShape.lineTo(-0.22, 1.48);
+    tfShape.lineTo(-0.22, 0.52); tfShape.lineTo(-0.04, 0.42);
+    tfShape.closePath();
+    this.tuningForkGeo = new THREE.ExtrudeGeometry(tfShape, { depth: 0.06, bevelEnabled: false });
+    this.tuningForkGeo.translate(0, 0, -0.03);
+  }
+
+  // A. GIANT FOUCAULT PENDULUM RIG (LatheGeometry brass bob + arched tripod!)
+  buildFoucaultPendulum(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Inlaid brass compass rose floor ring
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 8, 32), this.mats.brass);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.04;
+    g.add(ring);
+
+    // 12 tiny brass knock-down pegs around the compass perimeter
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.18, 6), this.mats.copper);
+      peg.position.set(Math.cos(a) * 0.85, 0.09, Math.sin(a) * 0.85);
+      g.add(peg);
+    }
+
+    // 3 arched CAD spline brass tripod legs rising to a 3.3m apex!
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2;
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(Math.cos(a) * 0.96, 0.04, Math.sin(a) * 0.96),
+        new THREE.Vector3(Math.cos(a) * 0.68, 1.9, Math.sin(a) * 0.68),
+        new THREE.Vector3(0, 3.25, 0),
+      ]);
+      const leg = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.036, 8, false), this.mats.brass);
+      g.add(leg);
+    }
+
+    // Swinging Foucault pendulum wire + turned brass bob
+    const swingPivot = new THREE.Group();
+    swingPivot.position.y = 3.22;
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 2.65, 6), this.mats.darkIron);
+    wire.position.y = -1.325;
+    const bob = new THREE.Mesh(this.bobLatheGeo, this.mats.brass);
+    bob.position.y = -2.85;
+    swingPivot.add(wire, bob);
+    g.add(swingPivot);
+
+    let amp = 0.24;
+    let precess = 0;
+    animators.push((t, dt) => {
+      precess += dt * 0.06;
+      swingPivot.rotation.y = precess;
+      swingPivot.rotation.z = Math.sin(t * 1.45 + x) * amp;
+    });
+
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.8,
+      label: 'Nudge Foucault Pendulum',
+      action: (sound) => {
+        amp = amp > 0.32 ? 0.22 : 0.38;
+        sound.playLiftBell();
+        return 'The turned-brass pendulum precesses across the compass ring.';
+      },
+    });
+    group.add(g);
+  }
+
+  // B. BRASS PIPE ORGAN / HARMONIC RESONANCE CONSOLE
+  buildPipeOrganConsole(x, y, z, yaw, group, animators, interactables, soundBeacons) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.15, 0.72), this.mats.mahogany);
+    consoleBox.position.y = 0.575;
+    g.add(consoleBox);
+
+    // Ivory & ebony keyboard manual
+    const keys = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 0.24), this.mats.parchment);
+    keys.position.set(0, 1.02, 0.38);
+    g.add(keys);
+
+    // 13 graduated gleaming copper & brass organ pipes rising in a symmetrical V-arch!
+    const pipes = [];
+    for (let i = 0; i < 13; i++) {
+      const dist = Math.abs(i - 6);
+      const h = 1.05 + (6 - dist) * 0.26;
+      const pipe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.044, h, 10),
+        i % 2 === 0 ? this.mats.brass : this.mats.copper
+      );
+      pipe.position.set((i - 6) * 0.125, 1.15 + h * 0.5, -0.14);
+      g.add(pipe);
+      pipes.push({ pipe, baseY: 1.15 + h * 0.5, idx: i });
+    }
+
+    let chordIdx = 0;
+    let ringTimer = 0;
+    animators.push((t, dt) => {
+      if (ringTimer > 0) {
+        ringTimer -= dt;
+        pipes.forEach((p) => {
+          p.pipe.position.y = p.baseY + Math.sin(t * 28 + p.idx) * 0.015 * ringTimer;
+        });
+      }
+    });
+
+    soundBeacons.push({ x, z, kind: 'organ', radius: 26, active: true });
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.8,
+      label: 'Play Pipe Organ Console',
+      action: (sound) => {
+        sound.playOrganChord(chordIdx++);
+        ringTimer = 1.5;
+        return 'Warm brass organ harmonics resonate down the hall.';
+      },
+    });
+    group.add(g);
+  }
+
+  // C. SINUOUS MULTI-FLASK ALCHEMICAL DISTILLATION BENCH (CatmullRomCurve3 + LatheGeometry!)
+  buildSinuousAlchemicalBench(x, y, z, yaw, group, animators, interactables, soundBeacons) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.88, 0.84), this.mats.mahogany);
+    bench.position.y = 0.44;
+    g.add(bench);
+
+    // Three LatheGeometry blown-glass flasks glowing emerald, amber, and cyan
+    const fMats = [this.mats.emeraldFlask, this.mats.amberFlask, this.mats.leydenGlass];
+    const flasks = [];
+    for (let i = -1; i <= 1; i++) {
+      const fl = new THREE.Mesh(this.flaskLatheGeo, fMats[i + 1]);
+      fl.position.set(i * 0.62, 0.88, 0);
+      g.add(fl);
+      flasks.push(fl);
+    }
+
+    // Helical sinuous copper & glass distillation coil arching gracefully between all 3 flasks!
+    const coilPts = [];
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24;
+      const cx = -0.62 + u * 1.24;
+      const cy = 1.42 + Math.sin(u * Math.PI) * 0.56 + Math.sin(u * Math.PI * 6) * 0.09;
+      const cz = Math.cos(u * Math.PI * 6) * 0.14;
+      coilPts.push(new THREE.Vector3(cx, cy, cz));
+    }
+    const coilGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coilPts), 42, 0.024, 8, false);
+    g.add(new THREE.Mesh(coilGeo, this.mats.copper));
+
+    let boil = 1;
+    animators.push((t) => {
+      flasks.forEach((fl, idx) => {
+        fl.scale.setScalar(0.97 + 0.04 * Math.sin(t * 3.1 * boil + idx * 1.9));
+      });
+    });
+
+    soundBeacons.push({ x, z, kind: 'harmonica', radius: 22, active: true });
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.7,
+      label: 'Adjust Alchemical Coil Bench',
+      action: (sound) => {
+        boil = boil === 1 ? 2.6 : 1;
+        sound.playSteamHiss(0.11);
+        sound.playTuningFork(528);
+        return 'Luminescent vapor pulses through the helical glass condenser.';
+      },
+    });
+    group.add(g);
+  }
+
+  // D. PNEUMATIC TUBE DISPATCH TERMINAL (Curved ceiling brass conduits!)
+  buildPneumaticDispatchTerminal(x, y, z, yaw, group, animators, interactables, soundBeacons) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.05, 0.68), this.mats.oak);
+    cab.position.y = 0.525;
+    g.add(cab);
+
+    // 3 curved brass pneumatic tubes swooping gracefully up into the ceiling!
+    const capsules = [];
+    for (let i = -1; i <= 1; i++) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(i * 0.28, 1.05, 0),
+        new THREE.Vector3(i * 0.34, 2.25, -0.12),
+        new THREE.Vector3(i * 0.26, 3.85, -0.32),
+      ]);
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.068, 10, false), i === 0 ? this.mats.glassTube : this.mats.brass);
+      g.add(tube);
+      if (i === 0) {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 8), this.mats.plasmaAmber);
+        cap.position.set(0, 1.5, -0.05);
+        g.add(cap);
+        capsules.push({ cap, curve, t: 0.1 });
+      }
+    }
+
+    let launching = false;
+    animators.push((t, dt) => {
+      for (const c of capsules) {
+        if (launching) {
+          c.t += dt * 0.85;
+          if (c.t > 1) { c.t = 0.05; launching = false; }
+        } else {
+          c.t = 0.08 + Math.sin(t * 2.0) * 0.02;
+        }
+        c.cap.position.copy(c.curve.getPoint(Math.min(1, Math.max(0, c.t))));
+      }
+    });
+
+    soundBeacons.push({ x, z, kind: 'hydraulic', radius: 22, active: true });
+    interactables.push({
+      x, y: y + 1.3, z, radius: 2.6,
+      label: 'Dispatch Pneumatic Capsule',
+      action: (sound) => {
+        launching = true;
+        sound.playDoorSlide();
+        sound.playSteamHiss(0.12);
+        return 'Brass message canister shot upward into the pneumatic manifold.';
+      },
+    });
+    group.add(g);
+  }
+
+  // E. STATION HARMONIC TUNING-FORK RELAY (4 across Baker–Porter!)
+  buildHarmonicTuningForkRig(x, y, z, relayId, freq, relayName, group, animators, interactables, soundBeacons) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.92, 0.72, 12), this.mats.limestone);
+    plinth.position.y = 0.36;
+    g.add(plinth);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.045, 8, 24), this.mats.brass);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.73;
+    g.add(rim);
+
+    // 4 extruded brass tuning forks standing symmetrically around a central crystal
+    const forks = [];
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      const fork = new THREE.Mesh(this.tuningForkGeo, this.mats.brass);
+      fork.position.set(Math.cos(a) * 0.44, 0.72, Math.sin(a) * 0.44);
+      fork.rotation.y = -a;
+      g.add(fork);
+      forks.push(fork);
+    }
+
+    const coreMat = new THREE.MeshBasicMaterial({ color: '#6b7e8c' });
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), coreMat);
+    crystal.position.y = 1.65;
+    g.add(crystal);
+
+    let active = false;
+    animators.push((t, dt) => {
+      crystal.rotation.y += dt * (active ? 2.4 : 0.45);
+      crystal.position.y = 1.65 + Math.sin(t * (active ? 3.5 : 1.2)) * 0.06;
+      if (active) {
+        forks.forEach((f, idx) => {
+          f.scale.x = 1 + Math.sin(t * 36 + idx) * 0.04;
+        });
+      }
+    });
+
+    const beacon = { x, z, kind: 'harmonica', radius: 30, active: false };
+    soundBeacons.push(beacon);
+
+    interactables.push({
+      x, y: y + 1.5, z, radius: 3.1,
+      label: `Strike Harmonic Relay (${relayName})`,
+      action: (sound, game) => {
+        active = true;
+        beacon.active = true;
+        coreMat.color.set('#7bf2ff');
+        sound.playTuningFork(freq);
+        if (game && game.activateHarmonicRelay) {
+          const count = game.activateHarmonicRelay(relayId);
+          if (count === 4) {
+            sound.playDiscoveryMotif();
+            return 'All 4 Station Harmonic Relays aligned! Suite 219 has shifted into resonance.';
+          }
+          return `${relayName} humming in tune (${count}/4 station relays active).`;
+        }
+        return `${relayName} resonates cleanly.`;
+      },
+    });
+    group.add(g);
+  }
+
+  // F. DUSTY CHALKBOARD EASEL (Riemann zeta, Keplerian orbits, Bayes' theorem!)
+  buildChalkboardEasel(x, y, z, yaw, variant, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    for (const sx of [-0.95, 0.95]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.25, 0.08), this.mats.oak);
+      leg.position.set(sx, 1.125, 0);
+      g.add(leg);
+    }
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.12, 1.32, 0.08), this.mats.oak);
+    frame.position.y = 1.56;
+    g.add(frame);
+
+    const mat = this.chalkMats[variant % this.chalkMats.length];
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(1.98, 1.18), mat);
+    front.position.set(0, 1.56, 0.046);
+    g.add(front);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(1.98, 1.18), mat);
+    back.position.set(0, 1.56, -0.046);
+    back.rotation.y = Math.PI;
+    g.add(back);
+
+    interactables.push({
+      x, y: y + 1.5, z, radius: 2.8,
+      label: 'Inspect Chalkboard Equations',
+      action: (sound) => {
+        sound.playClockTick();
+        const notes = [
+          'Chalk margin note: "Riemannian bursts peak along Re(s)=1/2 — check Suite 219."',
+          'Chalk margin note: "Station drifting outward past Saturn; Miami Gaiasphere at 14.2 AU."',
+          'Chalk margin note: "Four brass tuning-fork relays stabilize the upper rotunda."',
+        ];
+        return notes[variant % notes.length];
+      },
+    });
+    group.add(g);
+  }
+
+  // G. MECHANICAL TELEGRAPH & TICKER-TAPE DESK
+  buildTelegraphDesk(x, y, z, yaw, group, animators, interactables, soundBeacons) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.84, 0.68), this.mats.oak);
+    desk.position.y = 0.42;
+    g.add(desk);
+    const sounder = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.34), this.mats.brass);
+    sounder.position.set(-0.22, 0.95, 0);
+    g.add(sounder);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), this.mats.glassTube);
+    dome.position.set(0.26, 0.86, 0);
+    g.add(dome);
+    const tapeReel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 14), this.mats.parchment);
+    tapeReel.rotation.x = Math.PI / 2;
+    tapeReel.position.set(0.26, 1.02, 0);
+    g.add(tapeReel);
+
+    let on = true;
+    animators.push((t, dt) => {
+      if (on) tapeReel.rotation.z -= dt * 1.4;
+    });
+    const beacon = { x, z, kind: 'telegraph', radius: 24, active: true };
+    soundBeacons.push(beacon);
+
+    interactables.push({
+      x, y: y + 1.1, z, radius: 2.6,
+      label: 'Toggle Brass Telegraph Ticker',
+      action: (sound) => {
+        on = !on;
+        beacon.active = on;
+        sound.playLeverClunk();
+        return on ? 'Telegraph ticker printing incoming ephemeris.' : 'Telegraph relay paused.';
+      },
+    });
+    group.add(g);
+  }
+
+  // H. MYST-STYLE ILLUSTRATED LINKING-BOOK PEDESTAL & FIELD JOURNAL
+  buildLinkingBookPedestal(x, y, z, yaw, journalKey, group, animators, interactables) {
+    const journal = FIELD_JOURNALS[journalKey];
+    if (!journal) return;
+
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Ornate turned mahogany pedestal with brass collar
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 1.04, 12), this.mats.mahogany);
+    base.position.y = 0.52;
+    g.add(base);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.035, 8, 20), this.mats.brass);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 1.04;
+    g.add(collar);
+
+    // Angled lectern cradle holding an open thick leather folio
+    const bookGroup = new THREE.Group();
+    bookGroup.position.set(0, 1.14, 0);
+    bookGroup.rotation.x = 0.40;
+    g.add(bookGroup);
+
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.06, 0.66), this.mats.bookRed);
+    bookGroup.add(cover);
+    const leftPage = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.58), this.mats.parchment);
+    leftPage.position.set(-0.22, 0.04, 0);
+    bookGroup.add(leftPage);
+
+    // Right page features a glowing Myst-style Nano-Banana Linking Panel!
+    const artMat = this.artMats[journal.artKey] || this.mats.parchment;
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.52), new THREE.MeshBasicMaterial({ map: artMat.map }));
+    panel.rotation.x = -Math.PI / 2;
+    panel.position.set(0.22, 0.065, 0);
+    bookGroup.add(panel);
+
+    // Warm floating light beacon above the Linking Book
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), this.mats.plasmaAmber);
+    glow.position.y = 1.65;
+    g.add(glow);
+
+    animators.push((t) => {
+      glow.position.y = 1.65 + Math.sin(t * 2.2 + x) * 0.06;
+    });
+
+    interactables.push({
+      x, y: y + 1.3, z, radius: 3.1,
+      label: `Open Field Journal — ${journal.title}`,
+      action: (sound, game) => {
+        sound.playPageTurn();
+        sound.playDiscoveryMotif();
+        if (game && game.openJournalModal) {
+          game.openJournalModal(journal);
+          return null;
+        }
+        return journal.title;
+      },
+    });
+    group.add(g);
+  }
+
+  // I. BESPOKE NANO-BANANA ARTWORK GALLERY STAND (hung across Dietrich & upper rooms!)
+  buildCustomArtDisplay(x, y, z, yaw, artKey, caption, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    for (const sx of [-0.54, 0.54]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 2.15, 8), this.mats.mahogany);
+      leg.position.set(sx, 1.04, 0.08);
+      leg.rotation.x = -0.10;
+      g.add(leg);
+    }
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.36, 0.07), this.mats.brass);
+    frame.position.set(0, 1.56, 0.14);
+    frame.rotation.x = -0.10;
+    g.add(frame);
+
+    const artMat = this.artMats[artKey] || this.mats.parchment;
+    const canvasMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 1.22), artMat);
+    canvasMesh.position.set(0, 1.56, 0.185);
+    canvasMesh.rotation.x = -0.10;
+    g.add(canvasMesh);
+
+    interactables.push({
+      x, y: y + 1.5, z, radius: 2.8,
+      label: `Inspect Archival Plate (${caption})`,
+      action: (sound) => {
+        sound.playPageTurn();
+        return caption;
+      },
+    });
+    group.add(g);
+  }
+
+  // J. THE GRAD LOUNGE DIORAMA (Where YOU were napping when everyone evacuated!)
+  buildGradLoungeDiorama(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Woven lounge rug
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.6), this.rugMats[0]);
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.y = 0.012;
+    g.add(rug);
+
+    // Rumpled burgundy velvet sofa (where you napped!)
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.44, 0.88), this.mats.bookRed);
+    seat.position.set(0, 0.28, -0.78);
+    g.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.62, 0.22), this.mats.bookRed);
+    back.position.set(0, 0.68, -1.14);
+    g.add(back);
+    for (const sx of [-1.02, 1.02]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.56, 0.88), this.mats.bookRed);
+      arm.position.set(sx, 0.44, -0.78);
+      g.add(arm);
+    }
+    // Rumpled pillow left on the sofa
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.34), this.mats.parchment);
+    pillow.position.set(-0.62, 0.56, -0.82);
+    pillow.rotation.set(0.18, 0.34, 0.12);
+    g.add(pillow);
+
+    // Low oak coffee table with ceramic mug & CMU Cheese Club plate!
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.44, 0.66), this.mats.oak);
+    table.position.set(0, 0.22, 0.32);
+    g.add(table);
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.12, 10), this.mats.limestone);
+    mug.position.set(-0.34, 0.50, 0.28);
+    g.add(mug);
+    const cheesePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.03, 14), this.mats.parchment);
+    cheesePlate.position.set(0.24, 0.46, 0.32);
+    g.add(cheesePlate);
+    const cheeseWedge = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.09, 3), this.mats.plasmaAmber);
+    cheeseWedge.position.set(0.24, 0.51, 0.32);
+    g.add(cheeseWedge);
+
+    // Warm brass reading floor lamp
+    const lampPost = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 1.72, 8), this.mats.brass);
+    lampPost.position.set(1.38, 0.86, -0.78);
+    g.add(lampPost);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.24, 14, 1, true), this.mats.emeraldFlask);
+    shade.position.set(1.38, 1.72, -0.78);
+    g.add(shade);
+
+    group.add(g);
+
+    // Put the Miami Gaiasphere Linking Book & Evacuation Note right beside the sofa!
+    this.buildLinkingBookPedestal(x + Math.cos(yaw) * 1.4, y, z - Math.sin(yaw) * 1.4, yaw - 0.5, 'grad_lounge', group, animators, interactables);
+  }
+
+  // K. COMPANION ROOM FURNISHINGS (adds woven rug + warm side lamp/books so larger rooms feel inhabited!)
+  decorateRoomEnsemble(room, cx, cy, cz, yaw, group, rand) {
+    if (room.areaSqFt < 185 || room.spaceType === 'corridor' || room.spaceType === 'stairway' || room.spaceType === 'restroom') return;
+
+    // 1. Ornate woven rug beneath centerpiece (60% of offices/lounges/libraries!)
+    if (room.spaceType !== 'lab' && room.spaceType !== 'mechanical' && rand() < 0.62) {
+      const rugMat = this.rugMats[Math.floor(rand() * this.rugMats.length)];
+      const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.3), rugMat);
+      rug.rotation.x = -Math.PI / 2;
+      rug.rotation.z = yaw;
+      rug.position.set(cx, cy + 0.012, cz);
+      group.add(rug);
+    }
+
+    // 2. Companion side table with glowing green-glass banker's lamp & stacked folios tucked off to the side
+    const sideDist = 1.85;
+    const sx = cx + Math.cos(yaw + 1.1) * sideDist;
+    const sz = cz + Math.sin(yaw + 1.1) * sideDist;
+    if (rand() < 0.55) {
+      const nook = new THREE.Group();
+      nook.position.set(sx, cy, sz);
+      nook.rotation.y = yaw + 0.6;
+
+      const tbl = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.74, 0.52), this.mats.mahogany);
+      tbl.position.y = 0.37;
+      nook.add(tbl);
+
+      // Classic green-glass brass banker's lamp!
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.06, 0.36, 8), this.mats.brass);
+      stem.position.set(-0.16, 0.92, 0);
+      nook.add(stem);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.14), this.mats.emeraldFlask);
+      hood.position.set(-0.16, 1.12, 0);
+      nook.add(hood);
+
+      // Small stack of bound books
+      const bookMats = [this.mats.bookRed, this.mats.bookBlue, this.mats.bookGreen];
+      for (let b = 0; b < 3; b++) {
+        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.18), bookMats[b]);
+        bk.position.set(0.16, 0.77 + b * 0.058, 0.02);
+        bk.rotation.y = (b - 1) * 0.18;
+        nook.add(bk);
+      }
+      group.add(nook);
+    }
+  }
+}

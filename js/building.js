@@ -1,0 +1,903 @@
+// 3D Architectural World Builder for Baker-Porter Hall
+// Builds merged, high-FPS Three.js geometry directly from extracted CMU ESIM floorplans:
+// - Authentic Hornbostel buff/red brick, Guastavino herringbone ceilings, speckled terrazzo,
+//   aged cream plaster + oak wainscoting, reclaimed oak doors with transoms
+// - Tall Beaux-Arts brass-mullioned spaceship windows on every exterior wall
+// - Famous Baker->Porter gentle corridor slope
+// - Double-height vaulted observatory rotunda for the 219 Suite
+// - Exact 2D wall collision segments (excluding open doorways/arches) + auto-swinging doors
+
+import * as THREE from '../vendor/three.module.min.js';
+
+// Lightweight fast BufferGeometry merger (no external BufferGeometryUtils needed)
+function mergeGeometries(geos) {
+  if (!geos || geos.length === 0) return null;
+  let totalVerts = 0;
+  let totalIdx = 0;
+  for (const g of geos) {
+    totalVerts += g.attributes.position.count;
+    totalIdx += g.index ? g.index.count : g.attributes.position.count;
+  }
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const uvs = new Float32Array(totalVerts * 2);
+  const indices = new Uint32Array(totalIdx);
+
+  let vOff = 0;
+  let iOff = 0;
+  for (const g of geos) {
+    const pos = g.attributes.position;
+    const norm = g.attributes.normal;
+    const uv = g.attributes.uv;
+    const count = pos.count;
+
+    positions.set(pos.array, vOff * 3);
+    if (norm) normals.set(norm.array, vOff * 3);
+    if (uv) uvs.set(uv.array, vOff * 2);
+
+    if (g.index) {
+      const idx = g.index.array;
+      for (let k = 0; k < idx.length; k++) {
+        indices[iOff + k] = idx[k] + vOff;
+      }
+      iOff += idx.length;
+    } else {
+      for (let k = 0; k < count; k++) {
+        indices[iOff + k] = vOff + k;
+      }
+      iOff += count;
+    }
+    vOff += count;
+    g.dispose();
+  }
+
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  out.setIndex(new THREE.BufferAttribute(indices, 1));
+  return out;
+}
+
+// Create a single quad facing (nx, 0, nz) with world-space UV tiling and sloped floor/ceiling heights
+function makeSlopedQuad(x1, z1, y1Bot, y1Top, x2, z2, y2Bot, y2Top, nx, nz, uScale = 0.25, vScale = 0.26, uOff = 0, vOff = 0) {
+  const len = Math.hypot(x2 - x1, z2 - z1);
+  const h = ((y1Top - y1Bot) + (y2Top - y2Bot)) * 0.5;
+  const g = new THREE.BufferGeometry();
+  // Determine winding so cross(p2-p1, up) aligns with (nx, 0, nz)
+  const dx = x2 - x1, dz = z2 - z1;
+  // Normal of triangle (v0, v1, v2) where v0=(x1,y1Bot,z1), v1=(x2,y2Bot,z2), v2=(x2,y2Top,z2)
+  // (v1-v0) x (v2-v0) = (dx, dy, dz) x (0, h, 0) = (-dz*h, 0, dx*h)
+  const dot = (-dz) * nx + (dx) * nz;
+  const flip = dot < 0;
+
+  const verts = new Float32Array([
+    x1, y1Bot, z1,
+    x2, y2Bot, z2,
+    x2, y2Top, z2,
+    x1, y1Top, z1,
+  ]);
+  const nArr = new Float32Array([
+    nx, 0, nz,
+    nx, 0, nz,
+    nx, 0, nz,
+    nx, 0, nz,
+  ]);
+  const uvArr = new Float32Array([
+    uOff, vOff,
+    uOff + len * uScale, vOff,
+    uOff + len * uScale, vOff + h * vScale,
+    uOff, vOff + h * vScale,
+  ]);
+  const idx = flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+  g.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nArr, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+// Create a box positioned & oriented along a wall segment (for frames, mullions, transoms, pipes)
+function makeOrientedBox(cx, cy, cz, w, h, d, angleY) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Matrix4();
+  m.makeRotationY(angleY);
+  m.setPosition(cx, cy, cz);
+  g.applyMatrix4(m);
+  return g;
+}
+
+export class BuildingEngine {
+  constructor(worldData, textures) {
+    this.world = worldData;
+    this.textures = textures;
+    this.bounds = worldData.bounds;
+    this.materials = this._createMaterials(textures);
+    this.builtFloors = new Map(); // floorId -> { group, colliders, doors, sconces, rooms }
+  }
+
+  // Famous Baker-Porter Hall gentle slope: East (Baker Entrance) higher, sloping smoothly down toward Porter West!
+  getSlopeY(x) {
+    const t = Math.max(0, Math.min(1, (x - this.bounds.minX) / (this.bounds.maxX - this.bounds.minX)));
+    return t * this.bounds.slopeTotalY;
+  }
+
+  getFloorY(floorId, x) {
+    const fl = this.world.floors.find((f) => f.id === floorId);
+    const baseY = fl ? fl.baseY : 0;
+    return baseY + this.getSlopeY(x);
+  }
+
+  _createMaterials(tex) {
+    return {
+      terrazzoFloor: new THREE.MeshStandardMaterial({
+        map: tex.terrazzoMap,
+        roughness: 0.42,
+        metalness: 0.08,
+      }),
+      parquetFloor: new THREE.MeshStandardMaterial({
+        map: tex.parquetMap,
+        roughness: 0.58,
+        metalness: 0.04,
+      }),
+      labFloor: new THREE.MeshStandardMaterial({
+        map: tex.labFloorMap,
+        roughness: 0.72,
+        metalness: 0.14,
+      }),
+      suite219Floor: new THREE.MeshStandardMaterial({
+        map: tex.parquetMap,
+        color: '#d8be8f',
+        roughness: 0.36,
+        metalness: 0.16,
+      }),
+      guastavinoCeiling: new THREE.MeshStandardMaterial({
+        map: tex.guastavinoMap,
+        roughness: 0.76,
+        metalness: 0.04,
+      }),
+      roomCeiling: new THREE.MeshStandardMaterial({
+        map: tex.plasterWainscotMap,
+        color: '#c9bba0',
+        roughness: 0.88,
+        metalness: 0.02,
+      }),
+      plasterWall: new THREE.MeshStandardMaterial({
+        map: tex.plasterWainscotMap,
+        roughness: 0.78,
+        metalness: 0.04,
+      }),
+      sageWall: new THREE.MeshStandardMaterial({
+        map: tex.plasterWainscotMap,
+        color: '#bfd0c4',
+        roughness: 0.78,
+        metalness: 0.04,
+      }),
+      galleryWall: new THREE.MeshStandardMaterial({
+        map: tex.plasterWainscotMap,
+        color: '#e6e2d8',
+        roughness: 0.74,
+        metalness: 0.03,
+      }),
+      crimsonWall: new THREE.MeshStandardMaterial({
+        map: tex.plasterWainscotMap,
+        color: '#c2948a',
+        roughness: 0.80,
+        metalness: 0.04,
+      }),
+      slateWall: new THREE.MeshStandardMaterial({
+        map: tex.plasterWainscotMap,
+        color: '#b8c3d0',
+        roughness: 0.76,
+        metalness: 0.05,
+      }),
+      exteriorBrickWall: new THREE.MeshStandardMaterial({
+        map: tex.brickMap,
+        roughness: 0.86,
+        metalness: 0.04,
+        side: THREE.DoubleSide,
+      }),
+      interiorBrickWall: new THREE.MeshStandardMaterial({
+        map: tex.brickMap,
+        roughness: 0.86,
+        metalness: 0.04,
+      }),
+      auditoriumWall: new THREE.MeshStandardMaterial({
+        map: tex.plasterWainscotMap,
+        color: '#b57b72',
+        roughness: 0.82,
+        metalness: 0.05,
+      }),
+      suite219Wall: new THREE.MeshStandardMaterial({
+        map: tex.guastavinoMap,
+        color: '#e8cfa4',
+        roughness: 0.62,
+        metalness: 0.14,
+      }),
+      suite219ExtWall: new THREE.MeshStandardMaterial({
+        map: tex.guastavinoMap,
+        color: '#e8cfa4',
+        roughness: 0.62,
+        metalness: 0.14,
+        side: THREE.DoubleSide,
+      }),
+      mechanicalWall: new THREE.MeshStandardMaterial({
+        map: tex.brassPlateMap,
+        color: '#8f7d64',
+        roughness: 0.58,
+        metalness: 0.52,
+      }),
+      woodTrim: new THREE.MeshStandardMaterial({
+        map: tex.woodDoorMap,
+        color: '#8b603b',
+        roughness: 0.55,
+        metalness: 0.08,
+      }),
+      brassTrim: new THREE.MeshStandardMaterial({
+        map: tex.brassPlateMap,
+        color: '#c9a050',
+        roughness: 0.35,
+        metalness: 0.78,
+      }),
+      windowGlass: new THREE.MeshPhysicalMaterial({
+        color: '#9ecbff',
+        transparent: true,
+        opacity: 0.14,
+        roughness: 0.08,
+        metalness: 0.15,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
+      slidingDoorGlass: new THREE.MeshPhysicalMaterial({
+        color: '#d8e8f2',
+        transparent: true,
+        opacity: 0.32,
+        roughness: 0.18,
+        metalness: 0.12,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+      sconceGlow: new THREE.MeshBasicMaterial({
+        color: '#ffdf9e',
+      }),
+      radiatorIron: new THREE.MeshStandardMaterial({
+        color: '#46413b',
+        roughness: 0.65,
+        metalness: 0.68,
+      }),
+      corkBoard: new THREE.MeshStandardMaterial({
+        map: tex.corkMap,
+        roughness: 0.92,
+        metalness: 0.02,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      }),
+      flyerMats: (tex.flyerTextures || []).map(
+        (ft) => new THREE.MeshStandardMaterial({
+          map: ft,
+          roughness: 0.85,
+          metalness: 0.02,
+          polygonOffset: true,
+          polygonOffsetFactor: -3,
+          polygonOffsetUnits: -3,
+        })
+      ),
+    };
+  }
+
+  _pickFloorMat(room) {
+    if (room.is219Suite) return 'suite219Floor';
+    if (room.spaceType === 'corridor' || room.spaceType === 'stairway') return 'terrazzoFloor';
+    if (room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'restroom' || room.spaceType === 'utility') return 'labFloor';
+    return 'parquetFloor';
+  }
+
+  _pickWallMat(room, isExterior) {
+    if (room.is219Suite) return isExterior ? 'suite219ExtWall' : 'suite219Wall';
+    if (room.spaceType === 'auditorium') return 'auditoriumWall';
+    if (room.spaceType === 'mechanical' || room.spaceType === 'telecom') return 'mechanicalWall';
+    if (isExterior) return 'exteriorBrickWall';
+    const d = (room.dept || '').toLowerCase();
+    if (room.spaceType === 'lab' || d.includes('civil') || d.includes('mechanical') || d.includes('electrical')) return 'interiorBrickWall';
+    if (d.includes('statistics') || d.includes('social & decision') || d.includes('psychology') || d.includes('neuroscience')) return 'sageWall';
+    if (d.includes('architecture') || d.includes('design')) return 'galleryWall';
+    if (d.includes('dean') || d.includes('provost') || d.includes('registrar') || d.includes('enrollment')) return 'crimsonWall';
+    if (d.includes('languages') || d.includes('cluster') || d.includes('network')) return 'slateWall';
+    return 'plasterWall';
+  }
+
+  _pickCeilingMat(room) {
+    if (room.is219Suite || room.spaceType === 'corridor' || room.spaceType === 'stairway') return 'guastavinoCeiling';
+    return 'roomCeiling';
+  }
+
+  buildFloor(floorId) {
+    if (this.builtFloors.has(floorId)) {
+      return this.builtFloors.get(floorId);
+    }
+
+    const flObj = this.world.floors.find((f) => f.id === floorId);
+    if (!flObj) return null;
+
+    const group = new THREE.Group();
+    group.name = `Floor_${floorId}`;
+    const baseY = flObj.baseY;
+    const defaultH = this.bounds.ceilingHeight;
+
+    const buckets = {};
+    const addGeo = (matKey, geo) => {
+      if (!geo) return;
+      if (!buckets[matKey]) buckets[matKey] = [];
+      buckets[matKey].push(geo);
+    };
+
+    const colliders = []; // { x1, z1, x2, z2, nx, nz }
+    const doors = [];     // interactive sliding doors
+    const doorDedup = new Set();
+    const lightAnchors = []; // positions for warm corridor sconces
+    let flyerIdx = 0;
+
+    // Pre-index all interior openings on this floor so we can pair each doorway/archway
+    // across inter-wall cavities, align mismatched widths/heights, and seal orphan openings!
+    const allInteriorOps = [];
+    for (let ri = 0; ri < flObj.rooms.length; ri++) {
+      const r = flObj.rooms[ri];
+      const rH = r.is219Suite ? 7.6 : (r.spaceType === 'auditorium' ? 5.2 : defaultH);
+      for (const e of r.edges) {
+        if (e.exterior || !e.openings || e.openings.length === 0 || e.len < 0.01) continue;
+        const edx = (e.x2 - e.x1) / e.len;
+        const edz = (e.z2 - e.z1) / e.len;
+        for (const op of e.openings) {
+          const halfW = Math.min(op.width * 0.5, e.len * 0.46);
+          const oStart = Math.max(0.02, op.t * e.len - halfW);
+          const oEnd = Math.min(e.len - 0.02, op.t * e.len + halfW);
+          if (oEnd - oStart < 0.65) continue;
+          const midS = (oStart + oEnd) * 0.5;
+          allInteriorOps.push({
+            ri,
+            roomH: rH,
+            x: e.x1 + edx * midS,
+            z: e.z1 + edz * midS,
+            width: oEnd - oStart,
+            nx: e.nx,
+            nz: e.nz,
+            kind: op.kind,
+          });
+        }
+      }
+    }
+
+    const findPartnerOpening = (ri, mx, mz, onx, onz) => {
+      let best = null;
+      let bestDist = 2.45;
+      for (const pop of allInteriorOps) {
+        if (pop.ri === ri) continue;
+        const dist = Math.hypot(pop.x - mx, pop.z - mz);
+        if (dist >= bestDist) continue;
+        // Partner must lie on or near the outward side of this wall
+        const perp = (pop.x - mx) * onx + (pop.z - mz) * onz;
+        if (perp < -0.35) continue;
+        bestDist = dist;
+        best = pop;
+      }
+      return best;
+    };
+
+    for (let ri = 0; ri < flObj.rooms.length; ri++) {
+      const room = flObj.rooms[ri];
+      const pts = room.polygon;
+      if (!pts || pts.length < 3) continue;
+
+      const roomH = room.is219Suite ? 7.6 : (room.spaceType === 'auditorium' ? 5.2 : defaultH);
+
+      // 1. Floor & Ceiling Polygon Geometry (using Three.Shape triangulation, then applying slopeY!)
+      const shape = new THREE.Shape();
+      shape.moveTo(pts[0][0], -pts[0][1]); // Shape is in XY; rotateX(-PI/2) maps (x, y) -> (x, 0, -y)
+      for (let i = 1; i < pts.length; i++) {
+        shape.lineTo(pts[i][0], -pts[i][1]);
+      }
+      shape.closePath();
+
+      // Micro-offset corridors vs rooms by 6mm so overlapping CAD threshold polygons never Z-fight
+      const floorBias = room.spaceType === 'corridor' ? 0.006 : 0.0;
+      const ceilBias = room.spaceType === 'corridor' ? -0.006 : 0.0;
+
+      // Floor slab
+      const floorGeo = new THREE.ShapeGeometry(shape);
+      floorGeo.rotateX(-Math.PI / 2);
+      const fPos = floorGeo.attributes.position;
+      const fUv = floorGeo.attributes.uv;
+      for (let i = 0; i < fPos.count; i++) {
+        const vx = fPos.getX(i);
+        const vz = fPos.getZ(i);
+        fPos.setY(i, baseY + this.getSlopeY(vx) + floorBias);
+        fUv.setXY(i, vx * 0.34, vz * 0.34);
+      }
+      floorGeo.computeVertexNormals();
+      addGeo(this._pickFloorMat(room), floorGeo);
+
+      // Ceiling slab (flipped downward normal)
+      const ceilGeo = new THREE.ShapeGeometry(shape);
+      ceilGeo.rotateX(Math.PI / 2);
+      const cPos = ceilGeo.attributes.position;
+      const cUv = ceilGeo.attributes.uv;
+      for (let i = 0; i < cPos.count; i++) {
+        const vx = cPos.getX(i);
+        const vz = -cPos.getZ(i);
+        cPos.setZ(i, vz);
+        cPos.setY(i, baseY + this.getSlopeY(vx) + roomH + ceilBias);
+        cUv.setXY(i, vx * 0.32, vz * 0.32);
+      }
+      // Flip triangle winding after Z negation so normal points downward (-Y)
+      const cIdx = ceilGeo.index.array;
+      for (let i = 0; i < cIdx.length; i += 3) {
+        const tmp = cIdx[i + 1];
+        cIdx[i + 1] = cIdx[i + 2];
+        cIdx[i + 2] = tmp;
+      }
+      ceilGeo.computeVertexNormals();
+      addGeo(this._pickCeilingMat(room), ceilGeo);
+
+      // 2. Walls (Exterior with tall Beaux-Arts Spaceship Windows, Interior with Doorways & Archways)
+      const wallMat = this._pickWallMat(room, false);
+      const extWallMat = this._pickWallMat(room, true);
+
+      for (let ei = 0; ei < room.edges.length; ei++) {
+        const edge = room.edges[ei];
+        const nextEdge = room.edges[(ei + 1) % room.edges.length];
+        const { x1, z1, x2, z2, len, exterior, openings } = edge;
+
+        // Seal any missing short polygon jog (< 0.12m) dropped during CAD extraction so ZERO vertical wall slits exist!
+        if (nextEdge) {
+          const gapDx = nextEdge.x1 - x2;
+          const gapDz = nextEdge.z1 - z2;
+          const gapLen = Math.hypot(gapDx, gapDz);
+          if (gapLen > 0.004 && gapLen < 0.50) {
+            const gInx = -gapDz / gapLen;
+            const gInz = gapDx / gapLen;
+            const gy1 = baseY + this.getSlopeY(x2);
+            const gy2 = baseY + this.getSlopeY(nextEdge.x1);
+            const gapMat = (exterior || nextEdge.exterior) ? extWallMat : wallMat;
+            addGeo(
+              gapMat,
+              makeSlopedQuad(x2, z2, gy1, gy1 + roomH, nextEdge.x1, nextEdge.z1, gy2, gy2 + roomH, gInx, gInz, 0.26, 1.0 / roomH)
+            );
+            colliders.push({ x1: x2, z1: z2, x2: nextEdge.x1, z2: nextEdge.z1, nx: gInx, nz: gInz });
+          }
+        }
+
+        if (len < 0.002) continue;
+        // Inward normal (facing INTO the room so player sees the wall!)
+        const inx = -edge.nx;
+        const inz = -edge.nz;
+        const dx = (x2 - x1) / len;
+        const dz = (z2 - z1) / len;
+        const angleY = Math.atan2(-dz, dx);
+
+        const yAt = (t) => baseY + this.getSlopeY(x1 + (x2 - x1) * t);
+
+        if (exterior) {
+          // EXTERIOR WALL — Always collides solid, and carves HUGE tall Beaux-Arts spaceship windows!
+          colliders.push({ x1, z1, x2, z2, nx: inx, nz: inz });
+
+          const isBakerEntrancePortal =
+            floorId === '1' &&
+            x1 > this.world.spawn.x - 1.5 &&
+            x2 > this.world.spawn.x - 1.5 &&
+            Math.abs((z1 + z2) * 0.5 - this.world.spawn.z) < 5.5;
+
+          if (len >= 1.35) {
+            // Divide into tall dramatic viewport bays (2.1m - 2.6m wide!)
+            const bayCount = Math.max(1, Math.floor((len - 0.35) / 2.25));
+            const baySpan = (len - 0.4) / bayCount;
+            const sillH = isBakerEntrancePortal ? 0.25 : 0.72;
+            const winTop = Math.min(roomH - 0.32, isBakerEntrancePortal ? 3.55 : (room.is219Suite ? 5.6 : 3.38));
+
+            // Full-length bottom wainscot/sill wall & top lintel wall
+            addGeo(
+              extWallMat,
+              makeSlopedQuad(x1, z1, yAt(0), yAt(0) + sillH, x2, z2, yAt(1), yAt(1) + sillH, inx, inz, 0.35, 0.35)
+            );
+            addGeo(
+              extWallMat,
+              makeSlopedQuad(x1, z1, yAt(0) + winTop, yAt(0) + roomH, x2, z2, yAt(1) + winTop, yAt(1) + roomH, inx, inz, 0.35, 0.35)
+            );
+
+            let cursor = 0;
+            for (let b = 0; b < bayCount; b++) {
+              const winStart = 0.2 + b * baySpan + 0.14;
+              const winEnd = 0.2 + (b + 1) * baySpan - 0.14;
+              const t0 = cursor / len;
+              const t1 = winStart / len;
+              const t2 = winEnd / len;
+
+              // Solid masonry pier before this window
+              if (winStart - cursor > 0.002) {
+                addGeo(
+                  extWallMat,
+                  makeSlopedQuad(
+                    x1 + dx * cursor, z1 + dz * cursor, yAt(t0) + sillH, yAt(t0) + winTop,
+                    x1 + dx * winStart, z1 + dz * winStart, yAt(t1) + sillH, yAt(t1) + winTop,
+                    inx, inz, 0.35, 0.35
+                  )
+                );
+              }
+
+              // Window bay: deep brass sill, brass header, vertical astragal mullion, translucent tinted starship glass!
+              const wMid = (winStart + winEnd) * 0.5;
+              const wWidth = winEnd - winStart;
+              const tm = wMid / len;
+              const wyBase = yAt(tm);
+              const wx = x1 + dx * wMid - inx * 0.06;
+              const wz = z1 + dz * wMid - inz * 0.06;
+
+              // Brass window sill & header
+              addGeo('brassTrim', makeOrientedBox(wx, wyBase + sillH, wz, wWidth + 0.12, 0.09, 0.24, angleY));
+              addGeo('brassTrim', makeOrientedBox(wx, wyBase + winTop, wz, wWidth + 0.12, 0.10, 0.24, angleY));
+              // Center vertical brass mullion & horizontal transom bar (Victorian observatory style!)
+              addGeo('brassTrim', makeOrientedBox(wx, wyBase + (sillH + winTop) * 0.5, wz, 0.065, winTop - sillH, 0.16, angleY));
+              addGeo('brassTrim', makeOrientedBox(wx, wyBase + sillH + (winTop - sillH) * 0.68, wz, wWidth, 0.055, 0.14, angleY));
+              // Side brass jambs
+              for (const s of [winStart, winEnd]) {
+                const ts = s / len;
+                addGeo('brassTrim', makeOrientedBox(x1 + dx * s - inx * 0.05, yAt(ts) + (sillH + winTop) * 0.5, z1 + dz * s - inz * 0.05, 0.07, winTop - sillH, 0.20, angleY));
+              }
+
+              // Authentic Baker-Porter cast-iron ribbed radiator tucked under perimeter windows!
+              if (!isBakerEntrancePortal && wWidth >= 1.2 && b % 2 === 0) {
+                const radX = x1 + dx * wMid + inx * 0.14;
+                const radZ = z1 + dz * wMid + inz * 0.14;
+                addGeo('radiatorIron', makeOrientedBox(radX, wyBase + 0.34, radZ, Math.min(1.05, wWidth * 0.65), 0.56, 0.16, angleY));
+                addGeo('brassTrim', makeOrientedBox(radX, wyBase + 0.63, radZ, Math.min(1.10, wWidth * 0.68), 0.04, 0.18, angleY));
+              }
+
+              // Translucent viewport glass pane
+              addGeo(
+                'windowGlass',
+                makeSlopedQuad(
+                  x1 + dx * winStart - inx * 0.06, z1 + dz * winStart - inz * 0.06, yAt(t1) + sillH, yAt(t1) + winTop,
+                  x1 + dx * winEnd - inx * 0.06, z1 + dz * winEnd - inz * 0.06, yAt(t2) + sillH, yAt(t2) + winTop,
+                  inx, inz, 1, 1
+                )
+              );
+
+              cursor = winEnd;
+            }
+            // Trailing masonry pier
+            if (len - cursor > 0.002) {
+              const tc = cursor / len;
+              addGeo(
+                extWallMat,
+                makeSlopedQuad(
+                  x1 + dx * cursor, z1 + dz * cursor, yAt(tc) + sillH, yAt(tc) + winTop,
+                  x2, z2, yAt(1) + sillH, yAt(1) + winTop,
+                  inx, inz, 0.35, 0.35
+                )
+              );
+            }
+          } else {
+            // Short exterior corner wall
+            addGeo(
+              extWallMat,
+              makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.35, 0.35)
+            );
+          }
+        } else {
+          // INTERIOR WALL — Special soaring open brass colonnade inside the 219 Suite Orb Sanctuary!
+          const neighborRoom = edge.neighbor != null ? flObj.rooms[edge.neighbor] : null;
+          if (room.is219Suite && neighborRoom && neighborRoom.is219Suite) {
+            // Leave the 219 Suite completely open around the Massive Glowing Orb!
+            // Place only a high vaulted arch spandrel & corner brass pillar
+            const archTop = 5.65;
+            addGeo(
+              'suite219Wall',
+              makeSlopedQuad(x1, z1, yAt(0) + archTop, yAt(0) + roomH, x2, z2, yAt(1) + archTop, yAt(1) + roomH, inx, inz, 0.25, 0.25)
+            );
+            addGeo('brassTrim', makeOrientedBox((x1 + x2) * 0.5, yAt(0.5) + archTop, (z1 + z2) * 0.5, len, 0.16, 0.22, angleY));
+            continue;
+          }
+
+          // Split around doorway / archway openings — verify each opening has a real partner across the wall!
+          const sortedOps = [...(openings || [])].sort((a, b) => a.t - b.t);
+          const spans = [];
+          let cur = 0;
+
+          for (const op of sortedOps) {
+            const halfW = Math.min(op.width * 0.5, len * 0.46);
+            let oStart = Math.max(cur + 0.01, op.t * len - halfW);
+            let oEnd = Math.min(len - 0.01, op.t * len + halfW);
+            if (oEnd - oStart < 0.65) continue;
+
+            const rawMidS = (oStart + oEnd) * 0.5;
+            const rawMx = x1 + dx * rawMidS;
+            const rawMz = z1 + dz * rawMidS;
+            const partner = findPartnerOpening(ri, rawMx, rawMz, edge.nx, edge.nz);
+            // If no matching opening exists on the adjacent room, keep this wall SOLID so you never see into void!
+            if (!partner) continue;
+
+            // Align parallel opposing openings to their shared passable span so width mismatches never expose backfaces
+            const oppDot = edge.nx * partner.nx + edge.nz * partner.nz;
+            if (oppDot < -0.7) {
+              const pMidS = (partner.x - x1) * dx + (partner.z - z1) * dz;
+              const pStart = pMidS - partner.width * 0.5;
+              const pEnd = pMidS + partner.width * 0.5;
+              const ovStart = Math.max(oStart, pStart);
+              const ovEnd = Math.min(oEnd, pEnd);
+              if (ovEnd - ovStart >= 0.78) {
+                oStart = ovStart;
+                oEnd = ovEnd;
+              }
+            }
+
+            // Harmonize height across paired walls (if either side is a standard door, both use door height)
+            const effKind = (op.kind === 'door' || partner.kind === 'door')
+              ? 'door'
+              : ((op.kind === 'orb_arch' || partner.kind === 'orb_arch') ? 'orb_arch' : 'arch');
+            const perpDist = Math.max(0.0, (partner.x - rawMx) * edge.nx + (partner.z - rawMz) * edge.nz);
+
+            if (oStart - cur > 0.002) {
+              spans.push({ s: cur, e: oStart, solid: true });
+            }
+            spans.push({ s: oStart, e: oEnd, solid: false, kind: effKind, perpDist, sharedRoomH: Math.min(roomH, partner.roomH) });
+            cur = oEnd;
+          }
+          if (len - cur > 0.002) {
+            spans.push({ s: cur, e: len, solid: true });
+          }
+
+          for (const sp of spans) {
+            const ts = sp.s / len;
+            const te = sp.e / len;
+            const sx = x1 + dx * sp.s, sz = z1 + dz * sp.s;
+            const ex = x1 + dx * sp.e, ez = z1 + dz * sp.e;
+
+            if (sp.solid) {
+              addGeo(
+                wallMat,
+                makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + roomH, ex, ez, yAt(te), yAt(te) + roomH, inx, inz, 0.26, 1.0 / roomH)
+              );
+              colliders.push({ x1: sx, z1: sz, x2: ex, z2: ez, nx: inx, nz: inz });
+
+              // Periodically anchor corridor sconces, structural pilasters, cork bulletin boards & CMU club posters
+              if (room.spaceType === 'corridor' && (sp.e - sp.s) >= 2.8) {
+                const segLen = sp.e - sp.s;
+                const count = Math.max(1, Math.floor(segLen / 10.5));
+                for (let k = 0; k < count; k++) {
+                  const frac = (k + 0.5) / count;
+                  const lx = sx + (ex - sx) * frac + inx * 0.14;
+                  const lz = sz + (ez - sz) * frac + inz * 0.14;
+                  const ly = baseY + this.getSlopeY(lx) + 2.55;
+                  lightAnchors.push({ x: lx, y: ly, z: lz, nx: inx, nz: inz });
+                  addGeo('brassTrim', makeOrientedBox(lx - inx * 0.06, ly - 0.08, lz - inz * 0.06, 0.14, 0.30, 0.16, angleY));
+                  const bulb = new THREE.SphereGeometry(0.09, 8, 6);
+                  bulb.translate(lx + inx * 0.04, ly + 0.06, lz + inz * 0.04);
+                  addGeo('sconceGlow', bulb);
+
+                  // Engaged Hornbostel masonry pilaster beside corridor bays (flush against wall, zero flicker)
+                  if (segLen >= 5.5) {
+                    const pFrac = Math.min(0.92, frac + 0.32);
+                    const px = sx + (ex - sx) * pFrac + inx * 0.085;
+                    const pz = sz + (ez - sz) * pFrac + inz * 0.085;
+                    const py = baseY + this.getSlopeY(px);
+                    addGeo('interiorBrickWall', makeOrientedBox(px, py + roomH * 0.5, pz, 0.28, roomH - 0.04, 0.16, angleY));
+                  }
+
+                  // Cork bulletin boards & pinned CMU student group posters (offset cleanly off wall)
+                  if (this.materials.flyerMats.length > 0 && segLen >= 3.2) {
+                    const fx = sx + (ex - sx) * frac + inx * 0.04;
+                    const fz = sz + (ez - sz) * frac + inz * 0.04;
+                    const fy = baseY + this.getSlopeY(fx) + 1.62;
+                    const faceYaw = Math.atan2(inx, inz);
+
+                    if (flyerIdx % 3 === 0 && segLen >= 4.2) {
+                      addGeo('woodTrim', makeOrientedBox(fx, fy, fz, 1.88, 1.12, 0.06, angleY));
+                      addGeo('corkBoard', makeOrientedBox(fx + inx * 0.025, fy, fz + inz * 0.025, 1.74, 0.98, 0.04, angleY));
+                      for (const off of [-0.52, 0.0, 0.52]) {
+                        const fm = this.materials.flyerMats[flyerIdx % this.materials.flyerMats.length];
+                        flyerIdx++;
+                        const fmMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.56), fm);
+                        fmMesh.position.set(
+                          fx + dx * off + inx * 0.056,
+                          fy + (off === 0 ? 0.04 : -0.03),
+                          fz + dz * off + inz * 0.056
+                        );
+                        fmMesh.rotation.y = faceYaw;
+                        fmMesh.rotation.z = (off * 0.09) + ((flyerIdx % 3) - 1) * 0.03;
+                        group.add(fmMesh);
+                      }
+                    } else {
+                      const fm = this.materials.flyerMats[flyerIdx % this.materials.flyerMats.length];
+                      flyerIdx++;
+                      const fmMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.58), fm);
+                      fmMesh.position.set(fx - inx * 0.01, fy, fz - inz * 0.01);
+                      fmMesh.rotation.y = faceYaw;
+                      fmMesh.rotation.z = ((flyerIdx % 5) - 2) * 0.025;
+                      group.add(fmMesh);
+                    }
+                  }
+                }
+              }
+            } else {
+              // Opening! Add transom header above opening + full-depth watertight doorway/archway casing tunnel
+              const capH = sp.sharedRoomH || roomH;
+              const openH = sp.kind === 'orb_arch' ? Math.min(capH - 0.35, 4.8) : (sp.kind === 'arch' ? Math.min(capH - 0.35, 3.35) : 2.58);
+              addGeo(
+                wallMat,
+                makeSlopedQuad(sx, sz, yAt(ts) + openH, yAt(ts) + roomH, ex, ez, yAt(te) + openH, yAt(te) + roomH, inx, inz, 0.26, 1.0 / roomH, 0, openH / roomH)
+              );
+
+              const mx = (sx + ex) * 0.5;
+              const mz = (sz + ez) * 0.5;
+              const my = baseY + this.getSlopeY(mx);
+              const ow = sp.e - sp.s;
+
+              // Center the doorway tunnel & sliding door halfway across the actual inter-wall cavity!
+              const halfCav = Math.min(1.25, sp.perpDist * 0.5);
+              const tunnelD = Math.max(0.46, Math.min(2.6, sp.perpDist) + 0.18);
+              const tx = mx + edge.nx * halfCav;
+              const tz = mz + edge.nz * halfCav;
+
+              // Deduplicate physical door frames/leafs across paired walls at the tunnel midpoint
+              const dKey = `${Math.round(tx * 1.1)}_${Math.round(tz * 1.1)}`;
+              if (!doorDedup.has(dKey)) {
+                doorDedup.add(dKey);
+                const trimMat = sp.kind === 'orb_arch' ? 'brassTrim' : 'woodTrim';
+                // Full-depth top lintel soffit, left & right jambs, AND floor threshold bridge sealing the entire wall cavity!
+                addGeo(trimMat, makeOrientedBox(tx, my + openH + 0.04, tz, ow + 0.18, 0.16, tunnelD, angleY));
+                addGeo(trimMat, makeOrientedBox(sx + edge.nx * halfCav, my + openH * 0.5, sz + edge.nz * halfCav, 0.14, openH + 0.04, tunnelD, angleY));
+                addGeo(trimMat, makeOrientedBox(ex + edge.nx * halfCav, my + openH * 0.5, ez + edge.nz * halfCav, 0.14, openH + 0.04, tunnelD, angleY));
+                addGeo('woodTrim', makeOrientedBox(tx, my + 0.008, tz, ow + 0.16, 0.022, tunnelD, angleY));
+
+                // Add Star-Trek-style parting translucent frosted-glass sliding doors!
+                if (sp.kind === 'door' && ow <= 2.35) {
+                  const doorGroup = new THREE.Group();
+                  doorGroup.position.set(tx, my, tz);
+                  doorGroup.rotation.y = angleY;
+
+                  const halfW = Math.max(0.38, (ow - 0.12) * 0.5);
+                  const leafH = openH - 0.08;
+                  const slideDist = halfW * 0.92;
+
+                  const makeSlidingLeaf = (side) => {
+                    const leaf = new THREE.Group();
+                    // Translucent etched glass panel so you can see deeper into rooms & suites!
+                    const pane = new THREE.Mesh(
+                      new THREE.BoxGeometry(halfW - 0.02, leafH, 0.032),
+                      this.materials.slidingDoorGlass
+                    );
+                    pane.position.set(0, leafH * 0.5, 0);
+                    leaf.add(pane);
+
+                    // Slim brass top/bottom/inner stiles & center divider mullion
+                    const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.06, 0.055), this.materials.brassTrim);
+                    topBar.position.set(0, leafH - 0.03, 0);
+                    leaf.add(topBar);
+                    const botBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.14, 0.055), this.materials.brassTrim);
+                    botBar.position.set(0, 0.07, 0);
+                    leaf.add(botBar);
+                    const midBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.045, 0.05), this.materials.brassTrim);
+                    midBar.position.set(0, leafH * 0.44, 0);
+                    leaf.add(midBar);
+                    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.045, leafH, 0.06), this.materials.brassTrim);
+                    seam.position.set(-side * (halfW * 0.5 - 0.022), leafH * 0.5, 0);
+                    leaf.add(seam);
+
+                    leaf.position.x = side * (halfW * 0.5);
+                    return leaf;
+                  };
+
+                  const leftLeaf = makeSlidingLeaf(-1);
+                  const rightLeaf = makeSlidingLeaf(1);
+                  doorGroup.add(leftLeaf);
+                  doorGroup.add(rightLeaf);
+                  group.add(doorGroup);
+
+                  doors.push({
+                    leftLeaf,
+                    rightLeaf,
+                    halfW,
+                    slideDist,
+                    x: tx,
+                    y: my,
+                    z: tz,
+                    openAmount: 0,
+                    targetOpen: 0,
+                    slid: false,
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Add overhead continuous copper/brass steam conduits along main corridors!
+    for (const room of flObj.rooms) {
+      if (room.spaceType !== 'corridor' && room.spaceType !== 'mechanical') continue;
+      if (room.areaSqFt < 200) continue;
+      // Find bounding box of corridor and run brass steam pipes near the ceiling
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const [px, pz] of room.polygon) {
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (pz < minZ) minZ = pz;
+        if (pz > maxZ) maxZ = pz;
+      }
+      if (maxX - minX > 14) {
+        const zCenter = (minZ + maxZ) * 0.5;
+        const pipeLen = Math.min(maxX - minX - 2, 195);
+        const mx = (minX + maxX) * 0.5;
+        const my = baseY + this.getSlopeY(mx) + defaultH - 0.28;
+        for (const zOff of [-0.75, 0.75]) {
+          const pipe = new THREE.CylinderGeometry(0.065, 0.065, pipeLen, 8);
+          pipe.rotateZ(Math.PI / 2);
+          pipe.translate(mx, my, zCenter + zOff);
+          addGeo('brassTrim', pipe);
+        }
+      }
+    }
+
+    // Merge every material bucket into a SINGLE draw call!
+    let meshCount = 0;
+    for (const [matKey, geoList] of Object.entries(buckets)) {
+      const merged = mergeGeometries(geoList);
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, this.materials[matKey]);
+      mesh.frustumCulled = false;
+      group.add(mesh);
+      meshCount++;
+    }
+
+    // Add a warm atmospheric pool of real Three.js PointLights (budgeted carefully for high FPS!)
+    // Pick up to 16 well-spaced corridor sconce lights
+    const chosenLights = [];
+    for (const la of lightAnchors) {
+      if (chosenLights.every((c) => Math.hypot(c.x - la.x, c.z - la.z) > 17.5)) {
+        chosenLights.push(la);
+        if (chosenLights.length >= 16) break;
+      }
+    }
+    for (const la of chosenLights) {
+      const pt = new THREE.PointLight('#ffcf84', 2.4, 22, 1.55);
+      pt.position.set(la.x + la.nx * 0.4, la.y, la.z + la.nz * 0.4);
+      group.add(pt);
+    }
+
+    const built = {
+      id: floorId,
+      group,
+      colliders,
+      doors,
+      rooms: flObj.rooms,
+      meshCount,
+    };
+    this.builtFloors.set(floorId, built);
+    return built;
+  }
+
+  pointInPoly(x, z, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i][0], zi = pts[i][1];
+      const xj = pts[j][0], zj = pts[j][1];
+      const intersect = ((zi > z) !== (zj > z)) && (x < ((xj - xi) * (z - zi)) / (zj - zi + 1e-9) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  // Point-in-polygon room lookup for HUD
+  findRoomAt(floorId, x, z) {
+    const fl = this.world.floors.find((f) => f.id === floorId);
+    if (!fl || !fl.rooms) return null;
+    for (const r of fl.rooms) {
+      if (this.pointInPoly(x, z, r.polygon)) return r;
+    }
+    return null;
+  }
+}

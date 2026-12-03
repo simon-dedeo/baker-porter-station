@@ -1,0 +1,1047 @@
+// Baker–Porter Hall — Architectural Walking Simulator
+// Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
+
+import * as THREE from '../vendor/three.module.min.js';
+import { createTextures } from './textures.js?v=9';
+import { createSolarSystem } from './solarSystem.js?v=9';
+import { BuildingEngine } from './building.js?v=9';
+import { SteampunkPropSystem } from './steampunk.js?v=9';
+import { SoundEngine } from './audio.js?v=9';
+import { ShadowVisitorSystem } from './shadows.js?v=9';
+
+const EYE_HEIGHT = 1.68;
+const PLAYER_RADIUS = 0.28;
+const WALK_SPEED = 5.6;
+const SPRINT_SPEED = 11.4;
+
+class BakerPorterGame {
+  constructor() {
+    this.canvas = document.getElementById('game-canvas');
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.18;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#04060d');
+    // Subtle Myst-like warm atmospheric haze inside the long corridors (Solar system has fog:false so planets stay crystal clear!)
+    this.scene.fog = new THREE.FogExp2('#1c1610', 0.0115);
+
+    this.camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.28, 1250);
+    this.camera.rotation.order = 'YXZ';
+
+    // Warm Myst-style ambient + hemisphere interior lighting + player brass lantern
+    this.scene.add(new THREE.HemisphereLight('#ffe7c2', '#523c28', 0.92));
+    this.scene.add(new THREE.AmbientLight('#4a3c2e', 0.55));
+
+    this.playerLantern = new THREE.PointLight('#ffcf86', 1.65, 18, 1.5);
+    this.scene.add(this.playerLantern);
+
+    this.textures = createTextures();
+    this.solarSystem = createSolarSystem(this.scene, this.textures);
+    this.sound = new SoundEngine();
+
+    this.world = null;
+    this.building = null;
+    this.props = null;
+    this.shadows = null;
+    this.floorFetchPromises = new Map();
+    this.lastShadowHudUpdate = 0;
+
+    this.activeFloorId = '1';
+    this.activeBuilding = null;
+    this.activeProps = null;
+    this._floorReqId = 0;
+    this._curtainTimers = [];
+    this._lastMinimapDraw = 0;
+
+    // Pre-allocated scratch vectors (zero per-frame GC churn!)
+    this._fwdVec = new THREE.Vector3();
+    this._rightVec = new THREE.Vector3();
+    this._moveVec = new THREE.Vector3();
+
+    // Player state (set from world.spawn on load)
+    this.pos = new THREE.Vector3(152.33, EYE_HEIGHT, -4.55);
+    this.yaw = Math.PI * 0.5; // Looking West (-X) straight down the Baker-Porter corridor!
+    this.pitch = -0.02;
+    this.bobPhase = 0;
+
+    this.started = false;
+    this.pointerLocked = false;
+    this.isDragging = false;
+    this.lastMouse = { x: 0, y: 0 };
+    this.keys = new Set();
+    this.machineryBoost = 1.0;
+
+    this.nearestInteract = null;
+    this.currentRoom = null;
+    this.mapViewFloor = '1';
+    this.toastTimer = 0;
+    this.stairCooldown = 0;
+    this.stairElevOffset = 0;
+    this.stairArmed = true;
+    this.worldReady = false;
+    this.stationFull = false;
+    this.isCMU = false;
+    this.idleLimitMs = 30 * 60 * 1000;
+    this.lastActivityAt = performance.now();
+    this.hadRecentInput = false;
+    this.statusPollTimer = null;
+    this.activeRelays = new Set();
+    this.foundJournals = new Set();
+
+    this._initFloatingDust();
+    this._bindEvents();
+    this._startTitleStatusPolling();
+    this._loadWorld();
+  }
+
+  _initFloatingDust() {
+    // Myst-like sunlit floating dust motes around the player
+    const count = 180;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 26;
+      pos[i * 3 + 1] = Math.random() * 3.6;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 26;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      map: this.textures.sunGlowMap,
+      color: '#ffdf9e',
+      size: 0.09,
+      transparent: true,
+      opacity: 0.48,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.dust = new THREE.Points(geo, mat);
+    this.scene.add(this.dust);
+  }
+
+  _startTitleStatusPolling() {
+    const poll = async () => {
+      if (this.started) return;
+      const ghostEl = document.getElementById('ghost-status');
+      const enterBtn = document.getElementById('enter-btn');
+      try {
+        const res = await fetch('status', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const st = await res.json();
+        this.isCMU = Boolean(st.isCMU);
+        if (st.idleLimitSec) this.idleLimitMs = st.idleLimitSec * 1000;
+        const n = Number(st.online || 0);
+        const cap = Number(st.maxConns || 1000);
+        this.stationFull = Boolean(st.full) || n > cap;
+
+        if (this.stationFull) {
+          ghostEl.textContent = `Station Full, Please Wait (${n.toLocaleString()} ghosts aboard)`;
+          ghostEl.classList.add('full');
+          enterBtn.textContent = 'Station Full, Please Wait';
+          enterBtn.disabled = true;
+        } else {
+          ghostEl.classList.remove('full');
+          if (n === 0) ghostEl.textContent = 'No other ghosts currently aboard the station';
+          else if (n === 1) ghostEl.textContent = '1 ghost currently wandering the station';
+          else ghostEl.textContent = `${n.toLocaleString()} ghosts currently wandering the station`;
+          enterBtn.textContent = 'Wake Up at Baker Entrance';
+          if (this.worldReady) enterBtn.disabled = false;
+        }
+      } catch (_) {
+        // Standalone local preview without relay
+        ghostEl.textContent = 'Solo station walk (local mode)';
+        this.stationFull = false;
+        if (this.worldReady) enterBtn.disabled = false;
+      }
+    };
+    poll();
+    if (this.statusPollTimer) clearInterval(this.statusPollTimer);
+    this.statusPollTimer = setInterval(poll, 5000);
+  }
+
+  _returnToMainScreen(reason) {
+    this.started = false;
+    this._closeModals();
+    document.exitPointerLock?.();
+    if (this.shadows) this.shadows.disconnect();
+    document.getElementById('crosshair').classList.add('hidden');
+    document.getElementById('location-plaque').classList.add('hidden');
+    document.getElementById('minimap-wrap').classList.add('hidden');
+    document.getElementById('controls-bar').classList.add('hidden');
+    document.getElementById('interact-prompt').classList.add('hidden');
+    const notice = document.getElementById('idle-notice');
+    if (notice && reason) {
+      notice.textContent = reason;
+      notice.classList.remove('hidden');
+    }
+    document.getElementById('title-overlay').classList.remove('hidden');
+    this._startTitleStatusPolling();
+  }
+
+  async _loadWorld() {
+    const statusEl = document.getElementById('loading-status');
+    const enterBtn = document.getElementById('enter-btn');
+    try {
+      const resp = await fetch('data/meta.json?v=9');
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      this.world = await resp.json();
+
+      statusEl.textContent = 'Preparing Floor 1…';
+      await this.ensureFloorLoaded(this.world.spawn.floor);
+
+      this.building = new BuildingEngine(this.world, this.textures);
+      this.props = new SteampunkPropSystem(this.world, this.building, this.textures);
+      this.shadows = new ShadowVisitorSystem(this.scene, this.building, {
+        onWelcome: (isCMU) => { this.isCMU = isCMU; },
+        onIdleBoot: () => this._returnToMainScreen('Returned to the main screen after 30 minutes of stillness.'),
+      });
+
+      await this.setFloor(this.world.spawn.floor, this.world.spawn.x, this.world.spawn.z, this.world.spawn.yaw, true);
+
+      this.worldReady = true;
+      statusEl.textContent = '';
+      statusEl.classList.add('hidden');
+      if (!this.stationFull) enterBtn.disabled = false;
+
+      this.clock = new THREE.Clock();
+      this._animate();
+    } catch (err) {
+      statusEl.textContent = `Error loading floor plans: ${err.message}`;
+      console.error(err);
+    }
+  }
+
+  async ensureFloorLoaded(floorId) {
+    const flObj = this.world.floors.find((f) => f.id === floorId);
+    if (!flObj || flObj.rooms) return flObj;
+    if (!this.floorFetchPromises.has(floorId)) {
+      const p = fetch(`data/floor_${floorId}.json?v=9`)
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then((data) => {
+          flObj.rooms = data.rooms;
+          return flObj;
+        })
+        .catch((err) => {
+          // Clear cached rejection so transient network errors can be retried cleanly
+          this.floorFetchPromises.delete(floorId);
+          throw err;
+        });
+      this.floorFetchPromises.set(floorId, p);
+    }
+    return this.floorFetchPromises.get(floorId);
+  }
+
+  async setFloor(floorId, x, z, yaw = null, instant = false) {
+    const reqId = ++this._floorReqId;
+    try {
+      await this.ensureFloorLoaded(floorId);
+    } catch (err) {
+      this.showToast(`Could not load Floor ${floorId}: ${err.message}`);
+      return;
+    }
+    if (reqId !== this._floorReqId) return;
+
+    const apply = () => {
+      if (reqId !== this._floorReqId) return;
+      if (this.activeBuilding) this.scene.remove(this.activeBuilding.group);
+      if (this.activeProps) this.scene.remove(this.activeProps.group);
+
+      this.activeFloorId = floorId;
+      this.mapViewFloor = floorId;
+      this.activeBuilding = this.building.buildFloor(floorId);
+      this.activeProps = this.props.buildFloorProps(floorId);
+
+      this.scene.add(this.activeBuilding.group);
+      this.scene.add(this.activeProps.group);
+
+      if (this.shadows) this.shadows.onFloorChanged();
+
+      const fy = this.building.getFloorY(floorId, x);
+      this.pos.set(x, fy + EYE_HEIGHT, z);
+      if (yaw !== null) this.yaw = yaw;
+      this.pitch = -0.02;
+      // Disarm stairs until the player walks clear of every stair zone on the new floor
+      this.stairArmed = false;
+      this.stairCooldown = 1.2;
+      this.stairElevOffset = 0;
+
+      this._updateRoomHUD(true);
+      this._drawMinimap();
+    };
+
+    for (const id of this._curtainTimers) clearTimeout(id);
+    this._curtainTimers.length = 0;
+
+    if (instant) {
+      apply();
+    } else {
+      const curtain = document.getElementById('fade-curtain');
+      curtain.classList.add('active');
+      const t1 = setTimeout(() => {
+        apply();
+        this.sound.playLiftBell();
+        const t2 = setTimeout(() => {
+          if (reqId === this._floorReqId) curtain.classList.remove('active');
+        }, 160);
+        this._curtainTimers.push(t2);
+      }, 280);
+      this._curtainTimers.push(t1);
+    }
+  }
+
+  toggleMachineryBoost(on) {
+    this.machineryBoost = on ? 2.6 : 1.0;
+  }
+
+  showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    this.toastTimer = 3.8;
+  }
+
+  _bindEvents() {
+    window.addEventListener('resize', () => {
+      this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Clear held movement keys if window loses focus so avatar never walks endlessly
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.isDragging = false;
+    });
+
+    // Graceful WebGL context-loss handling
+    this.canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.showToast('Graphics context paused — waiting for GPU recovery…');
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.showToast('Graphics context restored.');
+    });
+
+    // Enter button
+    document.getElementById('enter-btn').addEventListener('click', () => {
+      if (this.stationFull) return;
+      document.getElementById('title-overlay').classList.add('hidden');
+      document.getElementById('idle-notice').classList.add('hidden');
+      document.getElementById('crosshair').classList.remove('hidden');
+      document.getElementById('location-plaque').classList.remove('hidden');
+      document.getElementById('minimap-wrap').classList.remove('hidden');
+      document.getElementById('controls-bar').classList.remove('hidden');
+      this.started = true;
+      this.lastActivityAt = performance.now();
+      this.sound.init();
+      if (this.shadows) this.shadows.connect();
+      this.canvas.requestPointerLock?.();
+      this.showToast('Baker Hall ground floor entrance. Walk west along the corridor, or climb Room 188 stairs.');
+    });
+
+    // Pointer lock & drag-look fallback
+    document.addEventListener('pointerlockchange', () => {
+      this.pointerLocked = document.pointerLockElement === this.canvas;
+    });
+
+    this.canvas.addEventListener('mousedown', (e) => {
+      if (!this.started || this._isModalOpen()) return;
+      this.sound.init();
+      if (!this.pointerLocked && e.button === 0) {
+        this.isDragging = true;
+        this.lastMouse = { x: e.clientX, y: e.clientY };
+        this.canvas.requestPointerLock?.();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      this.isDragging = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!this.started || this._isModalOpen()) return;
+      if (this.pointerLocked) {
+        this.yaw -= e.movementX * 0.0022;
+        this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - e.movementY * 0.0022));
+        if (Math.abs(e.movementX) > 1 || Math.abs(e.movementY) > 1) {
+          this.lastActivityAt = performance.now();
+          this.hadRecentInput = true;
+        }
+      } else if (this.isDragging) {
+        const dx = e.clientX - this.lastMouse.x;
+        const dy = e.clientY - this.lastMouse.y;
+        this.lastMouse = { x: e.clientX, y: e.clientY };
+        this.yaw -= dx * 0.0042;
+        this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dy * 0.0042));
+        this.lastActivityAt = performance.now();
+        this.hadRecentInput = true;
+      }
+    });
+
+    // Keyboard
+    window.addEventListener('keydown', (e) => {
+      if (!this.started) return;
+      this.lastActivityAt = performance.now();
+      this.hadRecentInput = true;
+      const code = e.code;
+      this.keys.add(code);
+
+      if (code === 'KeyM') {
+        e.preventDefault();
+        this.toggleFullMap();
+      } else if (code === 'KeyF') {
+        e.preventDefault();
+        this.openQuickLiftModal();
+      } else if (code === 'KeyE' || code === 'Space') {
+        if (!this._isModalOpen() && this.nearestInteract) {
+          e.preventDefault();
+          const msg = this.nearestInteract.action(this.sound, this);
+          if (msg) this.showToast(msg);
+        }
+      } else if (code === 'Escape') {
+        this._closeModals();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+    });
+
+    // HUD buttons
+    document.getElementById('minimap-wrap').addEventListener('click', () => this.toggleFullMap());
+    document.getElementById('btn-map').addEventListener('click', () => this.toggleFullMap());
+    document.getElementById('close-fullmap').addEventListener('click', () => this._closeModals());
+    document.getElementById('btn-lift').addEventListener('click', () => this.openQuickLiftModal());
+    document.getElementById('close-lift').addEventListener('click', () => this._closeModals());
+    document.getElementById('close-reader').addEventListener('click', () => this._closeModals());
+    document.getElementById('close-journal').addEventListener('click', () => this._closeModals());
+
+    document.getElementById('btn-mute').addEventListener('click', (e) => {
+      this.sound.init();
+      const muted = this.sound.toggleMute();
+      e.target.textContent = muted ? 'Sound: Off' : 'Sound: On';
+    });
+
+    // Compass / shortcut toward Floor 2 and the 219 Suite
+    document.getElementById('btn-orb-compass').addEventListener('click', () => {
+      if (!this.world?.orb219) return;
+      if (this.activeFloorId !== '2') {
+        const porterLift = this.world.lifts.find((l) => l.id === 'porter_west');
+        const stop2 = porterLift?.stops.find((s) => s.floor === '2');
+        const destX = stop2 ? stop2.x : this.world.orb219.x + 18;
+        const destZ = stop2 ? stop2.z : this.world.orb219.z;
+        this.setFloor('2', destX, destZ, Math.PI * 0.5);
+        this.showToast('Floor 2, Porter West. Continue west into the 219 suite.');
+      } else {
+        const dx = this.world.orb219.x - this.pos.x;
+        const dz = this.world.orb219.z - this.pos.z;
+        const dist = Math.round(Math.hypot(dx, dz));
+        this.yaw = Math.atan2(-dx, -dz);
+        this.showToast(`219 Suite is ${dist}m ahead.`);
+      }
+    });
+
+    // Hover room inspection on Full Blueprint Map
+    const fCanvas = document.getElementById('fullmap-canvas');
+    fCanvas.addEventListener('mousemove', (e) => {
+      if (!this._fullMapTransform) return;
+      const rect = fCanvas.getBoundingClientRect();
+      const cx = (e.clientX - rect.left) * (fCanvas.width / rect.width);
+      const cy = (e.clientY - rect.top) * (fCanvas.height / rect.height);
+      const { minX, minZ, scale, padX, padY } = this._fullMapTransform;
+      const wx = (cx - padX) / scale + minX;
+      const wz = (cy - padY) / scale + minZ;
+      const r = this.building.findRoomAt(this.mapViewFloor, wx, wz);
+      const infoEl = document.getElementById('fullmap-hover-info');
+      if (r) {
+        const tag = r.is219Suite ? '219 Suite · ' : '';
+        infoEl.textContent = `${tag}Room ${r.id} · ${this._prettyType(r.spaceType)} · ${r.dept} (${r.areaSqFt} sf)`;
+      } else {
+        infoEl.textContent = 'Exterior — Solar System';
+      }
+    });
+  }
+
+  _isModalOpen() {
+    return (
+      !document.getElementById('fullmap-modal').classList.contains('hidden') ||
+      !document.getElementById('lift-modal').classList.contains('hidden') ||
+      !document.getElementById('reader-modal').classList.contains('hidden') ||
+      !document.getElementById('journal-modal').classList.contains('hidden')
+    );
+  }
+
+  _closeModals() {
+    document.getElementById('fullmap-modal').classList.add('hidden');
+    document.getElementById('lift-modal').classList.add('hidden');
+    document.getElementById('reader-modal').classList.add('hidden');
+    document.getElementById('journal-modal').classList.add('hidden');
+  }
+
+  activateHarmonicRelay(relayId) {
+    this.activeRelays.add(relayId);
+    this.sound.setHarmonicCount(this.activeRelays.size);
+    return this.activeRelays.size;
+  }
+
+  openJournalModal(journal) {
+    this._closeModals();
+    document.exitPointerLock?.();
+    this.foundJournals.add(journal.id);
+    document.getElementById('journal-dept').textContent = `${journal.dept} · (${this.foundJournals.size}/5 journals found)`;
+    document.getElementById('journal-title').textContent = journal.title;
+    document.getElementById('journal-author').textContent = journal.author;
+    document.getElementById('journal-img').src = journal.artUrl;
+    document.getElementById('journal-text').textContent = journal.text;
+    document.getElementById('journal-modal').classList.remove('hidden');
+  }
+
+  openTextReader(entry, deptLabel) {
+    this._closeModals();
+    document.exitPointerLock?.();
+    document.getElementById('reader-dept').textContent = `ARCHIVE · ${deptLabel}`;
+    document.getElementById('reader-work').textContent = entry.work;
+    document.getElementById('reader-author').textContent = entry.author;
+    document.getElementById('reader-excerpt').textContent = `“${entry.excerpt}”`;
+    document.getElementById('reader-modal').classList.remove('hidden');
+  }
+
+  toggleFullMap() {
+    const modal = document.getElementById('fullmap-modal');
+    if (!modal.classList.contains('hidden')) {
+      modal.classList.add('hidden');
+      return;
+    }
+    this._closeModals();
+    document.exitPointerLock?.();
+    this.mapViewFloor = this.activeFloorId;
+    modal.classList.remove('hidden');
+    this._buildFullMapTabs();
+    this._drawFullMap();
+  }
+
+  _buildFullMapTabs() {
+    const wrap = document.getElementById('fullmap-tabs');
+    wrap.innerHTML = '';
+    for (const fl of this.world.floors) {
+      const btn = document.createElement('button');
+      btn.className = 'floor-tab' + (fl.id === this.mapViewFloor ? ' active' : '');
+      btn.textContent = fl.id === '2' ? `Floor ${fl.id} · 219` : `Floor ${fl.id}`;
+      btn.addEventListener('click', async () => {
+        this.mapViewFloor = fl.id;
+        this._buildFullMapTabs();
+        await this.ensureFloorLoaded(fl.id);
+        this._drawFullMap();
+      });
+      wrap.appendChild(btn);
+    }
+  }
+
+  openQuickLiftModal() {
+    // Pick nearest lift to current player position
+    let bestLift = this.world.lifts[0];
+    let bestD = Infinity;
+    for (const lift of this.world.lifts) {
+      const stop = lift.stops.find((s) => s.floor === this.activeFloorId) || lift.stops[0];
+      const d = Math.hypot(stop.x - this.pos.x, stop.z - this.pos.z);
+      if (d < bestD) {
+        bestD = d;
+        bestLift = lift;
+      }
+    }
+    this.openLiftModal(bestLift);
+  }
+
+  openLiftModal(lift) {
+    this._closeModals();
+    document.exitPointerLock?.();
+    const modal = document.getElementById('lift-modal');
+    document.getElementById('lift-title').textContent = lift.name;
+    document.getElementById('lift-desc').textContent = 'Select a floor to travel between levels';
+
+    const wrap = document.getElementById('lift-buttons');
+    wrap.innerHTML = '';
+    const ordered = [...this.world.floors].reverse();
+    for (const fl of ordered) {
+      const stop = lift.stops.find((s) => s.floor === fl.id) || this._fallbackStop(fl.id);
+      const btn = document.createElement('button');
+      btn.className = 'lift-floor-btn' + (fl.id === this.activeFloorId ? ' current' : '');
+      const special = fl.id === '2' ? ' · 219 Suite' : (fl.id === '1' ? ' · Ground Entrance' : '');
+      btn.innerHTML = `<span class="lf-code">Floor ${fl.id}${special}</span><span class="lf-desc">${fl.name}</span>`;
+      btn.addEventListener('click', () => {
+        modal.classList.add('hidden');
+        if (fl.id === this.activeFloorId) {
+          this.showToast(`Already on Floor ${fl.id}.`);
+          return;
+        }
+        this.setFloor(fl.id, stop.x, stop.z);
+        this.showToast(`Arrived at ${fl.name}.`);
+      });
+      wrap.appendChild(btn);
+    }
+    modal.classList.remove('hidden');
+  }
+
+  _fallbackStop(floorId) {
+    for (const l of this.world.lifts) {
+      const s = l.stops.find((st) => st.floor === floorId);
+      if (s) return s;
+    }
+    const fl = this.world.floors.find((f) => f.id === floorId);
+    if (fl && fl.rooms && fl.rooms.length > 0) {
+      const corr = fl.rooms.find((r) => r.spaceType === 'corridor') || fl.rooms[0];
+      return { floor: floorId, x: corr.center[0], z: corr.center[1] };
+    }
+    return { floor: floorId, x: 8.0, z: 0.0 };
+  }
+
+  _prettyType(st) {
+    const map = {
+      corridor: 'Public Corridor',
+      office: 'Faculty / Dept. Office',
+      classroom: 'Classroom',
+      lab: 'Laboratory',
+      stairway: 'Stairwell',
+      restroom: 'Restroom',
+      lounge: 'Lounge',
+      study: 'Study Room',
+      conference: 'Conference Room',
+      meeting: 'Meeting Room',
+      mechanical: 'Mechanical & Utility',
+      telecom: 'Telecommunications',
+      auditorium: 'Auditorium',
+      utility: 'Service Room',
+    };
+    return map[st] || 'Room';
+  }
+
+  _updateRoomHUD(force = false) {
+    const r = this.building.findRoomAt(this.activeFloorId, this.pos.x, this.pos.z);
+    if (!force && r && this.currentRoom && r.id === this.currentRoom.id) return;
+    this.currentRoom = r;
+
+    const flObj = this.world.floors.find((f) => f.id === this.activeFloorId);
+    document.getElementById('hud-floor').textContent = `Floor ${this.activeFloorId}`;
+    document.getElementById('minimap-floor-label').textContent = `FLOOR ${this.activeFloorId} PLAN`;
+
+    if (r) {
+      if (r.is219Suite) {
+        document.getElementById('hud-room').textContent = `Room ${r.id} (219 Suite)`;
+      } else {
+        document.getElementById('hud-room').textContent = `Room ${r.id}`;
+      }
+      document.getElementById('hud-type').textContent = this._prettyType(r.spaceType);
+      document.getElementById('hud-dept').textContent = r.dept || 'Baker–Porter Common';
+    } else {
+      document.getElementById('hud-room').textContent = 'Baker–Porter Corridor';
+      document.getElementById('hud-type').textContent = 'Hallway';
+      document.getElementById('hud-dept').textContent = flObj ? flObj.name : '';
+    }
+
+    const wing = this.pos.x > 40 ? 'Baker Hall (East)' : (this.pos.x < -42 ? 'Porter Hall (West)' : 'Baker–Porter Spine');
+    const slopeM = this.building.getSlopeY(this.pos.x).toFixed(2);
+    document.getElementById('hud-wing').textContent = `${wing} · Grade +${slopeM}m`;
+  }
+
+  _movePlayer(dt) {
+    if (!this.started || this._isModalOpen()) return false;
+
+    // Optional keyboard turn (Q/E or Left/Right arrow keys!)
+    if (this.keys.has('KeyQ') || this.keys.has('ArrowLeft')) this.yaw += dt * 1.9;
+    if (this.keys.has('ArrowRight')) this.yaw -= dt * 1.9;
+
+    const forward = this._fwdVec.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const right = this._rightVec.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+
+    const move = this._moveVec.set(0, 0, 0);
+    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) move.add(forward);
+    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) move.sub(forward);
+    if (this.keys.has('KeyD')) move.add(right);
+    if (this.keys.has('KeyA')) move.sub(right);
+
+    const isMoving = move.lengthSq() > 0.0001;
+    const isSprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+
+    if (isMoving) {
+      move.normalize();
+      const speed = isSprinting ? SPRINT_SPEED : WALK_SPEED;
+      const stepX = move.x * speed * dt;
+      const stepZ = move.z * speed * dt;
+
+      let nx = this.pos.x + stepX;
+      let nz = this.pos.z + stepZ;
+
+      // Smooth circle-vs-segment wall sliding collision (2 passes for crisp corners!)
+      const cols = this.activeBuilding ? this.activeBuilding.colliders : [];
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < cols.length; i++) {
+          const c = cols[i];
+          // Quick AABB reject
+          const minX = Math.min(c.x1, c.x2) - PLAYER_RADIUS;
+          const maxX = Math.max(c.x1, c.x2) + PLAYER_RADIUS;
+          if (nx < minX || nx > maxX) continue;
+          const minZ = Math.min(c.z1, c.z2) - PLAYER_RADIUS;
+          const maxZ = Math.max(c.z1, c.z2) + PLAYER_RADIUS;
+          if (nz < minZ || nz > maxZ) continue;
+
+          const vx = c.x2 - c.x1;
+          const vz = c.z2 - c.z1;
+          const l2 = vx * vx + vz * vz;
+          if (l2 < 1e-6) continue;
+          let t = ((nx - c.x1) * vx + (nz - c.z1) * vz) / l2;
+          t = Math.max(0, Math.min(1, t));
+          const px = c.x1 + t * vx;
+          const pz = c.z1 + t * vz;
+          const dx = nx - px;
+          const dz = nz - pz;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < PLAYER_RADIUS * PLAYER_RADIUS && d2 > 1e-8) {
+            const d = Math.sqrt(d2);
+            const push = PLAYER_RADIUS - d;
+            nx += (dx / d) * push;
+            nz += (dz / d) * push;
+          }
+        }
+      }
+
+      this.pos.x = nx;
+      this.pos.z = nz;
+      this.bobPhase += dt * (isSprinting ? 11.5 : 7.5);
+    }
+
+    // Walkable staircases. A zone only triggers once "armed": after any floor change
+    // (lift, stairs, compass), the player must first step OUT of every stair zone.
+    // This prevents arriving inside the opposite flight and bouncing straight back.
+    if (this.stairCooldown > 0) this.stairCooldown -= dt;
+    let stairOffset = 0;
+    let insideAnyZone = false;
+    if (this.activeProps && this.activeProps.stairZones) {
+      for (const sz of this.activeProps.stairZones) {
+        const rx = this.pos.x - sz.x;
+        const rz = this.pos.z - sz.z;
+        const along = rx * sz.dirX + rz * sz.dirZ;
+        const perp = Math.abs(-rx * sz.dirZ + rz * sz.dirX);
+        if (along >= 0 && along <= sz.length && perp <= sz.width * 0.5) {
+          insideAnyZone = true;
+          if (!this.stairArmed) break;
+          const prog = along / sz.length;
+          stairOffset = prog * sz.maxRise;
+          if (prog >= (sz.triggerProg || 0.28) && this.stairCooldown <= 0) {
+            this.stairCooldown = 1.2;
+            this.stairElevOffset = 0;
+            this.stairArmed = false;
+            this.setFloor(sz.targetFloor, sz.targetX, sz.targetZ);
+            this.showToast(`${sz.direction === 'up' ? 'Ascended' : 'Descended'} stairs to ${sz.label}.`);
+            return isMoving;
+          }
+          break;
+        }
+      }
+    }
+    if (!insideAnyZone && this.stairCooldown <= 0) this.stairArmed = true;
+    this.stairElevOffset += (stairOffset - this.stairElevOffset) * Math.min(1, dt * 12);
+
+    // Smoothly follow Baker-Porter Hall's sloped floor + stair climb!
+    const targetY = this.building.getFloorY(this.activeFloorId, this.pos.x) + EYE_HEIGHT + this.stairElevOffset;
+    this.pos.y += (targetY - this.pos.y) * Math.min(1, dt * 14);
+
+    // Update parting translucent sliding doors as you approach!
+    if (this.activeBuilding) {
+      for (const door of this.activeBuilding.doors) {
+        const d = Math.hypot(door.x - this.pos.x, door.z - this.pos.z);
+        door.targetOpen = d < 3.6 ? 1 : 0;
+        if (door.targetOpen === 1 && !door.slid && door.openAmount < 0.1) {
+          door.slid = true;
+          this.sound.playDoorSlide();
+        } else if (door.targetOpen === 0 && door.openAmount < 0.05) {
+          door.slid = false;
+        }
+        door.openAmount += (door.targetOpen - door.openAmount) * Math.min(1, dt * 8.5);
+        const shift = door.openAmount * door.slideDist;
+        if (door.leftLeaf && door.rightLeaf) {
+          door.leftLeaf.position.x = -door.halfW * 0.5 - shift;
+          door.rightLeaf.position.x = door.halfW * 0.5 + shift;
+        }
+      }
+    }
+
+    // Check nearest interactive lever, lift, projector, or 219 Orb console
+    let best = null;
+    let bestD = Infinity;
+    if (this.activeProps) {
+      for (const item of this.activeProps.interactables) {
+        const d = Math.hypot(item.x - this.pos.x, item.z - this.pos.z);
+        if (d < item.radius && d < bestD) {
+          bestD = d;
+          best = item;
+        }
+      }
+    }
+    this.nearestInteract = best;
+    const promptEl = document.getElementById('interact-prompt');
+    if (best && !this._isModalOpen()) {
+      document.getElementById('interact-text').textContent = best.label;
+      promptEl.classList.remove('hidden');
+    } else {
+      promptEl.classList.add('hidden');
+    }
+
+    // Audio, 219 Suite Orb harmonic swell, and spatialized radio/lecture/warning/Riemannian signals!
+    let orbProx = 0;
+    if (this.activeFloorId === '2' && this.world.orb219) {
+      const dOrb = Math.hypot(this.pos.x - this.world.orb219.x, this.pos.z - this.world.orb219.z);
+      orbProx = Math.max(0, 1 - dOrb / 42.0);
+    }
+    const signalProx = {
+      radio: 0, lecture: 0, warning: 0, riemann: 0,
+      organ: 0, telegraph: 0, harmonica: 0, hydraulic: 0,
+    };
+    if (this.activeProps && this.activeProps.soundBeacons) {
+      for (const b of this.activeProps.soundBeacons) {
+        if (b.active === false) continue;
+        const d = Math.hypot(this.pos.x - b.x, this.pos.z - b.z);
+        if (d < b.radius) {
+          const p = Math.pow(1 - d / b.radius, 1.15);
+          if (p > (signalProx[b.kind] || 0)) signalProx[b.kind] = p;
+        }
+      }
+    }
+    // Faint unintelligible Riemannian signal near the outermost perimeter windows
+    if (Math.abs(this.pos.z) > 20) {
+      signalProx.riemann = Math.max(signalProx.riemann, Math.min(0.65, (Math.abs(this.pos.z) - 20) / 32));
+    }
+    const surf = this.currentRoom?.spaceType === 'corridor' ? 'terrazzo' : (this.currentRoom?.spaceType === 'mechanical' ? 'metal' : 'wood');
+    this.sound.update(dt, isMoving, isSprinting, surf, orbProx, signalProx);
+
+    return isMoving;
+  }
+
+  _drawFloorCanvas(canvas, floorId, showFull = false) {
+    const fl = this.world.floors.find((f) => f.id === floorId);
+    if (!fl || !fl.rooms) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.fillStyle = '#090c14';
+    ctx.fillRect(0, 0, W, H);
+
+    // Compute bounds
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const r of fl.rooms) {
+      for (const [x, z] of r.polygon) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+    }
+    const pad = showFull ? 20 : 8;
+    const scale = Math.min((W - pad * 2) / Math.max(1, maxX - minX), (H - pad * 2) / Math.max(1, maxZ - minZ));
+    const padX = (W - (maxX - minX) * scale) * 0.5;
+    const padY = (H - (maxZ - minZ) * scale) * 0.5;
+
+    if (showFull) {
+      this._fullMapTransform = { minX, minZ, scale, padX, padY };
+    }
+
+    const toPx = (x, z) => [(x - minX) * scale + padX, (z - minZ) * scale + padY];
+
+    // Draw rooms
+    for (const r of fl.rooms) {
+      ctx.beginPath();
+      r.polygon.forEach(([x, z], i) => {
+        const [px, py] = toPx(x, z);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      if (r.is219Suite) ctx.fillStyle = 'rgba(225, 175, 55, 0.55)';
+      else if (r.spaceType === 'corridor') ctx.fillStyle = 'rgba(135, 118, 92, 0.42)';
+      else if (r.spaceType === 'auditorium') ctx.fillStyle = 'rgba(145, 72, 78, 0.45)';
+      else if (r.spaceType === 'lab') ctx.fillStyle = 'rgba(72, 112, 148, 0.42)';
+      else ctx.fillStyle = 'rgba(84, 72, 58, 0.36)';
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(192, 165, 118, 0.35)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // Highlight exterior spaceship window walls in luminous sky cyan
+      for (const e of r.edges) {
+        if (!e.exterior) continue;
+        const [x1, y1] = toPx(e.x1, e.z1);
+        const [x2, y2] = toPx(e.x2, e.z2);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = '#62d4ff';
+        ctx.lineWidth = showFull ? 1.8 : 1.1;
+        ctx.stroke();
+      }
+    }
+
+    // Draw Stairwell markers
+    for (const st of (this.world.stairs || [])) {
+      const ld = st.landings.find((l) => l.floor === floorId);
+      if (!ld) continue;
+      const [sx, sy] = toPx(ld.x, ld.z);
+      ctx.fillStyle = '#f2a654';
+      const r = showFull ? 5.5 : 3.2;
+      ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
+    }
+
+    // Draw Lift markers
+    for (const lift of (this.world.lifts || [])) {
+      const st = lift.stops.find((s) => s.floor === floorId);
+      if (!st) continue;
+      const [lx, ly] = toPx(st.x, st.z);
+      ctx.fillStyle = '#5dff9e';
+      ctx.beginPath();
+      ctx.arc(lx, ly, showFull ? 5.5 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Draw 219 Suite Orb beacon on Floor 2
+    if (floorId === '2' && this.world.orb219) {
+      const [ox, oy] = toPx(this.world.orb219.x, this.world.orb219.z);
+      ctx.fillStyle = '#ffe56b';
+      ctx.beginPath();
+      ctx.arc(ox, oy, showFull ? 8 : 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#74f0ff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Draw other visitors as ghostly shadow dots if viewing active floor
+    if (floorId === this.activeFloorId && this.shadows) {
+      const near = this.shadows.getNearbyForMap();
+      for (const s of near) {
+        const [sx, sy] = toPx(s.x, s.z);
+        ctx.fillStyle = `rgba(168, 198, 255, ${(0.75 * s.alpha).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, showFull ? 4.2 : 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Draw Player marker & view cone if on this floor
+    if (floorId === this.activeFloorId) {
+      const [px, py] = toPx(this.pos.x, this.pos.z);
+      const dirX = -Math.sin(this.yaw);
+      const dirZ = -Math.cos(this.yaw);
+      ctx.strokeStyle = 'rgba(255, 224, 130, 0.85)';
+      ctx.lineWidth = showFull ? 2.5 : 1.8;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + dirX * (showFull ? 22 : 12), py + dirZ * (showFull ? 22 : 12));
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff5858';
+      ctx.beginPath();
+      ctx.arc(px, py, showFull ? 5.5 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  }
+
+  _drawMinimap() {
+    const c = document.getElementById('minimap-canvas');
+    if (c) this._drawFloorCanvas(c, this.activeFloorId, false);
+  }
+
+  _drawFullMap() {
+    const c = document.getElementById('fullmap-canvas');
+    if (c) this._drawFloorCanvas(c, this.mapViewFloor, true);
+  }
+
+  _animate() {
+    requestAnimationFrame(() => this._animate());
+    const dt = Math.min(0.05, this.clock.getDelta());
+    const t = this.clock.elapsedTime;
+
+    const moved = this._movePlayer(dt);
+
+    // Camera transform with subtle gentle walking head-bob (or slow cinematic sway on title screen!)
+    if (!this.started) {
+      this.camera.position.copy(this.pos);
+      this.camera.rotation.y = this.yaw + Math.sin(t * 0.28) * 0.14;
+      this.camera.rotation.x = Math.sin(t * 0.22) * 0.04;
+    } else {
+      const bobY = moved ? Math.sin(this.bobPhase) * 0.042 : Math.sin(t * 1.4) * 0.006;
+      this.camera.position.set(this.pos.x, this.pos.y + bobY, this.pos.z);
+      this.camera.rotation.y = this.yaw;
+      this.camera.rotation.x = this.pitch;
+    }
+
+    // Move personal brass lantern & floating dust motes with player
+    this.playerLantern.position.set(this.pos.x, this.pos.y + 0.35, this.pos.z);
+    this.dust.position.set(this.pos.x, this.pos.y - 1.5, this.pos.z);
+    this.dust.rotation.y = t * 0.03;
+
+    // Update living 3D solar system exterior!
+    this.solarSystem.update(t, dt, this.pos);
+
+    // Update animated instruments, lifts, projectors & 219 Suite Orb
+    if (this.activeProps) {
+      for (let i = 0; i < this.activeProps.animators.length; i++) {
+        this.activeProps.animators[i](t, dt, this.machineryBoost);
+      }
+    }
+
+    // Client-side 30-minute idle eviction guard for non-CMU visitors (mirrors server enforcement)
+    if (this.started && !this.isCMU && (performance.now() - this.lastActivityAt > this.idleLimitMs)) {
+      this._returnToMainScreen('Returned to the main screen after 30 minutes of stillness.');
+    }
+
+    // Update other visitor shadows (instanced silhouettes + 6 Hz binary position sync!)
+    if (this.shadows && this.started) {
+      const isSprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+      this.shadows.sendState(
+        this.activeFloorId,
+        this.pos.x,
+        this.pos.z,
+        this.yaw,
+        moved,
+        isSprinting,
+        Boolean(this.currentRoom && this.currentRoom.is219Suite),
+        this.hadRecentInput
+      );
+      this.hadRecentInput = false;
+      this.shadows.update(t, dt, this.activeFloorId);
+      if (t - this.lastShadowHudUpdate > 0.8) {
+        this.lastShadowHudUpdate = t;
+        const shEl = document.getElementById('hud-shadows');
+        if (shEl) shEl.textContent = `· ${this.shadows.getStatusText(this.activeFloorId)}`;
+      }
+    }
+
+    // Update HUD & minimap when moving, or at a gentle 2 Hz idle cadence for nearby ghosts
+    if (moved) {
+      this._updateRoomHUD(false);
+      this._drawMinimap();
+      this._lastMinimapDraw = t;
+    } else if (this.started && t - this._lastMinimapDraw > 0.5) {
+      this._drawMinimap();
+      this._lastMinimapDraw = t;
+    }
+
+    // Toast countdown
+    if (this.toastTimer > 0) {
+      this.toastTimer -= dt;
+      if (this.toastTimer <= 0) {
+        document.getElementById('toast').classList.add('hidden');
+      }
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+
+new BakerPorterGame();
