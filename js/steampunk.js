@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=12';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=12';
-import { zetaCritical } from './zeta.js?v=12';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=13';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=13';
+import { zetaCritical } from './zeta.js?v=13';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -283,10 +283,8 @@ export class SteampunkPropSystem {
       this._buildLeanClubSign(147.6, yAt(147.6), 0.55, Math.PI + 0.25, 0, group, interactables);
       this._buildLeanClubSign(121.0, yAt(121.0), -4.4, 0.4, 1, group, interactables);
       this._scatterMakingMathFlyers(144.5, yAt(144.5), -1.2, 4, group, rand);
-      // "Making Math" course ads right by the starting point (easel in immediate FOV + north/south walls)
-      this._buildMakingMathPoster(150.6, yAt(150.6), 1.21, Math.PI, 0, false, group, interactables);
-      this._buildMakingMathPoster(141.4, yAt(141.4), -6.52, 0, 1, false, group, interactables);
-      this._buildMakingMathPoster(146.8, yAt(146.8), -1.65, 2.08, 0, true, group, interactables);
+      // Single framed "Making Math" course ad on the corridor wall about one door down from the entrance
+      this._buildMakingMathPoster(143.55, yAt(143.55), -6.49, -0.03, 0, false, group, interactables);
       this._scatterMakingMathFlyers(136.5, yAt(136.5), -3.9, 3, group, rand);
     }
 
