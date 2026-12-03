@@ -304,7 +304,7 @@ export class BuildingEngine {
 
   _pickFloorMat(room) {
     if (room.is219Suite) return 'suite219Floor';
-    if (room.spaceType === 'corridor' || room.spaceType === 'stairway') return 'terrazzoFloor';
+    if (room.spaceType === 'corridor' || room.spaceType === 'stairway' || room.spaceType === 'food') return 'terrazzoFloor';
     if (room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'restroom' || room.spaceType === 'utility') return 'labFloor';
     return 'parquetFloor';
   }
@@ -397,7 +397,7 @@ export class BuildingEngine {
               const px = e2.x1 + dx2 * clProj;
               const pz = e2.z1 + dz2 * clProj;
               const perp = (px - mx) * e.nx + (pz - mz) * e.nz;
-              if (perp < -0.25 || perp > 2.20) continue;
+              if (perp < -0.48 || perp > 2.45) continue;
               const lat = Math.abs((px - mx) * edx + (pz - mz) * edz);
               const sc = Math.abs(perp) + lat;
               if (sc < bestScore) {
@@ -539,9 +539,9 @@ export class BuildingEngine {
         if (opB.ri === opA.ri) continue;
         if (opA.nx * opB.nx + opA.nz * opB.nz > -0.58) continue;
         const perpA = (opB.x - opA.x) * opA.nx + (opB.z - opA.z) * opA.nz;
-        if (perpA < -0.28 || perpA > 2.90) continue;
+        if (perpA < -0.48 || perpA > 2.90) continue;
         const perpB = (opA.x - opB.x) * opB.nx + (opA.z - opB.z) * opB.nz;
-        if (perpB < -0.28 || perpB > 2.90) continue;
+        if (perpB < -0.48 || perpB > 2.90) continue;
 
         const pMidOnA = (opB.x - eA.x1) * dxA + (opB.z - eA.z1) * dzA;
         const ovStartA = Math.max(opA.s0, pMidOnA - opB.width * 0.5);
@@ -597,7 +597,7 @@ export class BuildingEngine {
       if (effKind === 'door') {
         const pk = `${Math.min(opA.ri, opB.ri)}_${Math.max(opA.ri, opB.ri)}`;
         const prev = pairDoorCenters.get(pk) || [];
-        if (prev.some(([kx, kz]) => Math.hypot(tx - kx, tz - kz) < 3.65)) continue;
+        if (prev.some(([kx, kz]) => Math.hypot(tx - kx, tz - kz) < 1.45)) continue;
         prev.push([tx, tz]);
         pairDoorCenters.set(pk, prev);
       }
@@ -1254,7 +1254,8 @@ export class BuildingEngine {
 
   _isSignableRoom(r) {
     if (!r) return false;
-    if (['corridor', 'stairway', 'restroom', 'utility', 'mechanical', 'telecom'].includes(r.spaceType)) {
+    if (r.spaceType === 'restroom' || r.spaceType === 'food') return true;
+    if (['corridor', 'stairway', 'utility', 'mechanical', 'telecom'].includes(r.spaceType)) {
       return false;
     }
     const d = this._normalizeDeptName(r.dept);
@@ -1298,11 +1299,14 @@ export class BuildingEngine {
       h ^= keyStr.charCodeAt(i);
       h = Math.imul(h, 16777619) >>> 0;
     }
+    const isSpecialAmenity = target.spaceType === 'restroom' || target.spaceType === 'food';
     const isFeaturedSpace = ['classroom', 'auditorium', 'lab', 'conference', 'lounge', 'meeting'].includes(target.spaceType);
-    const threshold = fromCorridor ? (isFeaturedSpace ? 56 : 36) : 12;
+    const threshold = isSpecialAmenity ? 90 : (fromCorridor ? (isFeaturedSpace ? 56 : 36) : 12);
     if ((h % 100) >= threshold) return null;
 
-    const dept = this._normalizeDeptName(target.dept);
+    const dept = target.spaceType === 'restroom'
+      ? 'Public Rest Room'
+      : (target.spaceType === 'food' ? 'Food Facility' : this._normalizeDeptName(target.dept));
     const rawId = String(target.id || '').split('_')[0];
     const hasCleanId = Boolean(rawId && !rawId.includes('-'));
     const cx = Array.isArray(target.center) ? target.center[0] : 0;
@@ -1318,6 +1322,8 @@ export class BuildingEngine {
       meeting: 'MEETING ROOM',
       study: 'STUDY & COMPUTING',
       lounge: 'DEPARTMENT LOUNGE',
+      restroom: 'STATION LAVATORY',
+      food: 'PROVISIONS & REFRESHMENTS',
     };
     const subtitle = target.is219Suite ? 'SUITE 219 OBSERVATORY' : (roleMap[target.spaceType] || 'DEPARTMENT SUITE');
     return { header, dept, subtitle };

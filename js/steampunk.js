@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Vertical Brass Ladders,
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=24';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=24';
-import { zetaCritical } from './zeta.js?v=24';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=25';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
+import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -126,6 +126,8 @@ export class SteampunkPropSystem {
       crateWood: new THREE.MeshStandardMaterial({ map: textures.crateWoodMap, color: '#c9b49a', roughness: 0.86, metalness: 0.03 }),
       suitCanvas: new THREE.MeshStandardMaterial({ color: '#cfc5b0', roughness: 0.86, metalness: 0.05 }),
       suitAccent: new THREE.MeshStandardMaterial({ color: '#9e472d', roughness: 0.65, metalness: 0.15 }),
+      porcelain: new THREE.MeshStandardMaterial({ color: '#ebe6dc', roughness: 0.24, metalness: 0.04, side: THREE.DoubleSide }),
+      cobaltRim: new THREE.MeshStandardMaterial({ color: '#2b4d7e', roughness: 0.30, metalness: 0.08, side: THREE.DoubleSide }),
       projBeam: new THREE.MeshBasicMaterial({ color: '#ffe09c', transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       plateMats: Object.fromEntries(
         Object.entries(textures.archivalPlates || {}).map(([k, tex]) => [
@@ -283,16 +285,19 @@ export class SteampunkPropSystem {
         continue;
       }
 
-      if (room.spaceType === 'stairway' || room.spaceType === 'restroom' || room.spaceType === 'utility' || room.areaSqFt < 85) continue;
+      const isAmenityRoom = room.spaceType === 'restroom' || room.spaceType === 'food';
+      if (room.spaceType === 'stairway' || room.spaceType === 'utility' || (!isAmenityRoom && room.areaSqFt < 85) || (isAmenityRoom && room.areaSqFt < 16)) continue;
 
-      const anchor = this._bestRoomAnchor(room, 0.96, 1.35);
+      const anchor = isAmenityRoom
+        ? (this._bestRoomAnchor(room, 0.72, 1.15) || this._bestRoomAnchor(room, 0.42, 0.78))
+        : this._bestRoomAnchor(room, 0.96, 1.35);
       if (!anchor) continue;
       const { x: cx, z: cz, wallClear } = anchor;
       const cy = yAt(cx);
 
       // Keep spawn entrance and stair/lift landings clear for regular rooms
       if (floorId === '1' && Math.hypot(cx - this.world.spawn.x, cz - this.world.spawn.z) < 5.5) continue;
-      if (reservedPts.some(([rx, rz]) => Math.hypot(cx - rx, cz - rz) < 4.2)) continue;
+      if (reservedPts.some(([rx, rz]) => Math.hypot(cx - rx, cz - rz) < (isAmenityRoom ? 2.4 : 4.2))) continue;
 
       const yaw = rand() * Math.PI * 2;
       this.setpieces.decorateRoomEnsemble(room, cx, cy, cz, yaw, group, rand);
@@ -397,6 +402,16 @@ export class SteampunkPropSystem {
     if (room.spaceType === 'auditorium') {
       this._buildLecturePodium(cx, cy, cz, yaw, group, animators, interactables);
       this._buildTapeDeck(cx + 2.2, cy, cz - 1.2, yaw, 'Looping Lecture Tape', group, animators, interactables, soundBeacons);
+      return;
+    }
+
+    if (room.spaceType === 'restroom') {
+      this._buildRestroomPlumbingDetritus(cx, cy, cz, yaw, wallClear < 1.15, group, interactables, rand);
+      return;
+    }
+
+    if (room.spaceType === 'food') {
+      this._buildFoodFacilityDetritus(cx, cy, cz, yaw, wallClear < 1.15, group, animators, interactables, rand);
       return;
     }
 
@@ -3891,6 +3906,222 @@ export class SteampunkPropSystem {
         rate = rate === 1 ? 3.2 : 1;
         sound.playLeverClunk();
         return '80-column cards clatter into the brass pockets—tabulating orbital drift & enrollment ledgers.';
+      },
+    });
+    group.add(g);
+  }
+
+  // RESTROOM PLUMBING DETRITUS — fractured vitreous porcelain washbasin, copper cistern, detached P-trap, brass valves & pipe wrench
+  _buildRestroomPlumbingDetritus(x, y, z, yaw, compact, group, interactables, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Fluted porcelain pedestal washbasin (tilted slightly askew, cracked rim + dual brass cross-taps)
+    const pedX = compact ? 0.0 : -0.26;
+    const pedZ = compact ? -0.06 : -0.14;
+    const baseFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.23, 0.08, 12), this.mats.porcelain);
+    baseFoot.position.set(pedX, 0.04, pedZ);
+    g.add(baseFoot);
+
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 0.68, 10), this.mats.porcelain);
+    col.position.set(pedX, 0.40, pedZ);
+    col.rotation.z = 0.06;
+    g.add(col);
+
+    // Scalloped washbasin bowl (3/4 intact arc + broken notch!)
+    const bowlOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.30, 0.18, 0.16, 14, 1, true, 0.35, Math.PI * 1.68),
+      this.mats.porcelain
+    );
+    bowlOuter.position.set(pedX + 0.02, 0.78, pedZ);
+    bowlOuter.rotation.z = 0.06;
+    g.add(bowlOuter);
+
+    const bowlBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.17, 0.03, 12), this.mats.porcelain);
+    bowlBottom.position.set(pedX + 0.02, 0.71, pedZ);
+    g.add(bowlBottom);
+
+    // Dual brass cross-handle hot/cold faucets & curved spout
+    for (const fx of [-0.11, 0.11]) {
+      const tapStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.09, 8), this.mats.brass);
+      tapStem.position.set(pedX + fx, 0.88, pedZ - 0.16);
+      g.add(tapStem);
+      const crossA = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.075, 6), this.mats.brass);
+      crossA.rotation.z = Math.PI / 2;
+      crossA.position.set(pedX + fx, 0.92, pedZ - 0.16);
+      g.add(crossA);
+    }
+    const spout = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.014, 8, 12, Math.PI), this.mats.copper);
+    spout.position.set(pedX + 0.01, 0.87, pedZ - 0.13);
+    spout.rotation.y = Math.PI / 2;
+    g.add(spout);
+
+    // Exposed curved copper P-trap drain pipe hanging below basin
+    const ptrap = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.020, 8, 12, Math.PI), this.mats.copper);
+    ptrap.position.set(pedX + 0.08, 0.54, pedZ + 0.04);
+    ptrap.rotation.z = Math.PI;
+    g.add(ptrap);
+
+    // 2. Detached copper cistern / flanged cast-iron pipe sections & red/brass shutoff valve on floor
+    if (!compact) {
+      const cistern = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.30, 0.24), this.mats.copper);
+      cistern.position.set(0.34, 0.15, -0.10);
+      cistern.rotation.set(0.08, -0.42, 0.14);
+      g.add(cistern);
+
+      const cisternRim = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.04, 0.27), this.mats.brass);
+      cisternRim.position.set(0.35, 0.29, -0.10);
+      cisternRim.rotation.set(0.08, -0.42, 0.14);
+      g.add(cisternRim);
+
+      // Loose flanged iron & copper supply pipes on the floor
+      const pipeA = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.78, 10), this.mats.darkIron);
+      pipeA.rotation.z = Math.PI / 2;
+      pipeA.rotation.y = 0.38;
+      pipeA.position.set(0.06, 0.03, 0.28);
+      g.add(pipeA);
+
+      for (const endOff of [-0.36, 0.36]) {
+        const flg = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.024, 10), this.mats.darkIron);
+        flg.rotation.z = Math.PI / 2;
+        flg.rotation.y = 0.38;
+        flg.position.set(0.06 + Math.cos(0.38) * endOff, 0.032, 0.28 - Math.sin(0.38) * endOff);
+        g.add(flg);
+      }
+
+      // Brass gate-valve handwheel
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.014, 8, 14), this.mats.brass);
+      wheel.rotation.x = Math.PI * 0.42;
+      wheel.position.set(0.18, 0.09, 0.22);
+      g.add(wheel);
+    }
+
+    // Heavy dropped pipe wrench on the tile floor
+    const wrenchHandle = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.022, 0.034), this.mats.suitAccent);
+    wrenchHandle.position.set(compact ? 0.14 : -0.22, 0.014, 0.20);
+    wrenchHandle.rotation.y = -0.55;
+    g.add(wrenchHandle);
+    const wrenchJaw = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.032, 0.068), this.mats.darkIron);
+    wrenchJaw.position.set((compact ? 0.14 : -0.22) + Math.cos(-0.55) * 0.18, 0.018, 0.20 - Math.sin(-0.55) * 0.18);
+    wrenchJaw.rotation.y = -0.55;
+    g.add(wrenchJaw);
+
+    // Scattered cracked white porcelain shards & loose brass fittings on the floor
+    const shardCount = compact ? 6 : 11;
+    const spread = compact ? 0.28 : 0.56;
+    for (let i = 0; i < shardCount; i++) {
+      const ang = (i / shardCount) * Math.PI * 2 + rand() * 0.5;
+      const dist = 0.14 + rand() * spread;
+      const shard = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045 + rand() * 0.05, 0.035 + rand() * 0.04, 0.016, 4 + (i % 3)),
+        i % 4 === 0 ? this.mats.brass : this.mats.porcelain
+      );
+      shard.position.set(Math.cos(ang) * dist, 0.010 + (i % 3) * 0.002, Math.sin(ang) * dist);
+      shard.rotation.set((rand() - 0.5) * 0.18, rand() * Math.PI * 2, (rand() - 0.5) * 0.18);
+      g.add(shard);
+    }
+
+    interactables.push({
+      x, y: y + 0.85, z, radius: 2.3,
+      label: 'Inspect Plumbing Detritus',
+      action: (sound) => {
+        sound.playSteamHiss(0.07);
+        return 'Fractured vitreous china washbasin, detached copper P-trap, and brass shutoff valves—freeze-cracked when the water mains depressurized.';
+      },
+    });
+    group.add(g);
+  }
+
+  // FOOD FACILITY DETRITUS — refreshment counter, overturned brass coffee urn, tipped mugs & scattered broken ceramic plates!
+  _buildFoodFacilityDetritus(x, y, z, yaw, compact, group, animators, interactables, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Service counter / refreshment cart with zinc/limestone counter top
+    const cw = compact ? 0.62 : 1.08;
+    const cd = compact ? 0.42 : 0.56;
+    const ch = 0.84;
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, cd), this.mats.oak);
+    cab.position.set(0, ch * 0.5, compact ? -0.06 : -0.14);
+    g.add(cab);
+
+    const topSlab = new THREE.Mesh(new THREE.BoxGeometry(cw + 0.06, 0.045, cd + 0.06), this.mats.limestone);
+    topSlab.position.set(0, ch + 0.022, compact ? -0.06 : -0.14);
+    g.add(topSlab);
+
+    const brassRail = new THREE.Mesh(new THREE.BoxGeometry(cw + 0.08, 0.028, 0.028), this.mats.brass);
+    brassRail.position.set(0, ch + 0.08, (compact ? -0.06 : -0.14) + cd * 0.5 + 0.02);
+    g.add(brassRail);
+
+    // 2. Tipped / askew brass & copper coffee urn on the counter + short stack of intact saucers
+    const urn = new THREE.Group();
+    urn.position.set(-cw * 0.22, ch + 0.22, compact ? -0.06 : -0.14);
+    urn.rotation.z = 0.28;
+    const urnBody = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.34, 14), this.mats.copper);
+    urn.add(urnBody);
+    const urnDome = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), this.mats.brass);
+    urnDome.position.y = 0.17;
+    urn.add(urnDome);
+    const spigot = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.08, 6), this.mats.brass);
+    spigot.rotation.x = Math.PI / 2;
+    spigot.position.set(0, -0.08, 0.12);
+    urn.add(spigot);
+    g.add(urn);
+
+    // Small stack of surviving porcelain dinner plates on the counter
+    for (let k = 0; k < 3; k++) {
+      const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.095, 0.018, 14), this.mats.porcelain);
+      pl.position.set(cw * 0.24, ch + 0.054 + k * 0.020, (compact ? -0.06 : -0.12) + (k - 1) * 0.01);
+      g.add(pl);
+    }
+
+    // 3. Scattered BROKEN PLATES (pie-wedge ceramic fragments with cobalt-blue rims + overturned mugs) on the floor!
+    const fragCount = compact ? 9 : 15;
+    const maxSpread = compact ? 0.36 : 0.68;
+    for (let i = 0; i < fragCount; i++) {
+      const ang = (i / fragCount) * Math.PI * 2 + rand() * 0.45;
+      const dist = 0.16 + rand() * maxSpread;
+      const fx = Math.cos(ang) * dist;
+      const fz = 0.18 + Math.sin(ang) * dist * 0.75;
+      const arcSpan = 0.65 + rand() * 1.85; // broken wedge from ~40° to ~145° of a dinner plate!
+      const rad = 0.105 + (i % 3) * 0.022;
+
+      const wedge = new THREE.Group();
+      wedge.position.set(fx, 0.009 + (i % 4) * 0.002, fz);
+      wedge.rotation.y = rand() * Math.PI * 2;
+      wedge.rotation.z = (rand() - 0.5) * 0.10;
+
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(rad, rad * 0.78, 0.013, 8, 1, false, 0, arcSpan),
+        this.mats.porcelain
+      );
+      wedge.add(body);
+
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(rad + 0.006, rad + 0.002, 0.014, 8, 1, true, 0, arcSpan),
+        i % 3 === 0 ? this.mats.brassDouble : this.mats.cobaltRim
+      );
+      wedge.add(rim);
+      g.add(wedge);
+    }
+
+    // Two overturned ceramic coffee mugs rolled across the floor
+    for (let m = 0; m < 2; m++) {
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.095, 10, 1, true), this.mats.porcelain);
+      mug.rotation.z = Math.PI / 2;
+      mug.rotation.y = 0.6 + m * 1.9;
+      mug.position.set((m === 0 ? -0.18 : 0.22), 0.044, 0.26 + m * 0.10);
+      g.add(mug);
+    }
+
+    interactables.push({
+      x, y: y + 0.9, z, radius: 2.3,
+      label: 'Inspect Broken Plates & Refreshment Counter',
+      action: (sound) => {
+        sound.playPageTurn();
+        return 'Shattered dining china, cobalt-rimmed plate wedges, and an overturned copper coffee urn left behind in the rush to the Gaiasphere.';
       },
     });
     group.add(g);

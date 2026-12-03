@@ -101,31 +101,34 @@ def canonicalize_space_type_label(raw_txt):
     s = re.sub(r"\s+", " ", raw_txt.strip()).lower()
     if not s:
         return None
-    if "corridor" in s or "w06" in s:
+    sc = re.sub(r"\s+", "", s)
+    if "publiccorridor" in sc or "corridor" in sc or "w06" in sc:
         return "corridor"
-    if "stair" in s or "w07" in s:
+    if "stair" in sc or "w07" in sc:
         return "stairway"
-    if "rest room" in s or "restroom" in s or "x03" in s:
+    if "restroom" in sc or "publicrest" in sc or "x03" in sc:
         return "restroom"
-    if "janitor" in s or "custodial" in s or "storage" in s or "x01" in s or "x02" in s or "730" in s or "780" in s:
+    if "foodfacility" in sc or "food" in sc or "merchandis" in sc or "kitchenette" in sc or re.search(r"\b(630|635|660)\b", s):
+        return "food"
+    if "janitor" in sc or "custodial" in sc or "storage" in sc or "x01" in sc or "x02" in sc or re.search(r"\b(730|780)\b", s):
         return "utility"
-    if "utility/mechanical" in s or "mechanical" in s or "mechroom" in s or "y04" in s:
+    if "utility/mechanical" in sc or "mechanical" in sc or "mechroom" in sc or "shopservice" in sc or "y04" in sc or "725" in s:
         return "mechanical"
-    if "telecommunications" in s or "central computer" in s or "710" in s or "715" in s:
+    if "telecommunications" in sc or "centralcomputer" in sc or re.search(r"\b(710|715)\b", s):
         return "telecom"
-    if "laboratory" in s or "testingroom" in s or re.search(r"\b(210|215|225|250|255|860)\b", s):
+    if "laboratory" in sc or "testingroom" in sc or re.search(r"\b(210|215|225|250|255|860)\b", s):
         return "lab"
-    if "classroom" in s or re.search(r"\b(110|115)\b", s):
+    if "classroom" in sc or re.search(r"\b(110|115)\b", s):
         return "classroom"
-    if "conference" in s or "350" in s:
+    if "conference" in sc or re.search(r"\b350\b", s):
         return "conference"
-    if "meeting" in s or "680" in s:
+    if "meeting" in sc or re.search(r"\b680\b", s):
         return "meeting"
-    if "lounge" in s or "food" in s or "merchandis" in s or "kitchenette" in s or re.search(r"\b(630|650|655|660)\b", s):
+    if "lounge" in sc or re.search(r"\b(650|655)\b", s):
         return "lounge"
-    if "study" in s or "cluster" in s or re.search(r"\b(410|430|455)\b", s):
+    if "study" in sc or "cluster" in sc or "openstack" in sc or re.search(r"\b(410|430|455)\b", s):
         return "study"
-    if "office" in s or "controlroom" in s or "copy/print" in s or re.search(r"\b(310|315)\b", s):
+    if "office" in sc or "controlroom" in sc or "copy/print" in sc or re.search(r"\b(310|315)\b", s):
         return "office"
     return None
 
@@ -305,12 +308,16 @@ def parse_type_legend(fl):
                 continue
             dedup.append(s)
 
+        # Determine column X boundaries so multi-column TypeChart rows never bleed across columns!
+        col_xs = sorted({round(s[2] / 35.0) * 35.0 for s in dedup})
         for top, bot, x0, x1, col in dedup:
             yc = (top + bot) * 0.5
+            next_cols = [cx for cx in col_xs if cx > x1 + 20.0]
+            max_w_x = (min(next_cols) - 6.0) if next_cols else (x1 + 155.0)
             row_w = [
                 w for w in words
-                if abs((w["top"] + w["bottom"]) * 0.5 - yc) < 9.5
-                and 0.0 <= (w["x0"] - x1) < 235.0
+                if abs((w["top"] + w["bottom"]) * 0.5 - yc) < 8.5
+                and 0.0 <= (w["x0"] - x1) and w["x0"] < max_w_x
             ]
             row_w.sort(key=lambda w: w["x0"])
             txt = " ".join(w["text"] for w in row_w)
@@ -549,17 +556,21 @@ def extract_single_floor(fl_def):
             if not dup:
                 leaf_polys.append(poly)
 
-        # 3. Extract door swing arcs from Base.pdf
-        door_arcs = []
-        for c in p.curves:
-            if not c.get("fill") and c["top"] < 690 and not is_in_gross_area_box(c["x0"], c["top"], c["x1"], c["bottom"]):
-                w, h = c["width"], c["height"]
-                if len(c["pts"]) in (2, 3, 4) and 1.8 < w < 14.5 and 1.8 < h < 14.5 and abs(w - h) < 1.6:
-                    cx = (c["x0"] + c["x1"]) / 2.0
-                    cy = (c["top"] + c["bottom"]) / 2.0
-                    door_arcs.append((cx, cy, max(w, h)))
+        # 3. Extract exact CAD doorway throats (hinge -> latch on wall), grey wall lines, and plumbing ovals from Base.pdf
+        s_ft_floor = FLOOR_TO_F1_FEET[fl][0]
+        door_throats_pt, grey_walls_pt = extract_cad_doors_and_grey_walls(p, s_ft_floor)
+        door_arcs = door_throats_pt
 
-        # 4. Reconstruct exact room IDs, sf labels, and annotations from page.chars!
+        # Collect small 4-Bezier oval plumbing fixtures (toilets/sinks/urinals) for uncolored restroom fallback
+        plumbing_pts = []
+        for c in p.curves:
+            if c["top"] < 690 and tuple(op for op, *_ in c.get("path", [])) == ("m", "c", "c", "c", "c"):
+                dw_ft = max(c["width"], c["height"]) * s_ft_floor
+                dh_ft = min(c["width"], c["height"]) * s_ft_floor
+                if 0.85 <= dw_ft <= 3.2 and 0.65 <= dh_ft <= 2.8:
+                    plumbing_pts.append(Point(0.5 * (c["x0"] + c["x1"]), 0.5 * (c["top"] + c["bottom"])))
+
+        # 4. Reconstruct exact room IDs, sf labels, and annotations from page.chars + snap leader-line labels!
         raw_tokens = split_touching_room_ids(extract_clean_tokens(p, gap_factor=0.48), fl)
         sf_words = [t for t in raw_tokens if re.match(r"^[\d,]+sf$", t["text"])]
         fl_pat = {
@@ -567,15 +578,18 @@ def extract_single_floor(fl_def):
             "2": r"^2\d{2}[A-Z0-9]*(?:\.\d+)?$",
             "3": r"^3\d{2}[A-Z0-9]*(?:\.\d+)?$",
             "4": r"^4\d{2}[A-Z0-9]*(?:\.\d+)?$",
-            "A": r"^A\d+[A-Z0-9]*$",
-            "B": r"^B\d+[A-Z0-9]*$",
-        }.get(fl, r"^[ABC]?\d+[A-Z0-9]*$")
+            "A": r"^A\d+[A-Z0-9.]*$",
+            "B": r"^B\d+[A-Z0-9.]*$",
+        }.get(fl, r"^[ABC]?\d+[A-Z0-9.]*$")
         id_words = [t for t in raw_tokens if re.match(fl_pat, t["text"]) and not t["text"].endswith("sf")]
         note_words = [t for t in raw_tokens if not re.match(r"^[\d,]+sf$", t["text"]) and not re.match(fl_pat, t["text"])]
 
+        # Snap outside room IDs & sf labels along black CAD leader lines directly into their target room polygons!
+        snap_tokens_via_leaders(p, leaf_polys, id_words, sf_words)
+
         ratios = []
         for poly in leaf_polys:
-            in_sf = [t for t in sf_words if poly.contains(Point(t["x"], t["y"]))]
+            in_sf = [t for t in sf_words if poly.contains(Point(t.get("lx", t["x"]), t.get("ly", t["y"])))]
             if len(in_sf) == 1:
                 sf = int(in_sf[0]["text"][:-2].replace(",", ""))
                 if 35 <= sf <= 8000:
@@ -584,9 +598,10 @@ def extract_single_floor(fl_def):
         m_per_pt = ft_per_pt * 0.3048
         print(f"  leaf_polys={len(leaf_polys)}, id_words={len(id_words)}, sf_words={len(sf_words)}, door_arcs={len(door_arcs)}, ft/pt={ft_per_pt:.5f} (m/pt={m_per_pt:.5f})")
 
-    # 5. Extract Type.pdf & Dept.pdf + per-floor Space Type legend + exact isotropic RANSAC registration!
+    # 5. Extract Type.pdf & Dept.pdf + per-floor Space Type legend + exact 3-row ID->SpaceType stacks + RANSAC registration!
     floor_type_legend = parse_type_legend(fl)
     type_union, type_by_color, type_id_toks, type_phrase_toks = extract_filled_polygons(type_path)
+    exact_id_to_type = extract_type_id_stacks(type_id_toks, type_phrase_toks, fl, fl_pat)
     with pdfplumber.open(dept_path) as dpdf:
         dept_legend, dept_max_x = parse_dept_legend(dpdf.pages[0])
     dept_union, dept_by_color, dept_id_toks, _ = extract_filled_polygons(dept_path, max_x=dept_max_x)
@@ -622,35 +637,36 @@ def extract_single_floor(fl_def):
         if st:
             mapped_type_labels.append((tok["x"] * t_s + t_ox, tok["y"] * t_s + t_oy, st, tok["text"]))
 
-    # 6. Keep every genuine room/corridor/stair polygon (including uncolored Base corridors like 434C!)
-    #    while rejecting unlabeled empty roof/courtyard wireframes, and recover missing corridors 1:1 from Type.pdf!
+    # 6. Keep every genuine room/corridor/stair/restroom/food polygon while rejecting unlabeled empty legend/roof boxes,
+    #    and recover missing corridors 1:1 from Type.pdf with crisp mitered walls!
+    door_seg_geoms = [LineString([(x0, y0), (x1, y1)]) for x0, y0, x1, y1, _ in door_arcs]
     recovered = []
     if not type_union.is_empty:
         t_geoms = list(type_union.geoms) if isinstance(type_union, MultiPolygon) else [type_union]
-        mapped_t = unary_union([map_type_poly_to_base(g) for g in t_geoms if g.area > 3.0])
+        mapped_t = unary_union([map_type_poly_to_base(g) for g in t_geoms if g.area > 2.0])
         mapped_t_buf = mapped_t.buffer(1.8)
         cleaned_leaves = []
         for lp in leaf_polys:
-            has_id = any(lp.contains(Point(t["x"], t["y"])) for t in id_words)
-            has_sf = any(lp.contains(Point(t["x"], t["y"])) for t in sf_words)
+            has_id = any(lp.contains(Point(t.get("lx", t["x"]), t.get("ly", t["y"]))) for t in id_words)
+            has_sf = any(lp.contains(Point(t.get("lx", t["x"]), t.get("ly", t["y"]))) for t in sf_words)
             has_updn = any(t["text"] in ("UP", "DN", "LIFT") and lp.contains(Point(t["x"], t["y"])) for t in note_words)
+            has_door = lp.area * (ft_per_pt ** 2) < 1800.0 and any(lp.exterior.distance(dg) < 1.5 / s_ft_floor for dg in door_seg_geoms)
             inter_area = lp.intersection(mapped_t_buf).area
-            # Keep if colored in Type.pdf OR explicitly labeled as a real space/stair on Base.pdf
-            if inter_area >= 0.36 * lp.area or has_id or has_sf or (has_updn and lp.area * (ft_per_pt ** 2) < 950.0):
+            if inter_area >= 0.34 * lp.area or has_id or has_sf or has_door or (has_updn and lp.area * (ft_per_pt ** 2) < 950.0):
                 cleaned_leaves.append(lp)
-        print(f"  Filtered leaf_polys (preserving labeled stairs/corridors): {len(leaf_polys)} -> {len(cleaned_leaves)}")
+        print(f"  Filtered leaf_polys (preserving labeled/door-linked spaces): {len(leaf_polys)} -> {len(cleaned_leaves)}")
         leaf_polys = cleaned_leaves
         base_union = unary_union(leaf_polys) if leaf_polys else Polygon()
 
-        existing = base_union.buffer(0.85)
+        existing = base_union.buffer(0.82, join_style=2)
         missing = mapped_t.difference(existing)
         m_geoms = list(missing.geoms) if isinstance(missing, MultiPolygon) else ([missing] if not missing.is_empty else [])
-        erode_pt = max(0.85, 1.35 / ft_per_pt)
+        erode_pt = max(0.85, 1.32 / ft_per_pt)
         for g in m_geoms:
-            g_clean = g.buffer(-erode_pt).buffer(erode_pt * 0.96)
+            g_clean = g.buffer(-erode_pt, join_style=2).buffer(erode_pt * 0.98, join_style=2)
             sub_g = list(g_clean.geoms) if isinstance(g_clean, MultiPolygon) else ([g_clean] if not g_clean.is_empty else [])
             for sg in sub_g:
-                if sg.area * (ft_per_pt ** 2) >= 32.0:
+                if sg.area * (ft_per_pt ** 2) >= 28.0:
                     recovered.append(sg)
         print(f"  Recovered {len(recovered)} missing corridor/interior spaces 1:1 from Type.pdf")
     else:
@@ -662,36 +678,38 @@ def extract_single_floor(fl_def):
     rooms = []
     used_ids = set()
     for idx, poly in enumerate(all_room_polys):
-        poly = poly.simplify(0.30, preserve_topology=True)
+        poly = poly.simplify(0.22, preserve_topology=True)
         if isinstance(poly, MultiPolygon):
             poly = max(poly.geoms, key=lambda g: g.area)
-        if poly.area * (ft_per_pt ** 2) < 14.0:
+        if poly.area * (ft_per_pt ** 2) < 12.0:
             continue
 
         rp = poly.representative_point()
-        area_sf = max(15, round(poly.area * (ft_per_pt ** 2)))
-        in_ids = [t for t in id_words if poly.contains(Point(t["x"], t["y"]))]
+        area_sf = max(14, round(poly.area * (ft_per_pt ** 2)))
+        in_ids = [t for t in id_words if poly.contains(Point(t.get("lx", t["x"]), t.get("ly", t["y"])))]
         room_id = None
         if in_ids:
-            # For huge corridors (>3000 sf), only accept a contained ID if it isn't a tiny edge spill from an office
             unused_in = [t for t in in_ids if t["text"] not in used_ids]
             pool = unused_in if unused_in else in_ids
-            pool.sort(key=lambda t: math.hypot(t["x"] - rp.x, t["y"] - rp.y))
-            if area_sf < 3000 or poly.buffer(-1.5).contains(Point(pool[0]["x"], pool[0]["y"])):
+            pool.sort(key=lambda t: (0 if t.get("snapped") else 1, math.hypot(t.get("lx", t["x"]) - rp.x, t.get("ly", t["y"]) - rp.y)))
+            cand_pt = Point(pool[0].get("lx", pool[0]["x"]), pool[0].get("ly", pool[0]["y"]))
+            if area_sf < 3000 or poly.buffer(-0.45).contains(cand_pt):
                 room_id = pool[0]["text"]
-        elif area_sf < 450:
+        elif area_sf < 550:
             near_ids = [
-                (math.hypot(t["x"] - rp.x, t["y"] - rp.y), t["text"])
+                (math.hypot(t.get("lx", t["x"]) - rp.x, t.get("ly", t["y"]) - rp.y), t["text"])
                 for t in id_words
                 if t["text"] not in used_ids
             ]
             near_ids.sort()
-            if near_ids and near_ids[0][0] < 9.5:
+            if near_ids and near_ids[0][0] < 8.5:
                 room_id = near_ids[0][1]
 
         # Classify spaceType:
-        # For large spaces (> 550 sf), swatch color at representative_point is far cleaner than border text labels
-        best_type = None
+        # Priority 1: Exact 3-row (ID -> sf -> SpaceType) label stack parsed directly from Type.pdf!
+        best_type = exact_id_to_type.get(room_id) if room_id else None
+
+        # Swatch lookup from Type.pdf
         tp = base_to_type_pt(rp.x, rp.y)
         swatch_type = None
         for col, u in type_by_color.items():
@@ -699,25 +717,25 @@ def extract_single_floor(fl_def):
                 swatch_type = classify_color_with_legend(col, floor_type_legend)
                 break
         if swatch_type is None:
-            best_d = 3.5
+            best_d = 3.0
             for col, u in type_by_color.items():
                 d = u.distance(tp)
                 if d < best_d:
                     best_d = d
                     swatch_type = classify_color_with_legend(col, floor_type_legend)
 
+        # Priority 2: Direct SpaceType text inside polygon on Type.pdf (never overridden by shared swatch colors!)
         in_tlabels = [st for lx, ly, st, _ in mapped_type_labels if poly.contains(Point(lx, ly))]
-        if area_sf > 550 and swatch_type is not None:
-            best_type = swatch_type
-        elif in_tlabels:
-            counts = defaultdict(int)
-            for st in in_tlabels:
-                counts[st] += 1
-            best_type = max(counts.items(), key=lambda kv: kv[1])[0]
-        else:
-            best_type = swatch_type
+        if best_type is None:
+            if in_tlabels:
+                counts = defaultdict(int)
+                for st in in_tlabels:
+                    counts[st] += 1
+                best_type = max(counts.items(), key=lambda kv: kv[1])[0]
+            else:
+                best_type = swatch_type
 
-        # Priority 3: Base.pdf room notes (e.g. Floor 3 Porter West penthouse annotations & UP/DN stairs)
+        # Priority 3: Base.pdf room notes & CAD toilet/sink plumbing fixture clusters for uncolored restrooms!
         in_notes = [t["text"] for t in note_words if poly.contains(Point(t["x"], t["y"]))]
         if best_type is None:
             for nt in in_notes:
@@ -727,19 +745,22 @@ def extract_single_floor(fl_def):
                     break
 
         if best_type is None:
-            if any(nt in ("UP", "DN") for nt in in_notes) and area_sf < 600:
+            fixtures_in_room = sum(1 for fp in plumbing_pts if poly.contains(fp))
+            if fixtures_in_room >= 3 and area_sf < 650:
+                best_type = "restroom"
+            elif any(nt in ("UP", "DN") for nt in in_notes) and area_sf < 600:
                 best_type = "stairway"
             elif room_id and room_id.endswith("C") and area_sf >= 180:
                 best_type = "corridor"
             else:
                 best_type = "corridor" if area_sf > 750 else "office"
 
-        # Architectural landmark overrides (stairs, grand auditoria, main corridors)
-        if room_id in ("188", "288", "388", "488", "186A", "277", "275B", "A70", "A79", "B55", "116"):
-            best_type = "stairway"
-        elif room_id in ("100", "A51", "A53", "A35", "201") or (best_type == "classroom" and area_sf >= 1650):
+        # Grand auditoria & main spine corridor overrides (never overriding restrooms, food facilities, or Type.pdf corridors!)
+        if room_id in ("100", "A51", "A53", "A35", "201") or (best_type == "classroom" and area_sf >= 1650):
             best_type = "auditorium"
-        elif room_id in ("176", "275", "278", "A50", "A56", "434C", "436", "446", "455") or (area_sf > 3200 and best_type not in ("auditorium", "lab")):
+        elif room_id in ("176", "275", "278", "A50", "A56", "434C", "436", "446", "455") or (
+            area_sf > 3200 and best_type not in ("auditorium", "lab")
+        ):
             best_type = "corridor"
 
         if not room_id:
@@ -775,10 +796,284 @@ def extract_single_floor(fl_def):
         "fl_def": fl_def,
         "rooms": rooms,
         "door_arcs_pt": door_arcs,
+        "grey_walls_pt": grey_walls_pt,
         "ft_per_pt": ft_per_pt,
         "m_per_pt": m_per_pt,
         "bounds_pt": base_union.bounds if not base_union.is_empty else bb,
     }
+
+
+def snap_tokens_via_leaders(page, leaf_polys, id_words, sf_words):
+    """
+    Follow black CAD leader polylines from horizontal room-label divider bars into small
+    polygons (e.g. 208M Food Facility, 279 Public Rest Room, 275B/279B Public Corridor, 176A/176B).
+    """
+    dividers = []
+    leaders = []
+    for l in page.lines:
+        sc = norm_color(l.get("stroking_color"))
+        pts = l.get("pts", [])
+        if sc == (0.0, 0.0, 0.0) and len(pts) == 2:
+            (x0, y0), (x1, y1) = pts
+            if abs(y1 - y0) < 0.45 and 5.5 <= abs(x1 - x0) <= 32.0:
+                dividers.append((min(x0, x1), max(x0, x1), 0.5 * (y0 + y1)))
+            elif math.hypot(x1 - x0, y1 - y0) > 2.2:
+                leaders.append([pts[0], pts[1]])
+
+    for c in page.curves:
+        sc = norm_color(c.get("stroking_color"))
+        pts = c.get("pts", [])
+        if sc == (0.0, 0.0, 0.0) and not c.get("fill") and 2 <= len(pts) <= 6:
+            p0, p1 = pts[0], pts[-1]
+            if math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 2.2:
+                if len(pts) == 2 and abs(p1[1] - p0[1]) < 0.45 and 5.5 <= abs(p1[0] - p0[0]) <= 32.0:
+                    dividers.append((min(p0[0], p1[0]), max(p0[0], p1[0]), 0.5 * (p0[1] + p1[1])))
+                else:
+                    leaders.append(pts)
+
+    # Pre-link each divider bar to its leader-line target polygon ONCE (O(D * L) instead of O(T * D * L * P)!)
+    poly_bboxes = [lp.bounds for lp in leaf_polys]
+    linked_dividers = []
+    for bx0, bx1, by in dividers:
+        bmid = 0.5 * (bx0 + bx1)
+        best_target = None
+        best_d = 1.8
+        best_area = 1e12
+        for pts in leaders:
+            for bar_end, room_end in ((pts[0], pts[-1]), (pts[-1], pts[0])):
+                d_bar = min(math.hypot(bar_end[0] - bx0, bar_end[1] - by), math.hypot(bar_end[0] - bx1, bar_end[1] - by))
+                if d_bar <= best_d:
+                    rx, ry = room_end
+                    rpt = Point(rx, ry)
+                    hit_polys = [
+                        lp for lp, bb in zip(leaf_polys, poly_bboxes)
+                        if bb[0] <= rx <= bb[2] and bb[1] <= ry <= bb[3] and lp.contains(rpt)
+                    ]
+                    if hit_polys:
+                        smallest = min(hit_polys, key=lambda g: g.area)
+                        best_d = d_bar
+                        best_target = (rx, ry)
+                        best_area = smallest.area
+        if best_target is not None:
+            linked_dividers.append((bmid, by, best_target, best_area))
+
+    for tok_list in (id_words, sf_words):
+        for t in tok_list:
+            tx, ty = t["x"], t["y"]
+            pt_orig = Point(tx, ty)
+            containing_small = [
+                lp.area for lp, bb in zip(leaf_polys, poly_bboxes)
+                if bb[0] <= tx <= bb[2] and bb[1] <= ty <= bb[3] and lp.area < 450.0 and lp.contains(pt_orig)
+            ]
+            best_tok_target = None
+            best_tok_d = 999.0
+            for bmid, by, target_xy, target_area in linked_dividers:
+                if abs(tx - bmid) <= 10.5 and abs(ty - by) <= 6.5:
+                    if not containing_small or target_area < min(containing_small) * 0.65:
+                        d_tok = abs(tx - bmid) + abs(ty - by)
+                        if d_tok < best_tok_d:
+                            best_tok_d = d_tok
+                            best_tok_target = target_xy
+            if best_tok_target is not None:
+                t["lx"], t["ly"] = best_tok_target
+                t["snapped"] = True
+
+
+def extract_type_id_stacks(raw_id_toks, ph_toks, fl, fl_pat):
+    """
+    Parse atomic 3-row room label stacks (RoomID / AreaSqFt / SpaceType) from Type.pdf tokens.
+    Returns exact dict: room_id -> canonical spaceType.
+    """
+    exact = {}
+    toks = split_touching_room_ids(raw_id_toks, fl)
+    id_toks = [t for t in toks if re.match(fl_pat, t["text"]) and not t["text"].endswith("sf")]
+    sf_toks = [t for t in toks if re.match(r"^[\d,]+sf$", t["text"])]
+
+    for tid in id_toks:
+        sfs = [s for s in sf_toks if 0.5 <= (s["y"] - tid["y"]) <= 9.5 and abs(s["x"] - tid["x"]) < 10.0]
+        if not sfs:
+            continue
+        sfs.sort(key=lambda s: abs(s["y"] - tid["y"]) + abs(s["x"] - tid["x"]))
+        sf = sfs[0]
+        sts = [
+            ph for ph in ph_toks
+            if 0.4 <= (ph["y"] - sf["y"]) <= 12.5
+            and abs(ph["x"] - sf["x"]) < 13.5
+            and not re.match(r"^[\d,]+sf$", ph["text"])
+            and not re.match(fl_pat, ph["text"])
+        ]
+        sts.sort(key=lambda ph: ph["y"] - sf["y"])
+        if sts:
+            st = canonicalize_space_type_label(" ".join(x["text"] for x in sts[:2]))
+            if st:
+                exact[tid["text"]] = st
+    return exact
+
+
+def extract_cad_doors_and_grey_walls(p, ft_per_pt):
+    """
+    Extract exact CAD doorway throats (hinge_x, hinge_y, latch_x, latch_y, kind_hint)
+    by matching Bezier and circular-polyline door swing arcs to their attached radial
+    door-leaf segments (from p.lines, thin p.rects, and p.curves), merging meeting
+    double-door leaves, and collecting grey architectural wall segments for open-arch detection.
+    """
+    leaf_segs = []
+    grey_walls = []
+
+    for l in p.lines:
+        if "pts" in l and len(l["pts"]) == 2:
+            (x0, y0), (x1, y1) = l["pts"]
+            ln_pt = math.hypot(x1 - x0, y1 - y0)
+            ln_ft = ln_pt * ft_per_pt
+            if 1.20 <= ln_ft <= 7.4:
+                leaf_segs.append((x0, y0, x1, y1, ln_ft))
+            sc = norm_color(l.get("stroking_color"))
+            if sc and sc != (0.0, 0.0, 0.0) and ln_ft >= 0.45:
+                grey_walls.append((x0, y0, x1, y1))
+
+    for r in p.rects:
+        x0, y0, x1, y1 = r["x0"], r["top"], r["x1"], r["bottom"]
+        w_ft = (x1 - x0) * ft_per_pt
+        h_ft = (y1 - y0) * ft_per_pt
+        if w_ft <= 0.50 and 1.20 <= h_ft <= 7.4:
+            xm = 0.5 * (x0 + x1)
+            leaf_segs.append((xm, y0, xm, y1, h_ft))
+        elif h_ft <= 0.50 and 1.20 <= w_ft <= 7.4:
+            ym = 0.5 * (y0 + y1)
+            leaf_segs.append((x0, ym, x1, ym, w_ft))
+
+    for c in p.curves:
+        pts = c.get("pts", [])
+        ops = tuple(op for op, *_ in c.get("path", []))
+        sc = norm_color(c.get("stroking_color"))
+        is_grey = bool(sc and sc != (0.0, 0.0, 0.0))
+        for k in range(len(pts) - 1):
+            (x0, y0), (x1, y1) = pts[k], pts[k + 1]
+            ln_ft = math.hypot(x1 - x0, y1 - y0) * ft_per_pt
+            if 1.20 <= ln_ft <= 7.4:
+                leaf_segs.append((x0, y0, x1, y1, ln_ft))
+            if is_grey and 'c' not in ops and ln_ft >= 0.45:
+                grey_walls.append((x0, y0, x1, y1))
+
+    # Spatial grid on leaf_segs endpoints for fast matching
+    cell_sz = max(2.0, 3.0 / ft_per_pt)
+    seg_grid = defaultdict(list)
+    for idx, (sx0, sy0, sx1, sy1, sln_ft) in enumerate(leaf_segs):
+        for px, py in ((sx0, sy0), (sx1, sy1)):
+            seg_grid[(int(math.floor(px / cell_sz)), int(math.floor(py / cell_sz)))].append(idx)
+
+    raw_doors = []
+    tol_pt = 0.80 / ft_per_pt
+    dedup_pt = 0.45 / ft_per_pt
+
+    for c in p.curves:
+        if c.get("fill") or c["top"] >= 690 or is_in_gross_area_box(c["x0"], c["top"], c["x1"], c["bottom"]):
+            continue
+        ops = tuple(op for op, *_ in c.get("path", []))
+        pts = c.get("pts", [])
+        if ops in (("m", "c"), ("m", "c", "c"), ("m", "c", "c", "c")):
+            p0, p1 = pts[0], pts[-1]
+            if math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * ft_per_pt < 0.72:
+                continue
+            path = c["path"]
+            if ops == ("m", "c"):
+                _, (bx0, by0) = path[0]
+                _, (bx1, by1), (bx2, by2), (bx3, by3) = path[1]
+                mx = 0.125 * bx0 + 0.375 * bx1 + 0.375 * bx2 + 0.125 * bx3
+                my = 0.125 * by0 + 0.375 * by1 + 0.375 * by2 + 0.125 * by3
+            else:
+                mx, my = path[1][-1]
+        elif "c" not in ops and len(pts) >= 5:
+            p0, p1 = pts[0], pts[-1]
+            if math.hypot(p1[0] - p0[0], p1[1] - p0[1]) * ft_per_pt < 0.72:
+                continue
+            mx, my = pts[len(pts) // 2]
+        else:
+            continue
+
+        ax, ay = p0
+        bx, by = mx, my
+        cx_, cy_ = p1
+        D = 2.0 * (ax * (by - cy_) + bx * (cy_ - ay) + cx_ * (ay - by))
+        if abs(D) < 1e-5:
+            continue
+        ux = ((ax * ax + ay * ay) * (by - cy_) + (bx * bx + by * by) * (cy_ - ay) + (cx_ * cx_ + cy_ * cy_) * (ay - by)) / D
+        uy = ((ax * ax + ay * ay) * (cx_ - bx) + (bx * bx + by * by) * (ax - cx_) + (cx_ * cx_ + cy_ * cy_) * (bx - ax)) / D
+        R_pt = math.hypot(ax - ux, ay - uy)
+        R_ft = R_pt * ft_per_pt
+        if not (1.50 <= R_ft <= 6.20):
+            continue
+        if "c" not in ops and not all(abs(math.hypot(px - ux, py - uy) - R_pt) < 0.12 * R_pt for px, py in pts):
+            continue
+        ang0 = math.atan2(ay - uy, ax - ux)
+        ang1 = math.atan2(cy_ - uy, cx_ - ux)
+        sweep = abs((ang1 - ang0 + math.pi) % (2 * math.pi) - math.pi) * 180.0 / math.pi
+        if not (20.0 <= sweep <= 135.0):
+            continue
+
+        gx, gy = int(math.floor(ux / cell_sz)), int(math.floor(uy / cell_sz))
+        cand_indices = set()
+        for dx_g in (-1, 0, 1):
+            for dy_g in (-1, 0, 1):
+                cand_indices.update(seg_grid.get((gx + dx_g, gy + dy_g), ()))
+
+        best_leaf = None
+        best_err = 1e9
+        for s_idx in cand_indices:
+            sx0, sy0, sx1, sy1, sln_ft = leaf_segs[s_idx]
+            if abs(sln_ft - R_ft) > max(0.58, 0.24 * R_ft):
+                continue
+            for tip, latch in ((p0, p1), (p1, p0)):
+                d_a = math.hypot(sx0 - ux, sy0 - uy) + math.hypot(sx1 - tip[0], sy1 - tip[1])
+                d_b = math.hypot(sx1 - ux, sy1 - uy) + math.hypot(sx0 - tip[0], sy0 - tip[1])
+                if (math.hypot(sx0 - ux, sy0 - uy) < tol_pt and math.hypot(sx1 - tip[0], sy1 - tip[1]) < tol_pt) or (
+                    math.hypot(sx1 - ux, sy1 - uy) < tol_pt and math.hypot(sx0 - tip[0], sy0 - tip[1]) < tol_pt
+                ):
+                    tw_pt = math.hypot(latch[0] - ux, latch[1] - uy)
+                    if abs(tw_pt - R_pt) < 0.24 * R_pt and tw_pt > 1e-3:
+                        err = min(d_a, d_b)
+                        if err < best_err:
+                            best_err = err
+                            best_leaf = (ux, uy, latch[0], latch[1], tw_pt)
+        if best_leaf is not None:
+            if not any(
+                (math.hypot(best_leaf[0] - d[0], best_leaf[1] - d[1]) < dedup_pt and math.hypot(best_leaf[2] - d[2], best_leaf[3] - d[3]) < dedup_pt)
+                or (math.hypot(best_leaf[0] - d[2], best_leaf[1] - d[3]) < dedup_pt and math.hypot(best_leaf[2] - d[0], best_leaf[3] - d[1]) < dedup_pt)
+                for d in raw_doors
+            ):
+                raw_doors.append(best_leaf)
+
+    # Merge meeting double-door leaves (two leaves whose latch points touch and wall vectors oppose)
+    used = [False] * len(raw_doors)
+    merged_doors = []
+    meet_tol = 0.90 / ft_per_pt
+    for i in range(len(raw_doors)):
+        if used[i]:
+            continue
+        hx1, hy1, lx1, ly1, w1 = raw_doors[i]
+        dx1, dy1 = (lx1 - hx1) / w1, (ly1 - hy1) / w1
+        partner = None
+        best_md = meet_tol
+        for j in range(i + 1, len(raw_doors)):
+            if used[j]:
+                continue
+            hx2, hy2, lx2, ly2, w2 = raw_doors[j]
+            md = math.hypot(lx1 - lx2, ly1 - ly2)
+            if md < best_md:
+                dx2, dy2 = (lx2 - hx2) / w2, (ly2 - hy2) / w2
+                if dx1 * dx2 + dy1 * dy2 < -0.88:
+                    best_md = md
+                    partner = j
+        if partner is not None:
+            used[i] = True
+            used[partner] = True
+            hx2, hy2, lx2, ly2, w2 = raw_doors[partner]
+            merged_doors.append((hx1, hy1, hx2, hy2, "double"))
+        else:
+            used[i] = True
+            merged_doors.append((hx1, hy1, lx1, ly1, "single"))
+
+    return merged_doors, grey_walls
 
 
 # Exact Hornbostel Wing-Grid CAD transformations to Floor 1 architectural feet:
@@ -863,15 +1158,22 @@ def align_floors_to_meters(floor_raws):
                     "is219Suite": (fl == "2" and (r["id"].startswith("219") or r["id"] == "278")),
                 })
 
-        scale_m = s_ft * 0.3048 * EXPAND_XZ
-        m_doors = [(to_m(x, y)[0], to_m(x, y)[1], round(rad * scale_m, 2)) for x, y, rad in fr["door_arcs_pt"]]
+        m_doors = []
+        for x0_pt, y0_pt, x1_pt, y1_pt, dkind in fr["door_arcs_pt"]:
+            p0_m = to_m(x0_pt, y0_pt)
+            p1_m = to_m(x1_pt, y1_pt)
+            dw = math.hypot(p1_m[0] - p0_m[0], p1_m[1] - p0_m[1])
+            if dw >= 0.45:
+                m_doors.append((p0_m[0], p0_m[1], p1_m[0], p1_m[1], round(dw, 3), dkind))
+        m_grey = [(*to_m(x0, y0), *to_m(x1, y1)) for x0, y0, x1, y1 in fr.get("grey_walls_pt", [])]
         xs = [p[0] for r in m_rooms for p in r["poly"].exterior.coords]
         zs = [p[1] for r in m_rooms for p in r["poly"].exterior.coords]
-        print(f"  Aligned Floor {fl}: {len(m_rooms)} rooms, X=[{min(xs):.1f}, {max(xs):.1f}]m, Z=[{min(zs):.1f}, {max(zs):.1f}]m")
+        print(f"  Aligned Floor {fl}: {len(m_rooms)} rooms, {len(m_doors)} CAD doorways, X=[{min(xs):.1f}, {max(xs):.1f}]m, Z=[{min(zs):.1f}, {max(zs):.1f}]m")
         aligned.append({
             "fl_def": fr["fl_def"],
             "rooms": m_rooms,
             "door_arcs": m_doors,
+            "grey_walls": m_grey,
         })
     return aligned
 
@@ -888,13 +1190,74 @@ def build_walls_and_doors(fl_data):
     rooms = fl_data["rooms"]
     door_arcs = fl_data["door_arcs"]
 
-    u_raw = unary_union([r["poly"].buffer(2.20) for r in rooms]).buffer(-1.40)
+    u_raw = unary_union([r["poly"].buffer(1.45) for r in rooms]).buffer(-0.95)
     u_geoms = list(u_raw.geoms) if isinstance(u_raw, MultiPolygon) else ([u_raw] if not u_raw.is_empty else [])
     building_hull = unary_union([
-        Polygon(g.exterior, [ring for ring in g.interiors if Polygon(ring).area >= 160.0])
+        Polygon(g.exterior, [ring for ring in g.interiors if Polygon(ring).area >= 15.0])
         for g in u_geoms
     ]) if u_geoms else Polygon()
     room_bboxes = [r["poly"].bounds for r in rooms]
+
+    # Build fast spatial grid of grey CAD architectural wall lines upfront (used for BOTH marked exterior windows AND open cased gaps!)
+    grey_grid = defaultdict(list)
+    grey_list = []
+    for gx0, gz0, gx1, gz1 in fl_data.get("grey_walls", []):
+        gl = math.hypot(gx1 - gx0, gz1 - gz0)
+        if gl < 0.16:
+            continue
+        idx_g = len(grey_list)
+        grey_list.append((gx0, gz0, gx1, gz1, (gx1 - gx0) / gl, (gz1 - gz0) / gl, gl))
+        ix0, ix1 = int(math.floor(min(gx0, gx1) / 4.0)), int(math.floor(max(gx0, gx1) / 4.0))
+        iz0, iz1 = int(math.floor(min(gz0, gz1) / 4.0)), int(math.floor(max(gz0, gz1) / 4.0))
+        for ix in range(ix0, ix1 + 1):
+            for iz in range(iz0, iz1 + 1):
+                grey_grid[(ix, iz)].append(idx_g)
+
+    def has_marked_cad_window(x1, z1, x2, z2, length, nx, nz):
+        """
+        True if Base.pdf draws an explicit multi-line Hornbostel exterior window bay along this edge
+        (>= 3 distinct parallel grey glazing/sill lines across >= 0.48m masonry thickness, e.g. 208C east wall!).
+        """
+        if length < 2.1:
+            return False
+        edx, edz = (x2 - x1) / length, (z2 - z1) / length
+        for dx0, dz0, dx1, dz1, cw, _ in door_arcs:
+            dmx, dmz = 0.5 * (dx0 + dx1), 0.5 * (dz0 + dz1)
+            proj_d = (dmx - x1) * edx + (dmz - z1) * edz
+            perp_d = abs((dmx - x1) * nx + (dmz - z1) * nz)
+            if -0.1 <= proj_d <= length + 0.1 and perp_d < 0.95:
+                return False
+        ix0 = int(math.floor((min(x1, x2) - 1.0) / 4.0))
+        ix1 = int(math.floor((max(x1, x2) + 1.0) / 4.0))
+        iz0 = int(math.floor((min(z1, z2) - 1.0) / 4.0))
+        iz1 = int(math.floor((max(z1, z2) + 1.0) / 4.0))
+        seen_g = set()
+        perps = []
+        for ix in range(ix0, ix1 + 1):
+            for iz in range(iz0, iz1 + 1):
+                for gi in grey_grid.get((ix, iz), ()):
+                    if gi in seen_g:
+                        continue
+                    seen_g.add(gi)
+                    gx0, gz0, gx1, gz1, gdx, gdz, gl = grey_list[gi]
+                    if gl < 1.65 or abs(gdx * edx + gdz * edz) < 0.92:
+                        continue
+                    s0 = (gx0 - x1) * edx + (gz0 - z1) * edz
+                    s1 = (gx1 - x1) * edx + (gz1 - z1) * edz
+                    ov = min(length, max(s0, s1)) - max(0.0, min(s0, s1))
+                    if ov < 1.55:
+                        continue
+                    perp = (0.5 * (gx0 + gx1) - x1) * nx + (0.5 * (gz0 + gz1) - z1) * nz
+                    if -0.18 <= perp <= 1.05:
+                        perps.append(perp)
+        if len(perps) < 3:
+            return False
+        perps.sort()
+        clusters = [perps[0]]
+        for p_val in perps[1:]:
+            if p_val - clusters[-1] >= 0.085:
+                clusters.append(p_val)
+        return len(clusters) >= 3 and (clusters[-1] - clusters[0]) >= 0.48
 
     def find_room_across_wall(mx, mz, nx, nz, exclude_idx):
         best_i = None
@@ -945,17 +1308,30 @@ def build_walls_and_doors(fl_data):
                 if r["poly"].contains(Point(mx + nx * 0.15, mz + nz * 0.15)) and not r["poly"].contains(Point(mx - nx * 0.15, mz - nz * 0.15)):
                     nx, nz = -nx, -nz
 
-                q_far = Point(mx + nx * 1.85, mz + nz * 1.85)
+                q_far = Point(mx + nx * 1.45, mz + nz * 1.45)
                 neighbor = find_room_across_wall(mx, mz, nx, nz, i)
                 is_baker_portal = (fl == "1" and mx > 151.0 and abs(mz - (-2.3)) < 6.0)
-                if neighbor is not None:
-                    is_ext = False
-                elif is_baker_portal:
+                if is_baker_portal:
+                    is_ext = True
+                elif neighbor is not None:
+                    nb_type = rooms[neighbor]["spaceType"]
+                    if (
+                        r["spaceType"] in ("office", "classroom", "lab", "study", "lounge", "conference", "meeting")
+                        and nb_type in ("mechanical", "utility")
+                        and r["poly"].distance(rooms[neighbor]["poly"]) >= 0.48
+                        and has_marked_cad_window(x1, z1, x2, z2, length, nx, nz)
+                    ):
+                        is_ext = True
+                        neighbor = None
+                    else:
+                        is_ext = False
+                elif has_marked_cad_window(x1, z1, x2, z2, length, nx, nz):
+                    # Explicit CAD exterior/lightwell window bay (e.g. 208A, 208B courtyard windows)!
                     is_ext = True
                 elif building_hull.contains(q_far):
                     is_ext = False
                 else:
-                    ray = LineString([(mx + nx * 0.18, mz + nz * 0.18), (mx + nx * 5.2, mz + nz * 5.2)])
+                    ray = LineString([(mx + nx * 0.16, mz + nz * 0.16), (mx + nx * 1.85, mz + nz * 1.85)])
                     rb = ray.bounds
                     hit_room = any(
                         rj != i
@@ -980,18 +1356,6 @@ def build_walls_and_doors(fl_data):
                             "width": round(min(length - 0.24, 3.0), 2),
                             "kind": "arch",
                         })
-                    else:
-                        for ax, az, _ in door_arcs:
-                            pt_a = Point(ax, az)
-                            if edge_line.distance(pt_a) < 1.25:
-                                proj = edge_line.project(pt_a)
-                                t = 0.5 if length < 1.45 else max(0.18, min(0.82, proj / length))
-                                if all(abs(t - o["t"]) * length > 1.25 for o in openings):
-                                    openings.append({
-                                        "t": round(t, 3),
-                                        "width": round(min(1.70, max(0.82, length - 0.12)), 2),
-                                        "kind": "door",
-                                    })
 
                 edges.append({
                     "x1": round(x1, 3), "z1": round(z1, 3),
@@ -1002,41 +1366,147 @@ def build_walls_and_doors(fl_data):
                     "neighbor": neighbor,
                     "openings": openings,
                 })
-                if neighbor is not None and length >= 0.85:
+                if neighbor is not None and length >= 0.80:
                     key = (min(i, neighbor), max(i, neighbor))
                     pair_shared_edges[key].append((i, len(edges) - 1, length, mx, mz))
         room_edges.append(edges)
 
-    def punch_pair_opening(i, j, mx, mz, kind="door", width=1.50):
+    def longest_grey_wall_gap(e):
+        """Return (gap_len, gap_mx, gap_mz) of the largest unblocked span along edge e in Base.pdf grey walls."""
+        L = e["len"]
+        if L < 0.78:
+            return (0.0, 0.0, 0.0)
+        edx = (e["x2"] - e["x1"]) / L
+        edz = (e["z2"] - e["z1"]) / L
+        nx, nz = e["nx"], e["nz"]
+        ix0 = int(math.floor((min(e["x1"], e["x2"]) - 1.0) / 4.0))
+        ix1 = int(math.floor((max(e["x1"], e["x2"]) + 1.0) / 4.0))
+        iz0 = int(math.floor((min(e["z1"], e["z2"]) - 1.0) / 4.0))
+        iz1 = int(math.floor((max(e["z1"], e["z2"]) + 1.0) / 4.0))
+        seen_g = set()
+        blocked = []
+        for ix in range(ix0, ix1 + 1):
+            for iz in range(iz0, iz1 + 1):
+                for gi in grey_grid.get((ix, iz), ()):
+                    if gi in seen_g:
+                        continue
+                    seen_g.add(gi)
+                    gx0, gz0, gx1, gz1, gdx, gdz, _ = grey_list[gi]
+                    if abs(gdx * edx + gdz * edz) < 0.80:
+                        continue
+                    gm_x, gm_z = 0.5 * (gx0 + gx1), 0.5 * (gz0 + gz1)
+                    perp = (gm_x - e["x1"]) * nx + (gm_z - e["z1"]) * nz
+                    if perp < -0.30 or perp > 0.98:
+                        continue
+                    s0 = (gx0 - e["x1"]) * edx + (gz0 - e["z1"]) * edz
+                    s1 = (gx1 - e["x1"]) * edx + (gz1 - e["z1"]) * edz
+                    lo, hi = max(0.0, min(s0, s1) - 0.06), min(L, max(s0, s1) + 0.06)
+                    if hi > lo:
+                        blocked.append((lo, hi))
+        blocked.sort()
+        merged = []
+        for lo, hi in blocked:
+            if merged and lo <= merged[-1][1] + 0.08:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+            else:
+                merged.append((lo, hi))
+        best_gap = (0.0, 0.0, 0.0)
+        cur = 0.04
+        for lo, hi in merged:
+            if lo - cur > best_gap[0]:
+                mid = 0.5 * (cur + lo)
+                best_gap = (lo - cur, e["x1"] + edx * mid, e["z1"] + edz * mid)
+            cur = max(cur, hi)
+        if (L - 0.04) - cur > best_gap[0]:
+            mid = 0.5 * (cur + (L - 0.04))
+            best_gap = ((L - 0.04) - cur, e["x1"] + edx * mid, e["z1"] + edz * mid)
+        return best_gap
+
+    def apply_pair_opening_on_edges(i, ei, li, j, ej, lj, mx, mz, kind="door", width=1.42):
+        """Stamp mutually aligned openings onto a specific opposing edge pair using fixed physical meter margins."""
+        pt_m = Point(mx, mz)
+        hw_i = min(width * 0.5, ei["len"] * 0.46)
+        hw_j = min(width * 0.5, ej["len"] * 0.46)
+        mi = min(ei["len"] * 0.5, hw_i + 0.05)
+        mj = min(ej["len"] * 0.5, hw_j + 0.05)
+        pi = li.interpolate(max(mi, min(ei["len"] - mi, li.project(pt_m))))
+        pj = lj.interpolate(max(mj, min(ej["len"] - mj, lj.project(pi))))
+        pi = li.interpolate(max(mi, min(ei["len"] - mi, li.project(pj))))
+        cpt = Point((pi.x + pj.x) * 0.5, (pi.y + pj.y) * 0.5)
+
+        for best_e, line, other_idx in ((ei, li, j), (ej, lj, i)):
+            best_e["exterior"] = False
+            if best_e["neighbor"] is None:
+                best_e["neighbor"] = other_idx
+            eff_w = round(max(0.75, min(width, best_e["len"] - 0.08)), 2)
+            hw = min(eff_w * 0.5, best_e["len"] * 0.46)
+            margin = min(best_e["len"] * 0.5, hw + 0.05)
+            t = 0.5 if best_e["len"] < 0.90 else max(margin, min(best_e["len"] - margin, line.project(cpt))) / best_e["len"]
+            near_ops = [o for o in best_e["openings"] if abs(t - o["t"]) * best_e["len"] <= 0.95]
+            if near_ops:
+                # Merge close overlapping openings cleanly
+                o0 = near_ops[0]
+                s_a = min(o0["t"] * best_e["len"] - o0["width"] * 0.5, t * best_e["len"] - eff_w * 0.5)
+                s_b = max(o0["t"] * best_e["len"] + o0["width"] * 0.5, t * best_e["len"] + eff_w * 0.5)
+                s_a = max(0.04, s_a)
+                s_b = min(best_e["len"] - 0.04, s_b)
+                max_w = 3.20 if (o0["kind"] != "door" or kind != "door") else 2.30
+                new_w = round(min(max_w, max(eff_w, o0["width"], s_b - s_a)), 2)
+                new_mid = max(margin, min(best_e["len"] - margin, 0.5 * (s_a + s_b)))
+                o0["t"] = round(new_mid / best_e["len"], 4)
+                o0["width"] = new_w
+            else:
+                best_e["openings"].append({
+                    "t": round(t, 4),
+                    "width": eff_w,
+                    "kind": kind,
+                })
+        return True
+
+    def punch_pair_opening(i, j, mx, mz, kind="door", width=1.45, dir_vec=None):
         """Punch mutually-aligned, building.js-compatible openings on the closest opposing edges of room i and j."""
         pt_m = Point(mx, mz)
         best_pair = None
         best_score = 999.0
         for ei in room_edges[i]:
-            if ei["len"] < 0.76:
+            if ei["len"] < 0.72:
                 continue
+            if dir_vec is not None:
+                edx_i = (ei["x2"] - ei["x1"]) / ei["len"]
+                edz_i = (ei["z2"] - ei["z1"]) / ei["len"]
+                if abs(edx_i * dir_vec[0] + edz_i * dir_vec[1]) < 0.78:
+                    continue
             li = LineString([(ei["x1"], ei["z1"]), (ei["x2"], ei["z2"])])
             di = li.distance(pt_m)
-            if di > 2.30:
+            if di > 2.85:
                 continue
             for ej in room_edges[j]:
-                if ej["len"] < 0.76:
+                if ej["len"] < 0.72:
                     continue
+                if dir_vec is not None:
+                    edx_j = (ej["x2"] - ej["x1"]) / ej["len"]
+                    edz_j = (ej["z2"] - ej["z1"]) / ej["len"]
+                    if abs(edx_j * dir_vec[0] + edz_j * dir_vec[1]) < 0.78:
+                        continue
                 lj = LineString([(ej["x1"], ej["z1"]), (ej["x2"], ej["z2"])])
                 dj = lj.distance(pt_m)
-                if dj > 2.30:
+                if dj > 2.85:
                     continue
                 lij_d = li.distance(lj)
-                if lij_d > 2.35:
+                if lij_d > 2.88:
                     continue
-                # Must oppose each other across the shared wall
                 ndot = ei["nx"] * ej["nx"] + ei["nz"] * ej["nz"]
-                if ndot > -0.25:
+                if ndot > -0.45:
                     continue
-                # If either was marked exterior only because of a corner step (< 1.1m apart), allow converting to interior!
-                if (ei["exterior"] or ej["exterior"]) and lij_d > 1.15:
+                if (ei["exterior"] or ej["exterior"]) and lij_d > 1.35 and rooms[i]["id"] != "213" and rooms[j]["id"] != "213":
                     continue
-                nb_bonus = (-0.4 if ei["neighbor"] == j else 0.0) + (-0.4 if ej["neighbor"] == i else 0.0)
+                pi_c = li.interpolate(li.project(pt_m))
+                pj_c = lj.interpolate(lj.project(pt_m))
+                if (pj_c.x - pi_c.x) * ei["nx"] + (pj_c.y - pi_c.y) * ei["nz"] < -0.50:
+                    continue
+                if (pi_c.x - pj_c.x) * ej["nx"] + (pi_c.y - pj_c.y) * ej["nz"] < -0.50:
+                    continue
+                nb_bonus = (-0.35 if ei["neighbor"] == j else 0.0) + (-0.35 if ej["neighbor"] == i else 0.0)
                 score = di + dj + lij_d + nb_bonus
                 if score < best_score:
                     best_score = score
@@ -1044,34 +1514,10 @@ def build_walls_and_doors(fl_data):
 
         if best_pair is None:
             return False
-
         ei, li, ej, lj = best_pair
-        # Center opening on the midpoint of closest approach between li and lj near pt_m
-        pi = li.interpolate(max(0.16 * ei["len"], min(0.84 * ei["len"], li.project(pt_m))))
-        pj = lj.interpolate(max(0.16 * ej["len"], min(0.84 * ej["len"], lj.project(pi))))
-        pi = li.interpolate(max(0.16 * ei["len"], min(0.84 * ei["len"], li.project(pj))))
-        cmx, cmz = (pi.x + pj.x) * 0.5, (pi.y + pj.y) * 0.5
-        cpt = Point(cmx, cmz)
+        return apply_pair_opening_on_edges(i, ei, li, j, ej, lj, mx, mz, kind=kind, width=width)
 
-        for best_e, line, other_idx in ((ei, li, j), (ej, lj, i)):
-            best_e["exterior"] = False
-            if best_e["neighbor"] is None:
-                best_e["neighbor"] = other_idx
-            t = 0.5 if best_e["len"] < 1.45 else max(0.20, min(0.80, line.project(cpt) / best_e["len"]))
-            eff_w = round(max(0.75, min(width, best_e["len"] - 0.08)), 2)
-            near_ops = [o for o in best_e["openings"] if abs(t - o["t"]) * best_e["len"] <= 1.05]
-            if near_ops:
-                near_ops[0]["t"] = round(t, 3)
-                near_ops[0]["width"] = max(near_ops[0]["width"], eff_w)
-            else:
-                best_e["openings"].append({
-                    "t": round(t, 3),
-                    "width": eff_w,
-                    "kind": kind,
-                })
-        return True
-
-    # Synchronize all initial CAD door-arc openings across wall pairs
+    # Synchronize initial corridor-to-corridor & 219-Suite archways across wall pairs
     initial_pairs = []
     for i, edges in enumerate(room_edges):
         for e in edges:
@@ -1083,55 +1529,180 @@ def build_walls_and_doors(fl_data):
     for i, j, ox, oz, kind, w in initial_pairs:
         punch_pair_opening(i, j, ox, oz, kind=kind, width=w)
 
-    # Exact simulation of building.js's two-sided findPartnerOpening so ZERO rooms get sealed in 3D!
+    # Build fast spatial index of all candidate room edges for 1-to-1 CAD doorway throat matching
+    edge_records = []
+    edge_grid = defaultdict(list)
+    for ri, edges in enumerate(room_edges):
+        for ei_idx, e in enumerate(edges):
+            if e["len"] < 0.65:
+                continue
+            edx = (e["x2"] - e["x1"]) / e["len"]
+            edz = (e["z2"] - e["z1"]) / e["len"]
+            line = LineString([(e["x1"], e["z1"]), (e["x2"], e["z2"])])
+            rec_id = len(edge_records)
+            edge_records.append((ri, ei_idx, e, line, edx, edz))
+            ix0 = int(math.floor((min(e["x1"], e["x2"]) - 1.8) / 4.0))
+            ix1 = int(math.floor((max(e["x1"], e["x2"]) + 1.8) / 4.0))
+            iz0 = int(math.floor((min(e["z1"], e["z2"]) - 1.8) / 4.0))
+            iz1 = int(math.floor((max(e["z1"], e["z2"]) + 1.8) / 4.0))
+            for ix in range(ix0, ix1 + 1):
+                for iz in range(iz0, iz1 + 1):
+                    edge_grid[(ix, iz)].append(rec_id)
+
+    matched_cad_doors = 0
+    for dx0, dz0, dx1, dz1, cad_w, dkind in door_arcs:
+        mx, mz = 0.5 * (dx0 + dx1), 0.5 * (dz0 + dz1)
+        tdx, tdz = (dx1 - dx0) / cad_w, (dz1 - dz0) / cad_w
+        pt_m = Point(mx, mz)
+        cands = []
+        for rec_id in set(edge_grid.get((int(math.floor(mx / 4.0)), int(math.floor(mz / 4.0))), ())):
+            ri, ei_idx, e, line, edx, edz = edge_records[rec_id]
+            if abs(edx * tdx + edz * tdz) < 0.78:
+                continue
+            d_perp = line.distance(pt_m)
+            if d_perp > 1.55:
+                continue
+            proj = (mx - e["x1"]) * edx + (mz - e["z1"]) * edz
+            if proj < -0.32 or proj > e["len"] + 0.32:
+                continue
+            end_pen = 0.0 if (0.10 <= proj <= e["len"] - 0.10) else 0.25
+            cands.append((ri, e, line, d_perp, proj, end_pen))
+
+        best_match = None
+        best_sc = 999.0
+        for idx_a in range(len(cands)):
+            ri, ea, la, da, proja, pena = cands[idx_a]
+            for idx_b in range(idx_a + 1, len(cands)):
+                rj, eb, lb, db, projb, penb = cands[idx_b]
+                if ri == rj:
+                    continue
+                if ea["nx"] * eb["nx"] + ea["nz"] * eb["nz"] > -0.50:
+                    continue
+                lab_d = la.distance(lb)
+                if lab_d > 2.60:
+                    continue
+                if (ea["exterior"] or eb["exterior"]) and lab_d > 1.45:
+                    continue
+                pa = la.interpolate(max(0.02, min(ea["len"] - 0.02, proja)))
+                pb = lb.interpolate(max(0.02, min(eb["len"] - 0.02, projb)))
+                if math.hypot(pb.x - pa.x, pb.y - pa.y) > 2.68:
+                    continue
+                if (pb.x - pa.x) * ea["nx"] + (pb.y - pa.y) * ea["nz"] < -0.48:
+                    continue
+                if (pa.x - pb.x) * eb["nx"] + (pa.y - pb.y) * eb["nz"] < -0.48:
+                    continue
+                nb_bonus = (-0.25 if ea["neighbor"] == rj else 0.0) + (-0.25 if eb["neighbor"] == ri else 0.0)
+                sc = da + db + lab_d * 0.5 + pena + penb + nb_bonus
+                if sc < best_sc:
+                    best_sc = sc
+                    best_match = (ri, ea, la, rj, eb, lb)
+
+        if best_match is not None:
+            ri, ea, la, rj, eb, lb = best_match
+            both_corr = rooms[ri]["spaceType"] == "corridor" and rooms[rj]["spaceType"] == "corridor"
+            op_kind = "arch" if both_corr else "door"
+            target_w = min(2.25, max(1.90, cad_w * 1.02)) if dkind == "double" else min(1.75, max(1.26, cad_w * 1.06))
+            apply_pair_opening_on_edges(ri, ea, la, rj, eb, lb, mx, mz, kind=op_kind, width=target_w)
+            matched_cad_doors += 1
+
+    # Exact simulation of building.js's strict 1-to-1 mutual pairedMatchByOpId so ZERO rooms get sealed in 3D!
     def build_runtime_3d_adj():
         all_ops = []
         for ri, edges in enumerate(room_edges):
-            for e in edges:
-                if e["exterior"] or not e["openings"] or e["len"] < 0.01:
+            for ei_idx, e in enumerate(edges):
+                if e["exterior"] or e["len"] < 0.01:
                     continue
-                edx = (e["x2"] - e["x1"]) / e["len"]
-                edz = (e["z2"] - e["z1"]) / e["len"]
+                L = e["len"]
+                edx = (e["x2"] - e["x1"]) / L
+                edz = (e["z2"] - e["z1"]) / L
+                iv = []
                 for op in e["openings"]:
-                    hw = min(op["width"] * 0.5, e["len"] * 0.46)
-                    os_ = max(0.02, op["t"] * e["len"] - hw)
-                    oe_ = min(e["len"] - 0.02, op["t"] * e["len"] + hw)
-                    if oe_ - os_ < 0.65:
-                        continue
-                    ms = (os_ + oe_) * 0.5
-                    all_ops.append((ri, e["x1"] + edx * ms, e["z1"] + edz * ms, oe_ - os_, e["nx"], e["nz"]))
+                    hw = min(op["width"] * 0.5, L * 0.47)
+                    s0 = max(0.02, op["t"] * L - hw)
+                    s1 = min(L - 0.02, op["t"] * L + hw)
+                    if s1 - s0 >= 0.62:
+                        iv.append([s0, s1, op["kind"]])
+                iv.sort(key=lambda x: x[0])
+                merged = []
+                for item in iv:
+                    if merged and item[0] <= merged[-1][1] + 0.12:
+                        merged[-1][1] = max(merged[-1][1], item[1])
+                    else:
+                        merged.append(item)
+                for s0, s1, kind in merged:
+                    ms = 0.5 * (s0 + s1)
+                    all_ops.append({
+                        "id": len(all_ops),
+                        "ri": ri,
+                        "e": e,
+                        "edx": edx,
+                        "edz": edz,
+                        "s0": s0,
+                        "s1": s1,
+                        "x": e["x1"] + edx * ms,
+                        "z": e["z1"] + edz * ms,
+                        "w": s1 - s0,
+                        "nx": e["nx"],
+                        "nz": e["nz"],
+                        "kind": kind,
+                    })
 
-        partner_of = {}
-        for idx_a, (ri, mx, mz, w, nx, nz) in enumerate(all_ops):
-            best_b = None
-            best_d = 2.45
-            for idx_b, (rj, px, pz, pw, pnx, pnz) in enumerate(all_ops):
-                if rj == ri:
+        cands = []
+        for ia in range(len(all_ops)):
+            oa = all_ops[ia]
+            ea = oa["e"]
+            for ib in range(ia + 1, len(all_ops)):
+                ob = all_ops[ib]
+                if ob["ri"] == oa["ri"]:
                     continue
-                d = math.hypot(px - mx, pz - mz)
-                if d >= best_d:
+                if oa["nx"] * ob["nx"] + oa["nz"] * ob["nz"] > -0.58:
                     continue
-                if (px - mx) * nx + (pz - mz) * nz < -0.35:
+                perp_a = (ob["x"] - oa["x"]) * oa["nx"] + (ob["z"] - oa["z"]) * oa["nz"]
+                if perp_a < -0.48 or perp_a > 2.90:
                     continue
-                best_d = d
-                best_b = idx_b
-            if best_b is not None:
-                partner_of[idx_a] = best_b
+                perp_b = (oa["x"] - ob["x"]) * ob["nx"] + (oa["z"] - ob["z"]) * ob["nz"]
+                if perp_b < -0.48 or perp_b > 2.90:
+                    continue
+                pm_a = (ob["x"] - ea["x1"]) * oa["edx"] + (ob["z"] - ea["z1"]) * oa["edz"]
+                if min(oa["s1"], pm_a + ob["w"] * 0.5) - max(oa["s0"], pm_a - ob["w"] * 0.5) < 0.58:
+                    continue
+                eb = ob["e"]
+                pm_b = (oa["x"] - eb["x1"]) * ob["edx"] + (oa["z"] - eb["z1"]) * ob["edz"]
+                if min(ob["s1"], pm_b + oa["w"] * 0.5) - max(ob["s0"], pm_b - oa["w"] * 0.5) < 0.58:
+                    continue
+                both_corr = rooms[oa["ri"]]["spaceType"] == "corridor" and rooms[ob["ri"]]["spaceType"] == "corridor"
+                eff_kind = "arch" if both_corr else ("door" if (oa["kind"] == "door" or ob["kind"] == "door") else "arch")
+                perp = max(0.0, 0.5 * (perp_a + perp_b))
+                dist = math.hypot(ob["x"] - oa["x"], ob["z"] - oa["z"])
+                cands.append((perp + dist * 0.35, oa, ob, eff_kind))
 
+        cands.sort(key=lambda x: x[0])
+        paired_ids = set()
+        pair_doors = defaultdict(list)
         adj = defaultdict(set)
         for ri, r in enumerate(rooms):
             for e in room_edges[ri]:
                 nb = e["neighbor"]
-                if nb is not None and r["is219Suite"] and rooms[nb]["is219Suite"]:
+                if nb is not None and (
+                    (r["is219Suite"] and rooms[nb]["is219Suite"])
+                    or (r["spaceType"] == "corridor" and rooms[nb]["spaceType"] == "corridor" and e["len"] >= 1.15)
+                ):
                     adj[ri].add(nb)
                     adj[nb].add(ri)
-        for idx_a, idx_b in partner_of.items():
-            # Require BOTH sides to stay open in building.js!
-            if idx_b in partner_of:
-                ri = all_ops[idx_a][0]
-                rj = all_ops[idx_b][0]
-                adj[ri].add(rj)
-                adj[rj].add(ri)
+
+        for _, oa, ob, eff_kind in cands:
+            if oa["id"] in paired_ids or ob["id"] in paired_ids:
+                continue
+            tx, tz = 0.5 * (oa["x"] + ob["x"]), 0.5 * (oa["z"] + ob["z"])
+            if eff_kind == "door":
+                pk = (min(oa["ri"], ob["ri"]), max(oa["ri"], ob["ri"]))
+                if any(math.hypot(tx - kx, tz - kz) < 1.45 for kx, kz in pair_doors[pk]):
+                    continue
+                pair_doors[pk].append((tx, tz))
+            paired_ids.add(oa["id"])
+            paired_ids.add(ob["id"])
+            adj[oa["ri"]].add(ob["ri"])
+            adj[ob["ri"]].add(oa["ri"])
         return adj
 
     # Group rooms into physical contiguous building wings (distance < 2.35m) so separate rooftop
@@ -1142,9 +1713,10 @@ def build_walls_and_doors(fl_data):
         bi = room_bboxes[i]
         for j in range(i + 1, len(rooms)):
             bj = room_bboxes[j]
-            if bi[2] + 2.4 < bj[0] or bj[2] + 2.4 < bi[0] or bi[3] + 2.4 < bj[1] or bj[3] + 2.4 < bi[1]:
+            if bi[2] + 2.85 < bj[0] or bj[2] + 2.85 < bi[0] or bi[3] + 2.85 < bj[1] or bj[3] + 2.85 < bi[1]:
                 continue
-            if rooms[i]["poly"].distance(rooms[j]["poly"]) < 2.35:
+            d_ij = rooms[i]["poly"].distance(rooms[j]["poly"])
+            if d_ij < 2.35 or (d_ij < 2.85 and (rooms[i]["id"] == "213" or rooms[j]["id"] == "213")):
                 phys_adj[i].add(j)
                 phys_adj[j].add(i)
 
@@ -1166,6 +1738,7 @@ def build_walls_and_doors(fl_data):
         wings.append(sorted(comp))
 
     added_links = 0
+    grey_gap_links = 0
     tried_pairs = set()
     for wing in wings:
         wing_set = set(wing)
@@ -1194,17 +1767,33 @@ def build_walls_and_doors(fl_data):
                     continue
                 v_node = a if a in visited else b
                 is_corr = 1 if rooms[v_node]["spaceType"] == "corridor" else 0
-                best_e = max(elist, key=lambda item: item[2])
-                score = is_corr * 100.0 + best_e[2]
-                if best_cand is None or score > best_cand[0]:
-                    best_cand = (score, a, b, best_e[3], best_e[4])
+                # Check if Base.pdf has an actual open wall gap (cased opening / open archway) on any shared edge!
+                best_gap_item = None
+                for r_owner, e_idx, elen, emx, emz in elist:
+                    g_len, g_mx, g_mz = longest_grey_wall_gap(room_edges[r_owner][e_idx])
+                    if g_len >= 0.72 and (best_gap_item is None or g_len > best_gap_item[0]):
+                        best_gap_item = (g_len, g_mx, g_mz)
+                if best_gap_item is not None:
+                    g_len, g_mx, g_mz = best_gap_item
+                    score = 1000.0 + is_corr * 60.0 + g_len
+                    cand = (score, a, b, g_mx, g_mz, True, g_len)
+                else:
+                    best_e = max(elist, key=lambda item: item[2])
+                    score = is_corr * 100.0 + best_e[2]
+                    cand = (score, a, b, best_e[3], best_e[4], False, 1.45)
+                if best_cand is None or cand[0] > best_cand[0]:
+                    best_cand = cand
 
             if best_cand is not None:
-                _, a, b, mx, mz = best_cand
+                _, a, b, mx, mz, is_gap, g_len = best_cand
                 tried_pairs.add((min(a, b), max(a, b)))
-                kind = "arch" if (rooms[a]["spaceType"] == "corridor" and rooms[b]["spaceType"] == "corridor") else "door"
-                if punch_pair_opening(a, b, mx, mz, kind=kind, width=1.60):
+                both_corr = rooms[a]["spaceType"] == "corridor" and rooms[b]["spaceType"] == "corridor"
+                kind = "arch" if (both_corr or (is_gap and g_len >= 2.25)) else "door"
+                w_open = min(2.35, max(1.35, g_len - 0.10)) if is_gap else 1.45
+                if punch_pair_opening(a, b, mx, mz, kind=kind, width=w_open):
                     added_links += 1
+                    if is_gap:
+                        grey_gap_links += 1
             else:
                 best_near = None
                 for u in wing:
@@ -1215,7 +1804,7 @@ def build_walls_and_doors(fl_data):
                         if pk in tried_pairs:
                             continue
                         d = rooms[u]["poly"].distance(rooms[v]["poly"])
-                        if d < 2.35:
+                        if d < 2.85:
                             corr_bonus = -0.6 if rooms[v]["spaceType"] == "corridor" else 0.0
                             sc = d + corr_bonus
                             if best_near is None or sc < best_near[0]:
@@ -1224,12 +1813,11 @@ def build_walls_and_doors(fl_data):
                     break
                 _, u, v = best_near
                 tried_pairs.add((min(u, v), max(u, v)))
-                # Midpoint between nearest boundary points of u and v
                 pu = rooms[u]["poly"].exterior.interpolate(rooms[u]["poly"].exterior.project(rooms[v]["poly"].representative_point()))
                 pv = rooms[v]["poly"].exterior.interpolate(rooms[v]["poly"].exterior.project(pu))
                 mx, mz = (pu.x + pv.x) * 0.5, (pu.y + pv.y) * 0.5
                 kind = "arch" if (rooms[u]["spaceType"] == "corridor" and rooms[v]["spaceType"] == "corridor") else "door"
-                if punch_pair_opening(u, v, mx, mz, kind=kind, width=1.55):
+                if punch_pair_opening(u, v, mx, mz, kind=kind, width=1.45):
                     added_links += 1
 
     # Final runtime 3D connectivity verification across wings
@@ -1252,7 +1840,11 @@ def build_walls_and_doors(fl_data):
 
     ext_count = sum(1 for edges in room_edges for e in edges if e["exterior"])
     open_count = sum(len(e["openings"]) for edges in room_edges for e in edges)
-    print(f"  Floor {fl}: {len(rooms)} rooms across {len(wings)} wing(s) [{', '.join(wing_stats)} 3D-walkable] (+{added_links} auto-doors), {ext_count} ext edges, {open_count // 2} doorways")
+    print(
+        f"  Floor {fl}: {len(rooms)} rooms across {len(wings)} wing(s) [{', '.join(wing_stats)} 3D-walkable] "
+        f"(CAD doors={matched_cad_doors}, open wall-gaps={grey_gap_links}, fallback={added_links - grey_gap_links}), "
+        f"{ext_count} ext edges, {open_count // 2} doorways"
+    )
 
     out_rooms = []
     for i, r in enumerate(rooms):
@@ -1377,14 +1969,13 @@ def main():
                             best_pt = (x, z, r)
             if best_pt:
                 poly = Polygon(best_pt[2]["polygon"])
-                cand_x = best_pt[0] - 2.8
-                cand_z = best_pt[1]
+                cand_x = best_pt[0] - 2.65
                 chosen = None
-                for dz in [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0]:
-                    for dx in [0, -1.0, -2.0, -3.0, 0.5]:
-                        pt = Point(cand_x + dx, cand_z + dz)
-                        if poly.contains(pt) and poly.exterior.distance(pt) >= 0.55:
-                            chosen = (round(cand_x + dx, 2), round(cand_z + dz, 2))
+                for cand_z in [-2.30, -2.80, -1.80, -3.50, -4.08, -1.20]:
+                    for dx in [0.0, -0.5, -1.0, -1.5]:
+                        pt = Point(cand_x + dx, cand_z)
+                        if poly.contains(pt) and poly.exterior.distance(pt) >= 0.85:
+                            chosen = (round(cand_x + dx, 2), round(cand_z, 2))
                             break
                     if chosen:
                         break
@@ -1436,30 +2027,67 @@ def main():
                 r["id"] = "275"
                 existing_ids.add("275")
 
-    def safe_interior_point(poly, target_x, target_z, min_wall_clear=0.60):
+    def room_door_points(fl_obj, r):
+        """Collect all doorway/archway centers affecting room r (both on r's edges and neighbor openings)."""
+        pts = []
+        b = Polygon(r["polygon"]).bounds
+        for rm in fl_obj["rooms"]:
+            for e in rm["edges"]:
+                if e.get("exterior") or not e.get("openings"):
+                    continue
+                for op in e["openings"]:
+                    ox = e["x1"] + (e["x2"] - e["x1"]) * op["t"]
+                    oz = e["z1"] + (e["z2"] - e["z1"]) * op["t"]
+                    if b[0] - 1.5 <= ox <= b[2] + 1.5 and b[1] - 1.5 <= oz <= b[3] + 1.5:
+                        pts.append((ox, oz))
+        return pts
+
+    def safe_interior_point(poly, target_x, target_z, min_wall_clear=0.60, door_pts=None):
         """
-        Return (x, z) guaranteed strictly INSIDE poly with >= min_wall_clear clearance from walls!
-        Never evaluates poly.exterior directly so rounding can NEVER push a landing outside the building!
+        Return (x, z) guaranteed strictly INSIDE poly with >= min_wall_clear clearance from walls
+        and maximal clearance (>= 2.1m wherever possible) from all room doorways!
         """
-        for inset in (1.05, 0.72, 0.48):
-            eroded = poly.buffer(-inset)
-            if not eroded.is_empty and eroded.area > 0.05:
+        door_pts = door_pts or []
+
+        def min_door_d(px, pz):
+            return min((math.hypot(px - dx, pz - dz) for dx, dz in door_pts), default=99.0)
+
+        for min_dd in (2.25, 1.85, 1.45, 0.95, 0.0):
+            for inset in (1.05, 0.72, 0.50):
+                eroded = poly.buffer(-inset)
+                if eroded.is_empty or eroded.area <= 0.04:
+                    continue
                 geoms = list(eroded.geoms) if isinstance(eroded, MultiPolygon) else [eroded]
                 best_pt = None
-                best_d = 1e9
+                best_sc = 1e9
                 tpt = Point(target_x, target_z)
                 for g in geoms:
-                    if g.contains(tpt):
-                        cand = tpt
-                    else:
-                        cand = g.exterior.interpolate(g.exterior.project(tpt))
-                    # Verify rounded coordinate remains safely inside original poly!
-                    rx, rz = round(cand.x, 2), round(cand.y, 2)
-                    rpt = Point(rx, rz)
-                    if poly.contains(rpt) and poly.exterior.distance(rpt) >= min(min_wall_clear, inset * 0.85):
-                        d = math.hypot(rx - target_x, rz - target_z)
-                        if d < best_d:
-                            best_d = d
+                    gb = g.bounds
+                    cands = [tpt if g.contains(tpt) else g.exterior.interpolate(g.exterior.project(tpt)), g.representative_point()]
+                    # Sample grid inside g to find doorway-clear spots in stairwells/halls
+                    step = max(0.55, min(1.35, max(gb[2] - gb[0], gb[3] - gb[1]) / 7.0))
+                    gx = gb[0] + step * 0.5
+                    while gx <= gb[2]:
+                        gz = gb[1] + step * 0.5
+                        while gz <= gb[3]:
+                            gp = Point(gx, gz)
+                            if g.contains(gp):
+                                cands.append(gp)
+                            gz += step
+                        gx += step
+                    for cand in cands:
+                        rx, rz = round(cand.x, 2), round(cand.y, 2)
+                        rpt = Point(rx, rz)
+                        if not poly.contains(rpt):
+                            continue
+                        if poly.exterior.distance(rpt) < min(min_wall_clear, inset * 0.85):
+                            continue
+                        dd = min_door_d(rx, rz)
+                        if dd < min_dd:
+                            continue
+                        sc = math.hypot(rx - target_x, rz - target_z) - min(dd, 3.0) * 0.35
+                        if sc < best_sc:
+                            best_sc = sc
                             best_pt = (rx, rz)
                 if best_pt is not None:
                     return best_pt
@@ -1477,9 +2105,10 @@ def main():
         if prefer_room_ids:
             for pid in prefer_room_ids:
                 r = next((rm for rm in fl_obj["rooms"] if rm["id"] == pid), None)
-                if r:
+                if r and r["spaceType"] not in ("restroom", "food"):
                     poly = Polygon(r["polygon"])
-                    pt = safe_interior_point(poly, target_x, target_z, min_wall_clear=0.45)
+                    dpts = room_door_points(fl_obj, r)
+                    pt = safe_interior_point(poly, target_x, target_z, min_wall_clear=0.48, door_pts=dpts)
                     if pt and math.hypot(pt[0] - target_x, pt[1] - target_z) < max_dist:
                         if all(math.hypot(pt[0] - ox, pt[1] - oz) >= 2.2 for ox, oz in exclude_pts):
                             return {"floor": fl_id, "x": pt[0], "z": pt[1], "roomId": r["id"]}
@@ -1494,7 +2123,10 @@ def main():
                 if r["spaceType"] not in allowed_types:
                     continue
                 poly = Polygon(r["polygon"])
-                pt = safe_interior_point(poly, target_x, target_z)
+                if poly.distance(Point(target_x, target_z)) > max_dist:
+                    continue
+                dpts = room_door_points(fl_obj, r)
+                pt = safe_interior_point(poly, target_x, target_z, door_pts=dpts)
                 if not pt:
                     continue
                 if any(math.hypot(pt[0] - ox, pt[1] - oz) < 2.2 for ox, oz in exclude_pts):
@@ -1518,10 +2150,10 @@ def main():
             "style": "curved",
             "yaw": 0.0,
             "floors": [
-                ("A", 129.0, 2.5, ["A70", "A79"], False),
+                ("A", 126.8, 2.5, ["A70", "A79"], False),
                 ("1", 130.0, 5.9, ["188"], False),
-                ("2", 130.0, 4.5, ["288"], False),
-                ("3", 114.0, -3.2, ["388"], False),
+                ("2", 130.85, -11.02, ["288A", "288", "275"], False),
+                ("3", 110.7, -2.8, ["388"], False),
             ],
         },
         {
@@ -1542,11 +2174,11 @@ def main():
             "style": "straight",
             "yaw": 0.0,
             "floors": [
-                ("A", 35.5, 4.0, [], False),
-                ("1", 34.5, 1.5, [], False),
+                ("A", 39.9, 2.1, [], False),
+                ("1", 35.6, 2.1, ["136B"], False),
                 ("2", 34.5, -2.5, [], False),
-                ("3", 36.5, -4.5, ["336"], False),
-                ("4", 22.5, -1.0, ["436"], False),
+                ("3", 37.4, -4.9, ["336"], False),
+                ("4", 33.6, -0.2, ["436"], False),
             ],
         },
         {
@@ -1555,12 +2187,12 @@ def main():
             "style": "straight",
             "yaw": 0.0,
             "floors": [
-                ("B", -10.5, -3.5, ["B47", "B56", "B55"], False),
+                ("B", -10.3, -4.4, ["B47", "B56", "B55"], False),
                 ("A", -2.0, -3.5, [], False),
-                ("1", 2.2, 8.5, ["132T"], False),
-                ("2", 2.2, 8.5, ["232R"], False),
-                ("3", -2.0, 2.0, [], False),
-                ("4", 8.4, 1.3, ["434C"], False),
+                ("1", 2.56, 11.1, ["132T"], False),
+                ("2", 2.21, 10.6, ["232R"], False),
+                ("3", 1.65, 5.2, ["384D"], False),
+                ("4", 5.2, 1.3, ["434C", "4-Hall4"], False),
             ],
         },
         {
@@ -1569,8 +2201,8 @@ def main():
             "style": "straight",
             "yaw": math.pi * 0.5,
             "floors": [
-                ("A", -82.0, -2.0, ["A17D", "A27"], False),
-                ("1", -77.2, 5.0, ["116"], False),
+                ("A", -87.5, -1.1, ["A17D", "A27"], False),
+                ("1", -77.2, 8.1, ["110B", "116A", "116"], False),
                 ("2", -76.3, 2.5, ["277"], False),
             ],
         },

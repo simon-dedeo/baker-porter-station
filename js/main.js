@@ -2,13 +2,13 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=24';
-import { createSolarSystem } from './solarSystem.js?v=24';
-import { BuildingEngine } from './building.js?v=24';
-import { SteampunkPropSystem } from './steampunk.js?v=24';
-import { SoundEngine } from './audio.js?v=24';
-import { ShadowVisitorSystem } from './shadows.js?v=24';
-import { TouchControls, isTouchDevice } from './touch.js?v=24';
+import { createTextures } from './textures.js?v=25';
+import { createSolarSystem } from './solarSystem.js?v=25';
+import { BuildingEngine } from './building.js?v=25';
+import { SteampunkPropSystem } from './steampunk.js?v=25';
+import { SoundEngine } from './audio.js?v=25';
+import { ShadowVisitorSystem } from './shadows.js?v=25';
+import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
 const PLAYER_RADIUS = 0.20;
@@ -218,7 +218,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=24');
+      const resp = await fetch('data/meta.json?v=25');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -255,7 +255,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=24`)
+      const p = fetch(`data/floor_${floorId}.json?v=25`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -941,7 +941,8 @@ class BakerPorterGame {
       classroom: 'Classroom',
       lab: 'Laboratory',
       stairway: 'Stairwell',
-      restroom: 'Restroom',
+      restroom: 'Public Rest Room',
+      food: 'Food Facility',
       lounge: 'Lounge',
       study: 'Study Room',
       conference: 'Conference Room',
@@ -1237,6 +1238,8 @@ class BakerPorterGame {
       else if (r.spaceType === 'corridor') ctx.fillStyle = 'rgba(135, 118, 92, 0.42)';
       else if (r.spaceType === 'auditorium') ctx.fillStyle = 'rgba(145, 72, 78, 0.45)';
       else if (r.spaceType === 'lab') ctx.fillStyle = 'rgba(72, 112, 148, 0.42)';
+      else if (r.spaceType === 'restroom') ctx.fillStyle = 'rgba(76, 132, 128, 0.44)';
+      else if (r.spaceType === 'food') ctx.fillStyle = 'rgba(168, 116, 62, 0.48)';
       else ctx.fillStyle = 'rgba(84, 72, 58, 0.36)';
       ctx.fill();
 
