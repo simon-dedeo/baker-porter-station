@@ -10,9 +10,11 @@ package main
 
 import (
 	"bufio"
+	"crypto/rand"
 	"crypto/sha1"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -40,16 +42,19 @@ const (
 	tickInterval   = 166 * time.Millisecond    // ~6 Hz
 	readTimeout    = 45 * time.Second
 	writeTimeout   = 4 * time.Second
-	maxPayloadLen  = 512
+	maxPayloadLen  = 1024
 	maxChatBytes   = 240
 	maxChatRangeSq = int64(1600) * int64(1600) // 16m max proximity for direct shadow chat
 	idleBootSec    = 30 * 60                   // 30 minutes for non-CMU visitors
+	maxUsageLogSz  = 50 * 1024 * 1024          // 50 MB rotation threshold
 )
 
 var (
+	floorIDs = [numFloors]string{"B", "A", "1", "2", "3", "4"}
 	maxConns = envInt("BP_MAX_CONNS", 1000)
 	maxPerIP = envInt("BP_MAX_PER_IP", 120)
 	cmuNets  []*net.IPNet
+	usage    *usageLogger
 )
 
 func init() {
@@ -99,14 +104,278 @@ func envInt(key string, def int) int {
 	return def
 }
 
+type ipRate struct {
+	tokens float64
+	last   time.Time
+}
+
+type usageLogger struct {
+	enabled      bool
+	path         string
+	excludeIPs   []net.IP
+	excludeNets  []*net.IPNet
+	mu           sync.Mutex
+	file         *os.File
+	written      int64
+	rates        map[string]*ipRate
+	lastRateWalk time.Time
+	loggedEvents atomic.Uint64
+}
+
+func newUsageLogger(pathRaw, excludeRaw string) *usageLogger {
+	p := strings.TrimSpace(pathRaw)
+	u := &usageLogger{
+		enabled:      p != "",
+		path:         p,
+		rates:        make(map[string]*ipRate, 128),
+		lastRateWalk: time.Now(),
+	}
+	for _, tok := range strings.FieldsFunc(excludeRaw, func(r rune) bool {
+		return r == ',' || r == ';' || r == ' ' || r == '\t' || r == '\n'
+	}) {
+		tok = strings.TrimSpace(tok)
+		if tok == "" {
+			continue
+		}
+		if strings.Contains(tok, "/") {
+			if _, ipnet, err := net.ParseCIDR(tok); err == nil {
+				u.excludeNets = append(u.excludeNets, ipnet)
+			}
+		} else if ip := net.ParseIP(tok); ip != nil {
+			u.excludeIPs = append(u.excludeIPs, ip)
+		}
+	}
+	return u
+}
+
+func (u *usageLogger) isExcluded(raw string) bool {
+	if u == nil || !u.enabled {
+		return true
+	}
+	ip := net.ParseIP(strings.TrimSpace(raw))
+	if ip == nil {
+		return false
+	}
+	for _, ex := range u.excludeIPs {
+		if ex.Equal(ip) {
+			return true
+		}
+	}
+	for _, n := range u.excludeNets {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+func (u *usageLogger) allowEvent(ip string) bool {
+	if u == nil || !u.enabled {
+		return false
+	}
+	now := time.Now()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+
+	if len(u.rates) > 512 && now.Sub(u.lastRateWalk) > 3*time.Minute {
+		for k, st := range u.rates {
+			if now.Sub(st.last) > 5*time.Minute {
+				delete(u.rates, k)
+			}
+		}
+		u.lastRateWalk = now
+	}
+
+	st, ok := u.rates[ip]
+	if !ok {
+		u.rates[ip] = &ipRate{tokens: 29.0, last: now}
+		return true
+	}
+	st.tokens += now.Sub(st.last).Seconds() * 3.0
+	if st.tokens > 30.0 {
+		st.tokens = 30.0
+	}
+	st.last = now
+	if st.tokens < 1.0 {
+		return false
+	}
+	st.tokens -= 1.0
+	return true
+}
+
+func (u *usageLogger) openLocked() error {
+	if u.file != nil {
+		return nil
+	}
+	f, err := os.OpenFile(u.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		return err
+	}
+	_ = os.Chmod(u.path, 0644)
+	if st, err := f.Stat(); err == nil {
+		u.written = st.Size()
+	}
+	u.file = f
+	return nil
+}
+
+func (u *usageLogger) logEvent(ip string, fields map[string]any) {
+	if u.isExcluded(ip) {
+		return
+	}
+	rec := make(map[string]any, len(fields)+3)
+	for k, v := range fields {
+		rec[k] = v
+	}
+	rec["ts"] = time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
+	rec["ip"] = ip
+	rec["isCMU"] = isCMUIP(ip)
+
+	line, err := json.Marshal(rec)
+	if err != nil {
+		return
+	}
+	line = append(line, '\n')
+
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if err := u.openLocked(); err != nil {
+		return
+	}
+	if u.written+int64(len(line)) > maxUsageLogSz {
+		_ = u.file.Close()
+		u.file = nil
+		u.written = 0
+		rot := u.path + ".1"
+		_ = os.Rename(u.path, rot)
+		_ = os.Chmod(rot, 0644)
+		if err := u.openLocked(); err != nil {
+			return
+		}
+	}
+	if n, err := u.file.Write(line); err == nil {
+		u.written += int64(n)
+		u.loggedEvents.Add(1)
+	}
+}
+
+func randomHexID(nBytes int) string {
+	b := make([]byte, nBytes)
+	if _, err := rand.Read(b); err != nil {
+		return strconv.FormatInt(time.Now().UnixNano(), 36)
+	}
+	return hex.EncodeToString(b)
+}
+
+func sanitizeToken(raw string, maxLen int) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	var b strings.Builder
+	for i := 0; i < len(raw) && b.Len() < maxLen; i++ {
+		ch := raw[i]
+		if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_' || ch == '-' {
+			b.WriteByte(ch)
+		}
+	}
+	return b.String()
+}
+
+func isValidEventName(name string) bool {
+	if len(name) < 2 || len(name) > 40 {
+		return false
+	}
+	for i := 0; i < len(name); i++ {
+		ch := name[i]
+		if !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+func sanitizeLogString(s string, maxBytes int) string {
+	return string(sanitizeBytesUTF8([]byte(s), maxBytes))
+}
+
+func sanitizeClientTelemetry(rawBytes []byte) (sid string, evName string, clean map[string]any, ok bool) {
+	var raw map[string]any
+	if err := json.Unmarshal(rawBytes, &raw); err != nil || len(raw) == 0 {
+		return "", "", nil, false
+	}
+	evRaw, _ := raw["event"].(string)
+	evName = strings.TrimSpace(evRaw)
+	if !isValidEventName(evName) {
+		return "", "", nil, false
+	}
+	if sRaw, okS := raw["sid"].(string); okS {
+		sid = sanitizeToken(sRaw, 24)
+	}
+
+	reserved := map[string]bool{
+		"event": true, "sid": true, "ts": true, "ip": true,
+		"isCMU": true, "clientId": true, "sessionId": true, "source": true, "ua": true,
+	}
+	clean = make(map[string]any, minInt(len(raw), 16))
+	kept := 0
+	for k, v := range raw {
+		if kept >= 16 {
+			break
+		}
+		if reserved[k] {
+			continue
+		}
+		key := sanitizeToken(k, 32)
+		if key == "" || reserved[key] {
+			continue
+		}
+		switch val := v.(type) {
+		case string:
+			clean[key] = sanitizeLogString(val, 240)
+			kept++
+		case float64:
+			if !math.IsNaN(val) && !math.IsInf(val, 0) {
+				clean[key] = math.Round(val*1000.0) / 1000.0
+				kept++
+			}
+		case bool:
+			clean[key] = val
+			kept++
+		case []any:
+			arr := make([]any, 0, minInt(len(val), 8))
+			for _, elem := range val {
+				if len(arr) >= 8 {
+					break
+				}
+				switch ev := elem.(type) {
+				case string:
+					arr = append(arr, sanitizeLogString(ev, 32))
+				case float64:
+					if !math.IsNaN(ev) && !math.IsInf(ev, 0) {
+						arr = append(arr, math.Round(ev*100.0)/100.0)
+					}
+				}
+			}
+			clean[key] = arr
+			kept++
+		}
+	}
+	return sid, evName, clean, true
+}
+
 type Client struct {
-	id     uint16
-	ip     string
-	isCMU  bool
-	conn   net.Conn
-	sendCh chan []byte
-	done   chan struct{}
-	closed atomic.Bool
+	id          uint16
+	ip          string
+	isCMU       bool
+	excluded    bool
+	sessionID   string
+	connectedAt time.Time
+	conn        net.Conn
+	sendCh      chan []byte
+	done        chan struct{}
+	closed      atomic.Bool
+	bootedIdle  atomic.Bool
 
 	packedState  atomic.Uint64
 	active       atomic.Bool
@@ -169,7 +438,7 @@ func newHub() *Hub {
 	}
 }
 
-func (h *Hub) register(conn net.Conn, ip string) (*Client, error) {
+func (h *Hub) register(conn net.Conn, ip string, sessionID string) (*Client, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
@@ -197,13 +466,19 @@ func (h *Hub) register(conn net.Conn, ip string) (*Client, error) {
 		return nil, errors.New("no free client ids")
 	}
 
+	if sessionID == "" {
+		sessionID = randomHexID(6)
+	}
 	c := &Client{
-		id:     id,
-		ip:     ip,
-		isCMU:  isCMUIP(ip),
-		conn:   conn,
-		sendCh: make(chan []byte, 8),
-		done:   make(chan struct{}),
+		id:          id,
+		ip:          ip,
+		isCMU:       isCMUIP(ip),
+		excluded:    usage.isExcluded(ip),
+		sessionID:   sessionID,
+		connectedAt: time.Now(),
+		conn:        conn,
+		sendCh:      make(chan []byte, 8),
+		done:        make(chan struct{}),
 	}
 	c.packedState.Store(packState(2, 15233, -455, 16384, 0))
 	c.active.Store(false)
@@ -265,11 +540,23 @@ func (h *Hub) runIdleSweeper() {
 
 		for _, v := range victims {
 			if !v.closed.Load() {
+				v.bootedIdle.Store(true)
 				select {
 				case v.sendCh <- bootFrame:
 				default:
 				}
 				h.idleBoots.Add(1)
+				if !v.excluded {
+					fl, x, z, _, _ := unpackState(v.packedState.Load())
+					usage.logEvent(v.ip, map[string]any{
+						"event":     "idle_boot",
+						"sessionId": v.sessionID,
+						"clientId":  v.id,
+						"floor":     floorIDs[minInt(int(fl), numFloors-1)],
+						"x":         float64(x) / 100.0,
+						"z":         float64(z) / 100.0,
+					})
+				}
 				// Allow 150ms for the boot notice frame to flush before closing
 				go func(cl *Client) {
 					time.Sleep(150 * time.Millisecond)
@@ -505,13 +792,27 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ip := clientIP(r)
+	sid := sanitizeToken(r.URL.Query().Get("sid"), 24)
+	ua := sanitizeLogString(r.UserAgent(), 200)
+	referer := sanitizeLogString(r.Referer(), 200)
+
 	conn, rw, err := hj.Hijack()
 	if err != nil {
 		return
 	}
 
-	c, err := h.register(conn, ip)
+	c, err := h.register(conn, ip, sid)
 	if err != nil {
+		h.mu.RLock()
+		onlineNow := len(h.clients)
+		h.mu.RUnlock()
+		usage.logEvent(ip, map[string]any{
+			"event":     "ws_reject",
+			"sessionId": sid,
+			"reason":    err.Error(),
+			"online":    onlineNow,
+			"ua":        ua,
+		})
 		_, _ = conn.Write([]byte("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 12\r\n\r\nStation Full"))
 		_ = conn.Close()
 		return
@@ -527,6 +828,20 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 	if _, err := conn.Write([]byte(resp)); err != nil {
 		h.unregister(c)
 		return
+	}
+
+	if !c.excluded {
+		h.mu.RLock()
+		onlineNow := len(h.clients)
+		h.mu.RUnlock()
+		usage.logEvent(ip, map[string]any{
+			"event":     "ws_connect",
+			"sessionId": c.sessionID,
+			"clientId":  c.id,
+			"online":    onlineNow,
+			"ua":        ua,
+			"referer":   referer,
+		})
 	}
 
 	// Send initial welcome frame: [0x04, isCMU, selfIdLo, selfIdHi]
@@ -556,7 +871,73 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	defer h.unregister(c)
+	var (
+		wasActive          bool
+		activeAt           time.Time
+		hasPos             bool
+		prevFl             uint8
+		prevX, prevZ       int16
+		distCm             float64
+		floorsMask         uint8
+		serverFloorChanges int
+		clientFloorChanges int
+		entered219         bool
+		chatSent           int
+		chatDelivered      int
+		clientEvents       int
+		stuckEvents        int
+		errorEvents        int
+		lastRoom           string
+	)
+
+	defer func() {
+		h.unregister(c)
+		if c.excluded {
+			return
+		}
+		floorsVisited := make([]string, 0, numFloors)
+		for f := 0; f < numFloors; f++ {
+			if (floorsMask & (1 << f)) != 0 {
+				floorsVisited = append(floorsVisited, floorIDs[f])
+			}
+		}
+		durSec := math.Round(time.Since(c.connectedAt).Seconds()*10) / 10
+		actSec := 0.0
+		if wasActive {
+			actSec = math.Round(time.Since(activeAt).Seconds()*10) / 10
+		}
+		fl, lx, lz, _, _ := unpackState(c.packedState.Load())
+		flChanges := serverFloorChanges
+		if clientFloorChanges > flChanges {
+			flChanges = clientFloorChanges
+		}
+		summary := map[string]any{
+			"event":           "ws_disconnect",
+			"sessionId":       c.sessionID,
+			"clientId":        c.id,
+			"durationSec":     durSec,
+			"activeSec":       actSec,
+			"wasActive":       wasActive,
+			"bootedIdle":      c.bootedIdle.Load(),
+			"distanceWalkedM": math.Round(distCm/10.0) / 10.0,
+			"floorsVisited":   floorsVisited,
+			"floorChanges":    flChanges,
+			"entered219":      entered219,
+			"lastFloor":       floorIDs[minInt(int(fl), numFloors-1)],
+			"lastX":           float64(lx) / 100.0,
+			"lastZ":           float64(lz) / 100.0,
+			"chatSent":        chatSent,
+			"chatDelivered":   chatDelivered,
+			"stuckEvents":     stuckEvents,
+			"errorEvents":     errorEvents,
+			"clientEvents":    clientEvents,
+		}
+		if lastRoom != "" {
+			summary["lastRoom"] = lastRoom
+		}
+		usage.logEvent(c.ip, summary)
+	}()
+
 	br := rw.Reader
 	if br == nil {
 		br = bufio.NewReaderSize(conn, 256)
@@ -626,6 +1007,45 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 				if next != prev || (flags&8) != 0 {
 					c.lastMoveUnix.Store(time.Now().Unix())
 				}
+
+				flIdx := fl
+				if flIdx >= numFloors {
+					flIdx = 2
+				}
+				floorsMask |= (1 << flIdx)
+				if !wasActive {
+					wasActive = true
+					activeAt = time.Now()
+				}
+				if hasPos {
+					if flIdx != prevFl {
+						serverFloorChanges++
+					} else {
+						step := math.Hypot(float64(int(x)-int(prevX)), float64(int(z)-int(prevZ)))
+						if step >= 2.0 && step <= 800.0 {
+							distCm += step
+						}
+					}
+				}
+				hasPos = true
+				prevFl = flIdx
+				prevX = x
+				prevZ = z
+
+				if !entered219 && (flags&4) != 0 {
+					entered219 = true
+					if !c.excluded {
+						usage.logEvent(c.ip, map[string]any{
+							"event":      "suite219_enter",
+							"sessionId":  c.sessionID,
+							"clientId":   c.id,
+							"floor":      floorIDs[flIdx],
+							"x":          float64(x) / 100.0,
+							"z":          float64(z) / 100.0,
+							"elapsedSec": math.Round(time.Since(c.connectedAt).Seconds()*10) / 10,
+						})
+					}
+				}
 			} else if plen >= 4 && payload[0] == 0x05 && c.active.Load() {
 				// Proximity shadow chat: [0x05, targetId (uint16 LE), utf8 text...]
 				now := time.Now()
@@ -640,7 +1060,50 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 					msg := sanitizeChatText(payload[3:plen])
 					if len(msg) > 0 && targetID != 0 && targetID != c.id {
 						c.lastMoveUnix.Store(now.Unix())
-						h.relayProximityChat(c, targetID, msg)
+						delivered, reason := h.relayProximityChat(c, targetID, msg)
+						chatSent++
+						if delivered {
+							chatDelivered++
+						}
+						if !c.excluded {
+							fl, _, _, _, _ := unpackState(c.packedState.Load())
+							usage.logEvent(c.ip, map[string]any{
+								"event":     "proximity_chat",
+								"sessionId": c.sessionID,
+								"clientId":  c.id,
+								"targetId":  targetID,
+								"floor":     floorIDs[minInt(int(fl), numFloors-1)],
+								"bytes":     len(msg),
+								"delivered": delivered,
+								"reason":    reason,
+							})
+						}
+					}
+				}
+			} else if plen >= 3 && payload[0] == 0x06 {
+				// Client UX & diagnostic telemetry: [0x06, utf8 json...]
+				if !c.excluded && usage.allowEvent(c.ip) {
+					if tSid, evName, clean, ok := sanitizeClientTelemetry(payload[1:plen]); ok {
+						if tSid != "" && c.sessionID == "" {
+							c.sessionID = tSid
+						}
+						clientEvents++
+						if rStr, okR := clean["room"].(string); okR && rStr != "" {
+							lastRoom = rStr
+						}
+						switch evName {
+						case "stuck_bump", "rapid_floor_flip":
+							stuckEvents++
+						case "js_error", "asset_error", "webgl_context_lost", "low_fps":
+							errorEvents++
+						case "floor_change":
+							clientFloorChanges++
+						}
+						clean["event"] = evName
+						clean["sessionId"] = c.sessionID
+						clean["clientId"] = c.id
+						clean["source"] = "ws"
+						usage.logEvent(c.ip, clean)
 					}
 				}
 			}
@@ -648,9 +1111,8 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func sanitizeChatText(raw []byte) []byte {
-	// Replace control characters with spaces and enforce valid UTF-8 <= maxChatBytes
-	clean := make([]byte, 0, minInt(len(raw), maxChatBytes))
+func sanitizeBytesUTF8(raw []byte, maxBytes int) []byte {
+	clean := make([]byte, 0, minInt(len(raw), maxBytes))
 	for len(raw) > 0 {
 		r, size := utf8.DecodeRune(raw)
 		raw = raw[size:]
@@ -663,7 +1125,7 @@ func sanitizeChatText(raw []byte) []byte {
 		}
 		var buf [4]byte
 		n := utf8.EncodeRune(buf[:], r)
-		if len(clean)+n > maxChatBytes {
+		if len(clean)+n > maxBytes {
 			break
 		}
 		clean = append(clean, buf[:n]...)
@@ -671,23 +1133,27 @@ func sanitizeChatText(raw []byte) []byte {
 	return []byte(strings.TrimSpace(string(clean)))
 }
 
-func (h *Hub) relayProximityChat(sender *Client, targetID uint16, msg []byte) {
+func sanitizeChatText(raw []byte) []byte {
+	return sanitizeBytesUTF8(raw, maxChatBytes)
+}
+
+func (h *Hub) relayProximityChat(sender *Client, targetID uint16, msg []byte) (bool, string) {
 	h.mu.RLock()
 	target := h.clients[targetID]
 	h.mu.RUnlock()
 	if target == nil || target.closed.Load() || !target.active.Load() {
-		return
+		return false, "target_gone"
 	}
 
 	flA, xA, zA, _, _ := unpackState(sender.packedState.Load())
 	flB, xB, zB, _, _ := unpackState(target.packedState.Load())
 	if flA != flB {
-		return
+		return false, "different_floor"
 	}
 	dx := int64(xA) - int64(xB)
 	dz := int64(zA) - int64(zB)
 	if dx*dx+dz*dz > maxChatRangeSq {
-		return
+		return false, "out_of_range"
 	}
 
 	plen := 3 + len(msg)
@@ -701,23 +1167,71 @@ func (h *Hub) relayProximityChat(sender *Client, targetID uint16, msg []byte) {
 		select {
 		case target.sendCh <- frame:
 			h.chatMsgs.Add(1)
+			return true, "ok"
 		default:
+			return false, "buffer_full"
 		}
 	}
+	return false, "target_closed"
 }
 
 func clientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		if idx := strings.IndexByte(xff, ','); idx >= 0 {
-			return strings.TrimSpace(xff[:idx])
-		}
-		return strings.TrimSpace(xff)
-	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		host = r.RemoteAddr
 	}
-	return host
+	parsedPeer := net.ParseIP(strings.TrimSpace(host))
+	if parsedPeer != nil && parsedPeer.IsLoopback() {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			// Caddy sits directly on the wire and appends the true client IP last;
+			// reading the rightmost hop prevents client X-Forwarded-For spoofing.
+			if idx := strings.LastIndexByte(xff, ','); idx >= 0 {
+				return strings.TrimSpace(xff[idx+1:])
+			}
+			return strings.TrimSpace(xff)
+		}
+	}
+	return strings.TrimSpace(host)
+}
+
+func (h *Hub) handleEvent(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	ip := clientIP(r)
+	if usage.isExcluded(ip) {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if !usage.allowEvent(ip) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		return
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, 2048))
+	if err != nil || len(body) == 0 {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	sid, evName, clean, ok := sanitizeClientTelemetry(body)
+	if !ok {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if sid == "" {
+		sid = randomHexID(6)
+	}
+	clean["event"] = evName
+	clean["sessionId"] = sid
+	clean["source"] = "http"
+	if evName == "page_load" || evName == "asset_error" || evName == "js_error" {
+		clean["ua"] = sanitizeLogString(r.UserAgent(), 200)
+		if ref := sanitizeLogString(r.Referer(), 200); ref != "" {
+			clean["referer"] = ref
+		}
+	}
+	usage.logEvent(ip, clean)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Hub) handleStatus(w http.ResponseWriter, r *http.Request) {
@@ -755,18 +1269,20 @@ func (h *Hub) handleHealth(w http.ResponseWriter, _ *http.Request) {
 		"4": h.byFloor[5].Load(),
 	}
 	resp := map[string]any{
-		"status":      "ok",
-		"online":      online,
-		"peakOnline":  h.peakOnline.Load(),
-		"byFloor":     floors,
-		"lastTickMs":  float64(h.lastTickUs.Load()) / 1000.0,
-		"totalFrames": h.totalMsgs.Load(),
-		"chatMsgs":    h.chatMsgs.Load(),
-		"idleBoots":   h.idleBoots.Load(),
-		"goroutines":  runtime.NumGoroutine(),
-		"allocMB":     math.Round(float64(ms.Alloc)/1048576.0*10) / 10,
-		"sysMB":       math.Round(float64(ms.Sys)/1048576.0*10) / 10,
-		"maxConns":    maxConns,
+		"status":            "ok",
+		"online":            online,
+		"peakOnline":        h.peakOnline.Load(),
+		"byFloor":           floors,
+		"lastTickMs":        float64(h.lastTickUs.Load()) / 1000.0,
+		"totalFrames":       h.totalMsgs.Load(),
+		"chatMsgs":          h.chatMsgs.Load(),
+		"idleBoots":         h.idleBoots.Load(),
+		"usageLogEnabled":   usage != nil && usage.enabled,
+		"usageEventsLogged": usage.loggedEvents.Load(),
+		"goroutines":        runtime.NumGoroutine(),
+		"allocMB":           math.Round(float64(ms.Alloc)/1048576.0*10) / 10,
+		"sysMB":             math.Round(float64(ms.Sys)/1048576.0*10) / 10,
+		"maxConns":          maxConns,
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
@@ -778,6 +1294,7 @@ func main() {
 	if addr == "" {
 		addr = "127.0.0.1:8772"
 	}
+	usage = newUsageLogger(os.Getenv("BP_USAGE_LOG"), os.Getenv("BP_EXCLUDE_IPS"))
 
 	hub := newHub()
 	go hub.runBroadcastLoop()
@@ -786,6 +1303,8 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ws", hub.handleWS)
 	mux.HandleFunc("/baker-porter/ws", hub.handleWS)
+	mux.HandleFunc("/event", hub.handleEvent)
+	mux.HandleFunc("/baker-porter/event", hub.handleEvent)
 	mux.HandleFunc("/status", hub.handleStatus)
 	mux.HandleFunc("/baker-porter/status", hub.handleStatus)
 	mux.HandleFunc("/healthz", hub.handleHealth)
@@ -797,8 +1316,8 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
-	log.Printf("Baker-Porter Ghost Relay listening on %s (maxConns=%d, maxPerIP=%d, idleBoot=%ds, CPUs=%d)",
-		addr, maxConns, maxPerIP, idleBootSec, runtime.NumCPU())
+	log.Printf("Baker-Porter Ghost Relay listening on %s (maxConns=%d, maxPerIP=%d, idleBoot=%ds, usageLog=%v, excludedIPs=%d, CPUs=%d)",
+		addr, maxConns, maxPerIP, idleBootSec, usage.enabled, len(usage.excludeIPs)+len(usage.excludeNets), runtime.NumCPU())
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}

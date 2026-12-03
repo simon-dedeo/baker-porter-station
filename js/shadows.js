@@ -23,13 +23,74 @@ function makeShadowDiscTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+function makeSessionId() {
+  try {
+    const arr = new Uint8Array(6);
+    crypto.getRandomValues(arr);
+    return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+  } catch (_) {
+    return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  }
+}
+
+function getBasePath() {
+  let basePath = location.pathname;
+  if (!basePath.endsWith('/')) {
+    const idx = basePath.lastIndexOf('/');
+    basePath = idx >= 0 ? basePath.slice(0, idx + 1) : '/';
+  }
+  return basePath;
+}
+
+export class UsageTelemetry {
+  constructor() {
+    this.sessionId = makeSessionId();
+    this.shadows = null;
+    this._encoder = new TextEncoder();
+    this._eventUrl = `${getBasePath()}event`;
+  }
+
+  attachShadows(shadows) {
+    this.shadows = shadows;
+  }
+
+  send(event, fields = {}, { beacon = false } = {}) {
+    if (!event) return;
+    const payloadObj = { sid: this.sessionId, event, ...fields };
+    let json = '';
+    try {
+      json = JSON.stringify(payloadObj);
+    } catch (_) {
+      return;
+    }
+
+    if (!beacon && this.shadows && this.shadows.sendTelemetryJson(json)) {
+      return;
+    }
+
+    try {
+      if (beacon && navigator.sendBeacon) {
+        const blob = new Blob([json], { type: 'application/json' });
+        if (navigator.sendBeacon(this._eventUrl, blob)) return;
+      }
+      fetch(this._eventUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: json,
+        keepalive: true,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+}
+
 export class ShadowVisitorSystem {
-  constructor(scene, building, { onIdleBoot = null, onWelcome = null, onChatMessage = null } = {}) {
+  constructor(scene, building, { onIdleBoot = null, onWelcome = null, onChatMessage = null, sessionId = '' } = {}) {
     this.scene = scene;
     this.building = building;
     this.onIdleBoot = onIdleBoot;
     this.onWelcome = onWelcome;
     this.onChatMessage = onChatMessage;
+    this.sessionId = sessionId;
 
     this.ws = null;
     this.connected = false;
@@ -162,13 +223,9 @@ export class ShadowVisitorSystem {
 
   _buildWSUrl() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    // Strip filename if any (e.g. /baker-porter/index.html -> /baker-porter/)
-    let basePath = location.pathname;
-    if (!basePath.endsWith('/')) {
-      const idx = basePath.lastIndexOf('/');
-      basePath = idx >= 0 ? basePath.slice(0, idx + 1) : '/';
-    }
-    return `${proto}//${location.host}${basePath}ws`;
+    const basePath = getBasePath();
+    const qs = this.sessionId ? `?sid=${encodeURIComponent(this.sessionId)}` : '';
+    return `${proto}//${location.host}${basePath}ws${qs}`;
   }
 
   _connect() {
@@ -428,6 +485,21 @@ export class ShadowVisitorSystem {
       this.headMesh.instanceMatrix.needsUpdate = true;
       this.poolMesh.instanceMatrix.needsUpdate = true;
       this.wispMesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  sendTelemetryJson(json) {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    const encoded = this._textEncoder.encode(json);
+    if (encoded.byteLength === 0 || encoded.byteLength > 960) return false;
+    const frame = new Uint8Array(1 + encoded.byteLength);
+    frame[0] = 0x06;
+    frame.set(encoded, 1);
+    try {
+      this.ws.send(frame.buffer);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

@@ -7,7 +7,7 @@ import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=25';
 import { SteampunkPropSystem } from './steampunk.js?v=25';
 import { SoundEngine } from './audio.js?v=25';
-import { ShadowVisitorSystem } from './shadows.js?v=25';
+import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=26';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -19,6 +19,24 @@ const CHAT_KEEP_RADIUS = 14.0;
 
 class BakerPorterGame {
   constructor() {
+    this._bootT0 = performance.now();
+    this.telemetry = new UsageTelemetry();
+    this._jsErrorCount = 0;
+    this._visitedRooms = new Set();
+    this._lastLoggedRoomKey = '';
+    this._lastLoggedRoomId = '';
+    this._roomEnteredAt = 0;
+    this._floorChangeTimes = [];
+    this._stuckAnchorInit = false;
+    this._stuckAnchorX = 0;
+    this._stuckAnchorZ = 0;
+    this._stuckElapsed = 0;
+    this._lastStuckReportAt = -30000;
+    this._fpsWindowStart = performance.now();
+    this._fpsFrames = 0;
+    this._lastLowFpsAt = -60000;
+    this._lastExitBeaconAt = -10000;
+
     this.canvas = document.getElementById('game-canvas');
     // Phones/tablets get touch controls and a lighter render budget
     this.isTouch = isTouchDevice();
@@ -228,6 +246,7 @@ class BakerPorterGame {
       this.building = new BuildingEngine(this.world, this.textures, { maxLights: this.isTouch ? 6 : 16 });
       this.props = new SteampunkPropSystem(this.world, this.building, this.textures);
       this.shadows = new ShadowVisitorSystem(this.scene, this.building, {
+        sessionId: this.telemetry.sessionId,
         onWelcome: (isCMU, selfId) => {
           this.isCMU = isCMU;
           if (selfId) this.selfGhostId = selfId;
@@ -235,18 +254,29 @@ class BakerPorterGame {
         onIdleBoot: () => this._returnToMainScreen('Returned to the main screen after 30 minutes of stillness.'),
         onChatMessage: (senderId, text) => this._handleIncomingChat(senderId, text),
       });
+      this.telemetry.attachShadows(this.shadows);
 
-      await this.setFloor(this.world.spawn.floor, this.world.spawn.x, this.world.spawn.z, this.world.spawn.yaw, true);
+      await this.setFloor(this.world.spawn.floor, this.world.spawn.x, this.world.spawn.z, this.world.spawn.yaw, true, 'spawn');
 
       this.worldReady = true;
       statusEl.textContent = '';
       statusEl.classList.add('hidden');
       if (!this.stationFull) enterBtn.disabled = false;
 
+      this.telemetry.send('page_load', {
+        loadMs: Math.round(performance.now() - this._bootT0),
+        touch: this.isTouch,
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+        gpu: this._getGpuSummary(),
+      });
+
       this.clock = new THREE.Clock();
       this._animate();
     } catch (err) {
       statusEl.textContent = `Error loading floor plans: ${err.message}`;
+      this.telemetry.send('asset_error', { target: 'world_init', msg: String(err?.message || err) });
       console.error(err);
     }
   }
@@ -267,6 +297,7 @@ class BakerPorterGame {
         .catch((err) => {
           // Clear cached rejection so transient network errors can be retried cleanly
           this.floorFetchPromises.delete(floorId);
+          this.telemetry.send('asset_error', { target: `floor_${floorId}`, msg: String(err?.message || err) });
           throw err;
         });
       this.floorFetchPromises.set(floorId, p);
@@ -274,7 +305,20 @@ class BakerPorterGame {
     return this.floorFetchPromises.get(floorId);
   }
 
-  async setFloor(floorId, x, z, yaw = null, instant = false) {
+  _getGpuSummary() {
+    try {
+      const gl = this.renderer.getContext();
+      if (!gl) return '';
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      return String(r || '').slice(0, 120);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async setFloor(floorId, x, z, yaw = null, instant = false, via = 'unknown') {
+    const prevFloor = this.activeFloorId;
     const reqId = ++this._floorReqId;
     try {
       await this.ensureFloorLoaded(floorId);
@@ -307,6 +351,36 @@ class BakerPorterGame {
       this.stairArmed = false;
       this.stairCooldown = 1.2;
       this.stairElevOffset = 0;
+
+      this._stuckAnchorInit = false;
+      this._stuckElapsed = 0;
+
+      if (via !== 'spawn' && this.started) {
+        const rx = Math.round(x * 100) / 100;
+        const rz = Math.round(z * 100) / 100;
+        this.telemetry.send('floor_change', {
+          fromFloor: prevFloor,
+          toFloor: floorId,
+          via,
+          x: rx,
+          z: rz,
+        });
+        const now = performance.now();
+        this._floorChangeTimes.push(now);
+        while (this._floorChangeTimes.length > 0 && now - this._floorChangeTimes[0] > 12000) {
+          this._floorChangeTimes.shift();
+        }
+        if (this._floorChangeTimes.length >= 3) {
+          this.telemetry.send('rapid_floor_flip', {
+            fromFloor: prevFloor,
+            toFloor: floorId,
+            via,
+            flipsIn12s: this._floorChangeTimes.length,
+            x: rx,
+            z: rz,
+          });
+        }
+      }
 
       this._updateRoomHUD(true);
       this._drawMinimap();
@@ -359,10 +433,62 @@ class BakerPorterGame {
     // Graceful WebGL context-loss handling
     this.canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
+      this.telemetry.send('webgl_context_lost', {
+        floor: this.activeFloorId,
+        room: this.currentRoom?.id || '',
+        x: Math.round(this.pos.x * 100) / 100,
+        z: Math.round(this.pos.z * 100) / 100,
+      }, { beacon: true });
       this.showToast('Graphics context paused — waiting for GPU recovery…');
     });
     this.canvas.addEventListener('webglcontextrestored', () => {
+      this.telemetry.send('webgl_context_restored', { floor: this.activeFloorId });
       this.showToast('Graphics context restored.');
+    });
+
+    // Runtime error & unhandled rejection diagnostics
+    window.addEventListener('error', (ev) => {
+      if (this._jsErrorCount >= 6) return;
+      this._jsErrorCount++;
+      this.telemetry.send('js_error', {
+        kind: 'error',
+        msg: String(ev.message || 'Unknown error').slice(0, 180),
+        file: String(ev.filename || '').split('/').pop().slice(0, 60),
+        line: Number(ev.lineno || 0),
+        floor: this.activeFloorId,
+        room: this.currentRoom?.id || '',
+      }, { beacon: true });
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+      if (this._jsErrorCount >= 6) return;
+      this._jsErrorCount++;
+      const reason = ev.reason?.message || String(ev.reason || 'Unhandled rejection');
+      this.telemetry.send('js_error', {
+        kind: 'promise',
+        msg: String(reason).slice(0, 180),
+        floor: this.activeFloorId,
+        room: this.currentRoom?.id || '',
+      }, { beacon: true });
+    });
+
+    const emitPageExit = () => {
+      if (!this.started) return;
+      const now = performance.now();
+      if (now - this._lastExitBeaconAt < 5000) return;
+      this._lastExitBeaconAt = now;
+      this.telemetry.send('page_exit', {
+        floor: this.activeFloorId,
+        room: this.currentRoom?.id || '',
+        x: Math.round(this.pos.x * 100) / 100,
+        z: Math.round(this.pos.z * 100) / 100,
+        uniqueRooms: this._visitedRooms.size,
+        journalsFound: this.foundJournals.size,
+        relaysActivated: this.activeRelays.size,
+      }, { beacon: true });
+    };
+    window.addEventListener('pagehide', emitPageExit);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') emitPageExit();
     });
 
     // Enter button
@@ -376,8 +502,17 @@ class BakerPorterGame {
       document.getElementById('controls-bar').classList.remove('hidden');
       this.started = true;
       this.lastActivityAt = performance.now();
+      this._fpsWindowStart = performance.now();
+      this._fpsFrames = 0;
       this.sound.init();
       if (this.shadows) this.shadows.connect();
+      this.telemetry.send('enter_station', {
+        titleSec: Math.round((performance.now() - this._bootT0) / 100) / 10,
+        touch: this.isTouch,
+        floor: this.activeFloorId,
+        room: this.currentRoom?.id || '',
+      });
+      this._updateRoomHUD(true);
       if (this.isTouch) {
         this.touch.setEnabled(true);
         const el = document.documentElement;
@@ -498,13 +633,14 @@ class BakerPorterGame {
         const stop2 = porterLift?.stops.find((s) => s.floor === '2');
         const destX = stop2 ? stop2.x : this.world.orb219.x + 18;
         const destZ = stop2 ? stop2.z : this.world.orb219.z;
-        this.setFloor('2', destX, destZ, Math.PI * 0.5);
+        this.setFloor('2', destX, destZ, Math.PI * 0.5, false, 'compass_219');
         this.showToast('Floor 2, Porter West. Continue west into the 219 suite.');
       } else {
         const dx = this.world.orb219.x - this.pos.x;
         const dz = this.world.orb219.z - this.pos.z;
         const dist = Math.round(Math.hypot(dx, dz));
         this.yaw = Math.atan2(-dx, -dz);
+        this.telemetry.send('compass_219', { floor: '2', distM: dist, room: this.currentRoom?.id || '' });
         this.showToast(`219 Suite is ${dist}m ahead.`);
       }
     });
@@ -561,6 +697,14 @@ class BakerPorterGame {
     if (!this.started || this._isModalOpen() || !this.nearestInteract) return;
     this.lastActivityAt = performance.now();
     this.hadRecentInput = true;
+    const label = String(this.nearestInteract.label || '');
+    this.telemetry.send('interact', {
+      label: label.slice(0, 100),
+      floor: this.activeFloorId,
+      room: this.currentRoom?.id || '',
+      x: Math.round(this.pos.x * 100) / 100,
+      z: Math.round(this.pos.z * 100) / 100,
+    });
     const msg = this.nearestInteract.action(this.sound, this);
     if (msg) this.showToast(msg);
   }
@@ -833,6 +977,13 @@ class BakerPorterGame {
     document.getElementById('journal-img').src = journal.artUrl;
     document.getElementById('journal-text').textContent = journal.text;
     document.getElementById('journal-modal').classList.remove('hidden');
+    this.telemetry.send('journal_open', {
+      journalId: String(journal.id || ''),
+      title: String(journal.title || '').slice(0, 80),
+      foundCount: this.foundJournals.size,
+      floor: this.activeFloorId,
+      room: this.currentRoom?.id || '',
+    });
   }
 
   openTextReader(entry, deptLabel) {
@@ -843,6 +994,12 @@ class BakerPorterGame {
     document.getElementById('reader-author').textContent = entry.author;
     document.getElementById('reader-excerpt').textContent = `“${entry.excerpt}”`;
     document.getElementById('reader-modal').classList.remove('hidden');
+    this.telemetry.send('reader_open', {
+      work: String(entry.work || '').slice(0, 90),
+      dept: String(deptLabel || '').slice(0, 60),
+      floor: this.activeFloorId,
+      room: this.currentRoom?.id || '',
+    });
   }
 
   toggleFullMap() {
@@ -855,6 +1012,10 @@ class BakerPorterGame {
     document.exitPointerLock?.();
     this.mapViewFloor = this.activeFloorId;
     modal.classList.remove('hidden');
+    this.telemetry.send('map_open', {
+      floor: this.activeFloorId,
+      room: this.currentRoom?.id || '',
+    });
     this._buildFullMapTabs();
     this._drawFullMap();
   }
@@ -913,7 +1074,7 @@ class BakerPorterGame {
           this.showToast(`Already on Floor ${fl.id}.`);
           return;
         }
-        this.setFloor(fl.id, stop.x, stop.z);
+        this.setFloor(fl.id, stop.x, stop.z, null, false, 'lift');
         this.showToast(`Arrived at ${fl.name}.`);
       });
       wrap.appendChild(btn);
@@ -981,6 +1142,32 @@ class BakerPorterGame {
     const wing = this.pos.x > 40 ? 'Baker Hall (East)' : (this.pos.x < -42 ? 'Porter Hall (West)' : 'Baker–Porter Spine');
     const slopeM = this.building.getSlopeY(this.pos.x).toFixed(2);
     document.getElementById('hud-wing').textContent = `${wing} · Grade +${slopeM}m`;
+
+    if (this.started) {
+      const roomId = r ? r.id : 'hallway';
+      const roomKey = `${this.activeFloorId}:${roomId}`;
+      const isNewUnique = !this._visitedRooms.has(roomKey);
+      this._visitedRooms.add(roomKey);
+      if (roomKey !== this._lastLoggedRoomKey) {
+        const now = performance.now();
+        const prevDwellSec = this._roomEnteredAt > 0 ? Math.round((now - this._roomEnteredAt) / 100) / 10 : 0;
+        const prevRoom = this._lastLoggedRoomId;
+        this._lastLoggedRoomKey = roomKey;
+        this._lastLoggedRoomId = roomId;
+        this._roomEnteredAt = now;
+        if (isNewUnique || prevDwellSec >= 1.2 || !prevRoom) {
+          this.telemetry.send('room_enter', {
+            floor: this.activeFloorId,
+            room: roomId,
+            spaceType: r ? r.spaceType : 'hallway',
+            dept: r ? String(r.dept || '').slice(0, 60) : '',
+            prevRoom,
+            prevDwellSec,
+            uniqueRooms: this._visitedRooms.size,
+          });
+        }
+      }
+    }
   }
 
   _movePlayer(dt) {
@@ -1057,6 +1244,55 @@ class BakerPorterGame {
       this.bobPhase += dt * (isSprinting ? 11.5 : 7.5);
     }
 
+    // Stuck / blocked doorway or obstacle detector: sustained movement input (>= 3.5s) with < 0.42m progress
+    if (isMoving && moveMag > 0.45) {
+      if (!this._stuckAnchorInit) {
+        this._stuckAnchorInit = true;
+        this._stuckAnchorX = this.pos.x;
+        this._stuckAnchorZ = this.pos.z;
+        this._stuckElapsed = 0;
+      } else {
+        const netDisp = Math.hypot(this.pos.x - this._stuckAnchorX, this.pos.z - this._stuckAnchorZ);
+        if (netDisp > 0.42) {
+          this._stuckAnchorX = this.pos.x;
+          this._stuckAnchorZ = this.pos.z;
+          this._stuckElapsed = 0;
+        } else {
+          this._stuckElapsed += dt;
+          if (this._stuckElapsed >= 3.5) {
+            this._stuckElapsed = 0;
+            this._stuckAnchorX = this.pos.x;
+            this._stuckAnchorZ = this.pos.z;
+            const now = performance.now();
+            if (now - this._lastStuckReportAt > 20000) {
+              this._lastStuckReportAt = now;
+              let nearestDoorM = -1;
+              if (this.activeBuilding?.doors?.length) {
+                let bestDoor = Infinity;
+                for (const d of this.activeBuilding.doors) {
+                  const dist = Math.hypot(d.x - this.pos.x, d.z - this.pos.z);
+                  if (dist < bestDoor) bestDoor = dist;
+                }
+                if (Number.isFinite(bestDoor)) nearestDoorM = Math.round(bestDoor * 100) / 100;
+              }
+              this.telemetry.send('stuck_bump', {
+                floor: this.activeFloorId,
+                room: this.currentRoom?.id || '',
+                spaceType: this.currentRoom?.spaceType || '',
+                x: Math.round(this.pos.x * 100) / 100,
+                z: Math.round(this.pos.z * 100) / 100,
+                yawDeg: Math.round((((this.yaw * 180) / Math.PI) % 360 + 360) % 360),
+                nearestDoorM,
+              });
+            }
+          }
+        }
+      }
+    } else {
+      this._stuckAnchorInit = false;
+      this._stuckElapsed = 0;
+    }
+
     // Walkable staircases. A zone only triggers once "armed": after any floor change
     // (lift, stairs, compass), the player must first step OUT of every stair zone.
     // This prevents arriving inside the opposite flight and bouncing straight back.
@@ -1078,7 +1314,7 @@ class BakerPorterGame {
             this.stairCooldown = 1.2;
             this.stairElevOffset = 0;
             this.stairArmed = false;
-            this.setFloor(sz.targetFloor, sz.targetX, sz.targetZ);
+            this.setFloor(sz.targetFloor, sz.targetX, sz.targetZ, null, false, sz.direction === 'up' ? 'ladder_up' : 'ladder_down');
             this.showToast(`${sz.direction === 'up' ? 'Climbed' : 'Descended'} ladder to ${sz.label}.`);
             return isMoving;
           }
@@ -1419,6 +1655,29 @@ class BakerPorterGame {
     }
 
     this.renderer.render(this.scene, this.camera);
+
+    // Sustained low-FPS diagnostic sample (5s rolling window while active & visible)
+    if (this.started && document.visibilityState === 'visible') {
+      this._fpsFrames++;
+      const now = performance.now();
+      const elapsedSec = (now - this._fpsWindowStart) / 1000;
+      if (elapsedSec >= 5.0) {
+        const avgFps = this._fpsFrames / elapsedSec;
+        this._fpsFrames = 0;
+        this._fpsWindowStart = now;
+        if (avgFps < 20 && now - this._lastLowFpsAt > 60000) {
+          this._lastLowFpsAt = now;
+          this.telemetry.send('low_fps', {
+            avgFps: Math.round(avgFps * 10) / 10,
+            floor: this.activeFloorId,
+            room: this.currentRoom?.id || '',
+            x: Math.round(this.pos.x * 100) / 100,
+            z: Math.round(this.pos.z * 100) / 100,
+            touch: this.isTouch,
+          });
+        }
+      }
+    }
   }
 }
 
