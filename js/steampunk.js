@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=10';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=10';
-import { zetaCritical } from './zeta.js?v=10';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=11';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=11';
+import { zetaCritical } from './zeta.js?v=11';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -284,6 +284,10 @@ export class SteampunkPropSystem {
       this._buildLeanClubSign(147.6, yAt(147.6), 0.55, Math.PI + 0.25, 0, group, interactables);
       this._buildLeanClubSign(121.0, yAt(121.0), -4.4, 0.4, 1, group, interactables);
       this._scatterMakingMathFlyers(144.5, yAt(144.5), -1.2, 4, group, rand);
+      // "Making Math" course ads right by the starting point
+      this._buildMakingMathPoster(152.55, yAt(152.55), 1.22, Math.PI, 0, false, group, interactables);
+      this._buildMakingMathPoster(141.4, yAt(141.4), -6.52, 0, 1, false, group, interactables);
+      this._buildMakingMathPoster(149.4, yAt(149.4), -0.2, 1.95, 0, true, group, interactables);
       this._scatterMakingMathFlyers(136.5, yAt(136.5), -3.9, 3, group, rand);
     }
 
@@ -3197,7 +3201,7 @@ export class SteampunkPropSystem {
   }
 
   // Loose "MAKING MATH" course flyers dropped on the floor (two print runs)
-  _scatterMakingMathFlyers(x, y, z, count, group, rand) {
+  _mathFlyerMat(variant) {
     this._mathFlyerMats = this._mathFlyerMats || [0, 1].map(
       (v) => new THREE.MeshStandardMaterial({
         map: makeMakingMathFlyerTexture(v),
@@ -3207,9 +3211,55 @@ export class SteampunkPropSystem {
         polygonOffsetUnits: -2,
       })
     );
+    return this._mathFlyerMats[variant % 2];
+  }
+
+  // Framed "MAKING MATH" course poster: wall-mounted, or on a freestanding brass easel
+  _buildMakingMathPoster(x, y, z, yaw, variant, standing, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+    const W = 0.96, H = 1.275; // keeps the 512x680 poster aspect
+    const cy = 1.55;
+    if (standing) {
+      for (const sx of [-0.4, 0.4]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 2.2, 8), this.mats.brass);
+        leg.position.set(sx, 1.04, -0.06);
+        leg.rotation.x = -0.1;
+        g.add(leg);
+      }
+      const back = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 2.0, 8), this.mats.brass);
+      back.position.set(0, 0.95, -0.42);
+      back.rotation.x = 0.3;
+      g.add(back);
+      const ledge = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.05, 0.12), this.mats.brass);
+      ledge.position.set(0, cy - H * 0.5 - 0.06, 0.0);
+      g.add(ledge);
+    }
+    const tilt = standing ? -0.1 : 0;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, H + 0.1, 0.035), this.mats.mahogany);
+    frame.position.set(0, cy, standing ? 0.02 : 0.02);
+    frame.rotation.x = tilt;
+    g.add(frame);
+    const poster = new THREE.Mesh(new THREE.PlaneGeometry(W, H), this._mathFlyerMat(variant));
+    poster.position.set(0, cy, standing ? 0.04 : 0.042);
+    poster.rotation.x = tilt;
+    g.add(poster);
+    interactables.push({
+      x, y: y + 1.4, z, radius: 2.4,
+      label: 'Read Course Poster (Making Math)',
+      action: (sound) => {
+        sound.playPageTurn();
+        return 'MAKING MATH: The Cognitive Science of Mathematics — "what do the Riemannians want?" 88-383 / 88-783 · Dr. Amritpal Singh · MW 11:00–12:20.';
+      },
+    });
+    group.add(g);
+  }
+
+  _scatterMakingMathFlyers(x, y, z, count, group, rand) {
     this._flyerGeo = this._flyerGeo || new THREE.PlaneGeometry(0.30, 0.40);
     for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(this._flyerGeo, this._mathFlyerMats[rand() < 0.7 ? 0 : 1]);
+      const m = new THREE.Mesh(this._flyerGeo, this._mathFlyerMat(rand() < 0.7 ? 0 : 1));
       m.rotation.x = -Math.PI / 2;
       m.rotation.z = rand() * Math.PI * 2;
       m.position.set(x + (rand() - 0.5) * 1.1, y + 0.016 + i * 0.002, z + (rand() - 0.5) * 1.1);
