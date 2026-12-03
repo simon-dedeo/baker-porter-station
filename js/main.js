@@ -2,16 +2,16 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=18';
-import { createSolarSystem } from './solarSystem.js?v=18';
-import { BuildingEngine } from './building.js?v=18';
-import { SteampunkPropSystem } from './steampunk.js?v=18';
-import { SoundEngine } from './audio.js?v=18';
-import { ShadowVisitorSystem } from './shadows.js?v=18';
-import { TouchControls, isTouchDevice } from './touch.js?v=18';
+import { createTextures } from './textures.js?v=19';
+import { createSolarSystem } from './solarSystem.js?v=19';
+import { BuildingEngine } from './building.js?v=19';
+import { SteampunkPropSystem } from './steampunk.js?v=19';
+import { SoundEngine } from './audio.js?v=19';
+import { ShadowVisitorSystem } from './shadows.js?v=19';
+import { TouchControls, isTouchDevice } from './touch.js?v=19';
 
 const EYE_HEIGHT = 1.68;
-const PLAYER_RADIUS = 0.28;
+const PLAYER_RADIUS = 0.20;
 const WALK_SPEED = 5.6;
 const SPRINT_SPEED = 11.4;
 const CHAT_OPEN_RADIUS = 8.5;
@@ -218,7 +218,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=18');
+      const resp = await fetch('data/meta.json?v=19');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -255,7 +255,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=18`)
+      const p = fetch(`data/floor_${floorId}.json?v=19`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();

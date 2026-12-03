@@ -339,54 +339,155 @@ export class BuildingEngine {
       buckets[matKey].push(geo);
     };
 
-    const colliders = []; // { x1, z1, x2, z2, nx, nz }
-    const doors = [];     // interactive sliding doors
+    const rawColliders = []; // { x1, z1, x2, z2, nx, nz, isExt }
+    const doorPassages = []; // { x, z, dx, dz, nx, nz, hw, hd }
+    const doors = [];        // interactive sliding doors
     const doorDedup = new Set();
     const lightAnchors = []; // positions for warm corridor sconces
     let flyerIdx = 0;
 
-    // Pre-index all interior openings on this floor so we can pair each doorway/archway
-    // across inter-wall cavities, align mismatched widths/heights, and seal orphan openings!
+    // Step 1: Mirror every interior opening onto its opposing interior wall across the cavity
+    // so slightly offset CAD door arcs ALWAYS cut aligned, unobstructed openings through BOTH walls!
+    const syncedEdgeOps = flObj.rooms.map((r) =>
+      (r.edges || []).map((e) => (e.openings ? e.openings.map((o) => ({ ...o })) : []))
+    );
+
+    for (let ri = 0; ri < flObj.rooms.length; ri++) {
+      const r = flObj.rooms[ri];
+      for (let ei = 0; ei < r.edges.length; ei++) {
+        const e = r.edges[ei];
+        if (e.exterior || !e.openings || e.openings.length === 0 || e.len < 0.68) continue;
+        const L = e.len;
+        const edx = (e.x2 - e.x1) / L;
+        const edz = (e.z2 - e.z1) / L;
+        for (const op of e.openings) {
+          const halfW = Math.min(op.width * 0.5, L * 0.46);
+          const oStart = Math.max(0.02, op.t * L - halfW);
+          const oEnd = Math.min(L - 0.02, op.t * L + halfW);
+          const ow = oEnd - oStart;
+          if (ow < 0.62) continue;
+          const mx = e.x1 + edx * ((oStart + oEnd) * 0.5);
+          const mz = e.z1 + edz * ((oStart + oEnd) * 0.5);
+
+          let best = null;
+          let bestScore = 999;
+          for (let rj = 0; rj < flObj.rooms.length; rj++) {
+            if (rj === ri) continue;
+            const r2 = flObj.rooms[rj];
+            for (let ej = 0; ej < r2.edges.length; ej++) {
+              const e2 = r2.edges[ej];
+              if (e2.exterior || e2.len < 0.68) continue;
+              const opp = e.nx * e2.nx + e.nz * e2.nz;
+              if (opp > -0.60) continue;
+              const L2 = e2.len;
+              const dx2 = (e2.x2 - e2.x1) / L2;
+              const dz2 = (e2.z2 - e2.z1) / L2;
+              const proj = (mx - e2.x1) * dx2 + (mz - e2.z1) * dz2;
+              if (proj < -0.08 || proj > L2 + 0.08) continue;
+              const clProj = Math.max(0.05, Math.min(L2 - 0.05, proj));
+              const px = e2.x1 + dx2 * clProj;
+              const pz = e2.z1 + dz2 * clProj;
+              const perp = (px - mx) * e.nx + (pz - mz) * e.nz;
+              if (perp < -0.25 || perp > 2.20) continue;
+              const lat = Math.abs((px - mx) * edx + (pz - mz) * edz);
+              const sc = Math.abs(perp) + lat;
+              if (sc < bestScore) {
+                bestScore = sc;
+                best = { rj, ej, L2, t2: clProj / L2, ow, kind: op.kind };
+              }
+            }
+          }
+          if (best) {
+            const dstList = syncedEdgeOps[best.rj][best.ej];
+            const L2 = best.L2;
+            let merged = false;
+            for (const exOp of dstList) {
+              if (Math.abs(exOp.t - best.t2) * L2 < 0.95) {
+                const a0 = Math.max(0.03, Math.min(exOp.t * L2 - exOp.width * 0.5, best.t2 * L2 - best.ow * 0.5));
+                const a1 = Math.min(L2 - 0.03, Math.max(exOp.t * L2 + exOp.width * 0.5, best.t2 * L2 + best.ow * 0.5));
+                exOp.t = ((a0 + a1) * 0.5) / L2;
+                exOp.width = Math.min(2.30, a1 - a0);
+                merged = true;
+                break;
+              }
+            }
+            if (!merged) {
+              dstList.push({ t: best.t2, width: Math.min(best.ow, L2 - 0.06), kind: best.kind });
+            }
+          }
+        }
+      }
+    }
+
+    // Step 2: Merge overlapping intervals per edge and index all interior openings
     const allInteriorOps = [];
+    const mergedEdgeIntervals = flObj.rooms.map(() => []);
     for (let ri = 0; ri < flObj.rooms.length; ri++) {
       const r = flObj.rooms[ri];
       const rH = r.is219Suite ? 7.6 : (r.spaceType === 'auditorium' ? 5.2 : defaultH);
-      for (const e of r.edges) {
-        if (e.exterior || !e.openings || e.openings.length === 0 || e.len < 0.01) continue;
-        const edx = (e.x2 - e.x1) / e.len;
-        const edz = (e.z2 - e.z1) / e.len;
-        for (const op of e.openings) {
-          const halfW = Math.min(op.width * 0.5, e.len * 0.46);
-          const oStart = Math.max(0.02, op.t * e.len - halfW);
-          const oEnd = Math.min(e.len - 0.02, op.t * e.len + halfW);
-          if (oEnd - oStart < 0.65) continue;
-          const midS = (oStart + oEnd) * 0.5;
+      for (let ei = 0; ei < r.edges.length; ei++) {
+        const e = r.edges[ei];
+        if (e.exterior || e.len < 0.01) {
+          mergedEdgeIntervals[ri].push([]);
+          continue;
+        }
+        const L = e.len;
+        const edx = (e.x2 - e.x1) / L;
+        const edz = (e.z2 - e.z1) / L;
+        const iv = [];
+        for (const op of syncedEdgeOps[ri][ei]) {
+          const halfW = Math.min(op.width * 0.5, L * 0.47);
+          const s0 = Math.max(0.02, op.t * L - halfW);
+          const s1 = Math.min(L - 0.02, op.t * L + halfW);
+          if (s1 - s0 >= 0.62) iv.push({ s0, s1, kind: op.kind });
+        }
+        iv.sort((a, b) => a.s0 - b.s0);
+        const merged = [];
+        for (const item of iv) {
+          if (merged.length > 0 && item.s0 <= merged[merged.length - 1].s1 + 0.12) {
+            merged[merged.length - 1].s1 = Math.max(merged[merged.length - 1].s1, item.s1);
+          } else {
+            merged.push({ ...item });
+          }
+        }
+        mergedEdgeIntervals[ri].push(merged);
+        for (const m of merged) {
+          const midS = (m.s0 + m.s1) * 0.5;
           allInteriorOps.push({
             ri,
             roomH: rH,
             x: e.x1 + edx * midS,
             z: e.z1 + edz * midS,
-            width: oEnd - oStart,
+            width: m.s1 - m.s0,
             nx: e.nx,
             nz: e.nz,
-            kind: op.kind,
+            kind: m.kind,
           });
         }
       }
     }
 
-    const findPartnerOpening = (ri, mx, mz, onx, onz) => {
+    const findPartnerOpening = (ri, x1, z1, dx, dz, s0, s1, onx, onz) => {
+      const midS = (s0 + s1) * 0.5;
+      const mx = x1 + dx * midS;
+      const mz = z1 + dz * midS;
       let best = null;
-      let bestDist = 2.45;
+      let bestDist = 2.30;
       for (const pop of allInteriorOps) {
         if (pop.ri === ri) continue;
-        const dist = Math.hypot(pop.x - mx, pop.z - mz);
-        if (dist >= bestDist) continue;
-        // Partner must lie on or near the outward side of this wall
+        // Partner MUST sit on an opposing wall facing back across the doorway
+        if (onx * pop.nx + onz * pop.nz > -0.58) continue;
         const perp = (pop.x - mx) * onx + (pop.z - mz) * onz;
-        if (perp < -0.35) continue;
-        bestDist = dist;
-        best = pop;
+        if (perp < -0.28 || perp > 2.25) continue;
+        const pMidS = (pop.x - x1) * dx + (pop.z - z1) * dz;
+        const ovStart = Math.max(s0, pMidS - pop.width * 0.5);
+        const ovEnd = Math.min(s1, pMidS + pop.width * 0.5);
+        if (ovEnd - ovStart < 0.58) continue;
+        const dist = Math.hypot(pop.x - mx, pop.z - mz);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = { pop, ovStart, ovEnd, perp: Math.max(0.0, perp) };
+        }
       }
       return best;
     };
@@ -415,19 +516,6 @@ export class BuildingEngine {
           }
           hPath.closePath();
           shape.holes.push(hPath);
-        }
-      }
-      if (room.holes) {
-        for (const hPts of room.holes) {
-          if (hPts && hPts.length >= 3) {
-            const hPath = new THREE.Path();
-            hPath.moveTo(hPts[0][0], -hPts[0][1]);
-            for (let i = 1; i < hPts.length; i++) {
-              hPath.lineTo(hPts[i][0], -hPts[i][1]);
-            }
-            hPath.closePath();
-            shape.holes.push(hPath);
-          }
         }
       }
 
@@ -495,7 +583,15 @@ export class BuildingEngine {
               gapMat,
               makeSlopedQuad(x2, z2, gy1, gy1 + roomH, nextEdge.x1, nextEdge.z1, gy2, gy2 + roomH, gInx, gInz, 0.26, 1.0 / roomH)
             );
-            colliders.push({ x1: x2, z1: z2, x2: nextEdge.x1, z2: nextEdge.z1, nx: gInx, nz: gInz });
+            rawColliders.push({
+              x1: x2,
+              z1: z2,
+              x2: nextEdge.x1,
+              z2: nextEdge.z1,
+              nx: gInx,
+              nz: gInz,
+              isExt: Boolean(exterior || nextEdge.exterior),
+            });
           }
         }
 
@@ -511,7 +607,7 @@ export class BuildingEngine {
 
         if (exterior) {
           // EXTERIOR WALL — Always collides solid, and carves HUGE tall Beaux-Arts spaceship windows!
-          colliders.push({ x1, z1, x2, z2, nx: inx, nz: inz });
+          rawColliders.push({ x1, z1, x2, z2, nx: inx, nz: inz, isExt: true });
 
           const isBakerEntrancePortal =
             floorId === '1' &&
@@ -630,43 +726,23 @@ export class BuildingEngine {
             continue;
           }
 
-          // Split around doorway / archway openings — verify each opening has a real partner across the wall!
-          const sortedOps = [...(openings || [])].sort((a, b) => a.t - b.t);
+          // Split around synced doorway / archway openings — require an opposing overlapping partner!
+          const edgeIntervals = mergedEdgeIntervals[ri][ei] || [];
           const spans = [];
           let cur = 0;
 
-          for (const op of sortedOps) {
-            const halfW = Math.min(op.width * 0.5, len * 0.46);
-            let oStart = Math.max(cur + 0.01, op.t * len - halfW);
-            let oEnd = Math.min(len - 0.01, op.t * len + halfW);
-            if (oEnd - oStart < 0.65) continue;
+          for (const iv of edgeIntervals) {
+            const s0 = Math.max(cur + 0.01, iv.s0);
+            const s1 = Math.min(len - 0.01, iv.s1);
+            if (s1 - s0 < 0.58) continue;
 
-            const rawMidS = (oStart + oEnd) * 0.5;
-            const rawMx = x1 + dx * rawMidS;
-            const rawMz = z1 + dz * rawMidS;
-            const partner = findPartnerOpening(ri, rawMx, rawMz, edge.nx, edge.nz);
-            // If no matching opening exists on the adjacent room, keep this wall SOLID so you never see into void!
-            if (!partner) continue;
+            const match = findPartnerOpening(ri, x1, z1, dx, dz, s0, s1, edge.nx, edge.nz);
+            if (!match) continue;
 
-            // Align parallel opposing openings to their shared passable span so width mismatches never expose backfaces
-            const oppDot = edge.nx * partner.nx + edge.nz * partner.nz;
-            if (oppDot < -0.7) {
-              const pMidS = (partner.x - x1) * dx + (partner.z - z1) * dz;
-              const pStart = pMidS - partner.width * 0.5;
-              const pEnd = pMidS + partner.width * 0.5;
-              const ovStart = Math.max(oStart, pStart);
-              const ovEnd = Math.min(oEnd, pEnd);
-              if (ovEnd - ovStart >= 0.78) {
-                oStart = ovStart;
-                oEnd = ovEnd;
-              }
-            }
-
-            // Harmonize height across paired walls (if either side is a standard door, both use door height)
-            const effKind = (op.kind === 'door' || partner.kind === 'door')
+            const { pop: partner, ovStart: oStart, ovEnd: oEnd, perp: perpDist } = match;
+            const effKind = (iv.kind === 'door' || partner.kind === 'door')
               ? 'door'
-              : ((op.kind === 'orb_arch' || partner.kind === 'orb_arch') ? 'orb_arch' : 'arch');
-            const perpDist = Math.max(0.0, (partner.x - rawMx) * edge.nx + (partner.z - rawMz) * edge.nz);
+              : ((iv.kind === 'orb_arch' || partner.kind === 'orb_arch') ? 'orb_arch' : 'arch');
 
             if (oStart - cur > 0.002) {
               spans.push({ s: cur, e: oStart, solid: true });
@@ -697,7 +773,7 @@ export class BuildingEngine {
                 wallMat,
                 makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + roomH, ex, ez, yAt(te), yAt(te) + roomH, inx, inz, 0.26, 1.0 / roomH)
               );
-              colliders.push({ x1: sx, z1: sz, x2: ex, z2: ez, nx: inx, nz: inz });
+              rawColliders.push({ x1: sx, z1: sz, x2: ex, z2: ez, nx: inx, nz: inz, isExt: false });
 
               // Periodically anchor corridor sconces, structural pilasters, cork bulletin boards & CMU club posters
               if (room.spaceType === 'corridor' && (sp.e - sp.s) >= 2.8) {
@@ -777,6 +853,9 @@ export class BuildingEngine {
               const tunnelD = Math.max(0.46, Math.min(2.6, sp.perpDist) + 0.18);
               const tx = mx + edge.nx * halfCav;
               const tz = mz + edge.nz * halfCav;
+              const passHalfW = Math.max(0.40, ow * 0.5 + 0.02);
+              const passHalfD = Math.max(0.72, halfCav + 0.46);
+              doorPassages.push({ x: tx, z: tz, dx, dz, nx: edge.nx, nz: edge.nz, hw: passHalfW, hd: passHalfD });
 
               // Deduplicate physical door frames/leafs across paired walls at the tunnel midpoint
               const dKey = `${Math.round(tx * 1.1)}_${Math.round(tz * 1.1)}`;
@@ -932,16 +1011,113 @@ export class BuildingEngine {
       group.add(pt);
     }
 
+    // Carve guaranteed pass-through channels through every doorway/archway so ZERO interior colliders can block a door!
+    const colliders = this._carveDoorwayPassages(rawColliders, doorPassages);
+
     const built = {
       id: floorId,
       group,
       colliders,
+      doorPassages,
       doors,
       rooms: flObj.rooms,
       meshCount,
     };
     this.builtFloors.set(floorId, built);
     return built;
+  }
+
+  _clipSegOutsideBox(c, p, hwOverride = null, hdOverride = null) {
+    const hw = hwOverride !== null ? hwOverride : p.hw;
+    const hd = hdOverride !== null ? hdOverride : p.hd;
+    const u1 = (c.x1 - p.x) * p.dx + (c.z1 - p.z) * p.dz;
+    const v1 = (c.x1 - p.x) * p.nx + (c.z1 - p.z) * p.nz;
+    const u2 = (c.x2 - p.x) * p.dx + (c.z2 - p.z) * p.dz;
+    const v2 = (c.x2 - p.x) * p.nx + (c.z2 - p.z) * p.nz;
+    const du = u2 - u1;
+    const dv = v2 - v1;
+    let t0 = 0.0;
+    let t1 = 1.0;
+    const tests = [
+      [-du, u1 + hw],
+      [du, hw - u1],
+      [-dv, v1 + hd],
+      [dv, hd - v1],
+    ];
+    for (let k = 0; k < 4; k++) {
+      const a = tests[k][0];
+      const b = tests[k][1];
+      if (Math.abs(a) < 1e-9) {
+        if (b < 0) return [c];
+      } else {
+        const t = b / a;
+        if (a < 0) {
+          if (t > t1) return [c];
+          if (t > t0) t0 = t;
+        } else {
+          if (t < t0) return [c];
+          if (t < t1) t1 = t;
+        }
+      }
+    }
+    if (t0 >= t1) return [c];
+    const out = [];
+    if (t0 > 0.006) {
+      out.push({
+        x1: c.x1,
+        z1: c.z1,
+        x2: c.x1 + (c.x2 - c.x1) * t0,
+        z2: c.z1 + (c.z2 - c.z1) * t0,
+        nx: c.nx,
+        nz: c.nz,
+        isExt: c.isExt,
+      });
+    }
+    if (t1 < 0.994) {
+      out.push({
+        x1: c.x1 + (c.x2 - c.x1) * t1,
+        z1: c.z1 + (c.z2 - c.z1) * t1,
+        x2: c.x2,
+        z2: c.z2,
+        nx: c.nx,
+        nz: c.nz,
+        isExt: c.isExt,
+      });
+    }
+    return out;
+  }
+
+  _carveDoorwayPassages(rawColliders, doorPassages) {
+    if (!doorPassages || doorPassages.length === 0) return rawColliders;
+    const out = [];
+    for (const c of rawColliders) {
+      const cMinX = Math.min(c.x1, c.x2);
+      const cMaxX = Math.max(c.x1, c.x2);
+      const cMinZ = Math.min(c.z1, c.z2);
+      const cMaxZ = Math.max(c.z1, c.z2);
+      let segs = [c];
+      for (let i = 0; i < doorPassages.length; i++) {
+        const p = doorPassages[i];
+        const r = p.hw + p.hd + 0.2;
+        if (cMaxX < p.x - r || cMinX > p.x + r || cMaxZ < p.z - r || cMinZ > p.z + r) continue;
+        // Trim any stray courtyard-corner tip on exterior-flagged segments if it pokes directly into an interior doorway throat
+        const hwUse = c.isExt ? 0.38 : p.hw;
+        const hdUse = c.isExt ? 0.56 : p.hd;
+        const next = [];
+        for (let s = 0; s < segs.length; s++) {
+          const pieces = this._clipSegOutsideBox(segs[s], p, hwUse, hdUse);
+          for (let k = 0; k < pieces.length; k++) next.push(pieces[k]);
+        }
+        segs = next;
+        if (segs.length === 0) break;
+      }
+      for (const sg of segs) {
+        if (Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) > 0.02) {
+          out.push(sg);
+        }
+      }
+    }
+    return out;
   }
 
   _normalizeDeptName(dept) {
