@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=21';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=21';
-import { zetaCritical } from './zeta.js?v=21';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=22';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=22';
+import { zetaCritical } from './zeta.js?v=22';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -1555,8 +1555,9 @@ export class SteampunkPropSystem {
     return t >= 0 && u >= 0 && u <= 1 ? t : Infinity;
   }
 
-  // Free run length along a direction, testing three parallel rays across the stair width.
-  _stairClearance(colliders, x, z, dirX, dirZ, halfW, maxLen) {
+  // Free run length along a direction, testing parallel rays across the stair width
+  // against BOTH solid wall colliders AND doorway openings (so stairs never aim into or block doors!).
+  _stairClearance(colliders, doorSegs, x, z, dirX, dirZ, halfW, maxLen) {
     let best = maxLen;
     const px = -dirZ, pz = dirX;
     for (const off of [-halfW, 0, halfW]) {
@@ -1565,25 +1566,57 @@ export class SteampunkPropSystem {
         const t = this._rayHit(ox, oz, dirX, dirZ, c);
         if (t < best) best = t;
       }
+      for (const ds of doorSegs) {
+        const t = this._rayHit(ox, oz, dirX, dirZ, ds) - 0.55;
+        if (t >= 0 && t < best) best = t;
+      }
     }
     return best;
   }
 
-  // Pick the clearest of 16 headings (slight preference for the CAD-specified yaw).
-  _pickStairYaw(colliders, x, z, halfW, preferYaw, avoidYaw = null) {
+  // Pick the clearest of 16 headings while strongly avoiding blocking any nearby doorway.
+  _pickStairYaw(colliders, doorPassages, x, z, halfW, preferYaw, avoidYaw = null) {
+    const doorSegs = [];
+    const nearDoors = [];
+    for (const p of (doorPassages || [])) {
+      if (Math.hypot(p.x - x, p.z - z) > 6.5) continue;
+      nearDoors.push(p);
+      const span = p.hw + 0.35;
+      doorSegs.push({
+        x1: p.x - p.dx * span,
+        z1: p.z - p.dz * span,
+        x2: p.x + p.dx * span,
+        z2: p.z + p.dz * span,
+      });
+    }
+
     let best = { yaw: preferYaw, clear: -1, score: -Infinity };
     for (let k = 0; k < 16; k++) {
       const yaw = (k / 16) * Math.PI * 2;
       if (avoidYaw !== null) {
         const d = Math.abs(Math.atan2(Math.sin(yaw - avoidYaw), Math.cos(yaw - avoidYaw)));
-        if (d < Math.PI * 0.5 - 1e-3) continue;
+        if (d < Math.PI * 0.48) continue;
       }
-      const clear = this._stairClearance(colliders, x, z, Math.cos(yaw), -Math.sin(yaw), halfW, 6.0);
+      const dirX = Math.cos(yaw), dirZ = -Math.sin(yaw);
+      const clear = this._stairClearance(colliders, doorSegs, x, z, dirX, dirZ, halfW, 5.2);
+      const estLen = Math.max(1.8, Math.min(3.15, clear - 0.45));
+
+      // Penalize headings whose flight footprint passes close to any doorway throat
+      let doorPenalty = 0;
+      for (const p of nearDoors) {
+        const rx = p.x - x, rz = p.z - z;
+        const along = rx * dirX + rz * dirZ;
+        const perp = Math.abs(-rx * dirZ + rz * dirX);
+        if (along > -0.35 && along < estLen + 0.85 && perp < halfW + p.hw + 0.55) {
+          doorPenalty += (halfW + p.hw + 0.55 - perp) * 3.5;
+        }
+      }
+
       const pd = Math.abs(Math.atan2(Math.sin(yaw - preferYaw), Math.cos(yaw - preferYaw)));
-      const score = clear - pd * 0.15;
+      const score = clear - doorPenalty - pd * 0.14;
       if (score > best.score) best = { yaw, clear, score };
     }
-    if (best.clear < 0) best.clear = 2.0;
+    if (best.clear < 0) best.clear = 1.9;
     return best;
   }
 
@@ -1630,19 +1663,20 @@ export class SteampunkPropSystem {
     const z = cur.z;
     const fy = yAt(x);
     const isGrand = stairDef.style === 'curved';
-    const width = isGrand ? 2.0 : 1.7;
+    const width = isGrand ? 1.18 : 0.96;
     const halfW = width * 0.5;
     const ceilH = this.world.bounds.ceilingHeight || 4.2;
     const stepMat = isGrand ? this.mats.terracotta : this.mats.oak;
     const built = this.building.builtFloors.get(cur.floor);
     const colliders = built ? built.colliders : [];
+    const doorPassages = built ? built.doorPassages : [];
     let upYaw = null;
 
-    // 1. ASCENDING FLIGHT — rises to a framed opening cut in the ceiling
+    // 1. ASCENDING FLIGHT — slim, door-aware flight rising to a framed opening cut in the ceiling
     if (above) {
-      const pick = this._pickStairYaw(colliders, x, z, halfW + 0.1, stairDef.yaw || 0);
+      const pick = this._pickStairYaw(colliders, doorPassages, x, z, halfW + 0.08, stairDef.yaw || 0);
       upYaw = pick.yaw;
-      const run = Math.max(2.2, Math.min(4.2, pick.clear - 0.45));
+      const run = Math.max(1.85, Math.min(3.15, pick.clear - 0.50));
       const steps = 14;
       const runStep = run / steps;
       const riseStep = (ceilH - 0.15) / steps;
@@ -1653,71 +1687,71 @@ export class SteampunkPropSystem {
       group.add(g);
 
       for (let i = 0; i < steps; i++) {
-        const tread = new THREE.Mesh(new THREE.BoxGeometry(runStep + 0.03, 0.06, width), stepMat);
-        tread.position.set(0.3 + (i + 0.5) * runStep, (i + 1) * riseStep - 0.03, 0);
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(runStep + 0.025, 0.055, width), stepMat);
+        tread.position.set(0.32 + (i + 0.5) * runStep, (i + 1) * riseStep - 0.03, 0);
         g.add(tread);
-        const riser = new THREE.Mesh(new THREE.BoxGeometry(0.03, riseStep, width), this.mats.darkIron);
-        riser.position.set(0.3 + i * runStep, (i + 0.5) * riseStep, 0);
+        const riser = new THREE.Mesh(new THREE.BoxGeometry(0.028, riseStep, width), this.mats.darkIron);
+        riser.position.set(0.32 + i * runStep, (i + 0.5) * riseStep, 0);
         g.add(riser);
       }
       // Solid stringers under the flight so it never reads as floating planks
       const flightLen = Math.hypot(run, ceilH - 0.15);
       const slope = Math.atan2(ceilH - 0.15, run);
-      for (const sz of [-halfW - 0.04, halfW + 0.04]) {
-        const stringer = new THREE.Mesh(new THREE.BoxGeometry(flightLen, 0.3, 0.07), this.mats.mahogany);
+      for (const sz of [-halfW - 0.03, halfW + 0.03]) {
+        const stringer = new THREE.Mesh(new THREE.BoxGeometry(flightLen, 0.24, 0.055), this.mats.mahogany);
         stringer.rotation.z = slope;
-        stringer.position.set(0.3 + run * 0.5, (ceilH - 0.15) * 0.5 - 0.1, sz);
+        stringer.position.set(0.32 + run * 0.5, (ceilH - 0.15) * 0.5 - 0.09, sz);
         g.add(stringer);
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, flightLen, 8), this.mats.brass);
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, flightLen, 8), this.mats.brass);
         rail.rotation.z = Math.PI / 2 - slope;
-        rail.position.set(0.3 + run * 0.5, (ceilH - 0.15) * 0.5 + 0.9, sz);
+        rail.position.set(0.32 + run * 0.5, (ceilH - 0.15) * 0.5 + 0.88, sz);
         g.add(rail);
       }
-      // Newel posts at the foot
-      for (const sz of [-halfW - 0.04, halfW + 0.04]) {
-        const newel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.1, 10), this.mats.brass);
-        newel.position.set(0.3, 0.55, sz);
+      // Slim newel posts at the foot
+      for (const sz of [-halfW - 0.03, halfW + 0.03]) {
+        const newel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 1.06, 10), this.mats.brass);
+        newel.position.set(0.32, 0.53, sz);
         g.add(newel);
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), this.mats.brass);
-        cap.position.set(0.3, 1.14, sz);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), this.mats.brass);
+        cap.position.set(0.32, 1.09, sz);
         g.add(cap);
       }
 
-      // Ceiling opening over the upper half of the flight, with a deep coffered frame
-      const holeL = Math.min(run, 2.8);
-      const holeX = 0.3 + run - holeL * 0.5;
-      const holeW = width + 0.3;
+      // Ceiling opening over the upper half of the flight, with a coffered stone frame
+      const holeL = Math.min(run, 2.25);
+      const holeX = 0.32 + run - holeL * 0.5;
+      const holeW = width + 0.20;
       const hole = new THREE.Mesh(new THREE.PlaneGeometry(holeL, holeW), this._shaftTexture(false));
       hole.rotation.x = Math.PI / 2;
       hole.position.set(holeX, ceilH - 0.02, 0);
       g.add(hole);
       for (const s of [-1, 1]) {
-        const side = new THREE.Mesh(new THREE.BoxGeometry(holeL + 0.2, 0.38, 0.1), this.mats.limestone);
-        side.position.set(holeX, ceilH - 0.19, s * (holeW * 0.5 + 0.05));
+        const side = new THREE.Mesh(new THREE.BoxGeometry(holeL + 0.16, 0.34, 0.08), this.mats.limestone);
+        side.position.set(holeX, ceilH - 0.17, s * (holeW * 0.5 + 0.04));
         g.add(side);
-        const end = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.38, holeW + 0.2), this.mats.limestone);
-        end.position.set(holeX + s * (holeL * 0.5 + 0.05), ceilH - 0.19, 0);
+        const end = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, holeW + 0.16), this.mats.limestone);
+        end.position.set(holeX + s * (holeL * 0.5 + 0.04), ceilH - 0.17, 0);
         g.add(end);
       }
 
       const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.3, 0.42),
+        new THREE.PlaneGeometry(0.92, 0.30),
         new THREE.MeshBasicMaterial({ map: makePlaqueTexture(`↑ FLOOR ${above.floor}`, stairDef.name), side: THREE.DoubleSide })
       );
-      plaque.position.set(0.05, 2.2, halfW + 0.3);
+      plaque.position.set(0.32, 2.28, 0);
       plaque.rotation.y = Math.PI / 2;
       g.add(plaque);
 
       const dirX = Math.cos(upYaw);
       const dirZ = -Math.sin(upYaw);
       stairZones.push({
-        x: x + dirX * 0.3,
-        z: z + dirZ * 0.3,
+        x: x + dirX * 0.42,
+        z: z + dirZ * 0.42,
         dirX, dirZ,
-        length: run,
-        width: width + 0.4,
+        length: Math.max(1.4, run - 0.12),
+        width: Math.max(0.76, width - 0.08),
         maxRise: ceilH * 0.85,
-        triggerProg: 0.3,
+        triggerProg: 0.40,
         direction: 'up',
         targetFloor: above.floor,
         targetX: above.x,
@@ -1725,7 +1759,7 @@ export class SteampunkPropSystem {
         label: `Floor ${above.floor}`,
       });
       interactables.push({
-        x: x + dirX * 0.8, y: fy + 1.3, z: z + dirZ * 0.8, radius: 2.6,
+        x: x + dirX * 0.85, y: fy + 1.3, z: z + dirZ * 0.85, radius: 2.2,
         label: `Ascend ${stairDef.name} to Floor ${above.floor}`,
         action: (sound, game) => {
           sound.playFootstep('terrazzo');
@@ -1735,12 +1769,12 @@ export class SteampunkPropSystem {
       });
     }
 
-    // 2. DESCENDING FLIGHT — a railed stairwell opening cut into the floor
+    // 2. DESCENDING FLIGHT — compact railed stairwell opening cut into the floor
     if (below) {
-      const pick = this._pickStairYaw(colliders, x, z, halfW + 0.1, (stairDef.yaw || 0) + Math.PI, upYaw);
+      const pick = this._pickStairYaw(colliders, doorPassages, x, z, halfW + 0.08, (stairDef.yaw || 0) + Math.PI, upYaw);
       const downYaw = pick.yaw;
-      const start = 0.5;
-      const len = Math.max(1.2, Math.min(2.8, pick.clear - start - 0.25));
+      const start = 0.48;
+      const len = Math.max(1.05, Math.min(2.05, pick.clear - start - 0.30));
       const g = new THREE.Group();
       g.position.set(x, fy, z);
       g.rotation.y = downYaw;
@@ -1753,55 +1787,55 @@ export class SteampunkPropSystem {
       g.add(hole);
       // Stone curb around the opening
       for (const s of [-1, 1]) {
-        const curb = new THREE.Mesh(new THREE.BoxGeometry(len + 0.16, 0.08, 0.08), this.mats.limestone);
-        curb.position.set(start + len * 0.5, 0.04, s * (halfW + 0.04));
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(len + 0.12, 0.07, 0.065), this.mats.limestone);
+        curb.position.set(start + len * 0.5, 0.035, s * (halfW + 0.032));
         g.add(curb);
       }
-      const farCurb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, width + 0.16), this.mats.limestone);
-      farCurb.position.set(start + len + 0.04, 0.04, 0);
+      const farCurb = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.07, width + 0.12), this.mats.limestone);
+      farCurb.position.set(start + len + 0.032, 0.035, 0);
       g.add(farCurb);
       // First two treads just below the lip, visible at the open end
       for (let i = 0; i < 2; i++) {
-        const tread = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, width - 0.06), stepMat);
-        tread.position.set(start + 0.15 + i * 0.3, 0.035 - i * 0.012, 0);
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, width - 0.05), stepMat);
+        tread.position.set(start + 0.14 + i * 0.28, 0.035 - i * 0.012, 0);
         g.add(tread);
       }
       // Brass balustrade on the two long sides and far end (entry stays open)
-      const railY = 1.0;
+      const railY = 0.96;
       for (const s of [-1, 1]) {
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, len, 8), this.mats.brass);
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, len, 8), this.mats.brass);
         rail.rotation.z = Math.PI / 2;
-        rail.position.set(start + len * 0.5, railY, s * (halfW + 0.04));
+        rail.position.set(start + len * 0.5, railY, s * (halfW + 0.032));
         g.add(rail);
         for (let k = 0; k <= 3; k++) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, railY, 6), this.mats.brass);
-          post.position.set(start + (k / 3) * len, railY * 0.5, s * (halfW + 0.04));
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, railY, 6), this.mats.brass);
+          post.position.set(start + (k / 3) * len, railY * 0.5, s * (halfW + 0.032));
           g.add(post);
         }
       }
-      const endRail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, width + 0.08, 8), this.mats.brass);
+      const endRail = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, width + 0.06, 8), this.mats.brass);
       endRail.rotation.x = Math.PI / 2;
       endRail.position.set(start + len, railY, 0);
       g.add(endRail);
 
       const plaqueD = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.2, 0.4),
+        new THREE.PlaneGeometry(0.88, 0.28),
         new THREE.MeshBasicMaterial({ map: makePlaqueTexture(`↓ FLOOR ${below.floor}`, 'Descending Stair'), side: THREE.DoubleSide })
       );
-      plaqueD.position.set(start + len + 0.06, 1.35, 0);
+      plaqueD.position.set(start + len + 0.05, 1.26, 0);
       plaqueD.rotation.y = Math.PI / 2;
       g.add(plaqueD);
 
       const dirX = Math.cos(downYaw);
       const dirZ = -Math.sin(downYaw);
       stairZones.push({
-        x: x + dirX * start,
-        z: z + dirZ * start,
+        x: x + dirX * (start + 0.08),
+        z: z + dirZ * (start + 0.08),
         dirX, dirZ,
-        length: len,
-        width: width - 0.1,
+        length: Math.max(0.95, len - 0.08),
+        width: Math.max(0.74, width - 0.10),
         maxRise: -1.4,
-        triggerProg: 0.3,
+        triggerProg: 0.40,
         direction: 'down',
         targetFloor: below.floor,
         targetX: below.x,
