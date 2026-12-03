@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=14';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=14';
-import { zetaCritical } from './zeta.js?v=14';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=15';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=15';
+import { zetaCritical } from './zeta.js?v=15';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -120,6 +120,19 @@ export class SteampunkPropSystem {
       ),
     };
     this.textScreenCache = new Map();
+    this.usedQuotes = new Set();
+    this.quoteDecks = {};
+    const qRand = seededRand(19001203);
+    for (const [k, list] of Object.entries(ARCHIVAL_TEXTS)) {
+      const deck = [...list];
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(qRand() * (i + 1));
+        const tmp = deck[i];
+        deck[i] = deck[j];
+        deck[j] = tmp;
+      }
+      this.quoteDecks[k] = deck;
+    }
     this.setTex = createSetpieceTextures();
     this.setpieces = new SetpieceBuilder(this.mats, this.setTex);
 
@@ -340,6 +353,19 @@ export class SteampunkPropSystem {
     return 'dietrich';
   }
 
+  _drawUniqueQuote(tKey) {
+    const deck = this.quoteDecks[tKey] || this.quoteDecks.dietrich || [];
+    while (deck.length > 0) {
+      const cand = deck.pop();
+      const qid = `${cand.author}|${cand.work}|${cand.excerpt.slice(0, 32)}`;
+      if (!this.usedQuotes.has(qid)) {
+        this.usedQuotes.add(qid);
+        return cand;
+      }
+    }
+    return null;
+  }
+
   _placeDepartmentPiece(room, cx, cy, cz, yaw, group, animators, interactables, soundBeacons, rand) {
     const dept = (room.dept || '').toLowerCase();
     const pick = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -350,13 +376,14 @@ export class SteampunkPropSystem {
       return;
     }
 
-    // ~24% of departmental rooms feature a glowing magic-lantern text projector or archival reader screen!
-    if (rand() < 0.24) {
+    // Departmental rooms may feature a magic-lantern text projector — every quote appears AT MOST ONCE across the station!
+    if (rand() < 0.22) {
       const tKey = this._deptTextKey(dept);
-      const entries = ARCHIVAL_TEXTS[tKey] || ARCHIVAL_TEXTS.dietrich;
-      const entry = entries[Math.floor(rand() * entries.length)];
-      this._buildArchivalProjector(cx, cy, cz, yaw, entry, room.dept || 'Baker–Porter Archive', rand() > 0.45 ? 'amber' : 'cyan', group, animators, interactables);
-      return;
+      const entry = this._drawUniqueQuote(tKey);
+      if (entry) {
+        this._buildArchivalProjector(cx, cy, cz, yaw, entry, room.dept || 'Baker–Porter Archive', rand() > 0.45 ? 'amber' : 'cyan', group, animators, interactables);
+        return;
+      }
     }
 
     let kind;
