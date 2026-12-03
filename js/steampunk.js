@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=25';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=28';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -152,6 +153,7 @@ export class SteampunkPropSystem {
     }
     this.setTex = createSetpieceTextures();
     this.setpieces = new SetpieceBuilder(this.mats, this.setTex);
+    this.antiquities = new AntiquitySystem(this.mats);
 
     this.geos = {
       gearBig: makeGearGeometry(0.60, 14, 0.08),
@@ -304,6 +306,9 @@ export class SteampunkPropSystem {
       this._placeDepartmentPiece(room, cx, cy, cz, yaw, group, animators, interactables, soundBeacons, rand, wallClear);
     }
 
+    // 2b. Dropped correspondence letters to/from historical CMU figures across rooms & hallways
+    this._placeFloorCorrespondence(flObj, floorId, reservedPts, group, interactables, yAt, rand);
+
     // 2. Baker Ground Floor Entrance vestibule lanterns, regulator lever & evacuation tableau
     if (floorId === '1') {
       // Twin entrance chronometer pedestals tucked near the north & south vestibule walls (wide center aisle!)
@@ -415,63 +420,97 @@ export class SteampunkPropSystem {
       return;
     }
 
-    // Departmental rooms with generous clearance (>= 1.32m) may feature a magic-lantern text projector!
-    if (!isCompactRoom && rand() < 0.24) {
+    // Departmental rooms with generous clearance (>= 1.32m) may feature a standalone screen (~60%) or projector (~40%)!
+    if (!isCompactRoom && rand() < 0.26) {
       const tKey = this._deptTextKey(dept);
       const entry = this._drawUniqueQuote(tKey);
       if (entry) {
-        this._buildArchivalProjector(cx, cy, cz, yaw, entry, room.dept || 'Baker–Porter Archive', rand() > 0.45 ? 'amber' : 'cyan', group, animators, interactables);
+        const theme = rand() > 0.45 ? 'amber' : 'cyan';
+        const deptTitle = room.dept || 'Baker–Porter Archive';
+        if (rand() < 0.60) {
+          const screenStyle = rand() < 0.52 ? 'suspended' : 'stanchion';
+          const ceilH = this.world.bounds?.ceilingHeight || 4.2;
+          this.antiquities.buildStandaloneScreen(cx, cy, cz, yaw, screenStyle, entry, deptTitle, theme, ceilH, group, animators, interactables);
+        } else {
+          this._buildArchivalProjector(cx, cy, cz, yaw, entry, deptTitle, theme, group, animators, interactables);
+        }
         return;
       }
     }
 
     let kind;
     if (isCompactRoom) {
-      // Compact pedestal & cabinet instruments (< 0.65m radius) so smaller offices never clip walls!
-      if (dept.includes('philosophy')) kind = pick(['polyhedron', 'orrery', 'folio:fludd_monochord', 'folio:kepler_solids', 'alembic', 'coatRack', 'teaSamovar']);
-      else if (dept.includes('history')) kind = pick(['globe', 'folio:cellarius_atlas', 'barometer', 'clock', 'cardCatalog', 'coatRack']);
-      else if (dept.includes('english') || dept.includes('press')) kind = pick(['folio:diderot_press', 'clock', 'tapeDeck', 'cardCatalog', 'teaSamovar']);
-      else if (dept.includes('languages') || dept.includes('linguistic')) kind = pick(['phonograph', 'folio:kircher_mundus', 'reckoner', 'cardCatalog', 'teaSamovar']);
-      else if (dept.includes('statistics')) kind = pick(['galton', 'reckoner', 'folio:kepler_solids', 'orrery', 'cardSorter']);
-      else if (dept.includes('civil') || dept.includes('environmental')) kind = pick(['barometer', 'alembic', 'polyhedron', 'seismograph', 'wardianCase']);
-      else if (dept.includes('psychology') || dept.includes('neuroscience')) kind = pick(['zoetrope', 'microscope', 'folio:vesalius_anatomy', 'wardianCase', 'teaSamovar']);
-      else if (dept.includes('social & decision')) kind = pick(['reckoner', 'galton', 'globe', 'clock', 'cardSorter', 'coatRack']);
-      else if (dept.includes('architecture') || dept.includes('design')) kind = pick(['polyhedron', 'barometer', 'folio:diderot_astronomy', 'coatRack', 'wardianCase']);
-      else if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('fms')) kind = pick(['condenser', 'barometer', 'gearTower', 'seismograph']);
-      else kind = pick(['orrery', 'polyhedron', 'microscope', 'barometer', 'clock', 'reckoner', 'alembic', 'cardCatalog', 'teaSamovar', 'coatRack', 'wardianCase', 'seismograph', 'cardSorter']);
+      // Compact pedestal, desktop computer & archive instruments (< 0.65m radius) so smaller offices never clip walls!
+      if (dept.includes('philosophy')) kind = pick(['polyhedron', 'macClassic', 'appleIIe', 'archiveBoxes', 'orrery', 'folio:fludd_monochord', 'folio:kepler_solids', 'coatRack', 'teaSamovar']);
+      else if (dept.includes('history')) kind = pick(['globe', 'archiveBoxes', 'macClassic', 'folio:cellarius_atlas', 'barometer', 'clock', 'cardCatalog', 'coatRack']);
+      else if (dept.includes('english') || dept.includes('press')) kind = pick(['macClassic', 'archiveBoxes', 'folio:diderot_press', 'clock', 'tapeDeck', 'cardCatalog', 'teaSamovar']);
+      else if (dept.includes('languages') || dept.includes('linguistic')) kind = pick(['phonograph', 'bbcMicro', 'macClassic', 'archiveBoxes', 'folio:kircher_mundus', 'cardCatalog']);
+      else if (dept.includes('statistics')) kind = pick(['galton', 'appleIIe', 'macClassic', 'oscilloscope', 'reckoner', 'cardSorter', 'archiveBoxes']);
+      else if (dept.includes('civil') || dept.includes('environmental')) kind = pick(['oscilloscope', 'bbcMicro', 'barometer', 'seismograph', 'archiveBoxes', 'wardianCase']);
+      else if (dept.includes('psychology') || dept.includes('neuroscience')) kind = pick(['appleIIe', 'oscilloscope', 'macClassic', 'zoetrope', 'microscope', 'archiveBoxes', 'teaSamovar']);
+      else if (dept.includes('social & decision')) kind = pick(['macClassic', 'appleIIe', 'archiveBoxes', 'reckoner', 'galton', 'globe', 'cardSorter']);
+      else if (dept.includes('architecture') || dept.includes('design')) kind = pick(['macClassic', 'archiveBoxes', 'polyhedron', 'barometer', 'folio:diderot_astronomy', 'wardianCase']);
+      else if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('fms')) kind = pick(['oscilloscope', 'bbcMicro', 'condenser', 'barometer', 'gearTower', 'seismograph']);
+      else kind = pick(['macClassic', 'appleIIe', 'bbcMicro', 'oscilloscope', 'archiveBoxes', 'orrery', 'polyhedron', 'microscope', 'barometer', 'clock', 'cardCatalog', 'teaSamovar', 'seismograph']);
     } else if (dept.includes('philosophy')) {
-      kind = pick(['polyhedron', 'orrery', 'alchemicalBench', 'foucault', 'organ', 'chalkboard:0', 'rollingChalk:0', 'teaSamovar', 'cardCatalog', 'art:dietrich_alchemy', 'folio:fludd_monochord', 'folio:kepler_solids', 'telescope', 'tapeDeck']);
+      kind = pick(['appleIIe', 'macClassic', 'archiveBoxes', 'portrait:herbert_simon', 'polyhedron', 'orrery', 'alchemicalBench', 'foucault', 'organ', 'chalkboard:0', 'rollingChalk:0', 'teaSamovar', 'cardCatalog', 'art:dietrich_alchemy', 'folio:fludd_monochord', 'folio:kepler_solids', 'telescope']);
     } else if (dept.includes('history')) {
-      kind = pick(['globe', 'library', 'cardCatalog', 'coatRack', 'teaSamovar', 'art:pittsburgh_miracle', 'art:miami_gaiasphere', 'easel:kircher_mundus', 'folio:cellarius_atlas', 'cabinet', 'barometer', 'chalkboard:1', 'tapeDeck']);
+      kind = pick(['archiveBoxes', 'portrait:henry_hornbostel', 'macClassic', 'globe', 'library', 'cardCatalog', 'coatRack', 'teaSamovar', 'art:pittsburgh_miracle', 'art:miami_gaiasphere', 'easel:kircher_mundus', 'folio:cellarius_atlas', 'cabinet', 'chalkboard:1', 'tapeDeck']);
     } else if (dept.includes('english') || dept.includes('press')) {
-      kind = pick(['press', 'library', 'cardCatalog', 'teaSamovar', 'coatRack', 'organ', 'folio:diderot_press', 'art:pittsburgh_miracle', 'cameraObscura', 'clock', 'pneumatic', 'tapeDeck']);
+      kind = pick(['macClassic', 'appleIIe', 'archiveBoxes', 'press', 'library', 'cardCatalog', 'teaSamovar', 'coatRack', 'organ', 'folio:diderot_press', 'art:pittsburgh_miracle', 'cameraObscura', 'clock', 'pneumatic']);
     } else if (dept.includes('languages') || dept.includes('linguistic')) {
-      kind = pick(['phonograph', 'library', 'cardCatalog', 'teaSamovar', 'rollingChalk:1', 'telegraph', 'folio:kircher_mundus', 'art:riemannian_signal', 'cabinet', 'reckoner', 'radioConsole']);
+      kind = pick(['bbcMicro', 'macClassic', 'archiveBoxes', 'phonograph', 'library', 'cardCatalog', 'teaSamovar', 'rollingChalk:1', 'telegraph', 'folio:kircher_mundus', 'art:riemannian_signal', 'radioConsole']);
     } else if (dept.includes('statistics')) {
-      kind = pick(['galton', 'reckoner', 'cardSorter', 'rollingChalk:2', 'chalkboard:2', 'chalkboard:0', 'telegraph', 'foucault', 'art:riemannian_signal', 'folio:kepler_solids', 'orrery']);
+      kind = pick(['appleIIe', 'macClassic', 'oscilloscope', 'archiveBoxes', 'portrait:alan_perlis', 'galton', 'reckoner', 'cardSorter', 'rollingChalk:2', 'chalkboard:2', 'telegraph', 'foucault', 'art:riemannian_signal']);
     } else if (dept.includes('civil') || dept.includes('environmental')) {
-      kind = pick(['bridge', 'flume', 'seismograph', 'wardianCase', 'foucault', 'pneumatic', 'barometer', 'art:pittsburgh_miracle', 'drafting', 'alchemicalBench']);
+      kind = pick(['oscilloscope', 'bbcMicro', 'portrait:henry_hornbostel', 'archiveBoxes', 'bridge', 'flume', 'seismograph', 'wardianCase', 'foucault', 'pneumatic', 'barometer', 'drafting']);
     } else if (dept.includes('psychology') || dept.includes('neuroscience')) {
-      kind = pick(['zoetrope', 'microscope', 'wardianCase', 'cardSorter', 'teaSamovar', 'art:alienist_mindmap', 'cameraObscura', 'alchemicalBench', 'folio:vesalius_anatomy', 'easel:hooke_flea', 'cabinet', 'tapeDeck']);
+      kind = pick(['appleIIe', 'bbcMicro', 'oscilloscope', 'macClassic', 'archiveBoxes', 'portrait:herbert_simon', 'portrait:allen_newell', 'zoetrope', 'microscope', 'wardianCase', 'cardSorter', 'art:alienist_mindmap', 'cameraObscura', 'folio:vesalius_anatomy', 'tapeDeck']);
     } else if (dept.includes('social & decision')) {
-      kind = pick(['balance', 'reckoner', 'galton', 'cardSorter', 'rollingChalk:2', 'teaSamovar', 'chalkboard:2', 'telegraph', 'globe', 'art:miami_gaiasphere', 'clock']);
+      kind = pick(['appleIIe', 'macClassic', 'archiveBoxes', 'portrait:herbert_simon', 'portrait:allen_newell', 'balance', 'reckoner', 'galton', 'cardSorter', 'rollingChalk:2', 'teaSamovar', 'chalkboard:2', 'globe', 'art:miami_gaiasphere']);
     } else if (dept.includes('architecture') || dept.includes('design')) {
-      kind = pick(['drafting', 'foucault', 'wardianCase', 'rollingChalk:1', 'coatRack', 'art:orb_219_blueprint', 'art:pittsburgh_miracle', 'cameraObscura', 'easel:kircher_optics', 'telescope', 'balance']);
+      kind = pick(['macClassic', 'portrait:henry_hornbostel', 'archiveBoxes', 'drafting', 'foucault', 'wardianCase', 'rollingChalk:1', 'art:orb_219_blueprint', 'art:pittsburgh_miracle', 'cameraObscura', 'telescope']);
     } else if (dept.includes('dean') || dept.includes('provost') || dept.includes('registrar') || dept.includes('enrollment')) {
-      kind = pick(['clock', 'cardCatalog', 'teaSamovar', 'coatRack', 'wardianCase', 'organ', 'alchemicalBench', 'pneumatic', 'art:dietrich_alchemy', 'art:miami_gaiasphere', 'cabinet', 'globe', 'radioConsole']);
+      kind = pick(['macClassic', 'archiveBoxes', 'portrait:herbert_simon', 'portrait:henry_hornbostel', 'clock', 'cardCatalog', 'teaSamovar', 'coatRack', 'wardianCase', 'organ', 'pneumatic', 'globe', 'radioConsole']);
     } else if (dept.includes('mechanical') || dept.includes('electrical')) {
-      kind = pick(['gearTower', 'seismograph', 'hauksbee', 'pneumatic', 'foucault', 'condenser', 'barometer', 'easel:hooke_microscope', 'bridge', 'radioConsole']);
+      kind = pick(['oscilloscope', 'bbcMicro', 'appleIIe', 'portrait:alan_perlis', 'gearTower', 'seismograph', 'hauksbee', 'pneumatic', 'foucault', 'condenser', 'barometer', 'bridge', 'radioConsole']);
     } else if (dept.includes('network') || dept.includes('cluster') || dept.includes('cabling') || dept.includes('telecom')) {
-      kind = pick(['switchboard', 'cardSorter', 'seismograph', 'telegraph', 'radioConsole', 'hauksbee', 'pneumatic', 'reckoner', 'art:riemannian_signal', 'condenser']);
+      kind = pick(['macClassic', 'appleIIe', 'bbcMicro', 'oscilloscope', 'portrait:alan_perlis', 'portrait:allen_newell', 'switchboard', 'cardSorter', 'telegraph', 'radioConsole', 'hauksbee']);
     } else if (dept.includes('fms') || room.spaceType === 'mechanical' || room.spaceType === 'utility') {
-      kind = pick(['boiler', 'seismograph', 'pneumatic', 'alchemicalBench', 'gearTower', 'barometer', 'hauksbee', 'radioConsole']);
+      kind = pick(['oscilloscope', 'archiveBoxes', 'boiler', 'seismograph', 'pneumatic', 'gearTower', 'barometer', 'hauksbee', 'radioConsole']);
     } else {
       kind = pick([
-        'orrery', 'foucault', 'organ', 'alchemicalBench', 'pneumatic', 'telegraph', 'chalkboard:1',
-        'rollingChalk:0', 'cardCatalog', 'teaSamovar', 'coatRack', 'wardianCase', 'seismograph', 'cardSorter',
-        'telescope', 'alembic', 'microscope', 'hauksbee', 'cameraObscura', 'reckoner', 'cabinet',
-        'art:dietrich_alchemy', 'art:pittsburgh_miracle', 'art:alienist_mindmap',
+        'appleIIe', 'macClassic', 'bbcMicro', 'oscilloscope', 'archiveBoxes',
+        'portrait:herbert_simon', 'portrait:allen_newell', 'portrait:alan_perlis', 'portrait:henry_hornbostel',
+        'orrery', 'foucault', 'organ', 'pneumatic', 'telegraph', 'chalkboard:1',
+        'rollingChalk:0', 'cardCatalog', 'teaSamovar', 'wardianCase', 'seismograph', 'cardSorter',
+        'telescope', 'microscope', 'cameraObscura', 'reckoner', 'cabinet',
       ]);
+    }
+
+    if (kind === 'appleIIe') {
+      this.antiquities.buildAppleIIe(cx, cy, cz, yaw, group, animators, interactables);
+      return;
+    }
+    if (kind === 'macClassic') {
+      this.antiquities.buildMacClassic(cx, cy, cz, yaw, group, animators, interactables);
+      return;
+    }
+    if (kind === 'bbcMicro') {
+      this.antiquities.buildBBCMicro(cx, cy, cz, yaw, group, animators, interactables);
+      return;
+    }
+    if (kind === 'oscilloscope') {
+      this.antiquities.buildOscilloscope(cx, cy, cz, yaw, group, animators, interactables);
+      return;
+    }
+    if (kind === 'archiveBoxes') {
+      this.antiquities.buildArchiveBoxes(cx, cy, cz, yaw, group, interactables, rand);
+      return;
+    }
+    if (kind.startsWith('portrait:')) {
+      this.antiquities.buildHistoricalPortrait(cx, cy, cz, yaw, kind.slice(9), true, group, interactables);
+      return;
     }
 
     if (kind.startsWith('folio:')) {
@@ -2663,8 +2702,11 @@ export class SteampunkPropSystem {
           placedPts.push([px, pz]);
           const py = yAt(px);
           const jitter = (rand() - 0.5) * 0.24;
-          const kind = slot % 17;
+          const kind = slot % 23;
           slot++;
+
+          const wallX = edge.x1 + dx * s + inx * 0.025;
+          const wallZ = edge.z1 + dz * s + inz * 0.025;
 
           if (kind === 0) {
             this._buildAbandonedBoxes(px, py, pz, faceYaw + jitter, group, rand);
@@ -2698,8 +2740,30 @@ export class SteampunkPropSystem {
             this._buildBotanicalWardianCase(px, py, pz, faceYaw, group, animators, interactables);
           } else if (kind === 15) {
             this._buildHullSeismograph(px, py, pz, faceYaw, group, animators, interactables);
-          } else {
+          } else if (kind === 16) {
             this._buildPunchedCardSorter(px, py, pz, faceYaw, group, animators, interactables, rand);
+          } else if (kind === 17) {
+            this.antiquities.buildArchiveBoxes(px, py, pz, faceYaw + jitter * 0.4, group, interactables, rand);
+          } else if (kind === 18) {
+            this.antiquities.buildOscilloscope(px, py, pz, faceYaw, group, animators, interactables);
+          } else if (kind === 19) {
+            this.antiquities.buildMacClassic(px, py, pz, faceYaw, group, animators, interactables);
+          } else if (kind === 20) {
+            this.antiquities.buildAppleIIe(px, py, pz, faceYaw, group, animators, interactables);
+          } else if (kind === 21 && !edge.exterior) {
+            const pKeys = Object.keys(HISTORICAL_PORTRAITS);
+            const pKey = pKeys[slot % pKeys.length];
+            this.antiquities.buildHistoricalPortrait(wallX, py, wallZ, faceYaw, pKey, false, group, interactables);
+          } else if (!edge.exterior) {
+            const entry = this._drawUniqueQuote('dietrich');
+            if (entry) {
+              const ceilH = this.world.bounds?.ceilingHeight || 4.2;
+              this.antiquities.buildStandaloneScreen(wallX, py, wallZ, faceYaw, 'wall', entry, 'Baker–Porter Hallway Display', slot % 2 ? 'amber' : 'cyan', ceilH, group, animators, interactables);
+            } else {
+              this.antiquities.buildArchiveBoxes(px, py, pz, faceYaw, group, interactables, rand);
+            }
+          } else {
+            this.antiquities.buildBBCMicro(px, py, pz, faceYaw, group, animators, interactables);
           }
         }
       }
@@ -4199,6 +4263,80 @@ export class SteampunkPropSystem {
       m.rotation.z = rand() * Math.PI * 2;
       m.position.set(x + (rand() - 0.5) * 1.1, y + 0.016 + i * 0.002, z + (rand() - 0.5) * 1.1);
       group.add(m);
+    }
+  }
+
+  _placeFloorCorrespondence(flObj, floorId, reservedPts, group, interactables, yAt, rand) {
+    // Assign dropped letters to their historically appropriate floor & wing!
+    const byFloor = {
+      '1': [
+        { id: 'letter_hornbostel_hamerschlag_1914', match: (r) => r.spaceType === 'corridor' && r.areaSqFt > 2000, fallbackX: 118.0 },
+        { id: 'letter_glymour_scott_seidenfeld_1986', match: (r) => (r.dept || '').toLowerCase().includes('philosophy') && r.areaSqFt >= 140 },
+      ],
+      '2': [
+        { id: 'letter_degroot_fienberg_kadane_1974', match: (r) => (r.dept || '').toLowerCase().includes('statistics') && r.areaSqFt >= 150 },
+        { id: 'letter_march_simon_cyert_1958', match: (r) => (r.dept || '').toLowerCase().includes('social & decision') && r.areaSqFt >= 150 },
+        { id: 'letter_perlis_simon_cyert_1965', match: (r) => r.spaceType === 'corridor' && r.areaSqFt > 2000, fallbackX: 12.0 },
+      ],
+      '3': [
+        { id: 'letter_simon_newell_1955', match: (r) => r.id === '339' || ((r.dept || '').toLowerCase().includes('psychology') && r.areaSqFt >= 160) },
+      ],
+      'A': [
+        { id: 'letter_zener_teare_1956', match: (r) => ((r.dept || '').toLowerCase().includes('civil') || (r.dept || '').toLowerCase().includes('mechanical')) && r.areaSqFt >= 160 },
+      ],
+      'B': [
+        { id: 'letter_newell_perlis_1958', match: (r) => ((r.dept || '').toLowerCase().includes('electrical') || r.spaceType === 'corridor') && r.areaSqFt >= 140 },
+      ],
+    };
+
+    const specs = byFloor[floorId] || [];
+    const usedRooms = new Set();
+    for (const sp of specs) {
+      const letter = DROPPED_LETTERS.find((l) => l.id === sp.id);
+      if (!letter) continue;
+
+      let chosenPt = null;
+      if (sp.fallbackX !== undefined) {
+        const corr = flObj.rooms.find((r) => sp.match(r));
+        if (corr) {
+          const ivs = this._findCorridorZIntervals(corr.polygon, sp.fallbackX);
+          if (ivs.length > 0) {
+            const [zA, zB] = ivs[0];
+            const zMid = (zA + zB) * 0.5 + (zB - zA) * 0.22;
+            if (this._pointInPoly(sp.fallbackX, zMid, corr.polygon)) {
+              chosenPt = { x: sp.fallbackX, z: zMid };
+            }
+          }
+        }
+      }
+
+      if (!chosenPt) {
+        for (const r of flObj.rooms) {
+          if (usedRooms.has(r.id) || !sp.match(r)) continue;
+          const anc = this._bestRoomAnchor(r, 0.72, 1.05);
+          if (!anc) continue;
+          // Offset slightly from room center so dropped letter sits beside room furniture rather than underneath it
+          const lx = anc.x + 0.62;
+          const lz = anc.z + 0.38;
+          const pt = this._pointInPoly(lx, lz, r.polygon) ? { x: lx, z: lz } : { x: anc.x, z: anc.z };
+          if (reservedPts.some(([rx, rz]) => Math.hypot(pt.x - rx, pt.z - rz) < 2.2)) continue;
+          usedRooms.add(r.id);
+          chosenPt = pt;
+          break;
+        }
+      }
+
+      if (chosenPt) {
+        this.antiquities.buildDroppedLetter(
+          chosenPt.x,
+          yAt(chosenPt.x),
+          chosenPt.z,
+          rand() * Math.PI * 2,
+          letter,
+          group,
+          interactables
+        );
+      }
     }
   }
 

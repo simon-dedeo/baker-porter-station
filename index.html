@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=26" />
+  <link rel="stylesheet" href="style.css?v=28" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -163,6 +163,26 @@
     </div>
   </div>
 
+  <!-- Dropped Correspondence Letter Modal -->
+  <div id="letter-modal" class="modal hidden">
+    <div class="modal-card letter-card">
+      <div class="modal-header letter-header">
+        <div>
+          <div id="letter-kicker" class="letter-kicker">UNIVERSITY CORRESPONDENCE</div>
+          <h2 id="letter-subject">Subject</h2>
+          <p id="letter-meta">From · To · Date</p>
+        </div>
+        <button id="close-letter" class="brass-btn">Close [Esc]</button>
+      </div>
+      <div class="letter-sheet">
+        <div id="letter-salutation" class="letter-salutation"></div>
+        <div id="letter-body" class="letter-body"></div>
+        <div id="letter-signoff" class="letter-signoff"></div>
+        <div id="letter-postscript" class="letter-postscript hidden"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Entry Overlay -->
   <div id="title-overlay">
     <div class="title-card">
@@ -207,6 +227,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=27"></script>
+  <script type="module" src="js/main.js?v=28"></script>
 </body>
 </html>

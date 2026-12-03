@@ -5,9 +5,9 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=25';
 import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=25';
-import { SteampunkPropSystem } from './steampunk.js?v=27';
+import { SteampunkPropSystem } from './steampunk.js?v=28';
 import { SoundEngine } from './audio.js?v=25';
-import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=26';
+import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=28';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -118,6 +118,7 @@ class BakerPorterGame {
     this.statusPollTimer = null;
     this.activeRelays = new Set();
     this.foundJournals = new Set();
+    this.foundLetters = new Set();
 
     // Proximity shadow messaging state
     this.selfGhostId = 0;
@@ -429,6 +430,10 @@ class BakerPorterGame {
       this.keys.clear();
       this.isDragging = false;
     });
+    window.addEventListener('focus', () => {
+      this._fpsWindowStart = performance.now();
+      this._fpsFrames = 0;
+    });
 
     // Graceful WebGL context-loss handling
     this.canvas.addEventListener('webglcontextlost', (e) => {
@@ -488,7 +493,12 @@ class BakerPorterGame {
     };
     window.addEventListener('pagehide', emitPageExit);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') emitPageExit();
+      if (document.visibilityState === 'hidden') {
+        emitPageExit();
+      } else {
+        this._fpsWindowStart = performance.now();
+        this._fpsFrames = 0;
+      }
     });
 
     // Enter button
@@ -618,6 +628,7 @@ class BakerPorterGame {
     document.getElementById('close-lift').addEventListener('click', () => this._closeModals());
     document.getElementById('close-reader').addEventListener('click', () => this._closeModals());
     document.getElementById('close-journal').addEventListener('click', () => this._closeModals());
+    document.getElementById('close-letter').addEventListener('click', () => this._closeModals());
 
     document.getElementById('btn-mute').addEventListener('click', (e) => {
       this.sound.init();
@@ -950,7 +961,8 @@ class BakerPorterGame {
       !document.getElementById('fullmap-modal').classList.contains('hidden') ||
       !document.getElementById('lift-modal').classList.contains('hidden') ||
       !document.getElementById('reader-modal').classList.contains('hidden') ||
-      !document.getElementById('journal-modal').classList.contains('hidden')
+      !document.getElementById('journal-modal').classList.contains('hidden') ||
+      !document.getElementById('letter-modal').classList.contains('hidden')
     );
   }
 
@@ -959,12 +971,63 @@ class BakerPorterGame {
     document.getElementById('lift-modal').classList.add('hidden');
     document.getElementById('reader-modal').classList.add('hidden');
     document.getElementById('journal-modal').classList.add('hidden');
+    document.getElementById('letter-modal').classList.add('hidden');
   }
 
   activateHarmonicRelay(relayId) {
     this.activeRelays.add(relayId);
     this.sound.setHarmonicCount(this.activeRelays.size);
     return this.activeRelays.size;
+  }
+
+  openPortraitModal(portrait) {
+    this._closeModals();
+    document.exitPointerLock?.();
+    document.getElementById('journal-dept').textContent = portrait.dept || 'HISTORICAL PHOTOGRAPH';
+    document.getElementById('journal-title').textContent = portrait.title;
+    document.getElementById('journal-author').textContent = portrait.author;
+    document.getElementById('journal-img').src = portrait.artUrl;
+    document.getElementById('journal-text').textContent = portrait.text;
+    document.getElementById('journal-modal').classList.remove('hidden');
+    this.telemetry.send('portrait_open', {
+      portraitId: String(portrait.id || ''),
+      title: String(portrait.title || '').slice(0, 80),
+      floor: this.activeFloorId,
+      room: this.currentRoom?.id || '',
+    });
+  }
+
+  openLetterModal(letter) {
+    this._closeModals();
+    document.exitPointerLock?.();
+    this.foundLetters.add(letter.id);
+    document.getElementById('letter-kicker').textContent = `DROPPED CORRESPONDENCE · (${this.foundLetters.size} FOUND)`;
+    document.getElementById('letter-subject').textContent = letter.subject || 'Correspondence';
+    document.getElementById('letter-meta').textContent = `From ${letter.from}  →  To ${letter.to}  ·  ${letter.date}`;
+    document.getElementById('letter-salutation').textContent = letter.salutation || '';
+    const bodyEl = document.getElementById('letter-body');
+    bodyEl.innerHTML = '';
+    for (const para of (letter.body || [])) {
+      const p = document.createElement('p');
+      p.textContent = para;
+      bodyEl.appendChild(p);
+    }
+    document.getElementById('letter-signoff').textContent = letter.signoff || '';
+    const psEl = document.getElementById('letter-postscript');
+    if (letter.postscript) {
+      psEl.textContent = letter.postscript;
+      psEl.classList.remove('hidden');
+    } else {
+      psEl.classList.add('hidden');
+    }
+    document.getElementById('letter-modal').classList.remove('hidden');
+    this.telemetry.send('letter_open', {
+      letterId: String(letter.id || ''),
+      from: String(letter.from || '').slice(0, 60),
+      foundCount: this.foundLetters.size,
+      floor: this.activeFloorId,
+      room: this.currentRoom?.id || '',
+    });
   }
 
   openJournalModal(journal) {
@@ -1656,8 +1719,8 @@ class BakerPorterGame {
 
     this.renderer.render(this.scene, this.camera);
 
-    // Sustained low-FPS diagnostic sample (5s rolling window while active & visible)
-    if (this.started && document.visibilityState === 'visible') {
+    // Sustained low-FPS diagnostic sample (5s rolling window while active, visible & focused)
+    if (this.started && document.visibilityState === 'visible' && (!document.hasFocus || document.hasFocus())) {
       this._fpsFrames++;
       const now = performance.now();
       const elapsedSec = (now - this._fpsWindowStart) / 1000;

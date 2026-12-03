@@ -99,6 +99,8 @@ export class ShadowVisitorSystem {
     this.selfId = 0;
     this.reconnectDelay = 1500;
     this.reconnectTimer = null;
+    this.keepaliveTimer = null;
+    this._lastPayloadCopy = null;
     this._textEncoder = new TextEncoder();
     this._textDecoder = new TextDecoder('utf-8');
 
@@ -128,6 +130,10 @@ export class ShadowVisitorSystem {
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
+    }
+    if (this.keepaliveTimer) {
+      clearInterval(this.keepaliveTimer);
+      this.keepaliveTimer = null;
     }
     if (this.ws) {
       try { this.ws.close(); } catch (_) {}
@@ -240,6 +246,16 @@ export class ShadowVisitorSystem {
         this.connected = true;
         this.reconnectDelay = 1500;
         this.lastSentKey = '';
+        if (this.keepaliveTimer) clearInterval(this.keepaliveTimer);
+        // Keep WebSocket alive when browser pauses requestAnimationFrame in background tabs
+        this.keepaliveTimer = setInterval(() => {
+          if (this.connected && this.ws && this.ws.readyState === WebSocket.OPEN && this._lastPayloadCopy) {
+            if (performance.now() - this.lastSendTime > 18000) {
+              this.lastSendTime = performance.now();
+              try { this.ws.send(this._lastPayloadCopy); } catch (_) {}
+            }
+          }
+        }, 15000);
       };
 
       ws.onmessage = (ev) => {
@@ -251,6 +267,10 @@ export class ShadowVisitorSystem {
       ws.onclose = () => {
         this.connected = false;
         this.ws = null;
+        if (this.keepaliveTimer) {
+          clearInterval(this.keepaliveTimer);
+          this.keepaliveTimer = null;
+        }
         if (this.shouldStayConnected) this._scheduleReconnect();
       };
 
@@ -394,6 +414,9 @@ export class ShadowVisitorSystem {
     this.sendView.setUint16(6, yawU16, true);
     this.sendView.setUint8(8, flags);
     this.sendView.setUint8(9, 0);
+    if (!this._lastPayloadCopy) this._lastPayloadCopy = new ArrayBuffer(10);
+    new Uint8Array(this._lastPayloadCopy).set(new Uint8Array(this.sendBuf));
+    new DataView(this._lastPayloadCopy).setUint8(8, flags & ~9);
 
     try {
       this.ws.send(this.sendBuf);
