@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=13';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=13';
-import { zetaCritical } from './zeta.js?v=13';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=14';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=14';
+import { zetaCritical } from './zeta.js?v=14';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -284,7 +284,7 @@ export class SteampunkPropSystem {
       this._buildLeanClubSign(121.0, yAt(121.0), -4.4, 0.4, 1, group, interactables);
       this._scatterMakingMathFlyers(144.5, yAt(144.5), -1.2, 4, group, rand);
       // Single framed "Making Math" course ad on the corridor wall about one door down from the entrance
-      this._buildMakingMathPoster(143.55, yAt(143.55), -6.49, -0.03, 0, false, group, interactables);
+      this._buildMakingMathPoster(145.42, yAt(145.42), 1.46, Math.PI, 0, false, group, interactables);
       this._scatterMakingMathFlyers(136.5, yAt(136.5), -3.9, 3, group, rand);
     }
 
@@ -3166,24 +3166,34 @@ export class SteampunkPropSystem {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
-    const H = 1.15, W = 0.72, splay = 0.24;
+    const H = 1.15, W = 0.72, splay = 0.22;
+    const apexY = H * Math.cos(splay) + 0.02;
     for (const s of [-1, 1]) {
+      // Pivot at the top hinge so the two panels meet at the top and splay outward at the floor (/\)
       const panel = new THREE.Group();
-      panel.position.set(0, 0, s * 0.02);
-      panel.rotation.x = s * splay;
-      const board = new THREE.Mesh(new THREE.BoxGeometry(W + 0.06, H + 0.06, 0.03), this.mats.oak);
-      board.position.y = H * 0.5 + 0.04;
+      panel.position.set(0, apexY, s * 0.016);
+      panel.rotation.x = -s * splay;
+      const board = new THREE.Mesh(new THREE.BoxGeometry(W + 0.06, H + 0.04, 0.03), this.mats.oak);
+      board.position.y = -H * 0.5;
       panel.add(board);
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H * 0.98), mat);
-      face.position.set(0, H * 0.5 + 0.04, s * 0.017);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H * 0.96), mat);
+      face.position.set(0, -H * 0.5, s * 0.017);
       if (s < 0) face.rotation.y = Math.PI;
       panel.add(face);
       g.add(panel);
     }
-    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, W + 0.06, 6), this.mats.brass);
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, W + 0.08, 8), this.mats.brass);
     hinge.rotation.z = Math.PI / 2;
-    hinge.position.y = H * Math.cos(splay) + 0.07;
+    hinge.position.y = apexY + 0.01;
     g.add(hinge);
+    // Brass side spreader stays halfway down the A-frame
+    const staySpan = 2 * (H * 0.55) * Math.sin(splay);
+    for (const sx of [-W * 0.5 - 0.02, W * 0.5 + 0.02]) {
+      const stay = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, staySpan, 6), this.mats.brass);
+      stay.rotation.x = Math.PI / 2;
+      stay.position.set(sx, apexY - H * 0.55 * Math.cos(splay), 0);
+      g.add(stay);
+    }
     interactables.push({
       x, y: y + 1.0, z, radius: 2.2,
       label: 'Read CMU Lean Club Sign',
