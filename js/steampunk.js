@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=22';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=22';
-import { zetaCritical } from './zeta.js?v=22';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=23';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=23';
+import { zetaCritical } from './zeta.js?v=23';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',

@@ -170,30 +170,35 @@ export class BuildingEngine {
         map: tex.plasterWainscotMap,
         roughness: 0.78,
         metalness: 0.04,
+        side: THREE.DoubleSide,
       }),
       sageWall: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
         color: '#bfd0c4',
         roughness: 0.78,
         metalness: 0.04,
+        side: THREE.DoubleSide,
       }),
       galleryWall: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
         color: '#e6e2d8',
         roughness: 0.74,
         metalness: 0.03,
+        side: THREE.DoubleSide,
       }),
       crimsonWall: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
         color: '#c2948a',
         roughness: 0.80,
         metalness: 0.04,
+        side: THREE.DoubleSide,
       }),
       slateWall: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
         color: '#b8c3d0',
         roughness: 0.76,
         metalness: 0.05,
+        side: THREE.DoubleSide,
       }),
       exteriorBrickWall: new THREE.MeshStandardMaterial({
         map: tex.brickMap,
@@ -205,18 +210,21 @@ export class BuildingEngine {
         map: tex.brickMap,
         roughness: 0.86,
         metalness: 0.04,
+        side: THREE.DoubleSide,
       }),
       auditoriumWall: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
         color: '#b57b72',
         roughness: 0.82,
         metalness: 0.05,
+        side: THREE.DoubleSide,
       }),
       suite219Wall: new THREE.MeshStandardMaterial({
         map: tex.guastavinoMap,
         color: '#e8cfa4',
         roughness: 0.62,
         metalness: 0.14,
+        side: THREE.DoubleSide,
       }),
       suite219ExtWall: new THREE.MeshStandardMaterial({
         map: tex.guastavinoMap,
@@ -230,6 +238,7 @@ export class BuildingEngine {
         color: '#8f7d64',
         roughness: 0.58,
         metalness: 0.52,
+        side: THREE.DoubleSide,
       }),
       woodTrim: new THREE.MeshStandardMaterial({
         map: tex.woodDoorMap,
@@ -400,13 +409,14 @@ export class BuildingEngine {
           if (best) {
             const dstList = syncedEdgeOps[best.rj][best.ej];
             const L2 = best.L2;
+            const maxMergeW = (best.kind === 'arch' || best.kind === 'orb_arch') ? 3.85 : 2.30;
             let merged = false;
             for (const exOp of dstList) {
               if (Math.abs(exOp.t - best.t2) * L2 < 0.95) {
                 const a0 = Math.max(0.03, Math.min(exOp.t * L2 - exOp.width * 0.5, best.t2 * L2 - best.ow * 0.5));
-                const a1 = Math.min(L2 - 0.03, Math.max(exOp.t * L2 + exOp.width * 0.5, best.t2 * L2 + best.ow * 0.5));
+                const a1 = Math.min(L2 - 0.03, maxMergeW > 2.5 ? Math.max(exOp.t * L2 + exOp.width * 0.5, best.t2 * L2 + best.ow * 0.5) : Math.max(exOp.t * L2 + exOp.width * 0.5, best.t2 * L2 + best.ow * 0.5));
                 exOp.t = ((a0 + a1) * 0.5) / L2;
-                exOp.width = Math.min(2.30, a1 - a0);
+                exOp.width = Math.min(maxMergeW, a1 - a0);
                 merged = true;
                 break;
               }
@@ -414,6 +424,48 @@ export class BuildingEngine {
             if (!merged) {
               dstList.push({ t: best.t2, width: Math.min(best.ow, L2 - 0.06), kind: best.kind });
             }
+          }
+        }
+      }
+    }
+
+    // Step 1b: Ensure opposing corridor-to-corridor junction edges (>= 1.15m) automatically pair via wide open archways
+    for (let ri = 0; ri < flObj.rooms.length; ri++) {
+      const r1 = flObj.rooms[ri];
+      if (r1.spaceType !== 'corridor') continue;
+      for (let ei = 0; ei < r1.edges.length; ei++) {
+        const e1 = r1.edges[ei];
+        if (e1.exterior || e1.len < 1.15) continue;
+        const L1 = e1.len;
+        const dx1 = (e1.x2 - e1.x1) / L1;
+        const dz1 = (e1.z2 - e1.z1) / L1;
+        for (let rj = ri + 1; rj < flObj.rooms.length; rj++) {
+          const r2 = flObj.rooms[rj];
+          if (r2.spaceType !== 'corridor') continue;
+          for (let ej = 0; ej < r2.edges.length; ej++) {
+            const e2 = r2.edges[ej];
+            if (e2.exterior || e2.len < 1.15) continue;
+            if (e1.nx * e2.nx + e1.nz * e2.nz > -0.65) continue;
+            const p0 = (e2.x1 - e1.x1) * dx1 + (e2.z1 - e1.z1) * dz1;
+            const p1 = (e2.x2 - e1.x1) * dx1 + (e2.z2 - e1.z1) * dz1;
+            const ov0 = Math.max(0.06, Math.min(p0, p1));
+            const ov1 = Math.min(L1 - 0.06, Math.max(p0, p1));
+            const ovW = ov1 - ov0;
+            if (ovW < 1.00) continue;
+            const mid1 = (ov0 + ov1) * 0.5;
+            const mx1 = e1.x1 + dx1 * mid1;
+            const mz1 = e1.z1 + dz1 * mid1;
+            const L2 = e2.len;
+            const dx2 = (e2.x2 - e2.x1) / L2;
+            const dz2 = (e2.z2 - e2.z1) / L2;
+            const mid2 = Math.max(0.06, Math.min(L2 - 0.06, (mx1 - e2.x1) * dx2 + (mz1 - e2.z1) * dz2));
+            const mx2 = e2.x1 + dx2 * mid2;
+            const mz2 = e2.z1 + dz2 * mid2;
+            const perp = (mx2 - mx1) * e1.nx + (mz2 - mz1) * e1.nz;
+            if (perp < -0.20 || perp > 2.25) continue;
+            const archW = Math.min(3.85, ovW - 0.04);
+            syncedEdgeOps[ri][ei].push({ t: mid1 / L1, width: archW, kind: 'arch' });
+            syncedEdgeOps[rj][ej].push({ t: mid2 / L2, width: archW, kind: 'arch' });
           }
         }
       }
@@ -473,82 +525,88 @@ export class BuildingEngine {
       }
     }
 
-    // Step 2b: Deduplicate close (< 3.6m) duplicate door openings between the SAME two rooms
-    // (e.g. stepped doorway alcoves where one CAD door arc projected onto adjacent alcove walls),
-    // always keeping the thinnest-cavity (smallest perpDist) opening!
-    const rawFindPartner = (ri, x1, z1, dx, dz, s0, s1, onx, onz, skipSet = null) => {
-      const midS = (s0 + s1) * 0.5;
-      const mx = x1 + dx * midS;
-      const mz = z1 + dz * midS;
-      let best = null;
-      let bestDist = 2.95;
-      for (const pop of allInteriorOps) {
-        if (pop.ri === ri) continue;
-        if (skipSet && skipSet.has(pop.id)) continue;
-        if (onx * pop.nx + onz * pop.nz > -0.58) continue;
-        const perp = (pop.x - mx) * onx + (pop.z - mz) * onz;
-        if (perp < -0.28 || perp > 2.90) continue;
-        const pMidS = (pop.x - x1) * dx + (pop.z - z1) * dz;
-        const ovStart = Math.max(s0, pMidS - pop.width * 0.5);
-        const ovEnd = Math.min(s1, pMidS + pop.width * 0.5);
-        if (ovEnd - ovStart < 0.58) continue;
-        const dist = Math.hypot(pop.x - mx, pop.z - mz);
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = { pop, ovStart, ovEnd, perp: Math.max(0.0, perp) };
-        }
-      }
-      return best;
-    };
+    // Step 2b: Strict 1-to-1 mutual pairing across opposing walls!
+    // Guarantees Side A opens an interval IF AND ONLY IF Side B opens its matching counterpart
+    // (eliminating all one-way openings while deduplicating close alcove doors on the same room pair).
+    const allPairCands = [];
+    for (let i = 0; i < allInteriorOps.length; i++) {
+      const opA = allInteriorOps[i];
+      const eA = flObj.rooms[opA.ri].edges[opA.ei];
+      const dxA = (eA.x2 - eA.x1) / eA.len;
+      const dzA = (eA.z2 - eA.z1) / eA.len;
+      for (let j = i + 1; j < allInteriorOps.length; j++) {
+        const opB = allInteriorOps[j];
+        if (opB.ri === opA.ri) continue;
+        if (opA.nx * opB.nx + opA.nz * opB.nz > -0.58) continue;
+        const perpA = (opB.x - opA.x) * opA.nx + (opB.z - opA.z) * opA.nz;
+        if (perpA < -0.28 || perpA > 2.90) continue;
+        const perpB = (opA.x - opB.x) * opB.nx + (opA.z - opB.z) * opB.nz;
+        if (perpB < -0.28 || perpB > 2.90) continue;
 
-    const pairDoorCands = new Map();
-    for (const op of allInteriorOps) {
-      if (op.kind !== 'door') continue;
-      const e = flObj.rooms[op.ri].edges[op.ei];
-      const dx = (e.x2 - e.x1) / e.len;
-      const dz = (e.z2 - e.z1) / e.len;
-      const match = rawFindPartner(op.ri, e.x1, e.z1, dx, dz, op.s0, op.s1, op.nx, op.nz, null);
-      if (!match || match.pop.kind !== 'door') continue;
-      const a = Math.min(op.ri, match.pop.ri);
-      const b = Math.max(op.ri, match.pop.ri);
-      const pk = `${a}_${b}`;
-      if (!pairDoorCands.has(pk)) pairDoorCands.set(pk, []);
-      pairDoorCands.get(pk).push({
-        perp: match.perp,
-        ow: match.ovEnd - match.ovStart,
-        tx: (op.x + match.pop.x) * 0.5,
-        tz: (op.z + match.pop.z) * 0.5,
-        id1: op.id,
-        id2: match.pop.id,
-      });
-    }
+        const pMidOnA = (opB.x - eA.x1) * dxA + (opB.z - eA.z1) * dzA;
+        const ovStartA = Math.max(opA.s0, pMidOnA - opB.width * 0.5);
+        const ovEndA = Math.min(opA.s1, pMidOnA + opB.width * 0.5);
+        if (ovEndA - ovStartA < 0.58) continue;
 
-    const suppressedOps = new Set();
-    for (const list of pairDoorCands.values()) {
-      list.sort((a, b) => (a.perp - b.perp) || (b.ow - a.ow));
-      const keptCenters = [];
-      const keptIds = new Set();
-      for (const c of list) {
-        const sameDoor = keptCenters.some(([kx, kz]) => Math.hypot(c.tx - kx, c.tz - kz) <= 0.68);
-        if (sameDoor) {
-          keptIds.add(c.id1);
-          keptIds.add(c.id2);
-          continue;
-        }
-        const closeDup = keptCenters.some(([kx, kz]) => Math.hypot(c.tx - kx, c.tz - kz) < 3.65);
-        if (closeDup) {
-          if (!keptIds.has(c.id1)) suppressedOps.add(c.id1);
-          if (!keptIds.has(c.id2)) suppressedOps.add(c.id2);
-        } else {
-          keptCenters.push([c.tx, c.tz]);
-          keptIds.add(c.id1);
-          keptIds.add(c.id2);
-        }
+        const eB = flObj.rooms[opB.ri].edges[opB.ei];
+        const dxB = (eB.x2 - eB.x1) / eB.len;
+        const dzB = (eB.z2 - eB.z1) / eB.len;
+        const pMidOnB = (opA.x - eB.x1) * dxB + (opA.z - eB.z1) * dzB;
+        const ovStartB = Math.max(opB.s0, pMidOnB - opA.width * 0.5);
+        const ovEndB = Math.min(opB.s1, pMidOnB + opA.width * 0.5);
+        if (ovEndB - ovStartB < 0.58) continue;
+
+        const rA = flObj.rooms[opA.ri];
+        const rB = flObj.rooms[opB.ri];
+        const bothCorr = rA.spaceType === 'corridor' && rB.spaceType === 'corridor';
+        const effKind = bothCorr
+          ? 'arch'
+          : ((opA.kind === 'door' || opB.kind === 'door')
+              ? 'door'
+              : ((opA.kind === 'orb_arch' || opB.kind === 'orb_arch') ? 'orb_arch' : 'arch'));
+
+        const perp = Math.max(0.0, (perpA + perpB) * 0.5);
+        const dist = Math.hypot(opB.x - opA.x, opB.z - opA.z);
+        allPairCands.push({
+          opA,
+          opB,
+          ovStartA,
+          ovEndA,
+          ovStartB,
+          ovEndB,
+          perp,
+          dist,
+          effKind,
+          bothCorr,
+        });
       }
     }
 
-    const findPartnerOpening = (ri, x1, z1, dx, dz, s0, s1, onx, onz) =>
-      rawFindPartner(ri, x1, z1, dx, dz, s0, s1, onx, onz, suppressedOps);
+    allPairCands.sort((a, b) => (a.perp + a.dist * 0.35) - (b.perp + b.dist * 0.35));
+
+    const pairedOpIds = new Set();
+    const pairDoorCenters = new Map();
+    const pairedMatchByOpId = new Map();
+
+    for (const c of allPairCands) {
+      const { opA, opB, ovStartA, ovEndA, ovStartB, ovEndB, perp, effKind, bothCorr } = c;
+      if (pairedOpIds.has(opA.id) || pairedOpIds.has(opB.id)) continue;
+
+      const tx = (opA.x + opB.x) * 0.5;
+      const tz = (opA.z + opB.z) * 0.5;
+      if (effKind === 'door') {
+        const pk = `${Math.min(opA.ri, opB.ri)}_${Math.max(opA.ri, opB.ri)}`;
+        const prev = pairDoorCenters.get(pk) || [];
+        if (prev.some(([kx, kz]) => Math.hypot(tx - kx, tz - kz) < 3.65)) continue;
+        prev.push([tx, tz]);
+        pairDoorCenters.set(pk, prev);
+      }
+
+      pairedOpIds.add(opA.id);
+      pairedOpIds.add(opB.id);
+      pairedMatchByOpId.set(opA.id, { pop: opB, ovStart: ovStartA, ovEnd: ovEndA, perp, effKind, bothCorr });
+      pairedMatchByOpId.set(opB.id, { pop: opA, ovStart: ovStartB, ovEnd: ovEndB, perp, effKind, bothCorr });
+    }
 
     for (let ri = 0; ri < flObj.rooms.length; ri++) {
       const room = flObj.rooms[ri];
@@ -626,10 +684,8 @@ export class BuildingEngine {
         const nextEdge = room.edges[(ei + 1) % room.edges.length];
         const { x1, z1, x2, z2, len, exterior, openings } = edge;
 
-        // Seal any missing short polygon jog (< 0.12m) dropped during CAD extraction so ZERO vertical wall slits exist!
-        const curNbCorr = edge.neighbor != null && flObj.rooms[edge.neighbor]?.spaceType === 'corridor';
-        const nxtNbCorr = nextEdge && nextEdge.neighbor != null && flObj.rooms[nextEdge.neighbor]?.spaceType === 'corridor';
-        if (nextEdge && !(room.spaceType === 'corridor' && (curNbCorr || nxtNbCorr))) {
+        // Seal any missing short polygon jog (< 0.50m) dropped during CAD extraction so ZERO vertical wall slits exist!
+        if (nextEdge) {
           const gapDx = nextEdge.x1 - x2;
           const gapDz = nextEdge.z1 - z2;
           const gapLen = Math.hypot(gapDx, gapDz);
@@ -775,41 +831,35 @@ export class BuildingEngine {
           // INTERIOR WALL — Special soaring open brass colonnade inside the 219 Suite Orb Sanctuary!
           const neighborRoom = edge.neighbor != null ? flObj.rooms[edge.neighbor] : null;
           if (room.is219Suite && neighborRoom && neighborRoom.is219Suite) {
-            // Leave the 219 Suite completely open around the Massive Glowing Orb!
-            // Place only a high vaulted arch spandrel & corner brass pillar
+            // Leave the 219 Suite open around the Massive Glowing Orb while sealing floor/ceiling/corner seams!
             const archTop = 5.65;
             addGeo(
               'suite219Wall',
               makeSlopedQuad(x1, z1, yAt(0) + archTop, yAt(0) + roomH, x2, z2, yAt(1) + archTop, yAt(1) + roomH, inx, inz, 0.25, 0.25)
             );
-            addGeo('brassTrim', makeOrientedBox((x1 + x2) * 0.5, yAt(0.5) + archTop, (z1 + z2) * 0.5, len, 0.16, 0.22, angleY));
+            const mx219 = (x1 + x2) * 0.5 + edge.nx * 0.11;
+            const mz219 = (z1 + z2) * 0.5 + edge.nz * 0.11;
+            const my219 = yAt(0.5);
+            addGeo('brassTrim', makeOrientedBox(mx219, my219 + archTop, mz219, len + 0.12, 0.18, 0.38, angleY));
+            addGeo('suite219Floor', makeOrientedBox(mx219, my219 - 0.025, mz219, len + 0.20, 0.05, 0.44, angleY));
+            addGeo('guastavinoCeiling', makeOrientedBox(mx219, my219 + roomH + 0.025, mz219, len + 0.20, 0.06, 0.44, angleY));
+            addGeo('brassTrim', makeOrientedBox(x1 + edge.nx * 0.11, yAt(0) + roomH * 0.5, z1 + edge.nz * 0.11, 0.22, roomH, 0.38, angleY));
             continue;
           }
 
-          // Seamless open hallway between adjacent split corridor polygons (no fake internal walls, frames, or pilasters!)
-          if (room.spaceType === 'corridor' && neighborRoom && neighborRoom.spaceType === 'corridor') {
-            continue;
-          }
-
-          // Split around synced doorway / archway openings — require an opposing overlapping partner!
+          // Split around strictly mutual 1-to-1 paired doorway / archway openings!
           const edgeIntervals = mergedEdgeIntervals[ri][ei] || [];
           const spans = [];
           let cur = 0;
 
           for (const iv of edgeIntervals) {
-            if (iv.opId != null && suppressedOps.has(iv.opId)) continue;
-            const s0 = Math.max(cur + 0.01, iv.s0);
-            const s1 = Math.min(len - 0.01, iv.s1);
-            if (s1 - s0 < 0.58) continue;
-
-            const match = findPartnerOpening(ri, x1, z1, dx, dz, s0, s1, edge.nx, edge.nz);
+            const match = iv.opId != null ? pairedMatchByOpId.get(iv.opId) : null;
             if (!match) continue;
+            const oStart = Math.max(cur + 0.01, match.ovStart);
+            const oEnd = Math.min(len - 0.01, match.ovEnd);
+            if (oEnd - oStart < 0.56) continue;
 
-            const { pop: partner, ovStart: oStart, ovEnd: oEnd, perp: perpDist } = match;
-            const effKind = (iv.kind === 'door' || partner.kind === 'door')
-              ? 'door'
-              : ((iv.kind === 'orb_arch' || partner.kind === 'orb_arch') ? 'orb_arch' : 'arch');
-
+            const { pop: partner, perp: perpDist, effKind, bothCorr } = match;
             if (oStart - cur > 0.002) {
               spans.push({ s: cur, e: oStart, solid: true });
             }
@@ -818,6 +868,7 @@ export class BuildingEngine {
               e: oEnd,
               solid: false,
               kind: effKind,
+              bothCorr: Boolean(bothCorr),
               perpDist,
               sharedRoomH: Math.min(roomH, partner.roomH),
               partnerRi: partner.ri,
@@ -927,11 +978,15 @@ export class BuildingEngine {
               if (!doorDedup.has(dKey)) {
                 doorDedup.add(dKey);
                 const trimMat = sp.kind === 'orb_arch' ? 'brassTrim' : 'woodTrim';
-                // Full-depth top lintel soffit, left & right jambs, AND floor threshold bridge sealing the entire wall cavity!
-                addGeo(trimMat, makeOrientedBox(tx, my + openH + 0.04, tz, ow + 0.14, 0.16, tunnelD, angleY));
+                // Full-depth top lintel soffit, left & right jambs, AND watertight floor bridge sealing the entire wall cavity!
+                addGeo(trimMat, makeOrientedBox(tx, my + openH + 0.04, tz, ow + 0.16, 0.16, tunnelD, angleY));
                 addGeo(trimMat, makeOrientedBox(sx + edge.nx * halfCav, my + openH * 0.5, sz + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
                 addGeo(trimMat, makeOrientedBox(ex + edge.nx * halfCav, my + openH * 0.5, ez + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
-                addGeo('woodTrim', makeOrientedBox(tx, my + 0.008, tz, ow + 0.12, 0.022, tunnelD, angleY));
+                if (sp.bothCorr) {
+                  addGeo('terrazzoFloor', makeOrientedBox(tx, my - 0.024, tz, ow + 0.24, 0.06, tunnelD + 0.10, angleY));
+                } else {
+                  addGeo('woodTrim', makeOrientedBox(tx, my + 0.008, tz, ow + 0.14, 0.024, tunnelD + 0.04, angleY));
+                }
 
                 // Add Star-Trek-style parting translucent frosted-glass sliding doors!
                 if (sp.kind === 'door' && ow <= 2.35) {

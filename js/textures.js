@@ -2,7 +2,7 @@
 // (Henry Hornbostel buff/red Kittanning brick, Guastavino herringbone terracotta vaults,
 // speckled institutional terrazzo, aged plaster, reclaimed oak, and riveted brass)
 import * as THREE from '../vendor/three.module.min.js';
-import { createCampusFlyerTextures } from './media.js?v=22';
+import { createCampusFlyerTextures } from './media.js?v=23';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -365,18 +365,18 @@ export function createTextures() {
   ];
   const archivalPlates = {};
   for (const name of plateNames) {
-    const t = loader.load(`assets/plates/${name}.jpg?v=22`);
+    const t = loader.load(`assets/plates/${name}.jpg?v=23`);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     archivalPlates[name] = t;
   }
 
   // Photographic texture maps (generated, then optimized for the web)
-  const crateWoodMap = loader.load('assets/textures/crate_wood.jpg?v=22');
+  const crateWoodMap = loader.load('assets/textures/crate_wood.jpg?v=23');
   crateWoodMap.colorSpace = THREE.SRGBColorSpace;
   crateWoodMap.wrapS = crateWoodMap.wrapT = THREE.RepeatWrapping;
   crateWoodMap.anisotropy = 4;
-  const antiqueGlobeMap = loader.load('assets/textures/antique_globe.jpg?v=22');
+  const antiqueGlobeMap = loader.load('assets/textures/antique_globe.jpg?v=23');
   antiqueGlobeMap.colorSpace = THREE.SRGBColorSpace;
   antiqueGlobeMap.anisotropy = 4;
 
