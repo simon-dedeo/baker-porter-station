@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=15';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=15';
-import { zetaCritical } from './zeta.js?v=15';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=16';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=16';
+import { zetaCritical } from './zeta.js?v=16';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -66,13 +66,23 @@ function makePlaqueTexture(title, subtitle) {
   ctx.strokeStyle = '#c89e4e';
   ctx.lineWidth = 8;
   ctx.strokeRect(8, 8, 496, 144);
-  ctx.fillStyle = '#f2dca8';
-  ctx.font = 'bold 34px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText(title, 256, 72);
+  ctx.fillStyle = '#f2dca8';
+  let tPx = 34;
+  while (tPx > 18) {
+    ctx.font = `bold ${tPx}px Georgia, serif`;
+    if (ctx.measureText(title).width <= 468) break;
+    tPx--;
+  }
+  ctx.fillText(title, 256, 72, 468);
   ctx.fillStyle = '#bfa678';
-  ctx.font = '24px Trebuchet MS, sans-serif';
-  ctx.fillText(subtitle, 256, 118);
+  let sPx = 24;
+  while (sPx > 14) {
+    ctx.font = `${sPx}px "Trebuchet MS", sans-serif`;
+    if (ctx.measureText(subtitle).width <= 468) break;
+    sPx--;
+  }
+  ctx.fillText(subtitle, 256, 118, 468);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

@@ -18,7 +18,7 @@ export const FIELD_JOURNALS = {
   grad_lounge: {
     id: 'grad_lounge',
     artKey: 'miami_gaiasphere',
-    artUrl: 'assets/art/miami_gaiasphere.jpg?v=15',
+    artUrl: 'assets/art/miami_gaiasphere.jpg?v=16',
     dept: 'Graduate Lounge · Evacuation Note',
     title: 'Departure for the Miami Gaiasphere',
     author: 'Left beside your mug — 03:40 Station Time',
@@ -27,7 +27,7 @@ export const FIELD_JOURNALS = {
   pittsburgh_miracle: {
     id: 'pittsburgh_miracle',
     artKey: 'pittsburgh_miracle',
-    artUrl: 'assets/art/pittsburgh_miracle.jpg?v=15',
+    artUrl: 'assets/art/pittsburgh_miracle.jpg?v=16',
     dept: 'Philosophy · Field Journal I',
     title: 'On the Launching of the Halls',
     author: 'Notes of an Alchemist, Baker 1st Floor',
@@ -36,7 +36,7 @@ export const FIELD_JOURNALS = {
   riemannian_signal: {
     id: 'riemannian_signal',
     artKey: 'riemannian_signal',
-    artUrl: 'assets/art/riemannian_signal.jpg?v=15',
+    artUrl: 'assets/art/riemannian_signal.jpg?v=16',
     dept: 'Porter 100 Auditorium · Field Journal II',
     title: 'Non-Periodic Prime Harmonics',
     author: 'Marginalia on the Lecture Slate',
@@ -45,7 +45,7 @@ export const FIELD_JOURNALS = {
   dietrich_alchemy: {
     id: 'dietrich_alchemy',
     artKey: 'dietrich_alchemy',
-    artUrl: 'assets/art/dietrich_alchemy.jpg?v=15',
+    artUrl: 'assets/art/dietrich_alchemy.jpg?v=16',
     dept: 'Level A Subterranean Spine · Field Journal III',
     title: 'Four Relays Beneath the Slope',
     author: 'Maintenance & Engineering Log',
@@ -54,7 +54,7 @@ export const FIELD_JOURNALS = {
   orb_219_blueprint: {
     id: 'orb_219_blueprint',
     artKey: 'orb_219_blueprint',
-    artUrl: 'assets/art/orb_219_blueprint.jpg?v=15',
+    artUrl: 'assets/art/orb_219_blueprint.jpg?v=16',
     dept: 'Suite 219 Observatory · Field Journal IV',
     title: 'The Containment Rotunda',
     author: 'Final Entry — Dietrich Theosophical Archive',
@@ -78,7 +78,7 @@ export function createSetpieceTextures() {
   ];
   const customArt = {};
   for (const name of artNames) {
-    const t = loader.load(`assets/art/${name}.jpg?v=15`);
+    const t = loader.load(`assets/art/${name}.jpg?v=16`);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     customArt[name] = t;
@@ -121,31 +121,31 @@ export function createSetpieceTextures() {
       ctx.strokeStyle = 'rgba(235,235,225,0.45)';
       ctx.beginPath(); ctx.moveTo(34, 215); ctx.lineTo(600, 215); ctx.stroke();
       ctx.fillStyle = 'rgba(255,160,140,0.9)';
-      ctx.font = 'bold 20px Georgia, serif';
-      ctx.fillText('→ NON-PERIODIC!  CHECK SUITE 219 CONTAINMENT', 42, 344);
+      ctx.font = 'bold 19px Georgia, serif';
+      ctx.fillText('→ NON-PERIODIC!  CHECK SUITE 219 CONTAINMENT', 34, 344, W - 68);
     } else if (variant === 1) {
       // Orbital Epicycles & Baker-Porter Drift Vector
       ctx.font = '24px Georgia, serif';
-      ctx.fillText('ORBITAL DRIFT · SATURN → OUTER BELT', 34, 52);
+      ctx.fillText('ORBITAL DRIFT · SATURN → OUTER BELT', 34, 52, W - 68);
       // Nested Keplerian ellipses
       for (let r = 1; r <= 4; r++) {
         ctx.beginPath();
-        ctx.ellipse(210, 215, r * 38, r * 24, -0.22, 0, Math.PI * 2);
+        ctx.ellipse(196, 215, r * 36, r * 23, -0.22, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.fillStyle = 'rgba(255,214,120,0.9)';
-      ctx.beginPath(); ctx.arc(210, 215, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(196, 215, 10, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(240,242,235,0.88)';
-      ctx.font = '19px Georgia, serif';
-      ctx.fillText('T² / a³ = 4π² / GM', 405, 140);
-      ctx.fillText('Δv = +0.042 m/s', 405, 182);
-      ctx.fillText('Hull Grade: 1.8m E→W', 405, 224);
+      ctx.font = '18.5px Georgia, serif';
+      ctx.fillText('T² / a³ = 4π² / GM', 368, 140, W - 396);
+      ctx.fillText('Δv = +0.042 m/s', 368, 182, W - 396);
+      ctx.fillText('Hull Grade: 1.8m E→W', 368, 224, W - 396);
       ctx.fillStyle = 'rgba(160,230,255,0.88)';
-      ctx.fillText('Miami Gaiasphere: 14.2 AU', 405, 290);
+      ctx.fillText('Miami Gaiasphere: 14.2 AU', 368, 290, W - 396);
     } else {
       // Bayesian Probability & Harmonic Relays
       ctx.font = '26px Georgia, serif';
-      ctx.fillText('P(H | E) = P(E | H) · P(H) / P(E)', 38, 60);
+      ctx.fillText('P(H | E) = P(E | H) · P(H) / P(E)', 38, 60, W - 76);
       // Bell curve sketch
       ctx.beginPath();
       for (let i = 0; i <= 260; i++) {
@@ -158,7 +158,7 @@ export function createSetpieceTextures() {
       ctx.beginPath(); ctx.moveTo(50, 272); ctx.lineTo(570, 272); ctx.stroke();
       ctx.fillStyle = 'rgba(255,222,138,0.88)';
       ctx.font = '19px "Trebuchet MS", sans-serif';
-      ctx.fillText('4 HARMONIC RELAYS:  PHILOSOPHY · STATS · CEE · LEVEL A', 38, 336);
+      ctx.fillText('4 HARMONIC RELAYS:  PHILOSOPHY · STATS · CEE · LEVEL A', 38, 336, W - 76);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -195,7 +195,7 @@ export function createSetpieceTextures() {
     return tex;
   }
 
-  const persianRug = loader.load('assets/textures/persian_rug.jpg?v=15');
+  const persianRug = loader.load('assets/textures/persian_rug.jpg?v=16');
   persianRug.colorSpace = THREE.SRGBColorSpace;
   persianRug.anisotropy = 4;
 

@@ -17,26 +17,61 @@ function seededRand(seed) {
   };
 }
 
-function wrapText(ctx, text, x, y, maxWidth, lineHeight, align = 'left') {
+function drawFittedLine(ctx, text, x, y, maxWidth, styleWeight, basePx, family, align = 'left', minPx = 9) {
   ctx.textAlign = align;
-  const words = text.split(' ');
+  const prefix = styleWeight ? `${styleWeight} ` : '';
+  let px = basePx;
+  while (px > minPx) {
+    ctx.font = `${prefix}${px}px ${family}`;
+    if (ctx.measureText(text).width <= maxWidth) break;
+    px -= 0.5;
+  }
+  ctx.font = `${prefix}${px}px ${family}`;
+  ctx.fillText(text, x, y, maxWidth);
+  return px;
+}
+
+function wrapLinesForWidth(ctx, text, widthFn) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines = [];
   let line = '';
-  let cy = y;
   for (let i = 0; i < words.length; i++) {
+    const maxW = typeof widthFn === 'function' ? widthFn(lines.length) : widthFn;
     const test = line ? `${line} ${words[i]}` : words[i];
-    if (ctx.measureText(test).width > maxWidth && line) {
-      ctx.fillText(line, x, cy);
+    if (ctx.measureText(test).width > maxW && line) {
+      lines.push({ text: line, maxW });
       line = words[i];
-      cy += lineHeight;
     } else {
       line = test;
     }
   }
   if (line) {
-    ctx.fillText(line, x, cy);
-    cy += lineHeight;
+    const maxW = typeof widthFn === 'function' ? widthFn(lines.length) : widthFn;
+    lines.push({ text: line, maxW });
   }
-  return cy;
+  return lines;
+}
+
+function drawFittedParagraph(ctx, text, x, topY, widthFn, maxBottomY, styleWeight, basePx, family, lineRatio = 1.38, align = 'left', minPx = 12) {
+  ctx.textAlign = align;
+  const prefix = styleWeight ? `${styleWeight} ` : '';
+  let px = basePx;
+  let lines = [];
+  let lh = Math.round(px * lineRatio);
+  while (px >= minPx) {
+    ctx.font = `${prefix}${px}px ${family}`;
+    lh = Math.round(px * lineRatio);
+    lines = wrapLinesForWidth(ctx, text, widthFn);
+    const fitsHeight = topY + Math.max(0, lines.length - 1) * lh <= maxBottomY;
+    const fitsWords = lines.every((l) => ctx.measureText(l.text).width <= l.maxW + 1);
+    if (fitsHeight && fitsWords) break;
+    px -= 1;
+  }
+  ctx.font = `${prefix}${Math.max(minPx, px)}px ${family}`;
+  for (let i = 0; i < lines.length; i++) {
+    ctx.fillText(lines[i].text, x, topY + i * lh, lines[i].maxW);
+  }
+  return topY + lines.length * lh;
 }
 
 // =========================================================================
@@ -190,7 +225,7 @@ export function createCampusFlyerTextures() {
       subhead: 'AGED GRUYÈRE & ALPINE FLIGHT',
       body: 'Thursdays 6 PM in the Grad Lounge. Crackers, cider, and cellar reserves while supplies last. Please do not wake anyone napping on the sofa.',
       footer: 'CMU CHEESE CLUB · GRAD LOUNGE',
-      tearText: 'CHEESE CLUB THU 6PM',
+      tearText: 'CHEESE THU 6PM',
       icon: 'none',
     },
     {
@@ -239,7 +274,7 @@ export function createCampusFlyerTextures() {
       subhead: 'FORMALIZING MATHEMATICS IN LEAN 4',
       body: 'Wednesdays 5:30 PM · Baker Hall 150. Prove theorems in Lean 4, explore Mathlib, play tactic golf, and work on formalizing the Riemann Hypothesis (eventually). All majors & beginners welcome.',
       footer: 'leanprover-community · Baker 150 · Pizza provided',
-      tearText: 'CMU LEAN CLUB WED 5:30',
+      tearText: 'LEAN CLUB WED 5:30',
       icon: 'lean',
     },
     {
@@ -376,94 +411,85 @@ export function createCampusFlyerTextures() {
     ctx.restore();
 
     const pad = 42;
+    const contentW = W - pad * 2;
+    const footerY = p.style === 'tearoff' ? H - 154 : H - 62;
+    const bodyBottomLimit = footerY - 40;
+    const sans = '"Helvetica Neue", Arial, sans-serif';
+    const serif = 'Georgia, "Times New Roman", serif';
     let y = 68;
 
     if (p.style === 'newspaper') {
       // Classic Tartan broadsheet front-page layout
       ctx.fillStyle = p.ink;
-      ctx.fillRect(pad, 48, W - pad * 2, 4);
+      ctx.fillRect(pad, 48, contentW, 4);
       ctx.fillStyle = p.accent;
-      ctx.font = 'bold 14px "Helvetica Neue", Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(p.kicker, W / 2, 74);
+      drawFittedLine(ctx, p.kicker, W / 2, 74, contentW, 'bold', 14, sans, 'center', 10);
       ctx.fillStyle = p.ink;
-      ctx.font = 'bold 64px Georgia, "Times New Roman", serif';
-      ctx.fillText(p.headline, W / 2, 146);
-      ctx.fillRect(pad, 162, W - pad * 2, 3);
-      ctx.fillRect(pad, 169, W - pad * 2, 1.5);
-      ctx.font = 'bold 24px Georgia, serif';
-      y = wrapText(ctx, p.subhead, pad, 214, W - pad * 2, 30, 'left');
+      drawFittedLine(ctx, p.headline, W / 2, 144, contentW, 'bold', 60, serif, 'center', 34);
+      ctx.fillRect(pad, 160, contentW, 3);
+      ctx.fillRect(pad, 167, contentW, 1.5);
+      y = drawFittedParagraph(ctx, p.subhead, pad, 208, contentW, 290, 'bold', 22, serif, 1.32, 'left', 15);
       ctx.fillStyle = p.ink;
-      ctx.fillRect(pad, y + 4, 160, 2);
-      ctx.font = '21px Georgia, serif';
-      y = wrapText(ctx, p.body, pad, y + 42, W - pad * 2, 31, 'left');
+      ctx.fillRect(pad, y + 2, 160, 2);
+      y = drawFittedParagraph(ctx, p.body, pad, y + 36, contentW, bodyBottomLimit, '', 21, serif, 1.44, 'left', 14);
     } else if (p.style === 'playbill') {
       // Crisp double-rule dark theatrical / astronomy poster
+      const pbW = W - 104;
       ctx.strokeStyle = p.accent;
       ctx.lineWidth = 4;
       ctx.strokeRect(26, 26, W - 52, H - 52);
       ctx.lineWidth = 1.5;
       ctx.strokeRect(36, 36, W - 72, H - 72);
       ctx.fillStyle = p.accent;
-      ctx.font = 'bold 15px "Helvetica Neue", Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(p.kicker, W / 2, 84);
+      drawFittedLine(ctx, p.kicker, W / 2, 84, pbW, 'bold', 15, sans, 'center', 10);
       ctx.fillStyle = p.ink;
-      ctx.font = 'bold 54px Georgia, serif';
-      ctx.fillText(p.headline, W / 2, 156);
-      if (p.icon !== 'none') drawIcon(ctx, p.icon, W / 2, 232, 42, p.accent);
+      drawFittedLine(ctx, p.headline, W / 2, 152, pbW, 'bold', 52, serif, 'center', 30);
+      if (p.icon !== 'none') drawIcon(ctx, p.icon, W / 2, 228, 40, p.accent);
       ctx.fillStyle = p.accent;
-      ctx.font = 'bold 20px "Helvetica Neue", Arial, sans-serif';
-      y = wrapText(ctx, p.subhead, W / 2, 316, W - 104, 28, 'center');
+      y = drawFittedParagraph(ctx, p.subhead, W / 2, 310, pbW, 368, 'bold', 19, sans, 1.35, 'center', 14);
       ctx.fillStyle = p.ink;
-      ctx.font = '20px Georgia, serif';
-      y = wrapText(ctx, p.body, W / 2, y + 26, W - 104, 30, 'center');
+      y = drawFittedParagraph(ctx, p.body, W / 2, y + 22, pbW, bodyBottomLimit, '', 20, serif, 1.45, 'center', 14);
     } else {
       // Modern Swiss / Photocopy left-aligned campus poster (notice, grid, zine, tearoff)
-      // Bold top color slash bar
       ctx.fillStyle = p.accent;
-      ctx.fillRect(pad, 46, W - pad * 2, 10);
+      ctx.fillRect(pad, 46, contentW, 10);
       ctx.fillStyle = p.ink;
-      ctx.font = 'bold 15px "Helvetica Neue", Arial, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(p.kicker, pad, 84);
+      drawFittedLine(ctx, p.kicker, pad, 84, contentW, 'bold', 15, sans, 'left', 10);
 
-      // Oversized crisp grotesque headline
+      // Oversized crisp grotesque headline (auto-fitted cleanly within margins)
       ctx.fillStyle = p.ink;
-      ctx.font = '900 62px "Helvetica Neue", Arial, sans-serif';
-      ctx.fillText(p.headline, pad, 158);
+      drawFittedLine(ctx, p.headline, pad, 154, contentW, '900', 58, sans, 'left', 32);
 
       // Subhead ribbon
       ctx.fillStyle = p.accent;
-      ctx.fillRect(pad, 178, W - pad * 2, 44);
+      ctx.fillRect(pad, 174, contentW, 44);
       ctx.fillStyle = p.paper;
-      ctx.font = 'bold 21px "Helvetica Neue", Arial, sans-serif';
-      ctx.fillText(p.subhead, pad + 14, 207);
+      drawFittedLine(ctx, p.subhead, pad + 14, 203, contentW - 28, 'bold', 20, sans, 'left', 12);
 
-      // Optional graphic emblem tucked to the right
+      // Optional graphic emblem tucked to the right (lines below the icon use full poster width)
       const hasIcon = p.icon !== 'none';
       if (hasIcon) {
-        drawIcon(ctx, p.icon, W - pad - 56, 300, 44, p.accent);
+        drawIcon(ctx, p.icon, W - pad - 52, 294, 42, p.accent);
       }
 
       ctx.fillStyle = p.ink;
-      ctx.font = '22px "Helvetica Neue", Arial, sans-serif';
-      const bodyMaxW = hasIcon ? W - pad * 2 - 128 : W - pad * 2;
-      y = wrapText(ctx, p.body, pad, 268, bodyMaxW, 32, 'left');
+      const widthForLine = (lineIdx) => (hasIcon && lineIdx < 4 ? contentW - 120 : contentW);
+      y = drawFittedParagraph(ctx, p.body, pad, 260, widthForLine, bodyBottomLimit, '', 21, sans, 1.42, 'left', 14);
     }
 
     // Footer bar
-    const footerY = p.style === 'tearoff' ? H - 148 : H - 62;
     ctx.fillStyle = p.accent;
-    ctx.fillRect(pad, footerY - 26, W - pad * 2, 2);
+    ctx.fillRect(pad, footerY - 26, contentW, 2);
     ctx.fillStyle = p.ink;
-    ctx.font = 'bold 17px "Helvetica Neue", Arial, sans-serif';
-    ctx.textAlign = p.style === 'playbill' ? 'center' : 'left';
-    ctx.fillText(p.footer, p.style === 'playbill' ? W / 2 : pad, footerY);
+    const footAlign = p.style === 'playbill' ? 'center' : 'left';
+    const footX = p.style === 'playbill' ? W / 2 : pad;
+    const footMaxW = p.style === 'playbill' ? W - 104 : contentW;
+    drawFittedLine(ctx, p.footer, footX, footerY, footMaxW, 'bold', 16.5, sans, footAlign, 11);
 
     // Realistic tear-off strips at the bottom (with 1-2 tabs already torn away!)
     if (p.style === 'tearoff') {
-      const tabTop = H - 118;
+      const tabTop = H - 126;
+      const maxTabTextW = H - tabTop - 18;
       ctx.strokeStyle = p.ink;
       ctx.setLineDash([6, 4]);
       ctx.lineWidth = 2;
@@ -482,12 +508,10 @@ export function createCampusFlyerTextures() {
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(i * tw, tabTop); ctx.lineTo(i * tw, H); ctx.stroke();
         ctx.save();
-        ctx.translate(i * tw + tw * 0.54, H - 12);
+        ctx.translate(i * tw + tw * 0.55, H - 10);
         ctx.rotate(-Math.PI / 2);
         ctx.fillStyle = p.ink;
-        ctx.font = 'bold 13px "Helvetica Neue", Arial, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(p.tearText || p.headline, 0, 0);
+        drawFittedLine(ctx, p.tearText || p.headline, 0, 0, maxTabTextW, 'bold', 12.5, sans, 'left', 8.5);
         ctx.restore();
       }
     }
@@ -1283,26 +1307,26 @@ export function makeProjectionScreenTexture(entry, deptLabel, theme = 'amber') {
   ctx.strokeRect(20, 20, W - 40, H - 40);
 
   // Department & archive header
+  const innerW = W - 76;
+  const sans = '"Helvetica Neue", Arial, sans-serif';
+  const serif = 'Georgia, serif';
   ctx.fillStyle = dim;
-  ctx.font = 'bold 14px "Helvetica Neue", Arial, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(`ARCHIVE PROJECTION · ${deptLabel.toUpperCase()}`, 38, 52);
+  drawFittedLine(ctx, `ARCHIVE PROJECTION · ${deptLabel.toUpperCase()}`, 38, 50, innerW, 'bold', 14, sans, 'left', 10);
 
   ctx.fillStyle = glow;
-  ctx.font = 'bold 24px Georgia, serif';
-  ctx.fillText(entry.work, 38, 88);
+  const workNextY = drawFittedParagraph(ctx, entry.work, 38, 84, innerW, 118, 'bold', 24, serif, 1.24, 'left', 16);
 
+  const authorY = workNextY + 4;
   ctx.fillStyle = dim;
-  ctx.font = 'italic 18px Georgia, serif';
-  ctx.fillText(entry.author, 38, 116);
+  drawFittedLine(ctx, entry.author, 38, authorY, innerW, 'italic', 18, serif, 'left', 13);
 
+  const ruleY = authorY + 14;
   ctx.fillStyle = dim;
-  ctx.fillRect(38, 132, W - 76, 1.5);
+  ctx.fillRect(38, ruleY, innerW, 1.5);
 
-  // Main readable public-domain excerpt
+  // Main readable public-domain excerpt (auto-fitted vertically & horizontally within glass frame)
   ctx.fillStyle = theme === 'cyan' ? '#d8f4ff' : '#f7e6bf';
-  ctx.font = '22px Georgia, serif';
-  wrapText(ctx, `“${entry.excerpt}”`, 38, 174, W - 76, 33, 'left');
+  drawFittedParagraph(ctx, `“${entry.excerpt}”`, 38, ruleY + 38, innerW, H - 36, '', 22, serif, 1.46, 'left', 14);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1350,54 +1374,48 @@ export function makeMakingMathFlyerTexture(variant = 0) {
   ctx.stroke();
   ctx.restore();
 
-  const pad = 40;
+  const pad = 38;
+  const maxW = W - pad * 2;
+  const sans = '"Helvetica Neue", Arial, sans-serif';
+  const serif = 'Georgia, "Times New Roman", serif';
   ctx.fillStyle = accent;
-  ctx.fillRect(pad, 40, W - pad * 2, 9);
+  ctx.fillRect(pad, 40, maxW, 9);
 
-  ctx.textAlign = 'left';
   ctx.fillStyle = sub;
-  ctx.font = 'bold 15px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('DIETRICH COLLEGE · DEPT. OF SOCIAL & DECISION SCIENCES', pad, 76);
+  drawFittedLine(ctx, 'DIETRICH COLLEGE · DEPT. OF SOCIAL & DECISION SCIENCES', pad, 74, maxW, 'bold', 14, sans, 'left', 10);
 
+  // Keep MAKING / MATH clear of the large right-aligned ζ glyph
   ctx.fillStyle = ink;
-  ctx.font = '900 76px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('MAKING', pad, 156);
-  ctx.fillText('MATH', pad, 230);
+  drawFittedLine(ctx, 'MAKING', pad, 154, maxW - 108, '900', 74, sans, 'left', 48);
+  drawFittedLine(ctx, 'MATH', pad, 226, maxW - 108, '900', 74, sans, 'left', 48);
 
   ctx.fillStyle = accent;
-  ctx.font = 'bold 24px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('THE COGNITIVE SCIENCE', pad, 272);
-  ctx.fillText('OF MATHEMATICS', pad, 302);
+  drawFittedLine(ctx, 'THE COGNITIVE SCIENCE', pad, 270, maxW, 'bold', 24, sans, 'left', 16);
+  drawFittedLine(ctx, 'OF MATHEMATICS', pad, 300, maxW, 'bold', 24, sans, 'left', 16);
 
   ctx.fillStyle = ink;
-  ctx.font = 'italic 31px Georgia, "Times New Roman", serif';
-  ctx.fillText('what do the Riemannians want?', pad, 362);
+  drawFittedLine(ctx, 'what do the Riemannians want?', pad, 360, maxW, 'italic', 29, serif, 'left', 18);
 
   // Big ζ glyph at right
   ctx.fillStyle = accent;
   ctx.globalAlpha = 0.9;
-  ctx.font = 'italic bold 150px Georgia, serif';
+  ctx.font = 'italic bold 144px Georgia, serif';
   ctx.textAlign = 'right';
-  ctx.fillText('ζ', W - pad + 4, 238);
+  ctx.fillText('ζ', W - pad, 234);
   ctx.globalAlpha = 1;
 
   // Course details block
-  ctx.textAlign = 'left';
   ctx.fillStyle = accent;
-  ctx.fillRect(pad, 400, W - pad * 2, 3);
+  ctx.fillRect(pad, 398, maxW, 3);
   ctx.fillStyle = ink;
-  ctx.font = 'bold 38px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('88-383 / 88-783', pad, 452);
-  ctx.font = '26px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('Taught by Dr. Amritpal Singh', pad, 498);
-  ctx.font = 'bold 30px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('MW 11:00 – 12:20', pad, 544);
+  drawFittedLine(ctx, '88-383 / 88-783', pad, 450, maxW, 'bold', 38, sans, 'left', 22);
+  drawFittedLine(ctx, 'Taught by Dr. Amritpal Singh', pad, 496, maxW, '', 26, sans, 'left', 16);
+  drawFittedLine(ctx, 'MW 11:00 – 12:20', pad, 542, maxW, 'bold', 30, sans, 'left', 18);
   ctx.fillStyle = accent;
-  ctx.fillRect(pad, 572, W - pad * 2, 3);
+  ctx.fillRect(pad, 570, maxW, 3);
   ctx.fillStyle = sub;
-  ctx.font = '18px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('Number sense · proof · intuition · alien signal structure', pad, 606);
-  ctx.fillText('Undergraduate & graduate sections · open to all majors', pad, 634);
+  drawFittedLine(ctx, 'Number sense · proof · intuition · alien signal structure', pad, 604, maxW, '', 17, sans, 'left', 11);
+  drawFittedLine(ctx, 'Undergraduate & graduate sections · open to all majors', pad, 632, maxW, '', 17, sans, 'left', 11);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1432,32 +1450,40 @@ export function makeLeanClubSignTexture(variant = 0) {
   ctx.strokeRect(28, 28, W - 56, H - 56);
 
   // Header badge
+  const innerW = W - 84;
+  const sans = '"Helvetica Neue", Arial, sans-serif';
+  const mono = '"SF Mono", Menlo, Consolas, monospace';
   ctx.fillStyle = '#e0ba68';
-  ctx.font = 'bold 16px "Helvetica Neue", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('CARNEGIE MELLON UNIVERSITY · BAKER HALL', W / 2, 68);
+  drawFittedLine(ctx, 'CARNEGIE MELLON UNIVERSITY · BAKER HALL', W / 2, 68, innerW, 'bold', 15.5, sans, 'center', 10);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 50px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('CMU LEAN CLUB', W / 2, 128);
+  drawFittedLine(ctx, 'CMU LEAN CLUB', W / 2, 126, innerW, '900', 48, sans, 'center', 28);
 
   ctx.fillStyle = '#6bb8ff';
-  ctx.fillRect(46, 146, W - 92, 4);
+  ctx.fillRect(42, 145, W - 84, 4);
 
   ctx.fillStyle = '#c8e4ff';
-  ctx.font = 'bold 21px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText(
+  drawFittedLine(
+    ctx,
     variant === 0 ? 'LEAN 4 FORMALIZATION & PROOF NIGHT' : 'HOSKINSON CENTER · TACTIC WORKSHOP',
     W / 2,
-    186
+    184,
+    innerW,
+    'bold',
+    20,
+    sans,
+    'center',
+    12
   );
 
-  // Authentic Lean 4 code snippet block
-  ctx.fillStyle = 'rgba(8, 12, 20, 0.72)';
-  ctx.fillRect(44, 212, W - 88, 224);
+  // Authentic Lean 4 code snippet block (auto-fitted to box width)
+  const boxX = 38, boxW = W - 76;
+  const codePadX = 50, codeMaxW = W - 100;
+  ctx.fillStyle = 'rgba(8, 12, 20, 0.74)';
+  ctx.fillRect(boxX, 210, boxW, 224);
   ctx.strokeStyle = 'rgba(107, 184, 255, 0.45)';
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(44, 212, W - 88, 224);
+  ctx.strokeRect(boxX, 210, boxW, 224);
 
   const lines = variant === 0
     ? [
@@ -1477,32 +1503,43 @@ export function makeLeanClubSignTexture(variant = 0) {
         ['  ', '#fff', '-- #check @riemannZeta', '#7f8fa6'],
       ];
 
+  // Pick one crisp monospace font size so all 6 code lines fit cleanly inside codeMaxW
+  let codePx = 16;
+  while (codePx > 10.5) {
+    ctx.font = `${codePx}px ${mono}`;
+    const widest = Math.max(...lines.map(([kw, , rest]) => ctx.measureText(kw + rest).width));
+    if (widest <= codeMaxW) break;
+    codePx -= 0.5;
+  }
+  ctx.font = `${codePx}px ${mono}`;
   ctx.textAlign = 'left';
-  ctx.font = '17px "SF Mono", Menlo, Consolas, monospace';
   lines.forEach(([kw, kwCol, rest, restCol], idx) => {
-    const ly = 248 + idx * 30;
+    const ly = 246 + idx * 30;
     ctx.fillStyle = kwCol;
-    ctx.fillText(kw, 60, ly);
+    ctx.fillText(kw, codePadX, ly);
     const kwW = ctx.measureText(kw).width;
     ctx.fillStyle = restCol;
-    ctx.fillText(rest, 60 + kwW, ly);
+    ctx.fillText(rest, codePadX + kwW, ly, Math.max(20, codeMaxW - kwW));
   });
 
   // Footer details & directional arrow
-  ctx.textAlign = 'center';
   ctx.fillStyle = '#f2dca8';
-  ctx.font = 'bold 23px Georgia, serif';
-  ctx.fillText(
+  drawFittedLine(
+    ctx,
     variant === 0 ? 'WEDNESDAYS · 5:30 PM · BAKER 150' : 'THIS WAY TO PHILOSOPHY WING →',
     W / 2,
-    492
+    488,
+    innerW,
+    'bold',
+    22,
+    'Georgia, serif',
+    'center',
+    13
   );
   ctx.fillStyle = '#b9c8d8';
-  ctx.font = '19px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('Beginners & experienced provers welcome.', W / 2, 532);
+  drawFittedLine(ctx, 'Beginners & experienced provers welcome.', W / 2, 530, innerW, '', 18.5, sans, 'center', 12);
   ctx.fillStyle = '#6bb8ff';
-  ctx.font = 'bold 18px "SF Mono", Menlo, monospace';
-  ctx.fillText('∀ P : Prop, Lean4 → Verified  ·  No sorry!', W / 2, 580);
+  drawFittedLine(ctx, '∀ P : Prop, Lean4 → Verified  ·  No sorry!', W / 2, 578, innerW, 'bold', 16, mono, 'center', 10);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
