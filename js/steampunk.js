@@ -1,9 +1,9 @@
-// Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
-// Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
+// Procedural Instruments, Department-Specific Curiosities, Vertical Brass Ladders,
+// Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=23';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=23';
-import { zetaCritical } from './zeta.js?v=23';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=24';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=24';
+import { zetaCritical } from './zeta.js?v=24';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -97,6 +97,11 @@ export class SteampunkPropSystem {
 
     this.mats = {
       brass: new THREE.MeshStandardMaterial({ map: textures.brassPlateMap, color: '#d4a64a', roughness: 0.34, metalness: 0.80 }),
+      brassDouble: new THREE.MeshStandardMaterial({ map: textures.brassPlateMap, color: '#d4a64a', roughness: 0.34, metalness: 0.80, side: THREE.DoubleSide }),
+      brassWireframe: new THREE.MeshStandardMaterial({ color: '#c9a050', wireframe: true }),
+      mercury: new THREE.MeshStandardMaterial({ color: '#cfd8e4', roughness: 0.12, metalness: 0.95 }),
+      porcelain: new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.28, metalness: 0.04 }),
+      botanicalGreen: new THREE.MeshStandardMaterial({ color: '#2f6e44', emissive: '#0c2614', emissiveIntensity: 0.28, roughness: 0.62, side: THREE.DoubleSide }),
       copper: new THREE.MeshStandardMaterial({ map: textures.brassPlateMap, color: '#c06a44', roughness: 0.38, metalness: 0.76 }),
       darkIron: new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.62, metalness: 0.72 }),
       mahogany: new THREE.MeshStandardMaterial({ map: textures.woodDoorMap, color: '#5c361f', roughness: 0.50, metalness: 0.08 }),
@@ -114,7 +119,7 @@ export class SteampunkPropSystem {
       bookGreen: new THREE.MeshStandardMaterial({ color: '#2f5741', roughness: 0.75 }),
       bookBlue: new THREE.MeshStandardMaterial({ color: '#2c4268', roughness: 0.75 }),
       bookOchre: new THREE.MeshStandardMaterial({ color: '#9b7438', roughness: 0.75 }),
-      emeraldFlask: new THREE.MeshPhysicalMaterial({ color: '#3ee090', emissive: '#14663e', emissiveIntensity: 0.55, transparent: true, opacity: 0.78, roughness: 0.12 }),
+      emeraldFlask: new THREE.MeshPhysicalMaterial({ color: '#3ee090', emissive: '#14663e', emissiveIntensity: 0.55, transparent: true, opacity: 0.78, roughness: 0.12, side: THREE.DoubleSide }),
       amberFlask: new THREE.MeshPhysicalMaterial({ color: '#f5b041', emissive: '#784808', emissiveIntensity: 0.5, transparent: true, opacity: 0.78, roughness: 0.12 }),
       leydenGlass: new THREE.MeshPhysicalMaterial({ color: '#64a8e8', transparent: true, opacity: 0.55, roughness: 0.12, metalness: 0.1 }),
       cardboard: new THREE.MeshStandardMaterial({ color: '#9c7d56', roughness: 0.92, metalness: 0.02 }),
@@ -311,15 +316,15 @@ export class SteampunkPropSystem {
 
       // Abandoned Riemann zeta sculpture toppled across the lobby floor with carved stone plinth
       this._buildZetaSculpture(143.0, yAt(143.0), -2.6, 0.35, group, animators, interactables);
-      // CMU Lean Club A-frame signs near the entrance and further down the spine
-      this._buildLeanClubSign(147.8, yAt(147.8), -1.6, Math.PI * 0.5 + 0.25, 0, group, interactables);
-      this._buildLeanClubSign(121.0, yAt(121.0), -3.35, 0.4, 1, group, interactables);
+      // Abandoned revolving slate chalkboard & faculty tea samovar cart along the Baker spine
+      this._buildRollingChalkboard(147.6, yAt(147.6), -4.85, 0.18, 0, group, animators, interactables);
+      this._buildTeaSamovarCart(121.0, yAt(121.0), -3.35, 0.25, group, animators, interactables);
       // Single framed "Making Math" course ad flush on the corridor wall about one door down from the entrance
       this._buildMakingMathPoster(145.00, yAt(145.00), 1.405, Math.PI + 0.09, 0, false, group, interactables);
       this._scatterMakingMathFlyers(145.0, yAt(145.0), 0.85, 3, group, rand);
     }
 
-    // 3. REAL PHYSICAL WALKABLE 3D STAIRCASES (including Room 188 curved Guastavino stair!)
+    // 3. VERTICAL BRASS & IRON LADDERS WITH CEILING & FLOOR HATCHES
     for (const st of (this.world.stairs || [])) {
       const idx = st.landings.findIndex((l) => l.floor === floorId);
       if (idx === -1) continue;
@@ -407,47 +412,48 @@ export class SteampunkPropSystem {
 
     let kind;
     if (isCompactRoom) {
-      // Compact pedestal instruments (< 0.65m radius) so smaller offices never clip walls!
-      if (dept.includes('philosophy')) kind = pick(['polyhedron', 'orrery', 'folio:fludd_monochord', 'folio:kepler_solids', 'alembic']);
-      else if (dept.includes('history')) kind = pick(['globe', 'folio:cellarius_atlas', 'barometer', 'clock']);
-      else if (dept.includes('english') || dept.includes('press')) kind = pick(['folio:diderot_press', 'clock', 'tapeDeck']);
-      else if (dept.includes('languages') || dept.includes('linguistic')) kind = pick(['phonograph', 'folio:kircher_mundus', 'reckoner']);
-      else if (dept.includes('statistics')) kind = pick(['galton', 'reckoner', 'folio:kepler_solids', 'orrery']);
-      else if (dept.includes('civil') || dept.includes('environmental')) kind = pick(['barometer', 'alembic', 'polyhedron']);
-      else if (dept.includes('psychology') || dept.includes('neuroscience')) kind = pick(['zoetrope', 'microscope', 'folio:vesalius_anatomy']);
-      else if (dept.includes('social & decision')) kind = pick(['reckoner', 'galton', 'globe', 'clock']);
-      else if (dept.includes('architecture') || dept.includes('design')) kind = pick(['polyhedron', 'barometer', 'folio:diderot_astronomy']);
-      else if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('fms')) kind = pick(['condenser', 'barometer', 'gearTower']);
-      else kind = pick(['orrery', 'polyhedron', 'microscope', 'barometer', 'clock', 'reckoner', 'alembic']);
+      // Compact pedestal & cabinet instruments (< 0.65m radius) so smaller offices never clip walls!
+      if (dept.includes('philosophy')) kind = pick(['polyhedron', 'orrery', 'folio:fludd_monochord', 'folio:kepler_solids', 'alembic', 'coatRack', 'teaSamovar']);
+      else if (dept.includes('history')) kind = pick(['globe', 'folio:cellarius_atlas', 'barometer', 'clock', 'cardCatalog', 'coatRack']);
+      else if (dept.includes('english') || dept.includes('press')) kind = pick(['folio:diderot_press', 'clock', 'tapeDeck', 'cardCatalog', 'teaSamovar']);
+      else if (dept.includes('languages') || dept.includes('linguistic')) kind = pick(['phonograph', 'folio:kircher_mundus', 'reckoner', 'cardCatalog', 'teaSamovar']);
+      else if (dept.includes('statistics')) kind = pick(['galton', 'reckoner', 'folio:kepler_solids', 'orrery', 'cardSorter']);
+      else if (dept.includes('civil') || dept.includes('environmental')) kind = pick(['barometer', 'alembic', 'polyhedron', 'seismograph', 'wardianCase']);
+      else if (dept.includes('psychology') || dept.includes('neuroscience')) kind = pick(['zoetrope', 'microscope', 'folio:vesalius_anatomy', 'wardianCase', 'teaSamovar']);
+      else if (dept.includes('social & decision')) kind = pick(['reckoner', 'galton', 'globe', 'clock', 'cardSorter', 'coatRack']);
+      else if (dept.includes('architecture') || dept.includes('design')) kind = pick(['polyhedron', 'barometer', 'folio:diderot_astronomy', 'coatRack', 'wardianCase']);
+      else if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('fms')) kind = pick(['condenser', 'barometer', 'gearTower', 'seismograph']);
+      else kind = pick(['orrery', 'polyhedron', 'microscope', 'barometer', 'clock', 'reckoner', 'alembic', 'cardCatalog', 'teaSamovar', 'coatRack', 'wardianCase', 'seismograph', 'cardSorter']);
     } else if (dept.includes('philosophy')) {
-      kind = pick(['polyhedron', 'orrery', 'alchemicalBench', 'foucault', 'organ', 'chalkboard:0', 'art:dietrich_alchemy', 'folio:fludd_monochord', 'folio:kepler_solids', 'telescope', 'tapeDeck']);
+      kind = pick(['polyhedron', 'orrery', 'alchemicalBench', 'foucault', 'organ', 'chalkboard:0', 'rollingChalk:0', 'teaSamovar', 'cardCatalog', 'art:dietrich_alchemy', 'folio:fludd_monochord', 'folio:kepler_solids', 'telescope', 'tapeDeck']);
     } else if (dept.includes('history')) {
-      kind = pick(['globe', 'library', 'art:pittsburgh_miracle', 'art:miami_gaiasphere', 'easel:kircher_mundus', 'folio:cellarius_atlas', 'cabinet', 'barometer', 'chalkboard:1', 'tapeDeck']);
+      kind = pick(['globe', 'library', 'cardCatalog', 'coatRack', 'teaSamovar', 'art:pittsburgh_miracle', 'art:miami_gaiasphere', 'easel:kircher_mundus', 'folio:cellarius_atlas', 'cabinet', 'barometer', 'chalkboard:1', 'tapeDeck']);
     } else if (dept.includes('english') || dept.includes('press')) {
-      kind = pick(['press', 'library', 'organ', 'folio:diderot_press', 'art:pittsburgh_miracle', 'cameraObscura', 'clock', 'pneumatic', 'tapeDeck']);
+      kind = pick(['press', 'library', 'cardCatalog', 'teaSamovar', 'coatRack', 'organ', 'folio:diderot_press', 'art:pittsburgh_miracle', 'cameraObscura', 'clock', 'pneumatic', 'tapeDeck']);
     } else if (dept.includes('languages') || dept.includes('linguistic')) {
-      kind = pick(['phonograph', 'library', 'telegraph', 'folio:kircher_mundus', 'art:riemannian_signal', 'cabinet', 'reckoner', 'radioConsole']);
+      kind = pick(['phonograph', 'library', 'cardCatalog', 'teaSamovar', 'rollingChalk:1', 'telegraph', 'folio:kircher_mundus', 'art:riemannian_signal', 'cabinet', 'reckoner', 'radioConsole']);
     } else if (dept.includes('statistics')) {
-      kind = pick(['galton', 'reckoner', 'chalkboard:2', 'chalkboard:0', 'telegraph', 'foucault', 'art:riemannian_signal', 'folio:kepler_solids', 'orrery']);
+      kind = pick(['galton', 'reckoner', 'cardSorter', 'rollingChalk:2', 'chalkboard:2', 'chalkboard:0', 'telegraph', 'foucault', 'art:riemannian_signal', 'folio:kepler_solids', 'orrery']);
     } else if (dept.includes('civil') || dept.includes('environmental')) {
-      kind = pick(['bridge', 'flume', 'foucault', 'pneumatic', 'barometer', 'art:pittsburgh_miracle', 'drafting', 'alchemicalBench']);
+      kind = pick(['bridge', 'flume', 'seismograph', 'wardianCase', 'foucault', 'pneumatic', 'barometer', 'art:pittsburgh_miracle', 'drafting', 'alchemicalBench']);
     } else if (dept.includes('psychology') || dept.includes('neuroscience')) {
-      kind = pick(['zoetrope', 'microscope', 'art:alienist_mindmap', 'cameraObscura', 'alchemicalBench', 'folio:vesalius_anatomy', 'easel:hooke_flea', 'cabinet', 'tapeDeck']);
+      kind = pick(['zoetrope', 'microscope', 'wardianCase', 'cardSorter', 'teaSamovar', 'art:alienist_mindmap', 'cameraObscura', 'alchemicalBench', 'folio:vesalius_anatomy', 'easel:hooke_flea', 'cabinet', 'tapeDeck']);
     } else if (dept.includes('social & decision')) {
-      kind = pick(['balance', 'reckoner', 'galton', 'chalkboard:2', 'telegraph', 'globe', 'art:miami_gaiasphere', 'clock']);
+      kind = pick(['balance', 'reckoner', 'galton', 'cardSorter', 'rollingChalk:2', 'teaSamovar', 'chalkboard:2', 'telegraph', 'globe', 'art:miami_gaiasphere', 'clock']);
     } else if (dept.includes('architecture') || dept.includes('design')) {
-      kind = pick(['drafting', 'foucault', 'art:orb_219_blueprint', 'art:pittsburgh_miracle', 'cameraObscura', 'easel:kircher_optics', 'telescope', 'balance']);
+      kind = pick(['drafting', 'foucault', 'wardianCase', 'rollingChalk:1', 'coatRack', 'art:orb_219_blueprint', 'art:pittsburgh_miracle', 'cameraObscura', 'easel:kircher_optics', 'telescope', 'balance']);
     } else if (dept.includes('dean') || dept.includes('provost') || dept.includes('registrar') || dept.includes('enrollment')) {
-      kind = pick(['clock', 'organ', 'alchemicalBench', 'pneumatic', 'art:dietrich_alchemy', 'art:miami_gaiasphere', 'cabinet', 'globe', 'radioConsole']);
+      kind = pick(['clock', 'cardCatalog', 'teaSamovar', 'coatRack', 'wardianCase', 'organ', 'alchemicalBench', 'pneumatic', 'art:dietrich_alchemy', 'art:miami_gaiasphere', 'cabinet', 'globe', 'radioConsole']);
     } else if (dept.includes('mechanical') || dept.includes('electrical')) {
-      kind = pick(['gearTower', 'hauksbee', 'pneumatic', 'foucault', 'condenser', 'barometer', 'easel:hooke_microscope', 'bridge', 'radioConsole']);
+      kind = pick(['gearTower', 'seismograph', 'hauksbee', 'pneumatic', 'foucault', 'condenser', 'barometer', 'easel:hooke_microscope', 'bridge', 'radioConsole']);
     } else if (dept.includes('network') || dept.includes('cluster') || dept.includes('cabling') || dept.includes('telecom')) {
-      kind = pick(['switchboard', 'telegraph', 'radioConsole', 'hauksbee', 'pneumatic', 'reckoner', 'art:riemannian_signal', 'condenser']);
+      kind = pick(['switchboard', 'cardSorter', 'seismograph', 'telegraph', 'radioConsole', 'hauksbee', 'pneumatic', 'reckoner', 'art:riemannian_signal', 'condenser']);
     } else if (dept.includes('fms') || room.spaceType === 'mechanical' || room.spaceType === 'utility') {
-      kind = pick(['boiler', 'pneumatic', 'alchemicalBench', 'gearTower', 'barometer', 'hauksbee', 'radioConsole']);
+      kind = pick(['boiler', 'seismograph', 'pneumatic', 'alchemicalBench', 'gearTower', 'barometer', 'hauksbee', 'radioConsole']);
     } else {
       kind = pick([
         'orrery', 'foucault', 'organ', 'alchemicalBench', 'pneumatic', 'telegraph', 'chalkboard:1',
+        'rollingChalk:0', 'cardCatalog', 'teaSamovar', 'coatRack', 'wardianCase', 'seismograph', 'cardSorter',
         'telescope', 'alembic', 'microscope', 'hauksbee', 'cameraObscura', 'reckoner', 'cabinet',
         'art:dietrich_alchemy', 'art:pittsburgh_miracle', 'art:alienist_mindmap',
       ]);
@@ -459,6 +465,20 @@ export class SteampunkPropSystem {
       this._buildArchivalEasel(cx, cy, cz, yaw, kind.slice(6), group, interactables);
     } else if (kind.startsWith('chalkboard:')) {
       this.setpieces.buildChalkboardEasel(cx, cy, cz, yaw, Number(kind.slice(11)), group, interactables);
+    } else if (kind.startsWith('rollingChalk:')) {
+      this._buildRollingChalkboard(cx, cy, cz, yaw, Number(kind.slice(13)), group, animators, interactables);
+    } else if (kind === 'cardCatalog') {
+      this._buildCardCatalogCabinet(cx, cy, cz, yaw, group, interactables, rand);
+    } else if (kind === 'teaSamovar') {
+      this._buildTeaSamovarCart(cx, cy, cz, yaw, group, animators, interactables);
+    } else if (kind === 'coatRack') {
+      this._buildCoatUmbrellaRack(cx, cy, cz, yaw, group);
+    } else if (kind === 'wardianCase') {
+      this._buildBotanicalWardianCase(cx, cy, cz, yaw, group, animators, interactables);
+    } else if (kind === 'seismograph') {
+      this._buildHullSeismograph(cx, cy, cz, yaw, group, animators, interactables);
+    } else if (kind === 'cardSorter') {
+      this._buildPunchedCardSorter(cx, cy, cz, yaw, group, animators, interactables, rand);
     } else if (kind.startsWith('art:')) {
       const k = kind.slice(4);
       const captions = {
@@ -520,6 +540,9 @@ export class SteampunkPropSystem {
       leg.rotation.x = -Math.sin(a) * 0.28;
       g.add(leg);
     }
+    const spider = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.06, 10), this.mats.brass);
+    spider.position.y = 1.32;
+    g.add(spider);
     const mount = new THREE.Group();
     mount.position.y = 1.42;
     g.add(mount);
@@ -798,7 +821,7 @@ export class SteampunkPropSystem {
     const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.85, 10), this.mats.glassTube);
     tube.position.set(0, 1.24, 0.20);
     g.add(tube);
-    const mercury = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.25, 8), new THREE.MeshStandardMaterial({ color: '#cfd8e4', roughness: 0.12, metalness: 0.95 }));
+    const mercury = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.25, 8), this.mats.mercury);
     mercury.position.set(0, 0.95, 0.20);
     g.add(mercury);
     const dial = new THREE.Mesh(new THREE.CircleGeometry(0.18, 16), this.mats.gaugeFace);
@@ -931,7 +954,7 @@ export class SteampunkPropSystem {
     cradle.position.y = 1.65;
     g.add(cradle);
 
-    const outer = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 0), new THREE.MeshStandardMaterial({ color: '#c9a050', wireframe: true }));
+    const outer = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 0), this.mats.brassWireframe);
     const inner = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), this.mats.plasmaAmber);
     const ring = new THREE.Mesh(this.geos.torusRing, this.mats.brass);
     cradle.add(outer, inner, ring);
@@ -966,6 +989,10 @@ export class SteampunkPropSystem {
     const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.46, 0.88, 10), this.mats.mahogany);
     stand.position.y = 0.44;
     g.add(stand);
+
+    const yokePin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 0.18, 8), this.mats.brass);
+    yokePin.position.y = 0.92;
+    g.add(yokePin);
 
     const meridian = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.032, 8, 28), this.mats.brass);
     meridian.position.y = 1.48;
@@ -1106,7 +1133,7 @@ export class SteampunkPropSystem {
     hornNeck.rotation.z = -0.45;
     g.add(hornNeck);
 
-    const hornBell = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.72, 16, 1, true), this.mats.brass);
+    const hornBell = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.72, 16, 1, true), this.mats.brassDouble);
     hornBell.position.set(0.12, 1.72, 0.06);
     hornBell.rotation.z = -Math.PI * 0.62;
     g.add(hornBell);
@@ -1625,27 +1652,24 @@ export class SteampunkPropSystem {
     this._shaftTex = this._shaftTex || {};
     if (this._shaftTex[key]) return this._shaftTex[key];
     const c = document.createElement('canvas');
-    c.width = 128; c.height = 256;
+    c.width = 128; c.height = 128;
     const ctx = c.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, '#2a1d12');
-    g.addColorStop(0.55, '#0b0806');
-    g.addColorStop(1, '#020203');
+    const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 72);
+    g.addColorStop(0, '#020204');
+    g.addColorStop(0.68, '#0c0906');
+    g.addColorStop(1, '#261a10');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 256);
-    // Painted treads receding into the shaft (gives depth to the opening)
-    for (let i = 0; i < 9; i++) {
-      const y = 14 + i * 24;
-      const a = Math.max(0, 0.42 - i * 0.05);
-      ctx.fillStyle = `rgba(214,170,110,${a})`;
-      ctx.fillRect(10 + i * 2, y, 108 - i * 4, 3);
-      ctx.fillStyle = `rgba(0,0,0,${0.35 + i * 0.05})`;
-      ctx.fillRect(10 + i * 2, y + 3, 108 - i * 4, 12);
+    ctx.fillRect(0, 0, 128, 128);
+    // Receding brass ladder rails & rungs disappearing into the shaft
+    for (let i = 0; i < 6; i++) {
+      const inset = 18 + i * 7;
+      const a = Math.max(0.06, 0.44 - i * 0.065);
+      ctx.strokeStyle = `rgba(218,176,98,${a})`;
+      ctx.lineWidth = Math.max(1.2, 3.2 - i * 0.35);
+      ctx.strokeRect(inset, inset, 128 - inset * 2, 128 - inset * 2);
+      ctx.fillStyle = `rgba(228,186,108,${a * 1.1})`;
+      ctx.fillRect(inset + 8, 22 + i * 14, 128 - (inset + 8) * 2, 2.5);
     }
-    // Faint brass handrail glints at the shaft edges
-    ctx.fillStyle = 'rgba(220,180,90,0.28)';
-    ctx.fillRect(4, 0, 3, 200);
-    ctx.fillRect(121, 0, 3, 200);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     this._shaftTex[key] = new THREE.MeshBasicMaterial({
@@ -1662,96 +1686,121 @@ export class SteampunkPropSystem {
     const x = cur.x;
     const z = cur.z;
     const fy = yAt(x);
-    const isGrand = stairDef.style === 'curved';
-    const width = isGrand ? 1.18 : 0.96;
-    const halfW = width * 0.5;
     const ceilH = this.world.bounds.ceilingHeight || 4.2;
-    const stepMat = isGrand ? this.mats.terracotta : this.mats.oak;
     const built = this.building.builtFloors.get(cur.floor);
     const colliders = built ? built.colliders : [];
     const doorPassages = built ? built.doorPassages : [];
-    let upYaw = null;
 
-    // 1. ASCENDING FLIGHT — slim, door-aware flight rising to a framed opening cut in the ceiling
+    // Choose a clean, door-clear orientation for the compact ladder station (< 0.85m wide!)
+    const pick = this._pickStairYaw(colliders, doorPassages, x, z, 0.44, stairDef.yaw || 0);
+    const yaw = pick.yaw;
+    const dirX = Math.cos(yaw);
+    const dirZ = -Math.sin(yaw);
+
+    // 1. ASCENDING BRASS LADDER — bolted vertical rails, knurled rungs, safety cage & ceiling hatch!
     if (above) {
-      const pick = this._pickStairYaw(colliders, doorPassages, x, z, halfW + 0.08, stairDef.yaw || 0);
-      upYaw = pick.yaw;
-      const run = Math.max(1.85, Math.min(3.15, pick.clear - 0.50));
-      const steps = 14;
-      const runStep = run / steps;
-      const riseStep = (ceilH - 0.15) / steps;
+      const upOff = below ? 0.56 : 0.0;
+      const lx = x + dirX * upOff;
+      const lz = z + dirZ * upOff;
+      const lfy = yAt(lx);
 
       const g = new THREE.Group();
-      g.position.set(x, fy, z);
-      g.rotation.y = upYaw;
+      g.position.set(lx, lfy, lz);
+      g.rotation.y = yaw;
       group.add(g);
 
-      for (let i = 0; i < steps; i++) {
-        const tread = new THREE.Mesh(new THREE.BoxGeometry(runStep + 0.025, 0.055, width), stepMat);
-        tread.position.set(0.32 + (i + 0.5) * runStep, (i + 1) * riseStep - 0.03, 0);
-        g.add(tread);
-        const riser = new THREE.Mesh(new THREE.BoxGeometry(0.028, riseStep, width), this.mats.darkIron);
-        riser.position.set(0.32 + i * runStep, (i + 0.5) * riseStep, 0);
-        g.add(riser);
-      }
-      // Solid stringers under the flight so it never reads as floating planks
-      const flightLen = Math.hypot(run, ceilH - 0.15);
-      const slope = Math.atan2(ceilH - 0.15, run);
-      for (const sz of [-halfW - 0.03, halfW + 0.03]) {
-        const stringer = new THREE.Mesh(new THREE.BoxGeometry(flightLen, 0.24, 0.055), this.mats.mahogany);
-        stringer.rotation.z = slope;
-        stringer.position.set(0.32 + run * 0.5, (ceilH - 0.15) * 0.5 - 0.09, sz);
-        g.add(stringer);
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, flightLen, 8), this.mats.brass);
-        rail.rotation.z = Math.PI / 2 - slope;
-        rail.position.set(0.32 + run * 0.5, (ceilH - 0.15) * 0.5 + 0.88, sz);
-        g.add(rail);
-      }
-      // Slim newel posts at the foot
-      for (const sz of [-halfW - 0.03, halfW + 0.03]) {
-        const newel = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 1.06, 10), this.mats.brass);
-        newel.position.set(0.32, 0.53, sz);
-        g.add(newel);
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), this.mats.brass);
-        cap.position.set(0.32, 1.09, sz);
-        g.add(cap);
+      const railHalfZ = 0.24;
+      const railX = 0.22;
+      // Floor mounting flanges & twin vertical tubular brass ladder stiles rising into ceiling hatch
+      for (const sz of [-railHalfZ, railHalfZ]) {
+        const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.04, 10), this.mats.darkIron);
+        flange.position.set(railX, 0.02, sz);
+        g.add(flange);
+        const stile = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, ceilH + 0.04, 10), this.mats.brass);
+        stile.position.set(railX, ceilH * 0.5, sz);
+        g.add(stile);
       }
 
-      // Ceiling opening over the upper half of the flight, with a coffered stone frame
-      const holeL = Math.min(run, 2.25);
-      const holeX = 0.32 + run - holeL * 0.5;
-      const holeW = width + 0.20;
-      const hole = new THREE.Mesh(new THREE.PlaneGeometry(holeL, holeW), this._shaftTexture(false));
+      // 14 cylindrical copper/brass rungs from y = 0.28m up to ceiling hatch
+      const rungCount = Math.max(12, Math.floor((ceilH - 0.25) / 0.29));
+      for (let i = 0; i < rungCount; i++) {
+        const ry = 0.28 + i * 0.29;
+        if (ry > ceilH - 0.12) break;
+        const rung = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.017, 0.017, railHalfZ * 2, 8),
+          i % 2 === 0 ? this.mats.copper : this.mats.brass
+        );
+        rung.rotation.x = Math.PI / 2;
+        rung.position.set(railX, ry, 0);
+        g.add(rung);
+      }
+
+      // Observatory / ship safety cage hoops above head height (y = 2.18m .. ceilH - 0.22m)
+      const cageBottom = 2.18;
+      const cageTop = ceilH - 0.22;
+      if (cageTop > cageBottom + 0.3) {
+        const hoopCount = 4;
+        for (let h = 0; h < hoopCount; h++) {
+          const hy = cageBottom + (h / (hoopCount - 1)) * (cageTop - cageBottom);
+          const hoop = new THREE.Mesh(
+            new THREE.TorusGeometry(0.34, 0.014, 6, 18, Math.PI * 1.45),
+            this.mats.brass
+          );
+          hoop.rotation.x = Math.PI / 2;
+          hoop.rotation.z = Math.PI * 0.275;
+          hoop.position.set(railX - 0.18, hy, 0);
+          g.add(hoop);
+        }
+        for (const ang of [-1.75, Math.PI, 1.75]) {
+          const strap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.012, 0.012, cageTop - cageBottom, 6),
+            this.mats.darkIron
+          );
+          strap.position.set(
+            railX - 0.18 + Math.cos(ang) * 0.34,
+            (cageBottom + cageTop) * 0.5,
+            Math.sin(ang) * 0.34
+          );
+          g.add(strap);
+        }
+      }
+
+      // Framed 0.84m x 0.84m ceiling hatch opening & warm amber hatch lantern
+      const hatchS = 0.84;
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(hatchS, hatchS), this._shaftTexture(false));
       hole.rotation.x = Math.PI / 2;
-      hole.position.set(holeX, ceilH - 0.02, 0);
+      hole.position.set(railX - 0.12, ceilH - 0.02, 0);
       g.add(hole);
       for (const s of [-1, 1]) {
-        const side = new THREE.Mesh(new THREE.BoxGeometry(holeL + 0.16, 0.34, 0.08), this.mats.limestone);
-        side.position.set(holeX, ceilH - 0.17, s * (holeW * 0.5 + 0.04));
+        const side = new THREE.Mesh(new THREE.BoxGeometry(hatchS + 0.14, 0.28, 0.07), this.mats.limestone);
+        side.position.set(railX - 0.12, ceilH - 0.14, s * (hatchS * 0.5 + 0.035));
         g.add(side);
-        const end = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, holeW + 0.16), this.mats.limestone);
-        end.position.set(holeX + s * (holeL * 0.5 + 0.04), ceilH - 0.17, 0);
+        const end = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.28, hatchS + 0.14), this.mats.limestone);
+        end.position.set(railX - 0.12 + s * (hatchS * 0.5 + 0.035), ceilH - 0.14, 0);
         g.add(end);
       }
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), this.mats.plasmaAmber);
+      beacon.position.set(railX + 0.08, ceilH - 0.24, railHalfZ + 0.12);
+      g.add(beacon);
 
       const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.92, 0.30),
-        new THREE.MeshBasicMaterial({ map: makePlaqueTexture(`↑ FLOOR ${above.floor}`, stairDef.name), side: THREE.DoubleSide })
+        new THREE.PlaneGeometry(0.72, 0.24),
+        new THREE.MeshBasicMaterial({ map: makePlaqueTexture(`↑ FLOOR ${above.floor}`, 'Ladder Shaft'), side: THREE.DoubleSide })
       );
-      plaque.position.set(0.32, 2.28, 0);
-      plaque.rotation.y = Math.PI / 2;
+      plaque.position.set(railX - 0.04, 2.02, 0);
+      plaque.rotation.y = -Math.PI / 2;
       g.add(plaque);
 
-      const dirX = Math.cos(upYaw);
-      const dirZ = -Math.sin(upYaw);
+      // Walk right up to the rungs to climb, or press [E]!
       stairZones.push({
-        x: x + dirX * 0.42,
-        z: z + dirZ * 0.42,
-        dirX, dirZ,
-        length: Math.max(1.4, run - 0.12),
-        width: Math.max(0.76, width - 0.08),
-        maxRise: ceilH * 0.85,
-        triggerProg: 0.40,
+        x: lx - dirX * 0.38,
+        z: lz - dirZ * 0.38,
+        dirX,
+        dirZ,
+        length: 0.68,
+        width: 0.66,
+        maxRise: 1.75,
+        triggerProg: 0.62,
         direction: 'up',
         targetFloor: above.floor,
         targetX: above.x,
@@ -1759,83 +1808,110 @@ export class SteampunkPropSystem {
         label: `Floor ${above.floor}`,
       });
       interactables.push({
-        x: x + dirX * 0.85, y: fy + 1.3, z: z + dirZ * 0.85, radius: 2.2,
-        label: `Ascend ${stairDef.name} to Floor ${above.floor}`,
+        x: lx, y: lfy + 1.4, z: lz, radius: 2.1,
+        label: `Climb Ladder to Floor ${above.floor}`,
         action: (sound, game) => {
-          sound.playFootstep('terrazzo');
+          sound.playFootstep('metal');
           if (game) game.setFloor(above.floor, above.x, above.z);
-          return `Ascended to Floor ${above.floor}.`;
+          return `Climbed ladder to Floor ${above.floor}.`;
         },
       });
     }
 
-    // 2. DESCENDING FLIGHT — compact railed stairwell opening cut into the floor
+    // 2. DESCENDING FLOOR HATCH LADDER — coamed hatch opening, 3-sided safety rail & gooseneck grab-rails!
     if (below) {
-      const pick = this._pickStairYaw(colliders, doorPassages, x, z, halfW + 0.08, (stairDef.yaw || 0) + Math.PI, upYaw);
-      const downYaw = pick.yaw;
-      const start = 0.48;
-      const len = Math.max(1.05, Math.min(2.05, pick.clear - start - 0.30));
+      const dnYaw = yaw + Math.PI;
+      const dnDirX = Math.cos(dnYaw);
+      const dnDirZ = -Math.sin(dnYaw);
+      const dnOff = above ? 0.66 : 0.0;
+      const hx = x + dnDirX * dnOff;
+      const hz = z + dnDirZ * dnOff;
+      const hfy = yAt(hx);
+
       const g = new THREE.Group();
-      g.position.set(x, fy, z);
-      g.rotation.y = downYaw;
+      g.position.set(hx, hfy, hz);
+      g.rotation.y = dnYaw;
       group.add(g);
 
-      const hole = new THREE.Mesh(new THREE.PlaneGeometry(len, width), this._shaftTexture(true));
+      const hatchW = 0.80;
+      const hatchL = 0.80;
+      const centerLocalX = 0.42;
+
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(hatchL, hatchW), this._shaftTexture(true));
       hole.rotation.x = -Math.PI / 2;
-      hole.rotation.z = Math.PI / 2;
-      hole.position.set(start + len * 0.5, 0.02, 0);
+      hole.position.set(centerLocalX, 0.018, 0);
       g.add(hole);
-      // Stone curb around the opening
+
+      // Limestone & brass hatch coaming curb around all 4 sides (low step-over lip at entry)
       for (const s of [-1, 1]) {
-        const curb = new THREE.Mesh(new THREE.BoxGeometry(len + 0.12, 0.07, 0.065), this.mats.limestone);
-        curb.position.set(start + len * 0.5, 0.035, s * (halfW + 0.032));
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(hatchL + 0.12, 0.075, 0.06), this.mats.limestone);
+        curb.position.set(centerLocalX, 0.038, s * (hatchW * 0.5 + 0.03));
         g.add(curb);
       }
-      const farCurb = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.07, width + 0.12), this.mats.limestone);
-      farCurb.position.set(start + len + 0.032, 0.035, 0);
+      const farCurb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.075, hatchW + 0.12), this.mats.limestone);
+      farCurb.position.set(centerLocalX + hatchL * 0.5 + 0.03, 0.038, 0);
       g.add(farCurb);
-      // First two treads just below the lip, visible at the open end
-      for (let i = 0; i < 2; i++) {
-        const tread = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, width - 0.05), stepMat);
-        tread.position.set(start + 0.14 + i * 0.28, 0.035 - i * 0.012, 0);
-        g.add(tread);
+      const nearLip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.028, hatchW + 0.08), this.mats.brass);
+      nearLip.position.set(centerLocalX - hatchL * 0.5 - 0.01, 0.014, 0);
+      g.add(nearLip);
+
+      // Ladder stiles descending into hatch + curved brass gooseneck grab-rails rising 1.08m above floor!
+      const ladX = centerLocalX + hatchL * 0.5 - 0.09;
+      for (const sz of [-0.23, 0.23]) {
+        const riserPost = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.96, 8), this.mats.brass);
+        riserPost.position.set(ladX, 0.48, sz);
+        g.add(riserPost);
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.024, 8, 14, Math.PI), this.mats.brass);
+        arch.position.set(ladX - 0.14, 0.96, sz);
+        g.add(arch);
+        const frontDrop = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.22, 8), this.mats.brass);
+        frontDrop.position.set(ladX - 0.28, 0.85, sz);
+        g.add(frontDrop);
       }
-      // Brass balustrade on the two long sides and far end (entry stays open)
-      const railY = 0.96;
+      // Top two brass rungs visible right at the hatch throat
+      for (let r = 0; r < 2; r++) {
+        const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.46, 8), this.mats.copper);
+        rung.rotation.x = Math.PI / 2;
+        rung.position.set(ladX - r * 0.03, 0.035 - r * 0.01, 0);
+        g.add(rung);
+      }
+
+      // Three-sided brass safety guard rail around the floor hatch (entry side open)
+      const railY = 0.92;
       for (const s of [-1, 1]) {
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, len, 8), this.mats.brass);
-        rail.rotation.z = Math.PI / 2;
-        rail.position.set(start + len * 0.5, railY, s * (halfW + 0.032));
-        g.add(rail);
-        for (let k = 0; k <= 3; k++) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, railY, 6), this.mats.brass);
-          post.position.set(start + (k / 3) * len, railY * 0.5, s * (halfW + 0.032));
+        const rz = s * (hatchW * 0.5 + 0.04);
+        const sRail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, hatchL, 8), this.mats.brass);
+        sRail.rotation.z = Math.PI / 2;
+        sRail.position.set(centerLocalX, railY, rz);
+        g.add(sRail);
+        for (const px of [centerLocalX - hatchL * 0.5, centerLocalX + hatchL * 0.5]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, railY, 6), this.mats.darkIron);
+          post.position.set(px, railY * 0.5, rz);
           g.add(post);
         }
       }
-      const endRail = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, width + 0.06, 8), this.mats.brass);
-      endRail.rotation.x = Math.PI / 2;
-      endRail.position.set(start + len, railY, 0);
-      g.add(endRail);
+      const bRail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, hatchW + 0.08, 8), this.mats.brass);
+      bRail.rotation.x = Math.PI / 2;
+      bRail.position.set(centerLocalX + hatchL * 0.5, railY, 0);
+      g.add(bRail);
 
       const plaqueD = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.88, 0.28),
-        new THREE.MeshBasicMaterial({ map: makePlaqueTexture(`↓ FLOOR ${below.floor}`, 'Descending Stair'), side: THREE.DoubleSide })
+        new THREE.PlaneGeometry(0.72, 0.24),
+        new THREE.MeshBasicMaterial({ map: makePlaqueTexture(`↓ FLOOR ${below.floor}`, 'Ladder Hatch'), side: THREE.DoubleSide })
       );
-      plaqueD.position.set(start + len + 0.05, 1.26, 0);
-      plaqueD.rotation.y = Math.PI / 2;
+      plaqueD.position.set(centerLocalX + hatchL * 0.5 + 0.04, 1.24, 0);
+      plaqueD.rotation.y = -Math.PI / 2;
       g.add(plaqueD);
 
-      const dirX = Math.cos(downYaw);
-      const dirZ = -Math.sin(downYaw);
       stairZones.push({
-        x: x + dirX * (start + 0.08),
-        z: z + dirZ * (start + 0.08),
-        dirX, dirZ,
-        length: Math.max(0.95, len - 0.08),
-        width: Math.max(0.74, width - 0.10),
-        maxRise: -1.4,
-        triggerProg: 0.40,
+        x: hx + dnDirX * 0.05,
+        z: hz + dnDirZ * 0.05,
+        dirX: dnDirX,
+        dirZ: dnDirZ,
+        length: 0.72,
+        width: 0.64,
+        maxRise: -1.15,
+        triggerProg: 0.55,
         direction: 'down',
         targetFloor: below.floor,
         targetX: below.x,
@@ -1843,12 +1919,12 @@ export class SteampunkPropSystem {
         label: `Floor ${below.floor}`,
       });
       interactables.push({
-        x: x + dirX * (start + 0.3), y: fy + 1.2, z: z + dirZ * (start + 0.3), radius: 2.4,
-        label: `Descend ${stairDef.name} to Floor ${below.floor}`,
+        x: hx + dnDirX * 0.35, y: hfy + 1.1, z: hz + dnDirZ * 0.35, radius: 2.1,
+        label: `Descend Ladder to Floor ${below.floor}`,
         action: (sound, game) => {
-          sound.playFootstep('terrazzo');
+          sound.playFootstep('metal');
           if (game) game.setFloor(below.floor, below.x, below.z);
-          return `Descended to Floor ${below.floor}.`;
+          return `Descended ladder to Floor ${below.floor}.`;
         },
       });
     }
@@ -2207,9 +2283,9 @@ export class SteampunkPropSystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Tipped chair resting on its side
+    // Tipped chair resting cleanly on its side on the floor
     const chair = new THREE.Group();
-    chair.position.set(-0.22, 0.28, 0.05);
+    chair.position.set(-0.22, 0.23, 0.05);
     chair.rotation.z = Math.PI * 0.48;
     chair.rotation.y = 0.35;
     const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.44), this.mats.oak);
@@ -2570,8 +2646,8 @@ export class SteampunkPropSystem {
 
           placedPts.push([px, pz]);
           const py = yAt(px);
-          const jitter = (rand() - 0.5) * 0.26;
-          const kind = slot % 10;
+          const jitter = (rand() - 0.5) * 0.24;
+          const kind = slot % 17;
           slot++;
 
           if (kind === 0) {
@@ -2585,15 +2661,29 @@ export class SteampunkPropSystem {
           } else if (kind === 4) {
             this._buildTippedChairLantern(px, py, pz, faceYaw + jitter, group, animators, rand);
           } else if (kind === 5) {
-            this._buildEvacuationBarrier(px, py, pz, faceYaw, group, animators, soundBeacons, slot % 20 === 6);
+            this._buildEvacuationBarrier(px, py, pz, faceYaw, group, animators, soundBeacons, slot % 24 === 6);
           } else if (kind === 6) {
             this._buildCableReelConduit(px, py, pz, faceYaw + jitter * 0.5, group);
           } else if (kind === 7) {
             this._buildSpilledBookCart(px, py, pz, faceYaw + jitter, group, rand);
           } else if (kind === 8) {
             this._buildCorridorWallMachine(px, py, pz, faceYaw, group, animators, interactables, rand);
-          } else {
+          } else if (kind === 9) {
             this._buildRadioConsole(px, py, pz, faceYaw, group, animators, interactables, soundBeacons);
+          } else if (kind === 10) {
+            this._buildCardCatalogCabinet(px, py, pz, faceYaw, group, interactables, rand);
+          } else if (kind === 11) {
+            this._buildTeaSamovarCart(px, py, pz, faceYaw + jitter * 0.5, group, animators, interactables);
+          } else if (kind === 12) {
+            this._buildCoatUmbrellaRack(px, py, pz, faceYaw + jitter, group);
+          } else if (kind === 13) {
+            this._buildRollingChalkboard(px, py, pz, faceYaw + jitter * 0.4, slot % 3, group, animators, interactables);
+          } else if (kind === 14) {
+            this._buildBotanicalWardianCase(px, py, pz, faceYaw, group, animators, interactables);
+          } else if (kind === 15) {
+            this._buildHullSeismograph(px, py, pz, faceYaw, group, animators, interactables);
+          } else {
+            this._buildPunchedCardSorter(px, py, pz, faceYaw, group, animators, interactables, rand);
           }
         }
       }
@@ -3333,49 +3423,474 @@ export class SteampunkPropSystem {
     group.add(g);
   }
 
-  // CMU LEAN CLUB A-FRAME SIDEWALK SIGN
-  _buildLeanClubSign(x, y, z, yaw, variant, group, interactables) {
-    this._leanSignMats = this._leanSignMats || [0, 1].map(
-      (v) => new THREE.MeshStandardMaterial({ map: makeLeanClubSignTexture(v), roughness: 0.7, metalness: 0.02 })
-    );
-    const mat = this._leanSignMats[variant % 2];
+  // =========================================================================
+  // ADDITIONAL ARCHIVAL & HALLWAY CURIOSITIES (7 NEW SCATTERED OBJECT TYPES)
+  // =========================================================================
+
+  // A. 20-Drawer Oak Library Card-Catalog Cabinet with pulled drawers & spilled index cards
+  _buildCardCatalogCabinet(x, y, z, yaw, group, interactables, rand) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
-    const H = 1.15, W = 0.72, splay = 0.22;
-    const apexY = H * Math.cos(splay) + 0.02;
-    for (const s of [-1, 1]) {
-      // Pivot at the top hinge so the two panels meet at the top and splay outward at the floor (/\)
-      const panel = new THREE.Group();
-      panel.position.set(0, apexY, s * 0.016);
-      panel.rotation.x = -s * splay;
-      const board = new THREE.Mesh(new THREE.BoxGeometry(W + 0.06, H + 0.04, 0.03), this.mats.oak);
-      board.position.y = -H * 0.5;
-      panel.add(board);
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H * 0.96), mat);
-      face.position.set(0, -H * 0.5, s * 0.017);
-      if (s < 0) face.rotation.y = Math.PI;
-      panel.add(face);
-      g.add(panel);
+
+    // Turned corner legs + solid oak cabinet chest
+    for (const lx of [-0.46, 0.46]) {
+      for (const lz of [-0.20, 0.20]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.42, 8), this.mats.mahogany);
+        leg.position.set(lx, 0.21, lz);
+        g.add(leg);
+      }
     }
-    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, W + 0.08, 8), this.mats.brass);
-    hinge.rotation.z = Math.PI / 2;
-    hinge.position.y = apexY + 0.01;
-    g.add(hinge);
-    // Brass side spreader stays halfway down the A-frame
-    const staySpan = 2 * (H * 0.55) * Math.sin(splay);
-    for (const sx of [-W * 0.5 - 0.02, W * 0.5 + 0.02]) {
-      const stay = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, staySpan, 6), this.mats.brass);
-      stay.rotation.x = Math.PI / 2;
-      stay.position.set(sx, apexY - H * 0.55 * Math.cos(splay), 0);
-      g.add(stay);
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.88, 0.50), this.mats.oak);
+    chest.position.set(0, 0.86, 0);
+    g.add(chest);
+    const topCap = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.045, 0.55), this.mats.mahogany);
+    topCap.position.set(0, 1.32, 0);
+    g.add(topCap);
+
+    // 4 rows x 5 columns of index drawers, two pulled open mid-search!
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 5; c++) {
+        const pulled = (r === 2 && c === 1) ? 0.20 : ((r === 1 && c === 3) ? 0.12 : 0.0);
+        const dx = -0.38 + c * 0.19;
+        const dy = 0.52 + r * 0.19;
+        const face = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.155, 0.04 + pulled), this.mats.mahogany);
+        face.position.set(dx, dy, 0.25 + pulled * 0.5);
+        g.add(face);
+        const pull = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.042, 0.018), this.mats.brass);
+        pull.position.set(dx, dy, 0.275 + pulled);
+        g.add(pull);
+        if (pulled > 0.05) {
+          const cards = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.09, pulled), this.mats.parchment);
+          cards.position.set(dx, dy + 0.03, 0.25 + pulled * 0.45);
+          g.add(cards);
+        }
+      }
     }
+
+    // Open wooden sorting tray on top + spilled index cards on floor
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.09, 0.34), this.mats.mahogany);
+    tray.position.set(-0.24, 1.38, 0.02);
+    tray.rotation.y = 0.24;
+    g.add(tray);
+    const trayCards = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.26), this.mats.parchment);
+    trayCards.position.set(-0.24, 1.41, 0.02);
+    trayCards.rotation.y = 0.24;
+    g.add(trayCards);
+
+    for (let i = 0; i < 6; i++) {
+      const card = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.08), this.mats.parchment);
+      card.rotation.x = -Math.PI / 2;
+      card.rotation.z = rand() * Math.PI * 2;
+      card.position.set(-0.35 + rand() * 0.75, 0.013 + i * 0.0015, 0.32 + rand() * 0.34);
+      g.add(card);
+    }
+
     interactables.push({
-      x, y: y + 1.0, z, radius: 2.2,
-      label: 'Read CMU Lean Club Sign',
+      x, y: y + 1.1, z, radius: 2.4,
+      label: 'Search Library Card Catalog',
       action: (sound) => {
         sound.playPageTurn();
-        return 'CMU Lean Club — Lean 4 proof night, Wednesdays 5:30 PM, Baker 150. Someone has chalked "still sorry" under the theorem.';
+        return 'Drawer "RIE–RIV": cross-references to Riemann’s 1859 memoir have been pulled and penciled "moved to Suite 219".';
+      },
+    });
+    group.add(g);
+  }
+
+  // B. Wheeled Departmental Tea & Espresso Samovar Trolley
+  _buildTeaSamovarCart(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Brass caster wheels, tubular uprights & two walnut serving tiers
+    for (const sx of [-0.38, 0.38]) {
+      for (const sz of [-0.21, 0.21]) {
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.018, 6, 12), this.mats.brass);
+        wheel.rotation.y = Math.PI / 2;
+        wheel.position.set(sx, 0.065, sz);
+        g.add(wheel);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.76, 8), this.mats.brass);
+        post.position.set(sx, 0.44, sz);
+        g.add(post);
+      }
+    }
+    for (const sy of [0.22, 0.78]) {
+      const tray = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.04, 0.50), this.mats.mahogany);
+      tray.position.y = sy;
+      g.add(tray);
+    }
+    const pushBar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.50, 8), this.mats.brass);
+    pushBar.rotation.x = Math.PI / 2;
+    pushBar.position.set(-0.46, 0.84, 0);
+    g.add(pushBar);
+
+    // Gleaming copper samovar urn with ruby heater ring, side handles, chimney & brass spigot
+    const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.08, 12), this.mats.darkIron);
+    burner.position.set(-0.14, 0.84, 0);
+    g.add(burner);
+    const ember = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.04, 10), this.mats.plasmaRuby);
+    ember.position.set(-0.14, 0.89, 0);
+    g.add(ember);
+    const urn = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.11, 0.40, 14), this.mats.copper);
+    urn.position.set(-0.14, 1.11, 0);
+    g.add(urn);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), this.mats.brass);
+    dome.position.set(-0.14, 1.31, 0);
+    g.add(dome);
+    const teapot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), this.mats.porcelain);
+    teapot.position.set(-0.14, 1.48, 0);
+    g.add(teapot);
+    const spigot = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.10, 6), this.mats.brass);
+    spigot.rotation.x = Math.PI / 2;
+    spigot.position.set(-0.14, 0.98, 0.16);
+    g.add(spigot);
+
+    // Porcelain teacups & biscuit tin on top tray
+    for (const [cx, cz] of [[0.18, 0.08], [0.28, -0.10], [0.10, -0.13]]) {
+      const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.014, 10), this.mats.porcelain);
+      saucer.position.set(cx, 0.81, cz);
+      g.add(saucer);
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.034, 0.065, 10), this.mats.porcelain);
+      cup.position.set(cx, 0.845, cz);
+      g.add(cup);
+    }
+    const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.14, 12), this.mats.suitAccent);
+    tin.position.set(0.24, 0.29, 0.04);
+    g.add(tin);
+
+    let warm = 1;
+    animators.push((t) => {
+      ember.scale.setScalar(0.92 + 0.12 * Math.sin(t * 3.8 * warm + z));
+    });
+
+    interactables.push({
+      x, y: y + 1.1, z, radius: 2.3,
+      label: 'Check Departmental Samovar Cart',
+      action: (sound) => {
+        warm = warm === 1 ? 2.4 : 1;
+        sound.playSteamHiss(0.07);
+        return 'The copper samovar is still warm—someone brewed Earl Grey just before the evacuation bell.';
+      },
+    });
+    group.add(g);
+  }
+
+  // C. Cast-Iron & Mahogany Coat & Umbrella Hall Stand
+  _buildCoatUmbrellaRack(x, y, z, yaw, group) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Weighted cast-iron base, brass drip pan & turned mahogany column
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.06, 12), this.mats.darkIron);
+    base.position.y = 0.03;
+    g.add(base);
+    const dripRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 8, 18), this.mats.brass);
+    dripRing.rotation.x = Math.PI / 2;
+    dripRing.position.y = 0.46;
+    g.add(dripRing);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.048, 1.84, 10), this.mats.mahogany);
+    pole.position.y = 0.94;
+    g.add(pole);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), this.mats.brass);
+    finial.position.y = 1.89;
+    g.add(finial);
+
+    // 4 curved brass coat hooks around the crown
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + 0.4;
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.014, 6, 12, Math.PI * 1.15), this.mats.brass);
+      hook.position.set(Math.cos(a) * 0.11, 1.70, Math.sin(a) * 0.11);
+      hook.rotation.y = -a;
+      g.add(hook);
+    }
+
+    // Forgotten scholar's canvas coat draped from one hook + tilted felt hat atop finial
+    const coat = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.92, 10), this.mats.suitCanvas);
+    coat.position.set(0.13, 1.22, 0.06);
+    coat.rotation.z = -0.10;
+    g.add(coat);
+    const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.56, 0.05), this.mats.suitAccent);
+    scarf.position.set(0.17, 1.34, 0.14);
+    scarf.rotation.z = 0.08;
+    g.add(scarf);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.018, 14), this.mats.darkIron);
+    brim.position.set(-0.08, 1.82, -0.05);
+    brim.rotation.z = 0.34;
+    g.add(brim);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.11, 12), this.mats.darkIron);
+    crown.position.set(-0.10, 1.87, -0.05);
+    crown.rotation.z = 0.34;
+    g.add(crown);
+
+    // Two rolled umbrellas leaning inside the brass drip ring
+    for (const [ux, uz, tiltZ, col] of [[-0.14, 0.10, -0.12, this.mats.bookBlue], [-0.08, -0.14, 0.10, this.mats.bookRed]]) {
+      const umb = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.78, 8), col);
+      umb.position.set(ux, 0.44, uz);
+      umb.rotation.x = Math.PI;
+      umb.rotation.z = tiltZ;
+      g.add(umb);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.011, 6, 10, Math.PI), this.mats.brass);
+      handle.position.set(ux - tiltZ * 0.35, 0.86, uz);
+      g.add(handle);
+    }
+    group.add(g);
+  }
+
+  // D. Wheeled Double-Sided Revolving Slate Chalkboard
+  _buildRollingChalkboard(x, y, z, yaw, variant, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Wheeled oak base runners, upright trunnion posts & chalk tray
+    for (const sx of [-0.66, 0.66]) {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.56), this.mats.oak);
+      foot.position.set(sx, 0.06, 0);
+      g.add(foot);
+      for (const sz of [-0.22, 0.22]) {
+        const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.025, 8), this.mats.brass);
+        caster.rotation.z = Math.PI / 2;
+        caster.position.set(sx, 0.032, sz);
+        g.add(caster);
+      }
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.075, 1.74, 0.075), this.mats.oak);
+      post.position.set(sx, 0.94, 0);
+      g.add(post);
+    }
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.045, 0.14), this.mats.mahogany);
+    tray.position.set(0, 0.72, 0);
+    g.add(tray);
+    const eraser = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.055), this.mats.darkIron);
+    eraser.position.set(0.32, 0.76, 0.03);
+    g.add(eraser);
+    const chalk = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.08, 6), this.mats.porcelain);
+    chalk.rotation.z = Math.PI / 2;
+    chalk.position.set(-0.22, 0.75, 0.03);
+    g.add(chalk);
+
+    // Revolving double-sided slate board pivoted at y = 1.38m
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 1.38, 0);
+    g.add(pivot);
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.92, 0.05), this.mats.mahogany);
+    pivot.add(frame);
+    const cMats = this.setpieces.chalkMats;
+    const frontSlate = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 0.82), cMats[variant % cMats.length]);
+    frontSlate.position.z = 0.028;
+    pivot.add(frontSlate);
+    const backSlate = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 0.82), cMats[(variant + 1) % cMats.length]);
+    backSlate.position.z = -0.028;
+    backSlate.rotation.y = Math.PI;
+    pivot.add(backSlate);
+
+    let targetRotX = 0.06;
+    let curRotX = 0.06;
+    animators.push((t, dt) => {
+      curRotX += (targetRotX - curRotX) * Math.min(1, dt * 6.5);
+      pivot.rotation.x = curRotX;
+    });
+
+    interactables.push({
+      x, y: y + 1.35, z, radius: 2.5,
+      label: 'Flip Revolving Slate Chalkboard',
+      action: (sound) => {
+        targetRotX += Math.PI;
+        sound.playLeverClunk();
+        return 'Revolved the double-sided seminar slate to reveal notes on the reverse.';
+      },
+    });
+    group.add(g);
+  }
+
+  // E. Glass Botanical Terrarium Wardian Case (Living Pittsburgh Specimens)
+  _buildBotanicalWardianCase(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Mahogany stand & soil tray
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.78, 0.56), this.mats.mahogany);
+    stand.position.y = 0.39;
+    g.add(stand);
+    const soilBed = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.14, 0.62), this.mats.brass);
+    soilBed.position.y = 0.84;
+    g.add(soilBed);
+
+    // Brass-mullioned glass Wardian conservatory box + pitched glass roof
+    const glassBox = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.56, 0.54), this.mats.glassTube);
+    glassBox.position.y = 1.19;
+    g.add(glassBox);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.94, 4, 1, false, Math.PI * 0.25), this.mats.glassTube);
+    roof.rotation.z = Math.PI / 2;
+    roof.scale.set(0.68, 1.0, 1.0);
+    roof.position.y = 1.56;
+    g.add(roof);
+    for (const sx of [-0.47, 0.47]) {
+      for (const sz of [-0.27, 0.27]) {
+        const stile = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.58, 0.03), this.mats.brass);
+        stile.position.set(sx, 1.19, sz);
+        g.add(stile);
+      }
+    }
+
+    // Lush fern fronds & warm grow-filament inside the terrarium!
+    const ferns = new THREE.Group();
+    ferns.position.set(0, 0.92, 0);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const frond = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.40, 5), this.mats.botanicalGreen);
+      frond.position.set(Math.cos(a) * 0.15, 0.16, Math.sin(a) * 0.11);
+      frond.rotation.z = -Math.cos(a) * 0.48;
+      frond.rotation.x = Math.sin(a) * 0.42;
+      ferns.add(frond);
+    }
+    g.add(ferns);
+
+    const growBulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), this.mats.plasmaAmber);
+    growBulb.position.set(0, 1.48, 0);
+    g.add(growBulb);
+
+    let mist = 1;
+    animators.push((t) => {
+      ferns.rotation.y = Math.sin(t * 0.9 * mist + x) * 0.05;
+      growBulb.scale.setScalar(0.92 + 0.10 * Math.sin(t * 2.6 * mist));
+    });
+
+    interactables.push({
+      x, y: y + 1.2, z, radius: 2.4,
+      label: 'Mist Botanical Wardian Case',
+      action: (sound) => {
+        mist = mist === 1 ? 2.6 : 1;
+        sound.playSteamHiss(0.06);
+        return 'Warm condensation pearls on the glass—Schenley Park ferns preserved for the Miami Gaiasphere.';
+      },
+    });
+    group.add(g);
+  }
+
+  // F. Rotating Paper-Drum Hull Seismograph & Resonance Stylus
+  _buildHullSeismograph(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.82, 0.58), this.mats.oak);
+    table.position.y = 0.41;
+    g.add(table);
+    const bedplate = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.06, 0.46), this.mats.darkIron);
+    bedplate.position.y = 0.85;
+    g.add(bedplate);
+
+    // Rotating parchment-wrapped brass seismograph drum
+    const drum = new THREE.Group();
+    drum.position.set(-0.16, 1.08, 0);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.42, 16), this.mats.parchment);
+    cyl.rotation.z = Math.PI / 2;
+    drum.add(cyl);
+    for (const dx of [-0.21, 0.21]) {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.025, 16), this.mats.brass);
+      cap.rotation.z = Math.PI / 2;
+      cap.position.x = dx;
+      drum.add(cap);
+    }
+    g.add(drum);
+
+    // Suspended brass inertial mass & oscillating stylus arm
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.56, 8), this.mats.brass);
+    tower.position.set(0.28, 1.14, -0.06);
+    g.add(tower);
+    const mass = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), this.mats.copper);
+    mass.position.set(0.16, 1.18, 0.04);
+    g.add(mass);
+
+    const stylusPivot = new THREE.Group();
+    stylusPivot.position.set(0.26, 1.24, -0.04);
+    const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.012, 0.44, 6), this.mats.brass);
+    needle.rotation.z = Math.PI / 2;
+    needle.position.set(-0.22, 0, 0.04);
+    stylusPivot.add(needle);
+    g.add(stylusPivot);
+
+    let gain = 1;
+    animators.push((t, dt, boost) => {
+      drum.rotation.x += dt * 0.75 * gain * boost;
+      stylusPivot.rotation.y = Math.sin(t * 9.5 * gain + z) * 0.11 * gain;
+    });
+
+    interactables.push({
+      x, y: y + 1.15, z, radius: 2.4,
+      label: 'Inspect Hull Seismograph Drum',
+      action: (sound) => {
+        gain = gain === 1 ? 2.4 : 1;
+        sound.playClockTick();
+        return 'The ink stylus scratches periodic harmonic bursts radiating from the second-floor rotunda.';
+      },
+    });
+    group.add(g);
+  }
+
+  // G. Electro-Mechanical Punched-Card Sorter & Manila Card Stacks
+  _buildPunchedCardSorter(x, y, z, yaw, group, animators, interactables, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Cast-iron frame desk + row of 8 vertical brass sorting pockets
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.84, 0.54), this.mats.darkIron);
+    frame.position.y = 0.42;
+    g.add(frame);
+    const brassDeck = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.05, 0.58), this.mats.brass);
+    brassDeck.position.y = 0.86;
+    g.add(brassDeck);
+
+    // Feed hopper & spinning brass card-transport roller on left
+    const hopper = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.34), this.mats.copper);
+    hopper.position.set(-0.42, 1.02, 0);
+    g.add(hopper);
+    const roller = new THREE.Mesh(this.geos.gearSmall, this.mats.brass);
+    roller.position.set(-0.24, 1.02, 0.20);
+    g.add(roller);
+
+    // 7 sorting stacker bins partially filled with buff manila punched cards
+    for (let b = 0; b < 7; b++) {
+      const bx = -0.14 + b * 0.105;
+      const divider = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.24, 0.32), this.mats.brass);
+      divider.position.set(bx, 1.00, 0);
+      g.add(divider);
+      const stackH = 0.04 + ((b * 37) % 5) * 0.032;
+      const cards = new THREE.Mesh(new THREE.BoxGeometry(0.075, stackH, 0.26), this.mats.parchment);
+      cards.position.set(bx + 0.05, 0.885 + stackH * 0.5, 0);
+      g.add(cards);
+    }
+
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), this.mats.plasmaCyan);
+    lamp.position.set(-0.42, 1.18, 0.14);
+    g.add(lamp);
+
+    // Spilled punched cards on the floor in front
+    for (let i = 0; i < 6; i++) {
+      const pc = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.08), this.mats.parchment);
+      pc.rotation.x = -Math.PI / 2;
+      pc.rotation.z = rand() * Math.PI * 2;
+      pc.position.set(-0.4 + rand() * 0.85, 0.013 + i * 0.0015, 0.32 + rand() * 0.32);
+      g.add(pc);
+    }
+
+    let rate = 1;
+    animators.push((t, dt, boost) => {
+      roller.rotation.z -= dt * 3.2 * rate * boost;
+    });
+
+    interactables.push({
+      x, y: y + 1.1, z, radius: 2.4,
+      label: 'Run Punched-Card Sorter',
+      action: (sound) => {
+        rate = rate === 1 ? 3.2 : 1;
+        sound.playLeverClunk();
+        return '80-column cards clatter into the brass pockets—tabulating orbital drift & enrollment ledgers.';
       },
     });
     group.add(g);

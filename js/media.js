@@ -265,43 +265,6 @@ export function createCampusFlyerTextures() {
       icon: 'wheel',
     },
     {
-      style: 'tearoff',
-      paper: '#e8eef5',
-      ink: '#121b2b',
-      accent: '#1d4c8c',
-      kicker: 'CARNEGIE MELLON · HOSKINSON CENTER · BAKER HALL',
-      headline: 'CMU LEAN CLUB',
-      subhead: 'FORMALIZING MATHEMATICS IN LEAN 4',
-      body: 'Wednesdays 5:30 PM · Baker Hall 150. Prove theorems in Lean 4, explore Mathlib, play tactic golf, and work on formalizing the Riemann Hypothesis (eventually). All majors & beginners welcome.',
-      footer: 'leanprover-community · Baker 150 · Pizza provided',
-      tearText: 'LEAN CLUB WED 5:30',
-      icon: 'lean',
-    },
-    {
-      style: 'zine',
-      paper: '#161d2b',
-      ink: '#e6eef8',
-      accent: '#6bb8ff',
-      kicker: 'CMU LEAN CLUB · WEEKLY PROOF NIGHT',
-      headline: 'IMPORT MATHLIB',
-      subhead: 'LEAN 4 TACTIC GOLF & FORMAL PROOFS',
-      body: 'From Natural Number Game to algebraic topology. Current sprint: formalizing the non-trivial zeros of ζ(s) from intercepted Riemannian bursts. Bring a laptop & lakefile.toml.',
-      footer: 'BAKER HALL · NO SORRY ALLOWED',
-      icon: 'lean',
-    },
-    {
-      style: 'notice',
-      paper: '#f2ead4',
-      ink: '#191b22',
-      accent: '#7a2228',
-      kicker: 'CARNEGIE MELLON LEAN CLUB · OPEN SESSION',
-      headline: 'PROVE IT IN LEAN',
-      subhead: 'THEOREM PROVING IN BAKER–PORTER HALL',
-      body: 'Got a proof you suspect has a subtle gap? Feed it to the Lean 4 kernel. Weekly office hours, Mathlib PR reviews, and formal verification of station hull telemetry.',
-      footer: 'CMU LEAN CLUB · WED 5:30 PM · BAKER 150',
-      icon: 'lean',
-    },
-    {
       style: 'notice',
       paper: '#e2e0d8',
       ink: '#181818',
@@ -368,16 +331,6 @@ export function createCampusFlyerTextures() {
     } else if (icon === 'masks') {
       ctx.beginPath(); ctx.arc(x - r * 0.3, y, r * 0.45, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.1, r * 0.45, 0, Math.PI * 2); ctx.stroke();
-    } else if (icon === 'lean') {
-      // Crisp geometric Lean 4 turnstile & lambda emblem (∀ ⊢ λ)
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(x, y, r * 0.88, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.font = `bold ${Math.round(r * 1.05)}px Georgia, serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('∀⊢', x, y + 2);
     }
     ctx.restore();
   }
@@ -1413,130 +1366,6 @@ export function makeMakingMathFlyerTexture(variant = 0) {
   ctx.fillStyle = sub;
   drawFittedLine(ctx, 'Number sense · proof · intuition · alien signal structure', pad, 604, maxW, '', 17, sans, 'left', 11);
   drawFittedLine(ctx, 'Undergraduate & graduate sections · open to all majors', pad, 632, maxW, '', 17, sans, 'left', 11);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-// =========================================================================
-// 3. STANDING CORRIDOR A-FRAME / EASEL SIGN FOR CMU LEAN CLUB
-// =========================================================================
-export function makeLeanClubSignTexture(variant = 0) {
-  const W = 512, H = 640;
-  const c = makeCanvas(W, H);
-  const ctx = c.getContext('2d');
-
-  // Deep matte slate chalkboard / enamel sign background
-  ctx.fillStyle = variant === 0 ? '#151c28' : '#1b2220';
-  ctx.fillRect(0, 0, W, H);
-  // Subtle chalk/enamel scuffing
-  const rand = seededRand(4040 + variant * 137);
-  for (let i = 0; i < 420; i++) {
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.06)';
-    ctx.fillRect(rand() * W, rand() * H, 4 + rand() * 24, 2 + rand() * 8);
-  }
-
-  // Crisp double brass/sky border
-  ctx.strokeStyle = '#6bb8ff';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(18, 18, W - 36, H - 36);
-  ctx.strokeStyle = 'rgba(224,186,104,0.75)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(28, 28, W - 56, H - 56);
-
-  // Header badge
-  const innerW = W - 84;
-  const sans = '"Helvetica Neue", Arial, sans-serif';
-  const mono = '"SF Mono", Menlo, Consolas, monospace';
-  ctx.fillStyle = '#e0ba68';
-  drawFittedLine(ctx, 'CARNEGIE MELLON UNIVERSITY · BAKER HALL', W / 2, 68, innerW, 'bold', 15.5, sans, 'center', 10);
-
-  ctx.fillStyle = '#ffffff';
-  drawFittedLine(ctx, 'CMU LEAN CLUB', W / 2, 126, innerW, '900', 48, sans, 'center', 28);
-
-  ctx.fillStyle = '#6bb8ff';
-  ctx.fillRect(42, 145, W - 84, 4);
-
-  ctx.fillStyle = '#c8e4ff';
-  drawFittedLine(
-    ctx,
-    variant === 0 ? 'LEAN 4 FORMALIZATION & PROOF NIGHT' : 'HOSKINSON CENTER · TACTIC WORKSHOP',
-    W / 2,
-    184,
-    innerW,
-    'bold',
-    20,
-    sans,
-    'center',
-    12
-  );
-
-  // Authentic Lean 4 code snippet block (auto-fitted to box width)
-  const boxX = 38, boxW = W - 76;
-  const codePadX = 50, codeMaxW = W - 100;
-  ctx.fillStyle = 'rgba(8, 12, 20, 0.74)';
-  ctx.fillRect(boxX, 210, boxW, 224);
-  ctx.strokeStyle = 'rgba(107, 184, 255, 0.45)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(boxX, 210, boxW, 224);
-
-  const lines = variant === 0
-    ? [
-        ['import ', '#82aaff', 'Mathlib.NumberTheory.LSeries.RiemannZeta', '#dce7f5'],
-        ['', '#fff', '', '#fff'],
-        ['theorem ', '#c792ea', 'critical_strip_signal (s : ℂ) :', '#dce7f5'],
-        ['  ', '#fff', 'riemannZeta s = 0 → s.re = 1/2 := by', '#addb67'],
-        ['  ', '#fff', '-- TODO: finish before evacuation', '#7f8fa6'],
-        ['  ', '#fff', 'sorry', '#ff6b6b'],
-      ]
-    : [
-        ['import ', '#82aaff', 'Mathlib.Topology.Basic', '#dce7f5'],
-        ['', '#fff', '', '#fff'],
-        ['theorem ', '#c792ea', 'baker_porter_connected :', '#dce7f5'],
-        ['  ', '#fff', '∀ x ∈ Hall, ∃ p, Path x Suite219 := by', '#addb67'],
-        ['  ', '#fff', 'intro x hx; exact ⟨walkWest, by simp⟩', '#f0d07a'],
-        ['  ', '#fff', '-- #check @riemannZeta', '#7f8fa6'],
-      ];
-
-  // Pick one crisp monospace font size so all 6 code lines fit cleanly inside codeMaxW
-  let codePx = 16;
-  while (codePx > 10.5) {
-    ctx.font = `${codePx}px ${mono}`;
-    const widest = Math.max(...lines.map(([kw, , rest]) => ctx.measureText(kw + rest).width));
-    if (widest <= codeMaxW) break;
-    codePx -= 0.5;
-  }
-  ctx.font = `${codePx}px ${mono}`;
-  ctx.textAlign = 'left';
-  lines.forEach(([kw, kwCol, rest, restCol], idx) => {
-    const ly = 246 + idx * 30;
-    ctx.fillStyle = kwCol;
-    ctx.fillText(kw, codePadX, ly);
-    const kwW = ctx.measureText(kw).width;
-    ctx.fillStyle = restCol;
-    ctx.fillText(rest, codePadX + kwW, ly, Math.max(20, codeMaxW - kwW));
-  });
-
-  // Footer details & directional arrow
-  ctx.fillStyle = '#f2dca8';
-  drawFittedLine(
-    ctx,
-    variant === 0 ? 'WEDNESDAYS · 5:30 PM · BAKER 150' : 'THIS WAY TO PHILOSOPHY WING →',
-    W / 2,
-    488,
-    innerW,
-    'bold',
-    22,
-    'Georgia, serif',
-    'center',
-    13
-  );
-  ctx.fillStyle = '#b9c8d8';
-  drawFittedLine(ctx, 'Beginners & experienced provers welcome.', W / 2, 530, innerW, '', 18.5, sans, 'center', 12);
-  ctx.fillStyle = '#6bb8ff';
-  drawFittedLine(ctx, '∀ P : Prop, Lean4 → Verified  ·  No sorry!', W / 2, 578, innerW, 'bold', 16, mono, 'center', 10);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

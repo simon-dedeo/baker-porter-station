@@ -2,13 +2,13 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=23';
-import { createSolarSystem } from './solarSystem.js?v=23';
-import { BuildingEngine } from './building.js?v=23';
-import { SteampunkPropSystem } from './steampunk.js?v=23';
-import { SoundEngine } from './audio.js?v=23';
-import { ShadowVisitorSystem } from './shadows.js?v=23';
-import { TouchControls, isTouchDevice } from './touch.js?v=23';
+import { createTextures } from './textures.js?v=24';
+import { createSolarSystem } from './solarSystem.js?v=24';
+import { BuildingEngine } from './building.js?v=24';
+import { SteampunkPropSystem } from './steampunk.js?v=24';
+import { SoundEngine } from './audio.js?v=24';
+import { ShadowVisitorSystem } from './shadows.js?v=24';
+import { TouchControls, isTouchDevice } from './touch.js?v=24';
 
 const EYE_HEIGHT = 1.68;
 const PLAYER_RADIUS = 0.20;
@@ -218,7 +218,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=23');
+      const resp = await fetch('data/meta.json?v=24');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -255,7 +255,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=23`)
+      const p = fetch(`data/floor_${floorId}.json?v=24`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -1078,7 +1078,7 @@ class BakerPorterGame {
             this.stairElevOffset = 0;
             this.stairArmed = false;
             this.setFloor(sz.targetFloor, sz.targetX, sz.targetZ);
-            this.showToast(`${sz.direction === 'up' ? 'Ascended' : 'Descended'} stairs to ${sz.label}.`);
+            this.showToast(`${sz.direction === 'up' ? 'Climbed' : 'Descended'} ladder to ${sz.label}.`);
             return isMoving;
           }
           break;
