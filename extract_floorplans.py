@@ -133,6 +133,36 @@ def canonicalize_space_type_label(raw_txt):
     return None
 
 
+DEPT_CODE_MAP = {
+    "100000": "Office of the Provost",
+    "100027": "Vice Provost for Enrollment Management",
+    "112200": "Network Operations",
+    "112300": "Telecommunications",
+    "112500": "Communications Cabling Infrastructure",
+    "113000": "Cluster Support Services",
+    "210100": "Architecture",
+    "210300": "School of Design",
+    "220310": "Civil & Environmental Engineering",
+    "220410": "Electrical & Computer Engineering",
+    "220700": "Mechanical Engineering",
+    "240000": "Dietrich College Dean's Office",
+    "240300": "CMU Press",
+    "240400": "Neuroscience Institute",
+    "240500": "English",
+    "240600": "History",
+    "240700": "Languages, Cultures & Applied Linguistics",
+    "240800": "Philosophy",
+    "240900": "Psychology",
+    "241000": "Social & Decision Sciences",
+    "241100": "Statistics & Data Science",
+    "530300": "FMS Operations – Maintenance",
+    "530320": "FMS Operations – Custodial",
+    "740200": "University Registrar's Office",
+    "750400": "Independent Vendors",
+    "910525": "Business Administration",
+}
+
+
 def canonicalize_dept(raw_txt):
     """Collapse spaced-out PDF letters (e.g. 'V I C E P R O V O S T') and normalize CMU dept names."""
     s = re.sub(r"\([^)]*\)", "", raw_txt)
@@ -334,11 +364,17 @@ def parse_type_legend(fl):
 
 
 def parse_dept_legend(page):
-    """Parse right-side Department color -> canonical Department name legend from Dept.pdf."""
+    """
+    Parse right-side Department legend from Dept.pdf WITHOUT clobbering shared swatch colors.
+    Returns:
+      - color_to_depts: dict[color_tuple, list[(dept_code_or_none, dept_name, qty)]]
+      - code_to_dept: dict[6_digit_str, dept_name]
+      - plan_max_x: float X cutoff before legend
+    """
     words = page.extract_words(x_tolerance=4.2, y_tolerance=2.5)
     dept_header = [w for w in words if "DEPARTMENT" in w["text"].replace(" ", "").upper() and w["x0"] > 650]
     if not dept_header:
-        return {}, 950.0
+        return {}, dict(DEPT_CODE_MAP), 950.0
     leg_x = dept_header[0]["x0"] - 85.0
 
     swatches = []
@@ -356,23 +392,95 @@ def parse_dept_legend(page):
         merged.append(s)
 
     leg_words = [w for w in words if w["x0"] > leg_x + 25 and w["top"] > dept_header[0]["bottom"] and w["top"] < 670]
-    color_to_dept = {}
+    color_to_depts = defaultdict(list)
+    code_to_dept = dict(DEPT_CODE_MAP)
     for i, (top, bot, x1, col) in enumerate(merged):
         y_lo = top - 5.0
         y_hi = (merged[i + 1][0] - 2.0) if i + 1 < len(merged) else bot + 18.0
-        row_words = [
+        full_row_words = [
             w for w in leg_words
             if y_lo <= (w["top"] + w["bottom"]) / 2.0 <= y_hi
-            and w["x0"] < leg_x + 205
+        ]
+        full_row_words.sort(key=lambda w: (round(w["top"] / 6.0), w["x0"]))
+        full_txt = " ".join(w["text"] for w in full_row_words)
+        code_matches = re.findall(r"\(\s*(\d[\d\s]{4,10}\d)\s*\)", full_txt)
+        dept_code = None
+        for cm in code_matches:
+            digits = re.sub(r"\s+", "", cm)
+            if len(digits) == 6:
+                dept_code = digits
+                break
+
+        # Extract trailing room count (QTY) for tie-breaking
+        tail_txt = re.sub(r"\([^)]*\)", " ", full_txt)
+        nums = [int(n.replace(",", "")) for n in re.findall(r"\b[\d,]+\b", tail_txt) if int(n.replace(",", "")) < 500]
+        qty = nums[-1] if nums else 1
+
+        row_words = [
+            w for w in full_row_words
+            if w["x0"] < leg_x + 205
             and not re.match(r"^[\d,]+$", w["text"])
             and w["text"].upper() not in ("AREA", "QTY", "TOTAL:", "GROSS:")
         ]
-        row_words.sort(key=lambda w: (round(w["top"] / 6.0), w["x0"]))
         txt = " ".join(w["text"] for w in row_words)
-        clean = canonicalize_dept(txt)
+        clean = DEPT_CODE_MAP.get(dept_code) if dept_code in DEPT_CODE_MAP else canonicalize_dept(txt)
         if clean and len(clean) > 2:
-            color_to_dept[col] = clean
-    return color_to_dept, leg_x - 10.0
+            if dept_code:
+                code_to_dept[dept_code] = clean
+            color_to_depts[col].append((dept_code, clean, qty))
+    return dict(color_to_depts), code_to_dept, leg_x - 10.0
+
+
+def extract_dept_tokens_and_stacks(dept_path, max_x, fl, fl_pat, code_to_dept):
+    """
+    Extract exact room->department mappings and positioned 6-digit CMU Orgn code tokens
+    directly from BP-<fl>-ESIM-Dept.pdf (including leader-line snapped labels).
+    """
+    exact_id_to_dept = {}
+    with pdfplumber.open(dept_path) as pdf:
+        p = pdf.pages[0]
+        eff_max_x = min(max_x, detect_plan_max_x(p, max_x))
+        raw_toks = split_touching_room_ids(extract_clean_tokens(p, max_x=eff_max_x, gap_factor=0.60), fl)
+        id_toks = [t for t in raw_toks if re.match(fl_pat, t["text"]) and not t["text"].endswith("sf")]
+        code_toks = [t for t in raw_toks if re.match(r"^\d{6}$", t["text"]) and t["text"] in code_to_dept]
+
+        # 1. Match vertically-stacked (RoomID -> sf -> SpaceType -> 6-digit DeptCode) BEFORE leader snapping!
+        for tid in id_toks:
+            cands = []
+            for tc in code_toks:
+                dy = tc["y"] - tid["y"]
+                dx = abs(tc["x"] - tid["x"])
+                if 1.5 <= dy <= 23.0 and dx <= 10.5:
+                    # Reject if another room ID sits directly between tid and tc in this column
+                    blocked = any(
+                        o is not tid
+                        and tid["y"] + 1.0 < o["y"] < tc["y"] - 0.5
+                        and abs(o["x"] - tid["x"]) <= 8.5
+                        for o in id_toks
+                    )
+                    if not blocked:
+                        cands.append((dx * 1.5 + dy * 0.25, tc["text"]))
+            if cands:
+                cands.sort(key=lambda item: item[0])
+                exact_id_to_dept[tid["text"]] = code_to_dept[cands[0][1]]
+
+        # 2. Build leaf polygons on Dept.pdf to snap leader-line 6-digit codes into small rooms/closets
+        d_polys = []
+        for c in p.curves:
+            sc = norm_color(c.get("stroking_color"))
+            if sc == (0.0, 0.0, 0.0) and not c.get("fill") and c["top"] < 690 and len(c["pts"]) >= 4:
+                p0, p1 = c["pts"][0], c["pts"][-1]
+                if math.hypot(p0[0] - p1[0], p0[1] - p1[1]) <= 2.5:
+                    poly = Polygon(c["pts"]).buffer(0)
+                    if poly.area > 8.0:
+                        if isinstance(poly, MultiPolygon):
+                            d_polys.extend(g for g in poly.geoms if g.area > 8.0)
+                        else:
+                            d_polys.append(poly)
+        if d_polys:
+            snap_tokens_via_leaders(p, d_polys, id_toks, code_toks)
+
+    return exact_id_to_dept, code_toks
 
 
 def detect_plan_max_x(page, default_max_x=1185.0):
@@ -598,13 +706,14 @@ def extract_single_floor(fl_def):
         m_per_pt = ft_per_pt * 0.3048
         print(f"  leaf_polys={len(leaf_polys)}, id_words={len(id_words)}, sf_words={len(sf_words)}, door_arcs={len(door_arcs)}, ft/pt={ft_per_pt:.5f} (m/pt={m_per_pt:.5f})")
 
-    # 5. Extract Type.pdf & Dept.pdf + per-floor Space Type legend + exact 3-row ID->SpaceType stacks + RANSAC registration!
+    # 5. Extract Type.pdf & Dept.pdf + per-floor Space Type legend + exact ID->Type & ID->Dept stacks + RANSAC registration!
     floor_type_legend = parse_type_legend(fl)
     type_union, type_by_color, type_id_toks, type_phrase_toks = extract_filled_polygons(type_path)
     exact_id_to_type = extract_type_id_stacks(type_id_toks, type_phrase_toks, fl, fl_pat)
     with pdfplumber.open(dept_path) as dpdf:
-        dept_legend, dept_max_x = parse_dept_legend(dpdf.pages[0])
+        dept_color_to_depts, code_to_dept, dept_max_x = parse_dept_legend(dpdf.pages[0])
     dept_union, dept_by_color, dept_id_toks, _ = extract_filled_polygons(dept_path, max_x=dept_max_x)
+    exact_id_to_dept, dept_code_toks = extract_dept_tokens_and_stacks(dept_path, dept_max_x, fl, fl_pat, code_to_dept)
 
     base_union_raw = unary_union(leaf_polys) if leaf_polys else Polygon()
     bb = base_union_raw.bounds
@@ -614,8 +723,14 @@ def extract_single_floor(fl_def):
     base_id_map = {t["text"]: (t["x"], t["y"]) for t in id_words}
     t_s, t_ox, t_oy, t_inl, t_err = fit_isotropic_transform(base_id_map, type_id_toks, bb, tb)
     d_s, d_ox, d_oy, d_inl, d_err = fit_isotropic_transform(base_id_map, dept_id_toks, bb, db)
+    total_leg_depts = sum(len(v) for v in dept_color_to_depts.values())
     print(f"  Isotropic Type->Base: s={t_s:.5f}, off=({t_ox:.2f},{t_oy:.2f}) [{t_inl} inliers, max_err={t_err:.2f}pt], legend_cols={len(floor_type_legend)}")
-    print(f"  Isotropic Dept->Base: s={d_s:.5f}, off=({d_ox:.2f},{d_oy:.2f}) [{d_inl} inliers, max_err={d_err:.2f}pt], depts={len(dept_legend)}")
+    print(f"  Isotropic Dept->Base: s={d_s:.5f}, off=({d_ox:.2f},{d_oy:.2f}) [{d_inl} inliers, max_err={d_err:.2f}pt], depts={total_leg_depts} ({len(exact_id_to_dept)} exact room stacks)")
+
+    mapped_dept_codes = [
+        (tc.get("lx", tc["x"]) * d_s + d_ox, tc.get("ly", tc["y"]) * d_s + d_oy, tc["text"], code_to_dept[tc["text"]])
+        for tc in dept_code_toks
+    ]
 
     def base_to_type_pt(x, y):
         return Point((x - t_ox) / t_s, (y - t_oy) / t_s)
@@ -763,6 +878,7 @@ def extract_single_floor(fl_def):
         ):
             best_type = "corridor"
 
+        base_room_id = room_id
         if not room_id:
             prefix = "Hall" if best_type == "corridor" else ("Stair" if best_type == "stairway" else "Room")
             room_id = f"{fl}-{prefix}{idx}"
@@ -770,18 +886,76 @@ def extract_single_floor(fl_def):
             room_id = f"{room_id}_{idx}"
         used_ids.add(room_id)
 
-        # Classify department from Dept.pdf
-        dp = base_to_dept_pt(rp.x, rp.y)
-        dept_name = "Baker–Porter Common"
-        for col, u in dept_by_color.items():
-            if u.contains(dp) or u.distance(dp) < 1.8:
-                if col in dept_legend:
-                    dept_name = dept_legend[col]
-                    break
-                best_c = min(dept_legend.keys(), key=lambda rc: sum((a - b) ** 2 for a, b in zip(col, rc)), default=None)
-                if best_c and sum((a - b) ** 2 for a, b in zip(col, best_c)) < 0.04:
-                    dept_name = dept_legend[best_c]
-                    break
+        # Classify department from Dept.pdf:
+        # Priority 1: Exact 4-row (RoomID -> sf -> SpaceType -> 6-digit Orgn Code) stack from Dept.pdf
+        dept_name = exact_id_to_dept.get(base_room_id) if base_room_id else None
+
+        # Priority 2: Direct or leader-snapped 6-digit Orgn Code inside the room polygon
+        if dept_name is None:
+            in_dcodes = [
+                (math.hypot(cx_b - rp.x, cy_b - rp.y), dcode, dlabel)
+                for cx_b, cy_b, dcode, dlabel in mapped_dept_codes
+                if not (dcode == "750400" and area_sf > 100) and poly.contains(Point(cx_b, cy_b))
+            ]
+            if in_dcodes:
+                if area_sf >= 2800 and best_type == "corridor" and any(dc == "530300" for _, dc, _ in in_dcodes):
+                    dept_name = "FMS Operations – Maintenance"
+                elif area_sf < 2800 or len({dl for _, _, dl in in_dcodes}) == 1:
+                    in_dcodes.sort(key=lambda item: item[0])
+                    dept_name = in_dcodes[0][2]
+                else:
+                    counts = defaultdict(int)
+                    for _, _, dl in in_dcodes:
+                        counts[dl] += 1
+                    dept_name = max(counts.items(), key=lambda kv: kv[1])[0]
+
+        # Priority 3: Color swatch in Dept.pdf, disambiguating shared palette colors via spaceType & nearest matching 6-digit code
+        if dept_name is None:
+            dp = base_to_dept_pt(rp.x, rp.y)
+            matched_cands = None
+            best_col_d = 1.8
+            for col, u in dept_by_color.items():
+                d_u = 0.0 if u.contains(dp) else u.distance(dp)
+                if d_u < best_col_d:
+                    cands = dept_color_to_depts.get(col)
+                    if not cands and dept_color_to_depts:
+                        near_c = min(dept_color_to_depts.keys(), key=lambda rc: sum((a - b) ** 2 for a, b in zip(col, rc)))
+                        if sum((a - b) ** 2 for a, b in zip(col, near_c)) < 0.03:
+                            cands = dept_color_to_depts[near_c]
+                    if cands:
+                        best_col_d = d_u
+                        matched_cands = cands
+                        if d_u == 0.0:
+                            break
+
+            if matched_cands:
+                if len(matched_cands) == 1:
+                    dept_name = matched_cands[0][1]
+                else:
+                    cand_by_code = {c[0]: c[1] for c in matched_cands if c[0]}
+                    if "530300" in cand_by_code and best_type in ("corridor", "stairway", "mechanical"):
+                        dept_name = cand_by_code["530300"]
+                    elif "530320" in cand_by_code and best_type in ("restroom", "utility"):
+                        dept_name = cand_by_code["530320"]
+                    else:
+                        near_same_col = [
+                            (math.hypot(cx_b - rp.x, cy_b - rp.y), dlabel)
+                            for cx_b, cy_b, dcode, dlabel in mapped_dept_codes
+                            if dcode in cand_by_code
+                        ]
+                        near_same_col.sort(key=lambda item: item[0])
+                        if near_same_col and near_same_col[0][0] < 110.0:
+                            dept_name = near_same_col[0][1]
+                        else:
+                            dept_name = max(matched_cands, key=lambda c: c[2])[1]
+
+        if dept_name is None:
+            if best_type in ("corridor", "stairway", "mechanical"):
+                dept_name = "FMS Operations – Maintenance"
+            elif best_type in ("restroom", "utility"):
+                dept_name = "FMS Operations – Custodial"
+            else:
+                dept_name = "Baker–Porter Common"
 
         rooms.append({
             "id": room_id,
@@ -2022,9 +2196,11 @@ def main():
                 existing_ids.add("116")
             elif fl_id == "1" and r["spaceType"] == "corridor" and r["areaSqFt"] > 5000 and "176" not in existing_ids:
                 r["id"] = "176"
+                r["dept"] = "FMS Operations – Maintenance"
                 existing_ids.add("176")
             elif fl_id == "2" and r["spaceType"] == "corridor" and r["areaSqFt"] > 5000 and "275" not in existing_ids:
                 r["id"] = "275"
+                r["dept"] = "FMS Operations – Maintenance"
                 existing_ids.add("275")
 
     def room_door_points(fl_obj, r):
@@ -2042,55 +2218,68 @@ def main():
                         pts.append((ox, oz))
         return pts
 
-    def safe_interior_point(poly, target_x, target_z, min_wall_clear=0.60, door_pts=None):
+    def safe_interior_point(poly, target_x, target_z, min_wall_clear=0.56, door_pts=None):
         """
-        Return (x, z) guaranteed strictly INSIDE poly with >= min_wall_clear clearance from walls
-        and maximal clearance (>= 2.1m wherever possible) from all room doorways!
+        Return (x, z) guaranteed strictly INSIDE poly with >= min_wall_clear clearance from walls,
+        doorway clearance (>= 1.45m wherever possible for compact 0.68m ladders), AND tight proximity
+        to (target_x, target_z) so corridor landings never drift to the opposite side of a hallway!
         """
         door_pts = door_pts or []
 
         def min_door_d(px, pz):
             return min((math.hypot(px - dx, pz - dz) for dx, dz in door_pts), default=99.0)
 
-        for min_dd in (2.25, 1.85, 1.45, 0.95, 0.0):
-            for inset in (1.05, 0.72, 0.50):
-                eroded = poly.buffer(-inset)
-                if eroded.is_empty or eroded.area <= 0.04:
-                    continue
-                geoms = list(eroded.geoms) if isinstance(eroded, MultiPolygon) else [eroded]
-                best_pt = None
-                best_sc = 1e9
-                tpt = Point(target_x, target_z)
-                for g in geoms:
-                    gb = g.bounds
-                    cands = [tpt if g.contains(tpt) else g.exterior.interpolate(g.exterior.project(tpt)), g.representative_point()]
-                    # Sample grid inside g to find doorway-clear spots in stairwells/halls
-                    step = max(0.55, min(1.35, max(gb[2] - gb[0], gb[3] - gb[1]) / 7.0))
-                    gx = gb[0] + step * 0.5
-                    while gx <= gb[2]:
-                        gz = gb[1] + step * 0.5
-                        while gz <= gb[3]:
-                            gp = Point(gx, gz)
-                            if g.contains(gp):
-                                cands.append(gp)
-                            gz += step
-                        gx += step
-                    for cand in cands:
-                        rx, rz = round(cand.x, 2), round(cand.y, 2)
-                        rpt = Point(rx, rz)
-                        if not poly.contains(rpt):
+        tpt = Point(target_x, target_z)
+        for max_drift in (2.6, 4.8, 9.0, 999.0):
+            for min_dd in (1.48, 1.15, 0.88, 0.0):
+                for inset in (0.85, 0.62, 0.46):
+                    eroded = poly.buffer(-inset)
+                    if eroded.is_empty or eroded.area <= 0.04:
+                        continue
+                    geoms = list(eroded.geoms) if isinstance(eroded, MultiPolygon) else [eroded]
+                    best_pt = None
+                    best_sc = 1e9
+                    for g in geoms:
+                        gb = g.bounds
+                        if max_drift < 100.0 and (
+                            gb[2] < target_x - max_drift or gb[0] > target_x + max_drift
+                            or gb[3] < target_z - max_drift or gb[1] > target_z + max_drift
+                        ):
                             continue
-                        if poly.exterior.distance(rpt) < min(min_wall_clear, inset * 0.85):
-                            continue
-                        dd = min_door_d(rx, rz)
-                        if dd < min_dd:
-                            continue
-                        sc = math.hypot(rx - target_x, rz - target_z) - min(dd, 3.0) * 0.35
-                        if sc < best_sc:
-                            best_sc = sc
-                            best_pt = (rx, rz)
-                if best_pt is not None:
-                    return best_pt
+                        cands = [tpt if g.contains(tpt) else g.exterior.interpolate(g.exterior.project(tpt)), g.representative_point()]
+                        lo_x = max(gb[0], target_x - min(max_drift, 10.0))
+                        hi_x = min(gb[2], target_x + min(max_drift, 10.0))
+                        lo_z = max(gb[1], target_z - min(max_drift, 10.0))
+                        hi_z = min(gb[3], target_z + min(max_drift, 10.0))
+                        step = 0.55
+                        gx = lo_x
+                        while gx <= hi_x + 1e-6:
+                            gz = lo_z
+                            while gz <= hi_z + 1e-6:
+                                gp = Point(gx, gz)
+                                if g.contains(gp):
+                                    cands.append(gp)
+                                gz += step
+                            gx += step
+                        for cand in cands:
+                            rx, rz = round(cand.x, 2), round(cand.y, 2)
+                            drift = math.hypot(rx - target_x, rz - target_z)
+                            if drift > max_drift:
+                                continue
+                            rpt = Point(rx, rz)
+                            if not poly.contains(rpt):
+                                continue
+                            if poly.exterior.distance(rpt) < min(min_wall_clear, inset * 0.85):
+                                continue
+                            dd = min_door_d(rx, rz)
+                            if dd < min_dd:
+                                continue
+                            sc = drift - min(dd, 2.2) * 0.18
+                            if sc < best_sc:
+                                best_sc = sc
+                                best_pt = (rx, rz)
+                    if best_pt is not None:
+                        return best_pt
         rp = poly.representative_point()
         rx, rz = round(rp.x, 2), round(rp.y, 2)
         if poly.contains(Point(rx, rz)) and poly.exterior.distance(Point(rx, rz)) >= 0.32:
@@ -2146,85 +2335,106 @@ def main():
     stair_defs = [
         {
             "id": "baker_guastavino",
-            "name": "Baker Grand Staircase (Room 188)",
+            "name": "Baker Grand Stairwell (South · Room 188)",
             "style": "curved",
             "yaw": 0.0,
             "floors": [
-                ("A", 126.8, 2.5, ["A70", "A79"], False),
-                ("1", 130.0, 5.9, ["188"], False),
-                ("2", 130.85, -11.02, ["288A", "288", "275"], False),
-                ("3", 110.7, -2.8, ["388"], False),
+                ("A", 130.0, 4.2, ["A70"], False),
+                ("1", 130.0, 5.2, ["188"], False),
+                ("2", 130.0, 5.2, ["275"], False),
+                ("3", 130.0, 4.8, ["389"], False),
             ],
         },
         {
             "id": "baker_north_stair",
-            "name": "Baker East Attic Stairwell (186A / 488)",
+            "name": "Baker East Attic Stairwell (North · 186A / 488)",
             "style": "straight",
             "yaw": 0.0,
             "floors": [
-                ("1", 99.0, -8.5, ["186A"], False),
-                ("2", 99.0, -6.0, [], False),
-                ("3", 100.0, -5.5, [], False),
-                ("4", 100.0, -10.5, ["488", "446"], False),
+                ("1", 98.5, -8.8, ["186A"], False),
+                ("2", 98.5, -8.8, ["284"], False),
+                ("3", 99.5, -8.8, ["388A"], False),
+                ("4", 100.0, -8.8, ["488", "446"], False),
             ],
         },
         {
             "id": "psych_wing_stair",
-            "name": "Baker Central Stairwell (136 / 336 / 436)",
+            "name": "Baker Central Stairwell (North · 180A / 282 / 436)",
             "style": "straight",
             "yaw": 0.0,
             "floors": [
-                ("A", 39.9, 2.1, [], False),
-                ("1", 35.6, 2.1, ["136B"], False),
-                ("2", 34.5, -2.5, [], False),
-                ("3", 37.4, -4.9, ["336"], False),
-                ("4", 33.6, -0.2, ["436"], False),
+                ("1", 41.5, -8.8, ["180A"], False),
+                ("2", 41.5, -8.8, ["282"], False),
+                ("3", 43.5, -8.8, ["382A"], False),
+                ("4", 37.5, -6.2, ["436", "485"], False),
+            ],
+        },
+        {
+            "id": "adamson_south_stair",
+            "name": "Adamson Wing Stairwell (South · A36N / 136D)",
+            "style": "straight",
+            "yaw": 0.0,
+            "floors": [
+                ("A", 39.8, 4.6, ["A36N"], False),
+                ("1", 39.8, 4.6, ["136D"], False),
+            ],
+        },
+        {
+            "id": "spine_north_stair",
+            "name": "Central Spine North Stairwell (B46 / 177C / 280)",
+            "style": "straight",
+            "yaw": 0.0,
+            "floors": [
+                ("B", -13.5, -4.6, ["B46"], False),
+                ("A", -13.5, -3.8, ["A80"], False),
+                ("1", -14.8, -8.8, ["177C"], False),
+                ("2", -13.5, -8.8, ["280"], False),
+                ("3", -11.0, -8.8, ["382A"], False),
             ],
         },
         {
             "id": "central_stair",
-            "name": "Central Spine Stairwell (B56 / 132 / 434C)",
+            "name": "South Administration Stairwell (132T / 232R / 434C)",
             "style": "straight",
             "yaw": 0.0,
             "floors": [
-                ("B", -10.3, -4.4, ["B47", "B56", "B55"], False),
-                ("A", -2.0, -3.5, [], False),
-                ("1", 2.56, 11.1, ["132T"], False),
-                ("2", 2.21, 10.6, ["232R"], False),
-                ("3", 1.65, 5.2, ["384D"], False),
-                ("4", 5.2, 1.3, ["434C", "4-Hall4"], False),
+                ("1", 2.2, 11.4, ["132T"], False),
+                ("2", 2.2, 11.2, ["232R"], False),
+                ("3", 3.5, 4.3, ["384C", "384D"], False),
+                ("4", 5.0, 2.7, ["434C", "4-Hall4"], False),
             ],
         },
         {
             "id": "porter_west_stair",
-            "name": "Porter West Stairwell (116 / 277)",
+            "name": "Porter West Stairwell (South · A43 / 110B / 277)",
             "style": "straight",
             "yaw": math.pi * 0.5,
             "floors": [
-                ("A", -87.5, -1.1, ["A17D", "A27"], False),
-                ("1", -77.2, 8.1, ["110B", "116A", "116"], False),
-                ("2", -76.3, 2.5, ["277"], False),
+                ("A", -77.5, 3.8, ["A43"], False),
+                ("1", -77.5, 3.8, ["110B"], False),
+                ("2", -77.5, 3.8, ["277"], False),
             ],
         },
         {
             "id": "suite219_stair",
-            "name": "Porter Far-West Stair (219 & 319 Suites)",
+            "name": "Porter Far-West Stairwell (North · 219 & 319 Suites)",
             "style": "straight",
             "yaw": math.pi * 0.5,
             "floors": [
-                ("1", orb_x + 20.5, orb_z - 1.5, [], False),
-                ("2", orb_x + 20.5, orb_z - 1.5, ["275B"], False),
-                ("3", orb_x + 15.0, orb_z - 1.5, [], True),
+                ("A", -98.5, -7.2, ["A46"], False),
+                ("1", -98.5, -5.8, ["176"], False),
+                ("2", -98.5, -6.5, ["275"], False),
+                ("3", -98.6, -7.2, ["380C"], False),
             ],
         },
         {
             "id": "porter_south_stair",
-            "name": "Porter South Balcony Stair (102 / 200)",
+            "name": "Porter South Stairwell (107L / 200)",
             "style": "straight",
             "yaw": 0.0,
             "floors": [
-                ("1", -112.0, 22.0, [], False),
-                ("2", -125.0, 25.0, ["200", "202", "203"], True),
+                ("1", -130.4, 25.8, ["107L"], False),
+                ("2", -130.6, 25.8, ["200", "202", "203"], True),
             ],
         },
     ]
@@ -2235,7 +2445,7 @@ def main():
         landings = []
         for fl_id, tx, tz, prefs, allow_fb in sd["floors"]:
             pt = nearest_landing(
-                fl_id, tx, tz, prefer_room_ids=prefs, max_dist=36.0,
+                fl_id, tx, tz, prefer_room_ids=prefs, max_dist=14.0,
                 allow_lobby_fallback=allow_fb, exclude_pts=used_landings[fl_id],
             )
             if pt:
@@ -2253,8 +2463,8 @@ def main():
 
     shaft_defs = [
         ("Baker East Lift", "baker_east", 106.0, -3.5, [("A", False), ("1", False), ("2", False), ("3", False), ("4", False)]),
-        ("Central Spine Lift", "central", -8.0, -3.5, [("B", False), ("A", False), ("1", False), ("2", False), ("3", False), ("4", False)]),
-        ("Porter West Lift (219 Suite)", "porter_west", orb_x + 22.0, orb_z, [("A", False), ("1", False), ("2", False), ("3", True)]),
+        ("Central Spine Lift", "central", -8.0, -3.2, [("B", False), ("A", False), ("1", False), ("2", False), ("3", False)]),
+        ("Porter West Lift (219 Suite)", "porter_west", -103.6, -7.4, [("A", False), ("1", False), ("2", False), ("3", False)]),
     ]
 
     lifts = []
@@ -2262,7 +2472,7 @@ def main():
         stops = []
         for fl_id, allow_fb in fl_specs:
             pt = nearest_landing(
-                fl_id, tx, tz, max_dist=36.0,
+                fl_id, tx, tz, max_dist=16.0,
                 allow_lobby_fallback=allow_fb, exclude_pts=used_landings[fl_id],
             )
             if pt:

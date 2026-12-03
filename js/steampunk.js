@@ -1714,7 +1714,8 @@ export class SteampunkPropSystem {
 
     // 1. ASCENDING BRASS LADDER — bolted vertical rails, knurled rungs, safety cage & ceiling hatch!
     if (above) {
-      const upOff = below ? 0.56 : 0.0;
+      const maxSafeOff = Math.max(0.0, pick.clear - 0.56);
+      const upOff = below ? Math.min(0.56, Math.max(0.26, maxSafeOff)) : Math.min(0.32, maxSafeOff);
       const lx = x + dirX * upOff;
       const lz = z + dirZ * upOff;
       const lfy = yAt(lx);
@@ -1827,7 +1828,7 @@ export class SteampunkPropSystem {
         label: `Climb Ladder to Floor ${above.floor}`,
         action: (sound, game) => {
           sound.playFootstep('metal');
-          if (game) game.setFloor(above.floor, above.x, above.z);
+          if (game) game.setFloor(above.floor, above.x, above.z, null, false, 'ladder_up');
           return `Climbed ladder to Floor ${above.floor}.`;
         },
       });
@@ -1938,7 +1939,7 @@ export class SteampunkPropSystem {
         label: `Descend Ladder to Floor ${below.floor}`,
         action: (sound, game) => {
           sound.playFootstep('metal');
-          if (game) game.setFloor(below.floor, below.x, below.z);
+          if (game) game.setFloor(below.floor, below.x, below.z, null, false, 'ladder_down');
           return `Descended ladder to Floor ${below.floor}.`;
         },
       });
