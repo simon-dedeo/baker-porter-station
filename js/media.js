@@ -521,9 +521,6 @@ export function createCampusFlyerTextures() {
     tex.anisotropy = 4;
     return tex;
   });
-  // Interleave the Making Math course ads among the club notices
-  textures.splice(3, 0, makeMakingMathFlyerTexture(0));
-  textures.splice(12, 0, makeMakingMathFlyerTexture(1));
   return textures;
 }
 

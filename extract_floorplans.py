@@ -642,14 +642,15 @@ def extract_single_floor(fl_def):
         leaf_polys = cleaned_leaves
         base_union = unary_union(leaf_polys) if leaf_polys else Polygon()
 
-        existing = base_union.buffer(0.75)
+        existing = base_union.buffer(0.85)
         missing = mapped_t.difference(existing)
         m_geoms = list(missing.geoms) if isinstance(missing, MultiPolygon) else ([missing] if not missing.is_empty else [])
+        erode_pt = max(0.85, 1.35 / ft_per_pt)
         for g in m_geoms:
-            g_clean = g.buffer(-0.55).buffer(0.55)
+            g_clean = g.buffer(-erode_pt).buffer(erode_pt * 0.96)
             sub_g = list(g_clean.geoms) if isinstance(g_clean, MultiPolygon) else ([g_clean] if not g_clean.is_empty else [])
             for sg in sub_g:
-                if sg.area * (ft_per_pt ** 2) >= 24.0:
+                if sg.area * (ft_per_pt ** 2) >= 32.0:
                     recovered.append(sg)
         print(f"  Recovered {len(recovered)} missing corridor/interior spaces 1:1 from Type.pdf")
     else:
@@ -1396,18 +1397,23 @@ def main():
     # Ensure key stairwells & grand corridors carry their canonical CMU room IDs
     for fl_obj in world_floors:
         fl_id = fl_obj["id"]
+        existing_ids = {rm["id"] for rm in fl_obj["rooms"]}
         for r in fl_obj["rooms"]:
             cx, cz = r["center"]
-            if fl_id == "1" and 124 < cx < 136 and 2 < cz < 11 and 220 < r["areaSqFt"] < 600:
+            if fl_id == "1" and 124 < cx < 136 and 2 < cz < 11 and 220 < r["areaSqFt"] < 600 and "188" not in existing_ids:
                 r["id"] = "188"
                 r["spaceType"] = "stairway"
-            elif fl_id == "1" and -84 < cx < -70 and 1 < cz < 8 and 220 < r["areaSqFt"] < 550:
+                existing_ids.add("188")
+            elif fl_id == "1" and -84 < cx < -70 and 1 < cz < 8 and 220 < r["areaSqFt"] < 550 and "116" not in existing_ids:
                 r["id"] = "116"
                 r["spaceType"] = "stairway"
-            elif fl_id == "1" and r["spaceType"] == "corridor" and r["areaSqFt"] > 5000:
+                existing_ids.add("116")
+            elif fl_id == "1" and r["spaceType"] == "corridor" and r["areaSqFt"] > 5000 and "176" not in existing_ids:
                 r["id"] = "176"
-            elif fl_id == "2" and r["spaceType"] == "corridor" and r["areaSqFt"] > 5000:
+                existing_ids.add("176")
+            elif fl_id == "2" and r["spaceType"] == "corridor" and r["areaSqFt"] > 5000 and "275" not in existing_ids:
                 r["id"] = "275"
+                existing_ids.add("275")
 
     def safe_interior_point(poly, target_x, target_z, min_wall_clear=0.60):
         """

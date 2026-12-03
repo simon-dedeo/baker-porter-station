@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Walkable 3D Staircases,
 // Vertical Lifts, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=19';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=19';
-import { zetaCritical } from './zeta.js?v=19';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeLeanClubSignTexture, makeMakingMathFlyerTexture } from './media.js?v=20';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=20';
+import { zetaCritical } from './zeta.js?v=20';
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -104,7 +104,7 @@ export class SteampunkPropSystem {
       terracotta: new THREE.MeshStandardMaterial({ map: textures.guastavinoMap, color: '#c88c66', roughness: 0.70, metalness: 0.05 }),
       parchment: new THREE.MeshStandardMaterial({ color: '#e6d8b8', roughness: 0.85, metalness: 0.02 }),
       blueprint: new THREE.MeshStandardMaterial({ color: '#1d4a7a', emissive: '#103058', emissiveIntensity: 0.45, roughness: 0.6 }),
-      limestone: new THREE.MeshStandardMaterial({ color: '#d5cdc0', roughness: 0.82, metalness: 0.04 }),
+      limestone: new THREE.MeshStandardMaterial({ map: textures.terrazzoMap, color: '#cfc5b2', roughness: 0.84, metalness: 0.04 }),
       glassTube: new THREE.MeshPhysicalMaterial({ color: '#9ee8ff', transparent: true, opacity: 0.30, roughness: 0.08, metalness: 0.1 }),
       plasmaCyan: new THREE.MeshBasicMaterial({ color: '#78e6f5' }),
       plasmaAmber: new THREE.MeshBasicMaterial({ color: '#f5be60' }),
@@ -265,7 +265,7 @@ export class SteampunkPropSystem {
 
       if (room.spaceType === 'corridor') {
         if (room.areaSqFt >= 120) {
-          this._decorateCorridor(room, floorId, reservedPts, group, animators, interactables, soundBeacons, yAt, rand);
+          this._decorateCorridor(room, flObj, floorId, reservedPts, group, animators, interactables, soundBeacons, yAt, rand);
         }
         continue;
       }
@@ -274,7 +274,10 @@ export class SteampunkPropSystem {
       if (floorId === '1' && Math.hypot(cx - this.world.spawn.x, cz - this.world.spawn.z) < 5.5) continue;
       if (reservedPts.some(([rx, rz]) => Math.hypot(cx - rx, cz - rz) < 4.2)) continue;
 
-      if (room.spaceType === 'stairway' || room.areaSqFt < 45) continue;
+      if (room.spaceType === 'stairway' || room.spaceType === 'restroom' || room.spaceType === 'utility' || room.areaSqFt < 80) continue;
+
+      // Ensure centerpiece has safe clearance from every wall (>= 0.85m) and doorway (>= 1.25m)
+      if (!this._hasRoomClearance(room, cx, cz, 0.82, 1.20)) continue;
 
       const yaw = rand() * Math.PI * 2;
       this.setpieces.decorateRoomEnsemble(room, cx, cy, cz, yaw, group, rand);
@@ -284,31 +287,27 @@ export class SteampunkPropSystem {
     // 2. Baker Ground Floor Entrance vestibule lanterns, regulator lever & evacuation tableau
     if (floorId === '1') {
       const sx = this.world.spawn.x;
-      const sz = this.world.spawn.z;
-      for (const zOff of [-2.4, 2.4]) {
-        const px = sx - 6.8;
-        const pz = sz + zOff;
-        this._buildEntranceChronometer(px, yAt(px), pz, group, animators);
-      }
-      const lx = sx - 4.4, lz = sz + 2.4;
-      this._buildInteractiveLever(lx, yAt(lx), lz, Math.PI, 'Corridor Regulator Lever', group, animators, interactables);
+      // Twin entrance chronometer pedestals tucked near the north & south vestibule walls (wide center aisle!)
+      this._buildEntranceChronometer(149.8, yAt(149.8), -5.3, group, animators);
+      this._buildEntranceChronometer(149.8, yAt(149.8), 0.75, group, animators);
 
-      // Immediate abandoned-evacuation clutter flanking the wide Baker Entrance lobby (center aisle wide open!)
-      this._buildAbandonedSpacesuit(148.6, yAt(148.6), -4.9, 0.25, group);
-      this._buildEvacuationLuggage(145.2, yAt(145.2), 0.35, Math.PI - 0.2, group, rand);
-      this._buildTippedChairLantern(140.8, yAt(140.8), -4.85, 0.15, group, animators, rand);
+      // Regulator lever mounted cleanly beside the south vestibule wall
+      this._buildInteractiveLever(148.8, yAt(148.8), 1.05, Math.PI, 'Corridor Regulator Lever', group, animators, interactables);
+
+      // Evacuation clutter tucked along solid lobby walls, strictly clear of every doorway
+      this._buildAbandonedSpacesuit(142.2, yAt(142.2), -5.95, 0.15, group);
+      this._buildEvacuationLuggage(142.5, yAt(142.5), 0.95, Math.PI - 0.15, group, rand);
       this._buildEvacuationBarrier(136.0, yAt(136.0), -0.3, Math.PI + 0.12, group, animators, soundBeacons, false);
-      this._buildSpilledBookCart(130.5, yAt(130.5), -3.55, 0.2, group, rand);
+      this._buildSpilledBookCart(132.4, yAt(132.4), 1.05, Math.PI - 0.1, group, rand);
 
-      // Abandoned Riemann zeta sculpture toppled across the lobby floor
+      // Abandoned Riemann zeta sculpture toppled across the lobby floor with carved stone plinth
       this._buildZetaSculpture(143.0, yAt(143.0), -2.6, 0.35, group, animators, interactables);
       // CMU Lean Club A-frame signs near the entrance and further down the spine
-      this._buildLeanClubSign(147.6, yAt(147.6), 0.55, Math.PI + 0.25, 0, group, interactables);
-      this._buildLeanClubSign(121.0, yAt(121.0), -3.45, 0.4, 1, group, interactables);
-      this._scatterMakingMathFlyers(144.5, yAt(144.5), -1.2, 4, group, rand);
+      this._buildLeanClubSign(147.8, yAt(147.8), -1.6, Math.PI * 0.5 + 0.25, 0, group, interactables);
+      this._buildLeanClubSign(121.0, yAt(121.0), -3.35, 0.4, 1, group, interactables);
       // Single framed "Making Math" course ad on the corridor wall about one door down from the entrance
       this._buildMakingMathPoster(145.00, yAt(145.00), 1.44, Math.PI + 0.09, 0, false, group, interactables);
-      this._scatterMakingMathFlyers(136.5, yAt(136.5), -3.5, 3, group, rand);
+      this._scatterMakingMathFlyers(145.0, yAt(145.0), 0.85, 3, group, rand);
     }
 
     // 3. REAL PHYSICAL WALKABLE 3D STAIRCASES (including Room 188 curved Guastavino stair!)
@@ -2334,7 +2333,27 @@ export class SteampunkPropSystem {
     return out;
   }
 
-  _decorateCorridor(room, floorId, reservedPts, group, animators, interactables, soundBeacons, yAt, rand) {
+  _hasRoomClearance(room, px, pz, minWallD, minDoorD) {
+    if (!this._pointInPoly(px, pz, room.polygon)) return false;
+    for (const e of (room.edges || [])) {
+      const vx = e.x2 - e.x1, vz = e.z2 - e.z1;
+      const l2 = vx * vx + vz * vz;
+      if (l2 < 1e-6) continue;
+      const t = Math.max(0, Math.min(1, ((px - e.x1) * vx + (pz - e.z1) * vz) / l2));
+      const dWall = Math.hypot(px - (e.x1 + vx * t), pz - (e.z1 + vz * t));
+      if (dWall < minWallD) return false;
+      if (e.openings) {
+        for (const op of e.openings) {
+          const ox = e.x1 + vx * op.t;
+          const oz = e.z1 + vz * op.t;
+          if (Math.hypot(px - ox, pz - oz) < minDoorD) return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  _decorateCorridor(room, flObj, floorId, reservedPts, group, animators, interactables, soundBeacons, yAt, rand) {
     let minX = Infinity, maxX = -Infinity;
     for (const [px] of room.polygon) {
       if (px < minX) minX = px;
@@ -2394,74 +2413,76 @@ export class SteampunkPropSystem {
     let slot = Math.floor(rand() * 10);
 
     for (const edge of room.edges) {
-      if (edge.len < 2.0) continue;
+      if (edge.len < 2.6) continue;
+      // Never place wall props along an open seam between two adjacent corridor or stairway polygons!
+      if (edge.neighbor != null && flObj && flObj.rooms[edge.neighbor]) {
+        const nbType = flObj.rooms[edge.neighbor].spaceType;
+        if (nbType === 'corridor' || nbType === 'stairway') continue;
+      }
       const dx = (edge.x2 - edge.x1) / edge.len;
       const dz = (edge.z2 - edge.z1) / edge.len;
       const inx = -edge.nx;
       const inz = -edge.nz;
       const faceYaw = Math.atan2(inx, inz);
 
-      // Build solid wall intervals staying >= 0.95m clear of every doorway/archway opening
+      // Build solid wall intervals staying >= 1.35m clear of every doorway/archway opening
       const blocked = [];
       for (const op of (edge.openings || [])) {
-        const half = Math.min(op.width * 0.5, edge.len * 0.46) + 0.95;
+        const half = Math.min(op.width * 0.5, edge.len * 0.46) + 1.35;
         blocked.push([op.t * edge.len - half, op.t * edge.len + half]);
       }
       blocked.sort((a, b) => a[0] - b[0]);
 
       const solidSpans = [];
-      let cur = 0.65;
+      let cur = 0.85;
       for (const [b0, b1] of blocked) {
-        if (b0 - cur >= 1.6) solidSpans.push([cur, b0]);
+        if (b0 - cur >= 2.2) solidSpans.push([cur, b0]);
         if (b1 > cur) cur = b1;
       }
-      if (edge.len - 0.65 - cur >= 1.6) {
-        solidSpans.push([cur, edge.len - 0.65]);
+      if (edge.len - 0.85 - cur >= 2.2) {
+        solidSpans.push([cur, edge.len - 0.85]);
       }
 
       for (const [s0, s1] of solidSpans) {
         const spanLen = s1 - s0;
-        const count = Math.max(1, Math.floor((spanLen + 1.2) / 5.4));
+        const count = Math.max(1, Math.floor(spanLen / 9.2));
         for (let k = 0; k < count; k++) {
           const s = s0 + ((k + 0.5) / count) * spanLen;
-          const px = edge.x1 + dx * s + inx * 0.62;
-          const pz = edge.z1 + dz * s + inz * 0.62;
+          const px = edge.x1 + dx * s + inx * 0.60;
+          const pz = edge.z1 + dz * s + inz * 0.60;
 
-          // Must be cleanly inside the corridor AND leave a generous >= 1.75m walkable lane in front!
+          // Must be cleanly inside the corridor AND leave a generous >= 1.85m walkable lane in front!
           if (!this._pointInPoly(px, pz, room.polygon)) continue;
-          if (!this._pointInPoly(px + inx * 1.25, pz + inz * 1.25, room.polygon)) continue;
+          if (!this._pointInPoly(px + inx * 1.40, pz + inz * 1.40, room.polygon)) continue;
 
-          // Keep Floor 1 immediate spawn point, stairs, and lifts unobstructed
-          if (floorId === '1' && Math.hypot(px - spawnX, pz - spawnZ) < 4.2) continue;
-          if (reservedPts.some(([rx, rz]) => Math.hypot(px - rx, pz - rz) < 2.8)) continue;
-          if (placedPts.some(([qx, qz]) => Math.hypot(px - qx, pz - qz) < 3.2)) continue;
+          // Keep handcrafted Floor 1 Baker Entrance lobby (x > 125), stairs, and lifts completely clear
+          if (floorId === '1' && px > 125.0) continue;
+          if (floorId === '1' && Math.hypot(px - spawnX, pz - spawnZ) < 6.0) continue;
+          if (reservedPts.some(([rx, rz]) => Math.hypot(px - rx, pz - rz) < 3.2)) continue;
+          if (placedPts.some(([qx, qz]) => Math.hypot(px - qx, pz - qz) < 5.5)) continue;
 
           placedPts.push([px, pz]);
           const py = yAt(px);
-          const jitter = (rand() - 0.5) * 0.34;
+          const jitter = (rand() - 0.5) * 0.26;
           const kind = slot % 10;
           slot++;
 
           if (kind === 0) {
             this._buildAbandonedBoxes(px, py, pz, faceYaw + jitter, group, rand);
-            if (rand() < 0.55) this._scatterMakingMathFlyers(px + inx * 0.7, py, pz + inz * 0.7, 1 + Math.floor(rand() * 3), group, rand);
           } else if (kind === 1) {
             this._buildAbandonedSpacesuit(px, py, pz, faceYaw + jitter * 0.6, group);
           } else if (kind === 2) {
             this._buildEvacuationLuggage(px, py, pz, faceYaw + jitter, group, rand);
-            if (rand() < 0.55) this._scatterMakingMathFlyers(px + inx * 0.7, py, pz + inz * 0.7, 1 + Math.floor(rand() * 3), group, rand);
           } else if (kind === 3) {
             this._buildAbandonedLabCart(px, py, pz, faceYaw + jitter, group);
           } else if (kind === 4) {
             this._buildTippedChairLantern(px, py, pz, faceYaw + jitter, group, animators, rand);
-            if (rand() < 0.55) this._scatterMakingMathFlyers(px + inx * 0.7, py, pz + inz * 0.7, 1 + Math.floor(rand() * 3), group, rand);
           } else if (kind === 5) {
             this._buildEvacuationBarrier(px, py, pz, faceYaw, group, animators, soundBeacons, slot % 20 === 6);
           } else if (kind === 6) {
             this._buildCableReelConduit(px, py, pz, faceYaw + jitter * 0.5, group);
           } else if (kind === 7) {
             this._buildSpilledBookCart(px, py, pz, faceYaw + jitter, group, rand);
-            if (rand() < 0.55) this._scatterMakingMathFlyers(px + inx * 0.7, py, pz + inz * 0.7, 1 + Math.floor(rand() * 3), group, rand);
           } else if (kind === 8) {
             this._buildCorridorWallMachine(px, py, pz, faceYaw, group, animators, interactables, rand);
           } else {
@@ -3157,11 +3178,22 @@ export class SteampunkPropSystem {
     cap.position.copy(pts[0]);
     body.add(cap);
 
-    // Toppled limestone plinth with a cracked corner and brass plaque
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.62, 0.9), this.mats.limestone);
-    plinth.position.set(-2.55, 0.42, -0.35);
-    plinth.rotation.set(0.0, 0.3, Math.PI * 0.5 - 0.08);
-    g.add(plinth);
+    // Toppled carved limestone plinth (stepped base, paneled shaft, brass collar & chipped stone)
+    const plinthGrp = new THREE.Group();
+    plinthGrp.position.set(-2.55, 0.44, -0.35);
+    plinthGrp.rotation.set(0.0, 0.3, Math.PI * 0.5 - 0.08);
+    const pBase = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 0.86), this.mats.limestone);
+    pBase.position.y = -0.34;
+    plinthGrp.add(pBase);
+    const pShaft = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.56, 0.68), this.mats.limestone);
+    plinthGrp.add(pShaft);
+    const pCollar = new THREE.Mesh(new THREE.BoxGeometry(0.73, 0.05, 0.73), this.mats.brass);
+    pCollar.position.y = 0.27;
+    plinthGrp.add(pCollar);
+    const pCap = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.12, 0.82), this.mats.limestone);
+    pCap.position.y = 0.34;
+    plinthGrp.add(pCap);
+    g.add(plinthGrp);
     const chip = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12, 0), this.mats.limestone);
     chip.position.set(-1.9, 0.06, 0.55);
     g.add(chip);

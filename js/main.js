@@ -2,13 +2,13 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=19';
-import { createSolarSystem } from './solarSystem.js?v=19';
-import { BuildingEngine } from './building.js?v=19';
-import { SteampunkPropSystem } from './steampunk.js?v=19';
-import { SoundEngine } from './audio.js?v=19';
-import { ShadowVisitorSystem } from './shadows.js?v=19';
-import { TouchControls, isTouchDevice } from './touch.js?v=19';
+import { createTextures } from './textures.js?v=20';
+import { createSolarSystem } from './solarSystem.js?v=20';
+import { BuildingEngine } from './building.js?v=20';
+import { SteampunkPropSystem } from './steampunk.js?v=20';
+import { SoundEngine } from './audio.js?v=20';
+import { ShadowVisitorSystem } from './shadows.js?v=20';
+import { TouchControls, isTouchDevice } from './touch.js?v=20';
 
 const EYE_HEIGHT = 1.68;
 const PLAYER_RADIUS = 0.20;
@@ -218,7 +218,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=19');
+      const resp = await fetch('data/meta.json?v=20');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -255,7 +255,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=19`)
+      const p = fetch(`data/floor_${floorId}.json?v=20`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -1092,11 +1092,11 @@ class BakerPorterGame {
     const targetY = this.building.getFloorY(this.activeFloorId, this.pos.x) + EYE_HEIGHT + this.stairElevOffset;
     this.pos.y += (targetY - this.pos.y) * Math.min(1, dt * 14);
 
-    // Update parting translucent sliding doors as you approach!
+    // Update pocket-sliding frosted-glass doors (retract cleanly into jambs without sticking past frame!)
     if (this.activeBuilding) {
       for (const door of this.activeBuilding.doors) {
         const d = Math.hypot(door.x - this.pos.x, door.z - this.pos.z);
-        door.targetOpen = d < 3.6 ? 1 : 0;
+        door.targetOpen = d < 2.25 ? 1 : 0;
         if (door.targetOpen === 1 && !door.slid && door.openAmount < 0.1) {
           door.slid = true;
           this.sound.playDoorSlide();
@@ -1104,21 +1104,53 @@ class BakerPorterGame {
           door.slid = false;
         }
         door.openAmount += (door.targetOpen - door.openAmount) * Math.min(1, dt * 8.5);
-        const shift = door.openAmount * door.slideDist;
         if (door.leftLeaf && door.rightLeaf) {
-          door.leftLeaf.position.x = -door.halfW * 0.5 - shift;
-          door.rightLeaf.position.x = door.halfW * 0.5 + shift;
+          const remain = Math.max(0.05, 1 - door.openAmount * 0.93);
+          door.leftLeaf.scale.x = remain;
+          door.rightLeaf.scale.x = remain;
+          door.leftLeaf.position.x = -door.halfW * (1 - remain * 0.5);
+          door.rightLeaf.position.x = door.halfW * (1 - remain * 0.5);
         }
       }
     }
 
-    // Check nearest interactive lever, lift, projector, or 219 Orb console
+    // Check nearest interactive lever, lift, projector, or 219 Orb console (require line-of-sight, never through solid walls!)
     let best = null;
     let bestD = Infinity;
     if (this.activeProps) {
+      const cols = this.activeBuilding ? this.activeBuilding.colliders : [];
+      const hasLineOfSight = (tx, tz) => {
+        const dx = tx - this.pos.x;
+        const dz = tz - this.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.30) return true;
+        // Trim last 0.24m near target so wall-mounted posters/plaques/levers don't self-occlude on their own wall
+        const trimFrac = Math.max(0.15, (dist - 0.24) / dist);
+        const bx = this.pos.x + dx * trimFrac;
+        const bz = this.pos.z + dz * trimFrac;
+        const ax = this.pos.x;
+        const az = this.pos.z;
+        const minX = Math.min(ax, bx), maxX = Math.max(ax, bx);
+        const minZ = Math.min(az, bz), maxZ = Math.max(az, bz);
+        const rx = bx - ax, rz = bz - az;
+        for (let i = 0; i < cols.length; i++) {
+          const c = cols[i];
+          if (Math.max(c.x1, c.x2) < minX || Math.min(c.x1, c.x2) > maxX) continue;
+          if (Math.max(c.z1, c.z2) < minZ || Math.min(c.z1, c.z2) > maxZ) continue;
+          const sx = c.x2 - c.x1, sz = c.z2 - c.z1;
+          const denom = rx * sz - rz * sx;
+          if (Math.abs(denom) < 1e-8) continue;
+          const qx = c.x1 - ax, qz = c.z1 - az;
+          const t = (qx * sz - qz * sx) / denom;
+          const u = (qx * rz - qz * rx) / denom;
+          if (t > 0.02 && t < 0.98 && u >= -0.01 && u <= 1.01) return false;
+        }
+        return true;
+      };
+
       for (const item of this.activeProps.interactables) {
         const d = Math.hypot(item.x - this.pos.x, item.z - this.pos.z);
-        if (d < item.radius && d < bestD) {
+        if (d < Math.min(item.radius, 2.75) && d < bestD && hasLineOfSight(item.x, item.z)) {
           bestD = d;
           best = item;
         }

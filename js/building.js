@@ -569,7 +569,9 @@ export class BuildingEngine {
         const { x1, z1, x2, z2, len, exterior, openings } = edge;
 
         // Seal any missing short polygon jog (< 0.12m) dropped during CAD extraction so ZERO vertical wall slits exist!
-        if (nextEdge) {
+        const curNbCorr = edge.neighbor != null && flObj.rooms[edge.neighbor]?.spaceType === 'corridor';
+        const nxtNbCorr = nextEdge && nextEdge.neighbor != null && flObj.rooms[nextEdge.neighbor]?.spaceType === 'corridor';
+        if (nextEdge && !(room.spaceType === 'corridor' && (curNbCorr || nxtNbCorr))) {
           const gapDx = nextEdge.x1 - x2;
           const gapDz = nextEdge.z1 - z2;
           const gapLen = Math.hypot(gapDx, gapDz);
@@ -723,6 +725,11 @@ export class BuildingEngine {
               makeSlopedQuad(x1, z1, yAt(0) + archTop, yAt(0) + roomH, x2, z2, yAt(1) + archTop, yAt(1) + roomH, inx, inz, 0.25, 0.25)
             );
             addGeo('brassTrim', makeOrientedBox((x1 + x2) * 0.5, yAt(0.5) + archTop, (z1 + z2) * 0.5, len, 0.16, 0.22, angleY));
+            continue;
+          }
+
+          // Seamless open hallway between adjacent split corridor polygons (no fake internal walls, frames, or pilasters!)
+          if (room.spaceType === 'corridor' && neighborRoom && neighborRoom.spaceType === 'corridor') {
             continue;
           }
 
@@ -908,36 +915,42 @@ export class BuildingEngine {
 
                   const leftLeaf = makeSlidingLeaf(-1);
                   const rightLeaf = makeSlidingLeaf(1);
-
-                  // Occasionally mount an engraved brass-framed department plaque on the door leaf at eye level
-                  const partnerRoom = sp.partnerRi != null ? flObj.rooms[sp.partnerRi] : null;
-                  const signSpec = this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW);
-                  if (signSpec) {
-                    const plaqueW = Math.min(0.41, halfW - 0.09);
-                    const plaqueH = plaqueW * (224 / 512);
-                    const plaqueY = Math.min(leafH - 0.34, 1.56);
-                    const signMat = this._getDoorSignMaterial(signSpec);
-
-                    const frame = new THREE.Mesh(this.unitBoxGeo, this.materials.brassTrim);
-                    frame.scale.set(plaqueW + 0.022, plaqueH + 0.022, 0.040);
-                    frame.position.set(0, plaqueY, 0);
-                    rightLeaf.add(frame);
-
-                    const frontPlate = new THREE.Mesh(this.unitPlaneGeo, signMat);
-                    frontPlate.scale.set(plaqueW, plaqueH, 1);
-                    frontPlate.position.set(0, plaqueY, 0.022);
-                    rightLeaf.add(frontPlate);
-
-                    const backPlate = new THREE.Mesh(this.unitPlaneGeo, signMat);
-                    backPlate.scale.set(plaqueW, plaqueH, 1);
-                    backPlate.position.set(0, plaqueY, -0.022);
-                    backPlate.rotation.y = Math.PI;
-                    rightLeaf.add(backPlate);
-                  }
-
                   doorGroup.add(leftLeaf);
                   doorGroup.add(rightLeaf);
                   group.add(doorGroup);
+
+                  // Occasionally mount an engraved brass-framed department transom plaque ABOVE the door lintel
+                  // so it remains clearly legible down the hallway even when the glass doors slide open!
+                  const partnerRoom = sp.partnerRi != null ? flObj.rooms[sp.partnerRi] : null;
+                  const signSpec = this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW);
+                  if (signSpec && capH - (openH + 0.14) >= 0.34) {
+                    const plaqueW = Math.min(0.88, Math.max(0.66, ow * 0.62));
+                    const plaqueH = Math.min(capH - openH - 0.18, plaqueW * (224 / 512));
+                    const signMat = this._getDoorSignMaterial(signSpec);
+
+                    const aIsHall = room.spaceType === 'corridor' || room.spaceType === 'stairway';
+                    const bIsHall = partnerRoom && (partnerRoom.spaceType === 'corridor' || partnerRoom.spaceType === 'stairway');
+                    // Place flush on the corridor-facing wall above the wooden lintel
+                    const onSideB = !aIsHall && bIsHall;
+                    const wallX = onSideB ? mx + edge.nx * sp.perpDist : mx;
+                    const wallZ = onSideB ? mz + edge.nz * sp.perpDist : mz;
+                    const outNx = onSideB ? edge.nx : inx;
+                    const outNz = onSideB ? edge.nz : inz;
+                    const plaqueY = baseY + this.getSlopeY(wallX) + openH + 0.15 + plaqueH * 0.5;
+                    const faceYaw = Math.atan2(outNx, outNz);
+
+                    const frame = new THREE.Mesh(this.unitBoxGeo, this.materials.brassTrim);
+                    frame.scale.set(plaqueW + 0.028, plaqueH + 0.028, 0.036);
+                    frame.position.set(wallX + outNx * 0.020, plaqueY, wallZ + outNz * 0.020);
+                    frame.rotation.y = faceYaw;
+                    group.add(frame);
+
+                    const frontPlate = new THREE.Mesh(this.unitPlaneGeo, signMat);
+                    frontPlate.scale.set(plaqueW, plaqueH, 1);
+                    frontPlate.position.set(wallX + outNx * 0.040, plaqueY, wallZ + outNz * 0.040);
+                    frontPlate.rotation.y = faceYaw;
+                    group.add(frontPlate);
+                  }
 
                   doors.push({
                     leftLeaf,
@@ -1103,6 +1116,99 @@ export class BuildingEngine {
         // Trim any stray courtyard-corner tip on exterior-flagged segments if it pokes directly into an interior doorway throat
         const hwUse = c.isExt ? 0.38 : p.hw;
         const hdUse = c.isExt ? 0.56 : p.hd;
+        const next = [];
+        for (let s = 0; s < segs.length; s++) {
+          const pieces = this._clipSegOutsideBox(segs[s], p, hwUse, hdUse);
+          for (let k = 0; k < pieces.length; k++) next.push(pieces[k]);
+        }
+        segs = next;
+        if (segs.length === 0) break;
+      }
+      for (const sg of segs) {
+        if (Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) > 0.02) {
+          out.push(sg);
+        }
+      }
+    }
+    return out;
+  }
+
+  _clipSegOutsideBox(c, p, hwOverride = null, hdOverride = null) {
+    const hw = hwOverride !== null ? hwOverride : p.hw;
+    const hd = hdOverride !== null ? hdOverride : p.hd;
+    const u1 = (c.x1 - p.x) * p.dx + (c.z1 - p.z) * p.dz;
+    const v1 = (c.x1 - p.x) * p.nx + (c.z1 - p.z) * p.nz;
+    const u2 = (c.x2 - p.x) * p.dx + (c.z2 - p.z) * p.dz;
+    const v2 = (c.x2 - p.x) * p.nx + (c.z2 - p.z) * p.nz;
+    const du = u2 - u1;
+    const dv = v2 - v1;
+    let t0 = 0.0;
+    let t1 = 1.0;
+    const tests = [
+      [-du, u1 + hw],
+      [du, hw - u1],
+      [-dv, v1 + hd],
+      [dv, hd - v1],
+    ];
+    for (let k = 0; k < 4; k++) {
+      const a = tests[k][0];
+      const b = tests[k][1];
+      if (Math.abs(a) < 1e-9) {
+        if (b < 0) return [c];
+      } else {
+        const t = b / a;
+        if (a < 0) {
+          if (t > t1) return [c];
+          if (t > t0) t0 = t;
+        } else {
+          if (t < t0) return [c];
+          if (t < t1) t1 = t;
+        }
+      }
+    }
+    if (t0 >= t1) return [c];
+    const out = [];
+    if (t0 > 0.006) {
+      out.push({
+        x1: c.x1,
+        z1: c.z1,
+        x2: c.x1 + (c.x2 - c.x1) * t0,
+        z2: c.z1 + (c.z2 - c.z1) * t0,
+        nx: c.nx,
+        nz: c.nz,
+        isExt: c.isExt,
+      });
+    }
+    if (t1 < 0.994) {
+      out.push({
+        x1: c.x1 + (c.x2 - c.x1) * t1,
+        z1: c.z1 + (c.z2 - c.z1) * t1,
+        x2: c.x2,
+        z2: c.z2,
+        nx: c.nx,
+        nz: c.nz,
+        isExt: c.isExt,
+      });
+    }
+    return out;
+  }
+
+  _carveDoorwayPassages(rawColliders, doorPassages) {
+    if (!doorPassages || doorPassages.length === 0) return rawColliders;
+    const out = [];
+    for (const c of rawColliders) {
+      const cMinX = Math.min(c.x1, c.x2);
+      const cMaxX = Math.max(c.x1, c.x2);
+      const cMinZ = Math.min(c.z1, c.z2);
+      const cMaxZ = Math.max(c.z1, c.z2);
+      let segs = [c];
+      for (let i = 0; i < doorPassages.length; i++) {
+        const p = doorPassages[i];
+        const r = p.hw + p.hd + 0.2;
+        if (cMaxX < p.x - r || cMinX > p.x + r || cMaxZ < p.z - r || cMinZ > p.z + r) continue;
+        // Trim any stray 0.34m courtyard-corner tip on exterior-flagged segments if it pokes directly into an interior doorway throat
+        const hwUse = c.isExt ? 0.34 : p.hw;
+        const hdUse = c.isExt ? 0.34 : p.hd;
         const next = [];
         for (let s = 0; s < segs.length; s++) {
           const pieces = this._clipSegOutsideBox(segs[s], p, hwUse, hdUse);

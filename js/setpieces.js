@@ -18,7 +18,7 @@ export const FIELD_JOURNALS = {
   grad_lounge: {
     id: 'grad_lounge',
     artKey: 'miami_gaiasphere',
-    artUrl: 'assets/art/miami_gaiasphere.jpg?v=19',
+    artUrl: 'assets/art/miami_gaiasphere.jpg?v=20',
     dept: 'Graduate Lounge · Evacuation Note',
     title: 'Departure for the Miami Gaiasphere',
     author: 'Left beside your mug — 03:40 Station Time',
@@ -27,7 +27,7 @@ export const FIELD_JOURNALS = {
   pittsburgh_miracle: {
     id: 'pittsburgh_miracle',
     artKey: 'pittsburgh_miracle',
-    artUrl: 'assets/art/pittsburgh_miracle.jpg?v=19',
+    artUrl: 'assets/art/pittsburgh_miracle.jpg?v=20',
     dept: 'Philosophy · Field Journal I',
     title: 'On the Launching of the Halls',
     author: 'Notes of an Alchemist, Baker 1st Floor',
@@ -36,7 +36,7 @@ export const FIELD_JOURNALS = {
   riemannian_signal: {
     id: 'riemannian_signal',
     artKey: 'riemannian_signal',
-    artUrl: 'assets/art/riemannian_signal.jpg?v=19',
+    artUrl: 'assets/art/riemannian_signal.jpg?v=20',
     dept: 'Porter 100 Auditorium · Field Journal II',
     title: 'Non-Periodic Prime Harmonics',
     author: 'Marginalia on the Lecture Slate',
@@ -45,7 +45,7 @@ export const FIELD_JOURNALS = {
   dietrich_alchemy: {
     id: 'dietrich_alchemy',
     artKey: 'dietrich_alchemy',
-    artUrl: 'assets/art/dietrich_alchemy.jpg?v=19',
+    artUrl: 'assets/art/dietrich_alchemy.jpg?v=20',
     dept: 'Level A Subterranean Spine · Field Journal III',
     title: 'Four Relays Beneath the Slope',
     author: 'Maintenance & Engineering Log',
@@ -54,7 +54,7 @@ export const FIELD_JOURNALS = {
   orb_219_blueprint: {
     id: 'orb_219_blueprint',
     artKey: 'orb_219_blueprint',
-    artUrl: 'assets/art/orb_219_blueprint.jpg?v=19',
+    artUrl: 'assets/art/orb_219_blueprint.jpg?v=20',
     dept: 'Suite 219 Observatory · Field Journal IV',
     title: 'The Containment Rotunda',
     author: 'Final Entry — Dietrich Theosophical Archive',
@@ -78,7 +78,7 @@ export function createSetpieceTextures() {
   ];
   const customArt = {};
   for (const name of artNames) {
-    const t = loader.load(`assets/art/${name}.jpg?v=19`);
+    const t = loader.load(`assets/art/${name}.jpg?v=20`);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     customArt[name] = t;
@@ -195,7 +195,7 @@ export function createSetpieceTextures() {
     return tex;
   }
 
-  const persianRug = loader.load('assets/textures/persian_rug.jpg?v=19');
+  const persianRug = loader.load('assets/textures/persian_rug.jpg?v=20');
   persianRug.colorSpace = THREE.SRGBColorSpace;
   persianRug.anisotropy = 4;
 
@@ -798,50 +798,106 @@ export class SetpieceBuilder {
     this.buildLinkingBookPedestal(x + Math.cos(yaw) * 1.4, y, z - Math.sin(yaw) * 1.4, yaw - 0.5, 'grad_lounge', group, animators, interactables);
   }
 
-  // K. COMPANION ROOM FURNISHINGS (adds woven rug + warm side lamp/books so larger rooms feel inhabited!)
+  // K. COMPANION ROOM FURNISHINGS (adds woven rug + warm side lamp/books strictly inside room bounds!)
   decorateRoomEnsemble(room, cx, cy, cz, yaw, group, rand) {
     if (room.areaSqFt < 185 || room.spaceType === 'corridor' || room.spaceType === 'stairway' || room.spaceType === 'restroom') return;
 
-    // 1. Ornate woven rug beneath centerpiece (60% of offices/lounges/libraries!)
-    if (room.spaceType !== 'lab' && room.spaceType !== 'mechanical' && rand() < 0.62) {
-      const rugMat = this.rugMats[Math.floor(rand() * this.rugMats.length)];
-      const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.3), rugMat);
-      rug.rotation.x = -Math.PI / 2;
-      rug.rotation.z = yaw;
-      rug.position.set(cx, cy + 0.012, cz);
-      group.add(rug);
+    const ptInPoly = (px, pz, pts) => {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i][0], zi = pts[i][1];
+        const xj = pts[j][0], zj = pts[j][1];
+        if (((zi > pz) !== (zj > pz)) && (px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-9) + xi)) {
+          inside = !inside;
+        }
+      }
+      return inside;
+    };
+
+    // Collect doorway positions on this room so furniture never blocks a door
+    const doorPts = [];
+    for (const e of (room.edges || [])) {
+      if (!e.openings || e.len < 0.1) continue;
+      for (const op of e.openings) {
+        doorPts.push([
+          e.x1 + (e.x2 - e.x1) * op.t,
+          e.z1 + (e.z2 - e.z1) * op.t,
+        ]);
+      }
     }
 
-    // 2. Companion side table with glowing green-glass banker's lamp & stacked folios tucked off to the side
-    const sideDist = 1.85;
-    const sx = cx + Math.cos(yaw + 1.1) * sideDist;
-    const sz = cz + Math.sin(yaw + 1.1) * sideDist;
-    if (rand() < 0.55) {
-      const nook = new THREE.Group();
-      nook.position.set(sx, cy, sz);
-      nook.rotation.y = yaw + 0.6;
-
-      const tbl = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.74, 0.52), this.mats.mahogany);
-      tbl.position.y = 0.37;
-      nook.add(tbl);
-
-      // Classic green-glass brass banker's lamp!
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.06, 0.36, 8), this.mats.brass);
-      stem.position.set(-0.16, 0.92, 0);
-      nook.add(stem);
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.14), this.mats.emeraldFlask);
-      hood.position.set(-0.16, 1.12, 0);
-      nook.add(hood);
-
-      // Small stack of bound books
-      const bookMats = [this.mats.bookRed, this.mats.bookBlue, this.mats.bookGreen];
-      for (let b = 0; b < 3; b++) {
-        const bk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.18), bookMats[b]);
-        bk.position.set(0.16, 0.77 + b * 0.058, 0.02);
-        bk.rotation.y = (b - 1) * 0.18;
-        nook.add(bk);
+    // 1. Ornate woven rug beneath centerpiece — cardinally aligned & verified strictly inside polygon!
+    if (room.spaceType !== 'lab' && room.spaceType !== 'mechanical' && rand() < 0.62) {
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const [px, pz] of room.polygon) {
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (pz < minZ) minZ = pz;
+        if (pz > maxZ) maxZ = pz;
       }
-      group.add(nook);
+      const spanX = Math.min(cx - minX, maxX - cx) * 2 - 0.85;
+      const spanZ = Math.min(cz - minZ, maxZ - cz) * 2 - 0.85;
+      const rw = Math.min(2.4, spanX);
+      const rd = Math.min(3.1, spanZ);
+      if (rw >= 1.25 && rd >= 1.25) {
+        const m = 0.25;
+        const cornersOk =
+          ptInPoly(cx - rw * 0.5 - m, cz - rd * 0.5 - m, room.polygon) &&
+          ptInPoly(cx + rw * 0.5 + m, cz - rd * 0.5 - m, room.polygon) &&
+          ptInPoly(cx - rw * 0.5 - m, cz + rd * 0.5 + m, room.polygon) &&
+          ptInPoly(cx + rw * 0.5 + m, cz + rd * 0.5 + m, room.polygon);
+        if (cornersOk) {
+          const rugMat = this.rugMats[Math.floor(rand() * this.rugMats.length)];
+          const rug = new THREE.Mesh(new THREE.PlaneGeometry(rw, rd), rugMat);
+          rug.rotation.x = -Math.PI / 2;
+          rug.position.set(cx, cy + 0.012, cz);
+          group.add(rug);
+        }
+      }
+    }
+
+    // 2. Companion side table with glowing green-glass banker's lamp — verified clear of walls & doorways!
+    if (rand() < 0.55) {
+      const sideDist = 1.75;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const ang = yaw + 1.1 + attempt * (Math.PI * 0.5);
+        const sx = cx + Math.cos(ang) * sideDist;
+        const sz = cz + Math.sin(ang) * sideDist;
+        const pad = 0.55;
+        const insideAll =
+          ptInPoly(sx, sz, room.polygon) &&
+          ptInPoly(sx - pad, sz - pad, room.polygon) &&
+          ptInPoly(sx + pad, sz - pad, room.polygon) &&
+          ptInPoly(sx - pad, sz + pad, room.polygon) &&
+          ptInPoly(sx + pad, sz + pad, room.polygon);
+        if (!insideAll) continue;
+        if (doorPts.some(([dx, dz]) => Math.hypot(sx - dx, sz - dz) < 1.35)) continue;
+
+        const nook = new THREE.Group();
+        nook.position.set(sx, cy, sz);
+        nook.rotation.y = ang + Math.PI;
+
+        const tbl = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.74, 0.52), this.mats.mahogany);
+        tbl.position.y = 0.37;
+        nook.add(tbl);
+
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.06, 0.36, 8), this.mats.brass);
+        stem.position.set(-0.16, 0.92, 0);
+        nook.add(stem);
+        const hood = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.14), this.mats.emeraldFlask);
+        hood.position.set(-0.16, 1.12, 0);
+        nook.add(hood);
+
+        const bookMats = [this.mats.bookRed, this.mats.bookBlue, this.mats.bookGreen];
+        for (let b = 0; b < 3; b++) {
+          const bk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.18), bookMats[b]);
+          bk.position.set(0.16, 0.77 + b * 0.058, 0.02);
+          bk.rotation.y = (b - 1) * 0.18;
+          nook.add(bk);
+        }
+        group.add(nook);
+        break;
+      }
     }
   }
 }
