@@ -1017,3 +1017,89 @@ body.touch .chat-messages {
 body.touch #chat-input {
   font-size: 16px; /* Prevents iOS Safari auto-zoom on input focus */
 }
+
+/* =========================================================================
+   CLOSE-UP 3D OBJECT INSPECTION HUD
+   ========================================================================= */
+.inspect-hud {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(860px, calc(100vw - 24px));
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: linear-gradient(165deg, rgba(16, 13, 10, 0.90), rgba(10, 9, 13, 0.94));
+  border: 1px solid rgba(214, 170, 92, 0.65);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.72), 0 0 24px rgba(214, 170, 92, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  z-index: 48;
+  pointer-events: auto;
+}
+
+.inspect-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.inspect-title {
+  font-size: 17px;
+  font-weight: bold;
+  color: #f6e7c6;
+  letter-spacing: 0.4px;
+  margin-top: 2px;
+}
+
+.inspect-desc {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #dfd2b8;
+  margin-top: 4px;
+  font-family: 'Trebuchet MS', sans-serif;
+}
+
+.inspect-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.inspect-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.inspect-hints {
+  font-size: 11.5px;
+  color: #b7a482;
+  font-family: 'Trebuchet MS', sans-serif;
+  white-space: nowrap;
+}
+
+.inspect-hints b {
+  color: #ecc983;
+}
+
+@media (max-width: 720px) {
+  .inspect-hud {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 13px;
+  }
+  .inspect-actions {
+    align-items: stretch;
+  }
+  .inspect-btns {
+    justify-content: flex-end;
+  }
+  .inspect-hints {
+    text-align: right;
+    white-space: normal;
+  }
+}

@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=28" />
+  <link rel="stylesheet" href="style.css?v=39" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -224,9 +224,26 @@
     </div>
   </div>
 
+  <!-- Close-Up 3D Object Inspection HUD -->
+  <div id="inspect-hud" class="inspect-hud hidden">
+    <div class="inspect-info">
+      <div id="inspect-kicker" class="reader-dept">CLOSE-UP INSPECTION</div>
+      <div id="inspect-title" class="inspect-title">Object</div>
+      <div id="inspect-desc" class="inspect-desc"></div>
+    </div>
+    <div class="inspect-actions">
+      <div class="inspect-btns">
+        <button id="inspect-operate-btn" type="button" class="brass-btn">Operate [Space]</button>
+        <button id="inspect-close-btn" type="button" class="brass-btn">Step Back [Esc]</button>
+      </div>
+      <div class="inspect-hints kb-only"><b>Drag / WASD</b> Orbit · <b>Scroll</b> Zoom · <b>Space</b> Operate · <b>E / Esc</b> Step Back</div>
+      <div class="inspect-hints touch-only"><b>Drag</b> Orbit · <b>Operate</b> Cycle · <b>Step Back</b> Exit</div>
+    </div>
+  </div>
+
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=38"></script>
+  <script type="module" src="js/main.js?v=39"></script>
 </body>
 </html>

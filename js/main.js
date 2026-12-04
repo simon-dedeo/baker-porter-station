@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=25';
 import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=35';
-import { SteampunkPropSystem } from './steampunk.js?v=38';
+import { SteampunkPropSystem } from './steampunk.js?v=39';
 import { SoundEngine } from './audio.js?v=25';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=28';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
@@ -65,6 +65,8 @@ class BakerPorterGame {
 
     this.playerLantern = new THREE.PointLight('#ffcf86', 1.65, 18, 1.5);
     this.scene.add(this.playerLantern);
+    this.inspectLight = new THREE.PointLight('#fff0d2', 0, 4.8, 1.35);
+    this.scene.add(this.inspectLight);
 
     this.textures = createTextures();
     this.solarSystem = createSolarSystem(this.scene, this.textures);
@@ -119,6 +121,25 @@ class BakerPorterGame {
     this.activeRelays = new Set();
     this.foundJournals = new Set();
     this.foundLetters = new Set();
+    this._floorChangedInAction = false;
+    this.inspectState = {
+      active: false,
+      closing: false,
+      blend: 0,
+      item: null,
+      fx: 0,
+      fy: 0,
+      fz: 0,
+      baseAz: 0,
+      basePitch: -0.14,
+      baseDist: 0.88,
+      orbitYaw: 0,
+      orbitPitch: 0,
+      zoomMul: 1.0,
+      camPos: new THREE.Vector3(),
+      camYaw: 0,
+      camPitch: 0,
+    };
 
     // Proximity shadow messaging state
     this.selfGhostId = 0;
@@ -133,6 +154,12 @@ class BakerPorterGame {
     this.touch = new TouchControls(this.canvas, {
       onLook: (dYaw, dPitch) => {
         if (!this.started || this._isModalOpen()) return;
+        if (this.inspectState.active) {
+          this.inspectState.orbitYaw = Math.max(-1.25, Math.min(1.25, this.inspectState.orbitYaw - dYaw * 1.1));
+          this.inspectState.orbitPitch = Math.max(-0.52, Math.min(0.42, this.inspectState.orbitPitch - dPitch * 0.9));
+          this.hadRecentInput = true;
+          return;
+        }
         this.yaw -= dYaw;
         this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dPitch));
         this.hadRecentInput = true;
@@ -324,6 +351,8 @@ class BakerPorterGame {
   }
 
   async setFloor(floorId, x, z, yaw = null, instant = false, via = 'unknown') {
+    this._floorChangedInAction = true;
+    this.closeObjectInspect(true);
     const prevFloor = this.activeFloorId;
     const reqId = ++this._floorReqId;
     try {
@@ -551,6 +580,13 @@ class BakerPorterGame {
     this.canvas.addEventListener('mousedown', (e) => {
       if (!this.started || this._isModalOpen() || this.isTouch) return;
       this.sound.init();
+      if (this.inspectState.active) {
+        if (e.button === 0) {
+          this.isDragging = true;
+          this.lastMouse = { x: e.clientX, y: e.clientY };
+        }
+        return;
+      }
       if (!this.pointerLocked && e.button === 0) {
         this.isDragging = true;
         this.lastMouse = { x: e.clientX, y: e.clientY };
@@ -558,12 +594,35 @@ class BakerPorterGame {
       }
     });
 
+    this.canvas.addEventListener('wheel', (e) => {
+      if (!this.inspectState.active) return;
+      e.preventDefault();
+      const delta = Math.sign(e.deltaY) * 0.09;
+      this.inspectState.zoomMul = Math.max(0.46, Math.min(1.60, this.inspectState.zoomMul + delta));
+      this.lastActivityAt = performance.now();
+    }, { passive: false });
+
     window.addEventListener('mouseup', () => {
       this.isDragging = false;
     });
 
     window.addEventListener('mousemove', (e) => {
       if (!this.started || this._isModalOpen()) return;
+      if (this.inspectState.active) {
+        if (this.pointerLocked) {
+          this.inspectState.orbitYaw = Math.max(-1.25, Math.min(1.25, this.inspectState.orbitYaw - e.movementX * 0.0032));
+          this.inspectState.orbitPitch = Math.max(-0.52, Math.min(0.42, this.inspectState.orbitPitch - e.movementY * 0.0028));
+          this.lastActivityAt = performance.now();
+        } else if (this.isDragging) {
+          const dx = e.clientX - this.lastMouse.x;
+          const dy = e.clientY - this.lastMouse.y;
+          this.lastMouse = { x: e.clientX, y: e.clientY };
+          this.inspectState.orbitYaw = Math.max(-1.25, Math.min(1.25, this.inspectState.orbitYaw - dx * 0.0055));
+          this.inspectState.orbitPitch = Math.max(-0.52, Math.min(0.42, this.inspectState.orbitPitch - dy * 0.0045));
+          this.lastActivityAt = performance.now();
+        }
+        return;
+      }
       if (this.pointerLocked) {
         this.yaw -= e.movementX * 0.0022;
         this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - e.movementY * 0.0022));
@@ -598,6 +657,27 @@ class BakerPorterGame {
 
       const code = e.code;
       this.keys.add(code);
+
+      if (this.inspectState.active) {
+        if (code === 'Escape' || code === 'KeyE') {
+          e.preventDefault();
+          this.closeObjectInspect();
+          return;
+        }
+        if (code === 'Space') {
+          e.preventDefault();
+          this.operateInspectedObject();
+          return;
+        }
+        if (code === 'Equal' || code === 'NumpadAdd') {
+          this.inspectState.zoomMul = Math.max(0.46, this.inspectState.zoomMul - 0.10);
+          return;
+        }
+        if (code === 'Minus' || code === 'NumpadSubtract') {
+          this.inspectState.zoomMul = Math.min(1.60, this.inspectState.zoomMul + 0.10);
+          return;
+        }
+      }
 
       if (code === 'KeyM') {
         e.preventDefault();
@@ -634,6 +714,8 @@ class BakerPorterGame {
     document.getElementById('close-reader').addEventListener('click', () => this._closeModals());
     document.getElementById('close-journal').addEventListener('click', () => this._closeModals());
     document.getElementById('close-letter').addEventListener('click', () => this._closeModals());
+    document.getElementById('inspect-operate-btn').addEventListener('click', () => this.operateInspectedObject());
+    document.getElementById('inspect-close-btn').addEventListener('click', () => this.closeObjectInspect());
 
     document.getElementById('btn-mute').addEventListener('click', (e) => {
       this.sound.init();
@@ -710,10 +792,11 @@ class BakerPorterGame {
   }
 
   _interact() {
-    if (!this.started || this._isModalOpen() || !this.nearestInteract) return;
+    if (!this.started || this._isModalOpen() || this.inspectState.active || !this.nearestInteract) return;
     this.lastActivityAt = performance.now();
     this.hadRecentInput = true;
-    const label = String(this.nearestInteract.label || '');
+    const item = this.nearestInteract;
+    const label = String(item.label || '');
     this.telemetry.send('interact', {
       label: label.slice(0, 100),
       floor: this.activeFloorId,
@@ -721,8 +804,195 @@ class BakerPorterGame {
       x: Math.round(this.pos.x * 100) / 100,
       z: Math.round(this.pos.z * 100) / 100,
     });
-    const msg = this.nearestInteract.action(this.sound, this);
-    if (msg) this.showToast(msg);
+    this._floorChangedInAction = false;
+    const msg = item.action(this.sound, this);
+    // Ladders change floors; books, photos, letters, text screens, and lifts open their own modals.
+    // Every other 3D computer, instrument, cabinet, diagram screen, chalkboard, or apparatus opens Close-Up 3D View!
+    const isLadder = /^(Climb|Descend) Ladder/i.test(label);
+    if (!this._isModalOpen() && !this._floorChangedInAction && !isLadder) {
+      this.openObjectInspect(item, msg || '');
+    } else if (msg) {
+      this.showToast(msg);
+    }
+  }
+
+  _maxInspectRayDist(fx, fz, dirX, dirZ, desiredDist) {
+    const cols = this.activeBuilding ? this.activeBuilding.colliders : [];
+    const bx = fx + dirX * (desiredDist + 0.30);
+    const bz = fz + dirZ * (desiredDist + 0.30);
+    const minX = Math.min(fx, bx), maxX = Math.max(fx, bx);
+    const minZ = Math.min(fz, bz), maxZ = Math.max(fz, bz);
+    const rx = bx - fx, rz = bz - fz;
+    const rayLen = Math.hypot(rx, rz);
+    if (rayLen < 1e-5) return desiredDist;
+    let maxAllowed = desiredDist;
+    for (let i = 0; i < cols.length; i++) {
+      const c = cols[i];
+      if (Math.max(c.x1, c.x2) < minX || Math.min(c.x1, c.x2) > maxX) continue;
+      if (Math.max(c.z1, c.z2) < minZ || Math.min(c.z1, c.z2) > maxZ) continue;
+      const sx = c.x2 - c.x1, sz = c.z2 - c.z1;
+      const denom = rx * sz - rz * sx;
+      if (Math.abs(denom) < 1e-8) continue;
+      const qx = c.x1 - fx, qz = c.z1 - fz;
+      const t = (qx * sz - qz * sx) / denom;
+      const u = (qx * rz - qz * rx) / denom;
+      if (t > 0.04 && t <= 1.0 && u >= -0.02 && u <= 1.02) {
+        const hitDist = t * rayLen - 0.22;
+        if (hitDist < maxAllowed) maxAllowed = hitDist;
+      }
+    }
+    return Math.max(0.36, maxAllowed);
+  }
+
+  _cleanInspectTitle(rawLabel) {
+    return String(rawLabel || 'Station Apparatus')
+      .replace(/^(Inspect|Examine|Operate|Cycle|Bow|Feed|Spin|Flip|Pull|Toggle|Tune|Strike|Play|Tap|Read|Check|Wind| crank)\s+/i, '')
+      .trim() || String(rawLabel || 'Station Apparatus');
+  }
+
+  openObjectInspect(item, statusMsg = '') {
+    this._closeModals();
+    document.exitPointerLock?.();
+    this.keys.clear();
+    document.getElementById('toast').classList.add('hidden');
+    this.toastTimer = 0;
+
+    const obj = item.inspectObj;
+    const box = new THREE.Box3();
+    if (obj) {
+      obj.updateWorldMatrix(true, true);
+      box.setFromObject(obj);
+    }
+    if (!obj || box.isEmpty()) {
+      const iy = Number.isFinite(item.y) ? item.y : this.pos.y - 0.5;
+      box.min.set(item.x - 0.42, iy - 0.42, item.z - 0.42);
+      box.max.set(item.x + 0.42, iy + 0.42, item.z + 0.42);
+    }
+
+    const fx = (box.min.x + box.max.x) * 0.5;
+    const fz = (box.min.z + box.max.z) * 0.5;
+    const floorY = this.building.getFloorY(this.activeFloorId, fx);
+    const totalH = Math.max(0.22, box.max.y - box.min.y);
+    const spanXZ = Math.max(0.32, Math.min(2.4, Math.max(box.max.x - box.min.x, box.max.z - box.min.z)));
+    const lbl = String(item.label || '');
+
+    let fy = item.y || (box.min.y + totalH * 0.6);
+    let basePitch = -0.14;
+    let baseDist = 0.88;
+
+    if (/Schematic Screen|Chalkboard|Easel|Poster|Plate/i.test(lbl) && !/Chladni|Broken Plates/i.test(lbl)) {
+      fy = Number.isFinite(item.y) ? item.y : floorY + 1.58;
+      basePitch = -0.03;
+      baseDist = 1.24;
+    } else if (/Folio|Lectern/i.test(lbl)) {
+      fy = box.min.y + totalH * 0.82;
+      basePitch = -0.38;
+      baseDist = 0.78;
+    } else if (
+      box.min.y - floorY < 0.25 &&
+      totalH >= 0.96 &&
+      totalH <= 1.74 &&
+      !/Cabinet|Flat-File|Catalog|Sorter|Rack|PDP-11|Samovar|Clock|Relay|Diorama|Lounge|Spacesuit/i.test(lbl)
+    ) {
+      // Desktop computers, CRTs, oscilloscopes & benchtop scientific apparatus: frame the instrument above the tabletop!
+      const deskY = floorY + 0.68;
+      fy = deskY + Math.max(0.22, box.max.y - deskY) * 0.52;
+      basePitch = -0.15;
+      baseDist = Math.max(0.64, Math.min(0.96, spanXZ * 0.74));
+    } else if (totalH <= 1.06 || /Flat-File|Archive Boxes|Cart|Detritus|Broken Plates|Luggage|Sculpture/i.test(lbl)) {
+      // Flat-file blueprint drawers, Hollinger boxes & low floor pieces: look down across top & open drawers!
+      fy = box.min.y + totalH * 0.72;
+      basePitch = -0.36;
+      baseDist = Math.max(0.76, Math.min(1.16, spanXZ * 0.86));
+    } else {
+      // Tall racks (PDP-11, magnetic tape), pendulums, orreries, relays & consoles
+      fy = Math.min(floorY + 1.52, box.min.y + Math.min(totalH, 2.5) * 0.56);
+      basePitch = -0.08;
+      baseDist = Math.max(1.02, Math.min(2.15, spanXZ * 0.85 + 0.36));
+    }
+
+    const playerAz = Math.atan2(this.pos.x - fx, this.pos.z - fz);
+    const isSymmetric = /Orrery|Pendulum|Polyhedron|Relay|219|Lounge|Zeta/i.test(lbl);
+    const objAz = (obj && typeof obj.rotation?.y === 'number' && !isSymmetric) ? obj.rotation.y : playerAz;
+
+    let chosenAz = objAz;
+    let bestClear = -1;
+    const cands = [objAz, objAz + 0.36, objAz - 0.36, objAz + 0.72, objAz - 0.72, playerAz];
+    for (const az of cands) {
+      const clear = this._maxInspectRayDist(fx, fz, Math.sin(az), Math.cos(az), baseDist + 0.18);
+      if (clear >= Math.min(baseDist, 0.62)) {
+        chosenAz = az;
+        break;
+      }
+      if (clear > bestClear) {
+        bestClear = clear;
+        chosenAz = az;
+      }
+    }
+
+    const st = this.inspectState;
+    st.active = true;
+    st.closing = false;
+    st.item = item;
+    st.fx = fx;
+    st.fy = fy;
+    st.fz = fz;
+    st.baseAz = chosenAz;
+    st.basePitch = basePitch;
+    st.baseDist = baseDist;
+    st.orbitYaw = 0;
+    st.orbitPitch = 0;
+    st.zoomMul = 1.0;
+
+    const deptLabel = this.currentRoom?.dept ? `CLOSE-UP · ${this.currentRoom.dept.toUpperCase()}` : 'CLOSE-UP INSPECTION';
+    document.getElementById('inspect-kicker').textContent = deptLabel;
+    document.getElementById('inspect-title').textContent = this._cleanInspectTitle(lbl);
+    document.getElementById('inspect-desc').textContent = statusMsg || 'Inspecting station apparatus up close.';
+    document.getElementById('inspect-hud').classList.remove('hidden');
+    document.getElementById('crosshair').classList.add('hidden');
+    document.getElementById('interact-prompt').classList.add('hidden');
+  }
+
+  operateInspectedObject() {
+    if (!this.inspectState.active || !this.inspectState.item) return;
+    this.lastActivityAt = performance.now();
+    this._floorChangedInAction = false;
+    const msg = this.inspectState.item.action(this.sound, this);
+    if (this._isModalOpen() || this._floorChangedInAction) {
+      this.closeObjectInspect(true);
+      return;
+    }
+    if (msg) {
+      document.getElementById('inspect-desc').textContent = msg;
+    }
+  }
+
+  closeObjectInspect(instant = false) {
+    const st = this.inspectState;
+    if (!st.active && !st.closing) return;
+    st.active = false;
+    document.getElementById('inspect-hud').classList.add('hidden');
+    if (this.started && !this._isModalOpen()) {
+      document.getElementById('crosshair').classList.remove('hidden');
+    }
+    if (instant) {
+      st.closing = false;
+      st.blend = 0;
+      this.inspectLight.intensity = 0;
+      if (this.camera.near !== 0.28 || this.camera.fov !== 68) {
+        this.camera.near = 0.28;
+        this.camera.fov = 68;
+        this.camera.updateProjectionMatrix();
+      }
+      if (!this.isTouch && this.started && !this._isModalOpen()) {
+        this._tryPointerLock();
+      }
+    } else {
+      st.closing = true;
+      if (!this.isTouch && this.started && !this._isModalOpen()) {
+        this._tryPointerLock();
+      }
+    }
   }
 
   _isTypingInInput() {
@@ -972,6 +1242,7 @@ class BakerPorterGame {
   }
 
   _closeModals() {
+    this.closeObjectInspect(true);
     document.getElementById('fullmap-modal').classList.add('hidden');
     document.getElementById('lift-modal').classList.add('hidden');
     document.getElementById('reader-modal').classList.add('hidden');
@@ -1272,6 +1543,23 @@ class BakerPorterGame {
   _movePlayer(dt) {
     this._sprinting = false;
     if (!this.started || this._isModalOpen()) return false;
+    if (this.inspectState.active) {
+      // Allow WASD / Arrow keys to gently orbit & tilt around the inspected 3D object!
+      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft') || this.keys.has('KeyQ')) {
+        this.inspectState.orbitYaw = Math.max(-1.25, this.inspectState.orbitYaw - dt * 1.45);
+      }
+      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) {
+        this.inspectState.orbitYaw = Math.min(1.25, this.inspectState.orbitYaw + dt * 1.45);
+      }
+      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) {
+        this.inspectState.orbitPitch = Math.max(-0.52, this.inspectState.orbitPitch - dt * 1.05);
+      }
+      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) {
+        this.inspectState.orbitPitch = Math.min(0.42, this.inspectState.orbitPitch + dt * 1.05);
+      }
+      document.getElementById('interact-prompt').classList.add('hidden');
+      return false;
+    }
 
     // Optional keyboard turn (Q/E or Left/Right arrow keys!)
     if (this.keys.has('KeyQ') || this.keys.has('ArrowLeft')) this.yaw += dt * 1.9;
@@ -1680,16 +1968,73 @@ class BakerPorterGame {
 
     const moved = this._movePlayer(dt);
 
-    // Camera transform with subtle gentle walking head-bob (or slow cinematic sway on title screen!)
+    // Camera transform with subtle gentle walking head-bob, or smooth Close-Up 3D Object Inspection!
     if (!this.started) {
       this.camera.position.copy(this.pos);
       this.camera.rotation.y = this.yaw + Math.sin(t * 0.28) * 0.14;
       this.camera.rotation.x = Math.sin(t * 0.22) * 0.04;
     } else {
       const bobY = moved ? Math.sin(this.bobPhase) * 0.042 : Math.sin(t * 1.4) * 0.006;
-      this.camera.position.set(this.pos.x, this.pos.y + bobY, this.pos.z);
-      this.camera.rotation.y = this.yaw;
-      this.camera.rotation.x = this.pitch;
+      const walkX = this.pos.x;
+      const walkY = this.pos.y + bobY;
+      const walkZ = this.pos.z;
+      const st = this.inspectState;
+
+      if (st.active || st.closing) {
+        const targetBlend = st.active ? 1.0 : 0.0;
+        const rate = st.active ? 10.5 : 13.5;
+        st.blend += (targetBlend - st.blend) * Math.min(1, dt * rate);
+
+        const az = st.baseAz + st.orbitYaw;
+        const pitch = Math.max(-0.68, Math.min(0.42, st.basePitch + st.orbitPitch));
+        const wantDist = st.baseDist * st.zoomMul;
+        const cosP = Math.cos(pitch);
+        const maxHoriz = this._maxInspectRayDist(st.fx, st.fz, Math.sin(az), Math.cos(az), wantDist * cosP + 0.12);
+        const effDist = Math.min(wantDist, maxHoriz / Math.max(0.35, cosP));
+        const rHoriz = cosP * effDist;
+        const tgtX = st.fx + Math.sin(az) * rHoriz;
+        const tgtY = st.fy - Math.sin(pitch) * effDist;
+        const tgtZ = st.fz + Math.cos(az) * rHoriz;
+
+        const b = st.blend;
+        const smooth = b * b * (3 - 2 * b);
+        this.camera.position.set(
+          walkX + (tgtX - walkX) * smooth,
+          walkY + (tgtY - walkY) * smooth,
+          walkZ + (tgtZ - walkZ) * smooth
+        );
+        // Shortest-angle yaw interpolation
+        let dYaw = ((az - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        this.camera.rotation.y = this.yaw + dYaw * smooth;
+        this.camera.rotation.x = this.pitch + (pitch - this.pitch) * smooth;
+
+        const wantFov = 68 + (50 - 68) * smooth;
+        const wantNear = st.blend > 0.02 ? 0.05 : 0.28;
+        if (Math.abs(this.camera.fov - wantFov) > 0.05 || this.camera.near !== wantNear) {
+          this.camera.fov = wantFov;
+          this.camera.near = wantNear;
+          this.camera.updateProjectionMatrix();
+        }
+        this.inspectLight.intensity = 1.45 * smooth;
+        this.inspectLight.position.set(
+          this.camera.position.x + Math.cos(az) * 0.28,
+          this.camera.position.y + 0.24,
+          this.camera.position.z - Math.sin(az) * 0.28
+        );
+
+        if (st.closing && st.blend < 0.015) {
+          st.closing = false;
+          st.blend = 0;
+          this.inspectLight.intensity = 0;
+          this.camera.fov = 68;
+          this.camera.near = 0.28;
+          this.camera.updateProjectionMatrix();
+        }
+      } else {
+        this.camera.position.set(walkX, walkY, walkZ);
+        this.camera.rotation.y = this.yaw;
+        this.camera.rotation.x = this.pitch;
+      }
     }
 
     // Move personal brass lantern & floating dust motes with player

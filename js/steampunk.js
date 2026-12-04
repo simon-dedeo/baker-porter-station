@@ -194,6 +194,31 @@ export class SteampunkPropSystem {
     const stairZones = [];
     const soundBeacons = [];
 
+    // Automatically link every pushed interactable to its exact 3D prop Group for close-up inspection!
+    const pendingItems = [];
+    const origPush = interactables.push.bind(interactables);
+    interactables.push = (...items) => {
+      for (const it of items) {
+        if (it && !it.inspectObj) pendingItems.push(it);
+      }
+      return origPush(...items);
+    };
+    const origAdd = group.add.bind(group);
+    group.add = (...objs) => {
+      const res = origAdd(...objs);
+      for (const obj of objs) {
+        if (!obj) continue;
+        for (let k = pendingItems.length - 1; k >= 0; k--) {
+          const it = pendingItems[k];
+          if (Math.hypot(obj.position.x - it.x, obj.position.z - it.z) < 2.2) {
+            it.inspectObj = obj;
+            pendingItems.splice(k, 1);
+          }
+        }
+      }
+      return res;
+    };
+
     const rand = seededRand(floorId.charCodeAt(0) * 9973 + 42);
     const yAt = (x) => this.building.getFloorY(floorId, x);
 
@@ -382,6 +407,22 @@ export class SteampunkPropSystem {
     // Baker Entrance subtle warning chime & radio signal near east portico on Floor 1
     if (floorId === '1') {
       soundBeacons.push({ x: this.world.spawn.x - 14, z: this.world.spawn.z, kind: 'warning', radius: 28 });
+    }
+
+    // Fallback bind for any interactable whose builder added its Group before pushing to interactables
+    for (const it of interactables) {
+      if (it.inspectObj) continue;
+      let bestCh = null;
+      let bestD = 2.2;
+      for (const ch of group.children) {
+        if (!ch || !ch.isGroup) continue;
+        const d = Math.hypot(ch.position.x - it.x, ch.position.z - it.z);
+        if (d < bestD) {
+          bestD = d;
+          bestCh = ch;
+        }
+      }
+      if (bestCh) it.inspectObj = bestCh;
     }
 
     const built = { group, animators, interactables, stairZones, soundBeacons };
