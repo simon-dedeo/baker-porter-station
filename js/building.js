@@ -170,35 +170,30 @@ export class BuildingEngine {
         map: tex.plasterWainscotMap,
         roughness: 0.78,
         metalness: 0.04,
-        side: THREE.DoubleSide,
       }),
       sageWall: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
         color: '#bfd0c4',
         roughness: 0.78,
         metalness: 0.04,
-        side: THREE.DoubleSide,
       }),
       galleryWall: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
         color: '#e6e2d8',
         roughness: 0.74,
         metalness: 0.03,
-        side: THREE.DoubleSide,
       }),
       crimsonWall: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
         color: '#c2948a',
         roughness: 0.80,
         metalness: 0.04,
-        side: THREE.DoubleSide,
       }),
       slateWall: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
         color: '#b8c3d0',
         roughness: 0.76,
         metalness: 0.05,
-        side: THREE.DoubleSide,
       }),
       exteriorBrickWall: new THREE.MeshStandardMaterial({
         map: tex.brickMap,
@@ -210,21 +205,18 @@ export class BuildingEngine {
         map: tex.brickMap,
         roughness: 0.86,
         metalness: 0.04,
-        side: THREE.DoubleSide,
       }),
       auditoriumWall: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
         color: '#b57b72',
         roughness: 0.82,
         metalness: 0.05,
-        side: THREE.DoubleSide,
       }),
       suite219Wall: new THREE.MeshStandardMaterial({
         map: tex.guastavinoMap,
         color: '#e8cfa4',
         roughness: 0.62,
         metalness: 0.14,
-        side: THREE.DoubleSide,
       }),
       suite219ExtWall: new THREE.MeshStandardMaterial({
         map: tex.guastavinoMap,
@@ -238,7 +230,9 @@ export class BuildingEngine {
         color: '#8f7d64',
         roughness: 0.58,
         metalness: 0.52,
-        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
       }),
       woodTrim: new THREE.MeshStandardMaterial({
         map: tex.woodDoorMap,
@@ -692,8 +686,15 @@ export class BuildingEngine {
           const gapDz = nextEdge.z1 - z2;
           const gapLen = Math.hypot(gapDx, gapDz);
           if (gapLen > 0.004 && gapLen < 0.50) {
-            const gInx = -gapDz / gapLen;
-            const gInz = gapDx / gapLen;
+            let gInx = -gapDz / gapLen;
+            let gInz = gapDx / gapLen;
+            const gmx = (x2 + nextEdge.x1) * 0.5;
+            const gmz = (z2 + nextEdge.z1) * 0.5;
+            if (!this.pointInPoly(gmx + gInx * 0.02, gmz + gInz * 0.02, pts) &&
+                this.pointInPoly(gmx - gInx * 0.02, gmz - gInz * 0.02, pts)) {
+              gInx = -gInx;
+              gInz = -gInz;
+            }
             const gy1 = baseY + this.getSlopeY(x2);
             const gy2 = baseY + this.getSlopeY(nextEdge.x1);
             const gapMat = (exterior || nextEdge.exterior) ? extWallMat : wallMat;
@@ -715,8 +716,17 @@ export class BuildingEngine {
 
         if (len < 0.002) continue;
         // Inward normal (facing INTO the room so player sees the wall!)
-        const inx = -edge.nx;
-        const inz = -edge.nz;
+        let inx = -edge.nx;
+        let inz = -edge.nz;
+        if (len < 0.40) {
+          const emx = (x1 + x2) * 0.5;
+          const emz = (z1 + z2) * 0.5;
+          if (!this.pointInPoly(emx + inx * 0.025, emz + inz * 0.025, pts) &&
+              this.pointInPoly(emx - inx * 0.025, emz - inz * 0.025, pts)) {
+            inx = -inx;
+            inz = -inz;
+          }
+        }
         const dx = (x2 - x1) / len;
         const dz = (z2 - z1) / len;
         const angleY = Math.atan2(-dz, dx);
@@ -909,7 +919,7 @@ export class BuildingEngine {
                   const ly = baseY + this.getSlopeY(lx) + 2.55;
                   lightAnchors.push({ x: lx, y: ly, z: lz, nx: inx, nz: inz });
                   wallFixtures.push({ x: sx + (ex - sx) * frac, z: sz + (ez - sz) * frac, nx: inx, nz: inz, halfSpan: 0.20, kind: 'sconce' });
-                  addGeo('brassTrim', makeOrientedBox(lx - inx * 0.06, ly - 0.08, lz - inz * 0.06, 0.14, 0.30, 0.16, angleY));
+                  addGeo('brassTrim', makeOrientedBox(lx - inx * 0.055, ly - 0.08, lz - inz * 0.055, 0.14, 0.30, 0.15, angleY));
                   const bulb = new THREE.SphereGeometry(0.09, 8, 6);
                   bulb.translate(lx + inx * 0.04, ly + 0.06, lz + inz * 0.04);
                   addGeo('sconceGlow', bulb);
