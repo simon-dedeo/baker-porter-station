@@ -417,10 +417,12 @@ type cellKey struct {
 }
 
 type Hub struct {
-	mu       sync.RWMutex
-	clients  map[uint16]*Client
-	ipCounts map[string]int
-	nextID   uint16
+	mu           sync.RWMutex
+	clients      map[uint16]*Client
+	ipCounts     map[string]int
+	ipLastActive map[string]int64
+	ipEmptyDrops map[string]int
+	nextID       uint16
 
 	peakOnline atomic.Int64
 	lastTickUs atomic.Int64
@@ -432,9 +434,11 @@ type Hub struct {
 
 func newHub() *Hub {
 	return &Hub{
-		clients:  make(map[uint16]*Client, 1024),
-		ipCounts: make(map[string]int, 512),
-		nextID:   1,
+		clients:      make(map[uint16]*Client, 1024),
+		ipCounts:     make(map[string]int, 512),
+		ipLastActive: make(map[string]int64, 512),
+		ipEmptyDrops: make(map[string]int, 512),
+		nextID:       1,
 	}
 }
 
@@ -482,7 +486,16 @@ func (h *Hub) register(conn net.Conn, ip string, sessionID string) (*Client, err
 	}
 	c.packedState.Store(packState(2, 15233, -455, 16384, 0))
 	c.active.Store(false)
-	c.lastMoveUnix.Store(time.Now().Unix())
+	nowUnix := time.Now().Unix()
+	lastMove := nowUnix
+	if !c.isCMU {
+		if prev, ok := h.ipLastActive[ip]; ok {
+			lastMove = prev
+		} else {
+			h.ipLastActive[ip] = nowUnix
+		}
+	}
+	c.lastMoveUnix.Store(lastMove)
 
 	h.clients[id] = c
 	h.ipCounts[ip]++
@@ -541,6 +554,10 @@ func (h *Hub) runIdleSweeper() {
 		for _, v := range victims {
 			if !v.closed.Load() {
 				v.bootedIdle.Store(true)
+				h.mu.Lock()
+				delete(h.ipLastActive, v.ip)
+				delete(h.ipEmptyDrops, v.ip)
+				h.mu.Unlock()
 				select {
 				case v.sendCh <- bootFrame:
 				default:
@@ -891,6 +908,20 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 	)
 
 	defer func() {
+		if !c.isCMU && !c.bootedIdle.Load() {
+			h.mu.Lock()
+			if !wasActive && clientEvents == 0 {
+				h.ipEmptyDrops[c.ip]++
+				if h.ipEmptyDrops[c.ip] >= 3 {
+					// Hidden pre-v28 tab reconnecting repeatedly without sending any frames:
+					// mark idle-expired so the next reconnect receives 0x03 and stops looping.
+					h.ipLastActive[c.ip] = time.Now().Unix() - idleBootSec - 5
+				}
+			} else {
+				delete(h.ipEmptyDrops, c.ip)
+			}
+			h.mu.Unlock()
+		}
 		h.unregister(c)
 		if c.excluded {
 			return
@@ -1005,7 +1036,14 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 				c.active.Store(true)
 				// Refresh idle clock only if visitor actually moved, turned, or interacted (bit 3 = activeInput)
 				if next != prev || (flags&8) != 0 {
-					c.lastMoveUnix.Store(time.Now().Unix())
+					nowUnix := time.Now().Unix()
+					c.lastMoveUnix.Store(nowUnix)
+					if !c.isCMU {
+						h.mu.Lock()
+						h.ipLastActive[c.ip] = nowUnix
+						delete(h.ipEmptyDrops, c.ip)
+						h.mu.Unlock()
+					}
 				}
 
 				flIdx := fl
@@ -1059,7 +1097,14 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 					targetID := binary.LittleEndian.Uint16(payload[1:3])
 					msg := sanitizeChatText(payload[3:plen])
 					if len(msg) > 0 && targetID != 0 && targetID != c.id {
-						c.lastMoveUnix.Store(now.Unix())
+						nowUnix := now.Unix()
+						c.lastMoveUnix.Store(nowUnix)
+						if !c.isCMU {
+							h.mu.Lock()
+							h.ipLastActive[c.ip] = nowUnix
+							delete(h.ipEmptyDrops, c.ip)
+							h.mu.Unlock()
+						}
 						delivered, reason := h.relayProximityChat(c, targetID, msg)
 						chatSent++
 						if delivered {

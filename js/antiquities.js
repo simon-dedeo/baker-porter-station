@@ -88,6 +88,42 @@ export const HISTORICAL_PORTRAITS = {
     author: 'Baker–Porter Executive Suite · Archival Print, c. 1968',
     text: 'Co-author with James March of A Behavioral Theory of the Firm and sixth president of Carnegie Mellon (1972–1990). Cyert championed the strategy of comparative advantage—concentrating the university’s strength on computation, cognitive psychology, statistics, and interdisciplinary problem-solving, culminating in the campus-wide Andrew network.',
   },
+  john_anderson: {
+    id: 'portrait_john_anderson',
+    key: 'john_anderson',
+    artUrl: 'assets/portraits/john_anderson.jpg?v=30',
+    dept: 'Historical Photograph · Cognitive Psychology',
+    title: 'John R. Anderson & the ACT Lab',
+    author: 'Baker Hall 3rd Floor Cognitive Lab · c. 1983',
+    text: 'Photographed beside an early laboratory terminal, four-button millisecond response box, and spreading-activation semantic network diagram in Baker Hall. Across decades in Baker Hall, Anderson developed the ACT* and ACT-R cognitive architectures, uniting declarative memory retrieval, production rules, and rational analysis—and powering pioneering intelligent tutoring systems.',
+  },
+  raj_reddy: {
+    id: 'portrait_raj_reddy',
+    key: 'raj_reddy',
+    artUrl: 'assets/portraits/raj_reddy.jpg?v=30',
+    dept: 'Historical Photograph · Artificial Intelligence & Robotics',
+    title: 'Raj Reddy & the Speech Lab',
+    author: 'Carnegie Mellon AI & Speech Laboratory · c. 1975',
+    text: 'Turing Award laureate and founding director of Carnegie Mellon’s Robotics Institute. Photographed beside a studio ribbon microphone, analog filter rack, and acoustic waveform oscilloscope during the Hearsay-II and Harpy continuous-speech projects—where cooperating knowledge sources first learned to decode connected human speech across a shared blackboard.',
+  },
+  dana_scott: {
+    id: 'portrait_dana_scott',
+    key: 'dana_scott',
+    artUrl: 'assets/portraits/dana_scott.jpg?v=30',
+    dept: 'Historical Photograph · Philosophy, Logic & Computation',
+    title: 'Dana S. Scott — Domain Theory Seminar',
+    author: 'Baker Hall Logic & Philosophy Seminar · c. 1985',
+    text: 'Turing Award laureate and University Professor spanning Computer Science, Mathematical Logic, and Baker Hall’s Department of Philosophy. Photographed sketching continuous lattices for denotational semantics—giving rigorous mathematical meaning to recursive programs while helping launch Carnegie Mellon’s interdisciplinary Philosophy, Logic, and Computation curriculum.',
+  },
+  carnegie_calculators: {
+    id: 'portrait_carnegie_calculators',
+    key: 'carnegie_calculators',
+    artUrl: 'assets/portraits/carnegie_calculators.jpg?v=30',
+    dept: 'Historical Photograph · Early Scientific Computation',
+    title: 'Carnegie Tech Computation Room (1948)',
+    author: 'Porter–Baker Statistical & Ballistic Tables Lab · 1948',
+    text: 'Long before the IBM 650 arrived in Porter Hall’s basement, teams of mathematicians and human computers in sunlit Baker and Porter workrooms integrated differential equations, inverted matrices, and checked finite-difference tables by hand on rotary Marchant and Friden desk calculators.',
+  },
 };
 
 // =========================================================================
@@ -303,6 +339,96 @@ export const DROPPED_LETTERS = [
     ],
     signoff: '— Rick',
     postscript: 'Yellow sticky note attached: “Check coax tap A49 near the west Porter shaft.”',
+  },
+  {
+    id: 'letter_chase_simon_1972',
+    from: 'William G. Chase',
+    to: 'Herbert A. Simon',
+    date: 'May 11, 1972 · Baker Hall 339G Perception Cubicle',
+    locationHint: 'Floor 3 Psychology Wing',
+    subject: 'Five-Second Chess Exposures & Scrambled Boards',
+    salutation: 'Herb —',
+    body: [
+      'We finished scoring the master’s recall trials from yesterday afternoon. Give him five seconds in front of a quiet middle-game from a real tournament and he sets back twenty-two out of twenty-five pieces in three swift bursts, pausing ~2 seconds only between familiar pawn-and-minor-piece constellations.',
+      'Then we showed him the randomized positions. His face fell—he recalled fewer pieces than our freshman control subject! Expertise is not a faster photographic plate in the eye; it is fifty thousand indexed patterns patiently accumulated in memory.',
+    ],
+    signoff: '— Bill',
+    postscript: 'Taped to margin: 35mm slide mount labeled “TRIAL 14 · SCRAMBLED · 4 PIECES RECALLED.”',
+  },
+  {
+    id: 'letter_reddy_newell_1975',
+    from: 'Raj Reddy',
+    to: 'Allen Newell',
+    date: 'March 18, 1975 · Speech Understanding Group',
+    locationHint: 'Level A Computation & Acoustics Link',
+    subject: 'Hearsay-II Blackboard Contention & Noisy Microphones',
+    salutation: 'Dear Allen,',
+    body: [
+      'Watching the acoustic, lexical, and syntactic modules scribble competing hypotheses onto the Hearsay blackboard reminds me uncannily of a Baker Hall faculty meeting: nobody has the whole sentence, everyone interrupts when they spot a plausible fragment, and yet—against all odds—consensus crystallizes in under a second.',
+      'Once we wheel the new filter bank away from the air-handler hum, let us test a thousand-word vocabulary without pausing between words.',
+    ],
+    signoff: 'Warm regards,\nRaj',
+    postscript: 'P.S. Whoever said speech is just “phonemes on a string” never looked at an oscilloscope trace of the word “Pittsburgh.”',
+  },
+  {
+    id: 'letter_scott_glymour_1987',
+    from: 'Dana S. Scott',
+    to: 'Clark Glymour, Head of Philosophy',
+    date: 'February 6, 1987 · Baker Hall 135 Seminar',
+    locationHint: 'Floor 1 Philosophy Wing',
+    subject: 'Symbolic Proof Workstations & the Logic Curriculum',
+    salutation: 'Dear Clark,',
+    body: [
+      'Half the profession still treats computation as something plumbing contractors do beneath the floorboards while philosophers contemplate eternal propositions upstairs. Here in Baker 135, thank heaven, our students can test a modal countermodel before their coffee cools.',
+      'I left three boxes of lattice-semantics notes and Mathematica notebooks beside the seminar workstation—let the undergraduates poke at fixed-point combinators directly; nothing cures vague metaphysics faster than a non-terminating reduction.',
+    ],
+    signoff: 'Yours,\nDana',
+    postscript: 'Chalk smudge across bottom corner; penciled note: “D = [D → D] holds—even in zero gravity.”',
+  },
+  {
+    id: 'letter_borenstein_morris_1986',
+    from: 'Nathaniel S. Borenstein',
+    to: 'James H. Morris, Director, ITC',
+    date: 'November 19, 1986 · Information Technology Center',
+    locationHint: 'Floor 2 Campus Computing & Andrew Suite',
+    subject: 'Multimedia Mail Across the Baker–Porter Spine',
+    salutation: 'Jim,',
+    body: [
+      'Yesterday afternoon I mailed a single Andrew Messages note containing live raster line-art, three nested italics blocks, and an interactive animation to twenty workstations in Baker Hall. Nobody had to convert anything to raw ASCII or print it in the basement first.',
+      'Of course, two professors immediately used it to send caricatures of the parking committee—which I take as definitive proof that rich electronic mail is ready for civilization.',
+    ],
+    signoff: '— Nathaniel',
+    postscript: 'Margin note: “Now we just need a standard way to mail attachments off-campus without breaking seven gateways…”',
+  },
+  {
+    id: 'letter_kadane_degroot_seidenfeld_1984',
+    from: 'Joseph B. ("Jay") Kadane',
+    to: 'Morris H. DeGroot & Teddy Seidenfeld',
+    date: 'April 12, 1984 · Baker Hall 232B',
+    locationHint: 'Floor 2 Statistics & Philosophy Seam',
+    subject: 'Countable Additivity & Dutch Books on the Baker Stairs',
+    salutation: 'Morrie, Teddy —',
+    body: [
+      'After our two-hour argument on the landing outside 232, an undergraduate walked past carrying a tray of punch cards and asked whether he owed countable or merely finite additivity on an infinite sequence of coin tosses before graduation.',
+      'Let’s write the joint note up cleanly this week: when Philosophy and Statistics agree on what makes a betting book coherent, we know we’ve hit bedrock—and when we disagree, we get two papers out of it.',
+    ],
+    signoff: 'As ever,\nJay',
+    postscript: 'Scrawled at foot: “Lunch at 12:15? Loser of the coin-flip pays—finitely additively.”',
+  },
+  {
+    id: 'letter_hornbostel_mason_1913',
+    from: 'Henry Hornbostel',
+    to: 'Thomas Finlay, Master Mason',
+    date: 'August 23, 1913 · Superintendent’s Shed, Schenley Park',
+    locationHint: 'Level B Masonry Vaults & Foundations',
+    subject: 'Kittanning Buff Brick Courses & Bronze Door Thresholds',
+    salutation: 'Dear Mr. Finlay,',
+    body: [
+      'Reject the pale batch of brick delivered this morning—our walls must keep the warm iron-speckled tawny gold of Kittanning clay so the building glows even under four months of Pittsburgh coal fog.',
+      'Set the heavy cast-bronze thresholds flush with the terrazzo screed along every corridor doorway, and double-check the Guastavino tile joints in the east rotunda; those thin curved shells carry more load by pure geometry than three feet of clumsy iron girder.',
+    ],
+    signoff: 'Yours truly,\nH. Hornbostel',
+    postscript: 'Inspector stamp in violet ink: “FOUNDATION LEVEL B · APPROVED AUG 1913.”',
   },
 ];
 
@@ -753,7 +879,7 @@ function makeDiagramScreenTexture(variant = 0) {
     ctx.fillStyle = '#ffd782';
     ctx.font = '15px Georgia, serif';
     ctx.fillText('Campus Token-Ring Backbone · Whole-File Client Caching', 34, 412);
-  } else {
+  } else if (variant === 2) {
     ctx.fillText('BAKER HALL INCLINED SPINE · GRADE PROFILE (1914)', 32, 50, W - 64);
     ctx.strokeStyle = '#ffd27d';
     ctx.lineWidth = 3;
@@ -771,6 +897,243 @@ function makeDiagramScreenTexture(variant = 0) {
     ctx.fillStyle = '#f2deb0';
     ctx.font = '15px Georgia, serif';
     ctx.fillText('Henry Hornbostel · Continuous Gravity-Assist Apparatus Grade', 34, 412);
+  } else if (variant === 3) {
+    ctx.fillText('CHASE & SIMON (1973) · PERCEPTUAL CHUNKING IN CHESS', 32, 50, W - 64);
+    // Mini 8x8 chessboard on left with chunk ellipses
+    const bx = 48, by = 92, sq = 31;
+    for (let r = 0; r < 8; r++) {
+      for (let col = 0; col < 8; col++) {
+        ctx.fillStyle = (r + col) % 2 === 0 ? '#1b3548' : '#0b1822';
+        ctx.fillRect(bx + col * sq, by + r * sq, sq, sq);
+      }
+    }
+    ctx.strokeStyle = '#7be6ff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, sq * 8, sq * 8);
+    ctx.strokeStyle = '#ffcf70';
+    ctx.lineWidth = 2.5;
+    for (const [cx0, cy0, rx, ry] of [[bx + 205, by + 215, 42, 26], [bx + 92, by + 110, 48, 34], [bx + 185, by + 62, 44, 24]]) {
+      ctx.beginPath(); ctx.ellipse(cx0, cy0, rx, ry, 0.2, 0, Math.PI * 2); ctx.stroke();
+    }
+    // Recall chart on right
+    ctx.strokeStyle = '#7be6ff';
+    ctx.strokeRect(338, 108, 256, 216);
+    ctx.strokeStyle = '#58ff9a';
+    ctx.beginPath(); ctx.moveTo(354, 304); ctx.lineTo(420, 178); ctx.lineTo(500, 136); ctx.lineTo(578, 122); ctx.stroke();
+    ctx.strokeStyle = '#ff7272';
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(354, 308); ctx.lineTo(578, 286); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#58ff9a';
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.fillText('MASTER (GAME POS): 16–22 pcs', 348, 350);
+    ctx.fillStyle = '#ff8a8a';
+    ctx.fillText('SCRAMBLED BOARD:    3–4 pcs', 348, 372);
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Baker Hall 339 · 5-Second Tachistoscopic Recall Archive', 34, 412);
+  } else if (variant === 4) {
+    ctx.fillText('ACT-R / SOAR · UNIFIED PRODUCTION CYCLE (BAKER 3RD FL)', 32, 50, W - 64);
+    const nodes = [
+      [62, 104, 168, 62, 'DECLARATIVE CHUNKS'],
+      [410, 104, 168, 62, 'GOAL / WM BUFFERS'],
+      [236, 206, 168, 66, 'PATTERN MATCHER'],
+      [236, 308, 168, 56, 'PRODUCTION FIRE → ACT'],
+    ];
+    ctx.strokeStyle = '#7be6ff';
+    ctx.lineWidth = 2.2;
+    ctx.font = 'bold 12px "Courier New", monospace';
+    for (const [nx, ny, nw, nh, lbl] of nodes) {
+      ctx.fillStyle = '#0e2433';
+      ctx.fillRect(nx, ny, nw, nh);
+      ctx.strokeRect(nx, ny, nw, nh);
+      ctx.fillStyle = '#dff8ff';
+      ctx.fillText(lbl, nx + 11, ny + nh * 0.56, nw - 22);
+    }
+    ctx.strokeStyle = '#ffd27d';
+    ctx.beginPath();
+    ctx.moveTo(146, 166); ctx.lineTo(270, 206);
+    ctx.moveTo(494, 166); ctx.lineTo(370, 206);
+    ctx.moveTo(320, 272); ctx.lineTo(320, 308);
+    ctx.stroke();
+    ctx.fillStyle = '#9be8b0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Spreading Activation Ai = Bi + Σ Wj Sji · Power Law of Practice', 34, 412);
+  } else {
+    ctx.fillText('HEARSAY-II · SPEECH BLACKBOARD ARCHITECTURE (1975)', 32, 50, W - 64);
+    const levels = ['PRAGMATIC / INTENT', 'SYNTACTIC PHRASES', 'LEXICAL WORDS', 'SYLLABLES & PHONEMES', 'ACOUSTIC SEGMENTS'];
+    ctx.font = 'bold 13px "Courier New", monospace';
+    levels.forEach((lv, i) => {
+      const ly = 96 + i * 54;
+      ctx.strokeStyle = 'rgba(126, 242, 255, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(52, ly + 22); ctx.lineTo(588, ly + 22); ctx.stroke();
+      ctx.fillStyle = '#8ce8ff';
+      ctx.fillText(lv, 60, ly + 15);
+      // Hypothesis nodes & upward/downward knowledge-source arcs
+      for (let k = 0; k < 3; k++) {
+        const hx = 300 + k * 96 + (i % 2) * 28;
+        ctx.fillStyle = i === 0 && k === 1 ? '#58ff9a' : '#ffcf70';
+        ctx.beginPath(); ctx.arc(hx, ly + 22, 6, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Reddy, Erman, Fennell & Neely · Cooperating Knowledge Sources', 34, 412);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeAndrewScreenTexture(appIdx = 0) {
+  const W = 640, H = 512;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  // Crisp paper-white /stippled grey 1-bit high-res Andrew workstation desktop (1024x768 style)
+  ctx.fillStyle = '#cfd6d8';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#7b8488';
+  for (let y = 0; y < H; y += 2) {
+    for (let x = (y % 4 === 0 ? 0 : 1); x < W; x += 2) ctx.fillRect(x, y, 1, 1);
+  }
+
+  // Top-right Andrew 'console' system monitor strip
+  ctx.fillStyle = '#f8faf8';
+  ctx.strokeStyle = '#14181c';
+  ctx.lineWidth = 2;
+  ctx.fillRect(436, 16, 186, 98);
+  ctx.strokeRect(436, 16, 186, 98);
+  ctx.fillStyle = '#14181c';
+  ctx.fillRect(436, 16, 186, 20);
+  ctx.fillStyle = '#f8faf8';
+  ctx.font = 'bold 12px "Courier New", monospace';
+  ctx.fillText('console · baker.andrew', 444, 30);
+  ctx.fillStyle = '#14181c';
+  ctx.fillText('CPU: 14%   VICE: OK', 446, 54);
+  ctx.fillText('10,000 AD  ORBIT LOCK', 446, 74);
+  ctx.fillText('Mail: 1 unread (219)', 446, 94);
+
+  // Main tiled Andrew Toolkit ('ez' or 'Messages') window
+  const wx = 20, wy = 24, ww = 398, wh = 458;
+  ctx.fillStyle = '#fbfcfa';
+  ctx.fillRect(wx, wy, ww, wh);
+  ctx.strokeRect(wx, wy, ww, wh);
+  ctx.fillStyle = '#14181c';
+  ctx.fillRect(wx, wy, ww, 24);
+  ctx.fillStyle = '#fbfcfa';
+  ctx.font = 'bold 13px "Courier New", monospace';
+
+  if (appIdx % 2 === 0) {
+    ctx.fillText('ez — /afs/andrew.cmu.edu/usr/simon/notes.ez', wx + 10, wy + 17);
+    ctx.fillStyle = '#14181c';
+    ctx.font = 'bold 19px Georgia, serif';
+    ctx.fillText('On Bounded Rationality in Deep Space', wx + 20, wy + 62);
+    ctx.font = 'italic 14px Georgia, serif';
+    ctx.fillText('Draft prepared on the Andrew File System · Baker 339', wx + 20, wy + 86);
+    ctx.font = '14px Georgia, serif';
+    const body = [
+      '1. Even across ten millennia of silent drift, a',
+      '   finite mind cannot enumerate every branch',
+      '   of the Riemannian prime-harmonic lattice.',
+      '',
+      '2. Satisficing Rule: tune the four departmental',
+      '   relays (Philosophy, Statistics, Level A CEE,',
+      '   and Floor 2 History) before entering 219.',
+      '',
+      '   [Inset: Raster Equation Block — ζ(1/2 + it)]',
+    ];
+    body.forEach((ln, i) => ctx.fillText(ln, wx + 20, wy + 124 + i * 24));
+    ctx.strokeRect(wx + 26, wy + 356, ww - 52, 78);
+    ctx.beginPath();
+    for (let x = 0; x <= ww - 68; x += 3) {
+      const y = wy + 395 + Math.sin(x * 0.08) * Math.cos(x * 0.023) * 26;
+      if (x === 0) ctx.moveTo(wx + 34 + x, y); else ctx.lineTo(wx + 34 + x, y);
+    }
+    ctx.stroke();
+  } else {
+    ctx.fillText('Messages — bboard:cmu.dietrich.evacuation', wx + 10, wy + 17);
+    ctx.fillStyle = '#14181c';
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.fillText('> 01 Dec  Provost      Shuttle Manifest (FINAL)', wx + 14, wy + 54);
+    ctx.fillText('  01 Dec  FMS Ops      Baker Corridor Grade Lock', wx + 14, wy + 74);
+    ctx.fillText('* 02 Dec  Suite 219    [Multimedia Attachment]', wx + 14, wy + 94);
+    ctx.beginPath(); ctx.moveTo(wx, wy + 112); ctx.lineTo(wx + ww, wy + 112); ctx.stroke();
+    ctx.font = '14px Georgia, serif';
+    const mail = [
+      'From: Automated Watch <watch@andrew.cmu.edu>',
+      'Subject: Anyone still in the Grad Lounge?',
+      '',
+      'All Dietrich College pods have cleared the',
+      'docking ring for the Miami Gaiasphere.',
+      '',
+      'One workstation session in Baker Hall remains',
+      'logged in. If you wake from your nap, check',
+      'the dropped letters along the main corridor.',
+    ];
+    mail.forEach((ln, i) => ctx.fillText(ln, wx + 18, wy + 142 + i * 26));
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeTek4014VectorTexture(plotIdx = 0) {
+  const W = 512, H = 384;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  // Deep storage-tube phosphor olive-emerald background
+  ctx.fillStyle = '#04190e';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#6dffb3';
+  ctx.shadowColor = '#3cff96';
+  ctx.shadowBlur = 6;
+  ctx.lineWidth = 1.4;
+
+  if (plotIdx % 2 === 0) {
+    // Crisp 3D isometric wireframe surface z = sin(r)/r
+    const cx = W * 0.5, cy = H * 0.56;
+    const N = 18;
+    const proj = (gx, gy) => {
+      const r = Math.hypot(gx, gy) * 1.15 + 1e-4;
+      const gz = (Math.sin(r * 2.4) / (r * 1.4)) * 58;
+      return [cx + (gx - gy) * 15.5, cy + (gx + gy) * 7.5 - gz];
+    };
+    for (let i = -N / 2; i <= N / 2; i++) {
+      ctx.beginPath();
+      for (let j = -N / 2; j <= N / 2; j++) {
+        const [px, py] = proj(i, j);
+        if (j === -N / 2) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      for (let j = -N / 2; j <= N / 2; j++) {
+        const [px, py] = proj(j, i);
+        if (j === -N / 2) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#8effc6';
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.fillText('TEKTRONIX 4014 · RIEMANN HARMONIC WELL', 18, 28);
+  } else {
+    // Perspective wireframe vaulting arch & trusses
+    for (let k = 0; k < 9; k++) {
+      const s = 1 - k * 0.095;
+      const rw = 420 * s, rh = 270 * s;
+      ctx.strokeRect((W - rw) * 0.5, (H - rh) * 0.5 + 14, rw, rh);
+    }
+    ctx.beginPath();
+    ctx.moveTo(46, 71); ctx.lineTo(256, 206);
+    ctx.moveTo(466, 71); ctx.lineTo(256, 206);
+    ctx.moveTo(46, 341); ctx.lineTo(256, 206);
+    ctx.moveTo(466, 341); ctx.lineTo(256, 206);
+    ctx.stroke();
+    ctx.fillStyle = '#8effc6';
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.fillText('TEKTRONIX 4014 · GUASTAVINO RIB FINITE MESH', 18, 28);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -803,7 +1166,11 @@ export class AntiquitySystem {
     this.vt100ScreenMats = [0, 1, 2].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
     this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
     this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
-    this.diagramScreenMats = [0, 1, 2].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), side: THREE.DoubleSide }));
+    this.diagramScreenMats = [0, 1, 2, 3, 4, 5].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), side: THREE.DoubleSide }));
+    this.andrewScreenMats = [0, 1].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
+    this.tekVectorMats = [0, 1].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
+    this.tekFlashMat = new THREE.MeshBasicMaterial({ color: '#9effc8' });
+    this.oliveCabinet = new THREE.MeshStandardMaterial({ color: '#4d584c', roughness: 0.54, metalness: 0.36 });
     this.pdpPurple = new THREE.MeshStandardMaterial({ color: '#6f2958', roughness: 0.45, metalness: 0.25 });
     this.pdpOchre = new THREE.MeshStandardMaterial({ color: '#c88b2e', roughness: 0.45, metalness: 0.25 });
     this.glassSplitter = new THREE.MeshStandardMaterial({ color: '#9ee8ff', transparent: true, opacity: 0.46, roughness: 0.12, metalness: 0.2 });
@@ -1716,6 +2083,9 @@ export class AntiquitySystem {
       'General Problem Solver (GPS) Means–Ends Schematic (Newell & Simon, 1959)',
       'CMU Andrew Campus Backbone & Vice/Venus File-Cache Topology (1986)',
       'Baker Hall 1.8m Continuous Corridor Grade Profile (Henry Hornbostel, 1914)',
+      'Perceptual Chunking in Chess — 5-Second Recall Trials (Chase & Simon, 1973)',
+      'ACT-R & Soar Unified Cognitive Production Cycle (Baker Hall 3rd Floor)',
+      'Hearsay-II Continuous-Speech Blackboard Architecture (Raj Reddy et al., 1975)',
     ];
     interactables.push({
       x, y: y + 1.5, z, radius: 2.8,
@@ -1723,6 +2093,276 @@ export class AntiquitySystem {
       action: (sound) => {
         sound.playClockTick();
         return titles[variant % titles.length];
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // N. CMU ANDREW "3M" / SUN WORKSTATION (19" MegaPixel Landscape Display)
+  // -------------------------------------------------------------------------
+  buildAndrewWorkstation(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Wide university computer-cluster desk
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.05, 0.72), this.mats.oak);
+    top.position.y = 0.75;
+    g.add(top);
+    for (const [lx, lz] of [[-0.55, -0.30], [0.55, -0.30], [-0.55, 0.30], [0.55, 0.30]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.75, 0.055), this.mats.darkIron);
+      leg.position.set(lx, 0.375, lz);
+      g.add(leg);
+    }
+
+    // Iconic flat "pizza-box" RISC CPU enclosure under the huge 19-inch Andrew monitor
+    const pizzaBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.068, 0.44), this.platinumPlastic);
+    pizzaBox.position.set(-0.06, 0.81, -0.05);
+    g.add(pizzaBox);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), this.mats.plasmaCyan);
+    led.position.set(0.13, 0.81, 0.172);
+    g.add(led);
+
+    // Big 19-inch high-resolution 1-bit monochrome CRT on tilt-swivel neck
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.06, 10), this.charcoalKey);
+    neck.position.set(-0.06, 0.87, -0.05);
+    g.add(neck);
+    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.41, 0.42), this.platinumPlastic);
+    mon.position.set(-0.06, 1.09, -0.05);
+    g.add(mon);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.36, 0.02), this.charcoalKey);
+    bezel.position.set(-0.06, 1.09, 0.155);
+    g.add(bezel);
+
+    let appIdx = 0;
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.41, 0.32), this.andrewScreenMats[0]);
+    crt.position.set(-0.06, 1.09, 0.168);
+    g.add(crt);
+
+    // Wide Unix keyboard + 3-button optical mouse on silver grid pad
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.028, 0.16), this.platinumPlastic);
+    kb.position.set(-0.08, 0.79, 0.22);
+    kb.rotation.x = 0.08;
+    g.add(kb);
+    const keys = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.012, 0.115), this.charcoalKey);
+    keys.position.set(-0.08, 0.806, 0.22);
+    keys.rotation.x = 0.08;
+    g.add(keys);
+
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.006, 0.22), this.tekBlue);
+    pad.position.set(0.30, 0.778, 0.20);
+    g.add(pad);
+    const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.026, 0.10), this.platinumPlastic);
+    mouse.position.set(0.30, 0.794, 0.20);
+    g.add(mouse);
+
+    interactables.push({
+      x, y: y + 1.1, z, radius: 2.5,
+      label: 'Switch CMU Andrew Workstation Window',
+      action: (sound) => {
+        appIdx = (appIdx + 1) % this.andrewScreenMats.length;
+        crt.material = this.andrewScreenMats[appIdx];
+        sound.playClockTick();
+        return appIdx === 0
+          ? 'Andrew Workstation (1M pixel display): switched to ez multi-media manuscript editor (/afs/andrew.cmu.edu).'
+          : 'Andrew Workstation: switched to Messages bboard (cmu.dietrich.evacuation).';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // O. TEKTRONIX 4014 DIRECT-VIEW STORAGE-TUBE VECTOR GRAPHICS TERMINAL
+  // -------------------------------------------------------------------------
+  buildTektronix4014(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Signature Tektronix pedestal desk + deep blue-teal upper display hood
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.70, 0.58), this.platinumPlastic);
+    ped.position.set(0, 0.35, -0.04);
+    g.add(ped);
+    const deskLip = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.06, 0.76), this.beigePlastic);
+    deskLip.position.set(0, 0.73, 0.04);
+    g.add(deskLip);
+
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.54, 0.52), this.tekBlue);
+    hood.position.set(0, 1.03, -0.04);
+    hood.rotation.x = -0.10;
+    g.add(hood);
+
+    const mask = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.44, 0.025), this.charcoalKey);
+    mask.position.set(0, 1.03, 0.215);
+    mask.rotation.x = -0.10;
+    g.add(mask);
+
+    let plotIdx = 0;
+    let flashUntil = 0;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.39), this.tekVectorMats[0]);
+    screen.position.set(0, 1.03, 0.230);
+    screen.rotation.x = -0.10;
+    g.add(screen);
+
+    // Integrated front keyboard shelf
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.035, 0.18), this.charcoalKey);
+    kb.position.set(0, 0.78, 0.28);
+    kb.rotation.x = 0.12;
+    g.add(kb);
+
+    animators.push((t) => {
+      if (flashUntil > 0 && t >= flashUntil) {
+        flashUntil = 0;
+        screen.material = this.tekVectorMats[plotIdx];
+      }
+    });
+
+    interactables.push({
+      x, y: y + 1.08, z, radius: 2.5,
+      label: 'Erase & Redraw Tektronix 4014 Storage Tube',
+      action: (sound) => {
+        plotIdx = (plotIdx + 1) % this.tekVectorMats.length;
+        screen.material = this.tekFlashMat;
+        flashUntil = performance.now() * 0.001 + 0.22;
+        sound.playLeverClunk();
+        return 'Tektronix 4014 storage tube flashes bright green to clear phosphor charge, then sweeps a fresh 4096×3120 vector mesh.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // P. COGNITIVE PSYCHOLOGY TACHISTOSCOPE & REACTION-TIME CHRONOSCOPE BENCH
+  // -------------------------------------------------------------------------
+  buildTachistoscopeRig(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.78, 0.74), this.mats.oak);
+    bench.position.y = 0.39;
+    g.add(bench);
+
+    // Long black-enameled optical viewing tunnel (2-field mirror tachistoscope)
+    const tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.26, 0.30), this.mats.darkIron);
+    tunnel.position.set(-0.14, 0.96, -0.04);
+    g.add(tunnel);
+    const crossArm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.44), this.mats.darkIron);
+    crossArm.position.set(-0.34, 0.96, -0.22);
+    g.add(crossArm);
+
+    // Subject viewing hood & brass chin-rest assembly on right (+X)
+    const chinPost = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.32, 8), this.mats.brass);
+    chinPost.position.set(0.36, 0.94, -0.04);
+    g.add(chinPost);
+    const chinCup = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.025, 0.12), this.mats.mahogany);
+    chinCup.position.set(0.36, 0.90, -0.04);
+    g.add(chinCup);
+    const foreheadBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.16), this.mats.brass);
+    foreheadBar.position.set(0.34, 1.08, -0.04);
+    g.add(foreheadBar);
+
+    // Wooden 4-button subject reaction-time box + glowing stimulus indicator lamp
+    const respBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.065, 0.20), this.mats.mahogany);
+    respBox.position.set(0.36, 0.81, 0.20);
+    respBox.rotation.z = 0.12;
+    g.add(respBox);
+    const btnMats = [this.crimsonSeal, this.mats.plasmaAmber, this.mats.plasmaCyan, this.pdpOchre];
+    for (let b = 0; b < 4; b++) {
+      const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.022, 8), btnMats[b]);
+      btn.position.set(0.36, 0.85, 0.12 + b * 0.048);
+      g.add(btn);
+    }
+
+    // Millisecond digital chronoscope box
+    const chrono = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.16, 0.22), this.beigePlastic);
+    chrono.position.set(-0.22, 0.86, 0.22);
+    g.add(chrono);
+    const nixie = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.015), this.mats.plasmaAmber);
+    nixie.position.set(-0.22, 0.87, 0.332);
+    g.add(nixie);
+
+    let flashAt = -10;
+    animators.push((t) => {
+      const boost = (t - flashAt < 0.35) ? 1.55 : 0.92;
+      nixie.scale.set(1, boost, 1);
+    });
+
+    const trials = [
+      'Tachistoscope 50ms exposure flashed — Sternberg memory-scan RT logged at 384 ms (slope: 38 ms/item).',
+      'Tachistoscope 5000ms chess position flashed — chunk boundary pause recorded at 1,940 ms.',
+      'Tachistoscope Stroop trial triggered — vocal onset chronoscope latched at 612 ms.',
+    ];
+    let tIdx = 0;
+    interactables.push({
+      x, y: y + 0.98, z, radius: 2.5,
+      label: 'Trigger Tachistoscope Stimulus Flash',
+      action: (sound) => {
+        flashAt = performance.now() * 0.001;
+        const msg = trials[tIdx % trials.length];
+        tIdx++;
+        sound.playClockTick();
+        return msg;
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // Q. 20-DRAWER STEEL 80-COLUMN PUNCH-CARD FILE CABINET & OPEN DECK TRAY
+  // -------------------------------------------------------------------------
+  buildPunchCardCabinet(x, y, z, yaw, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Tall olive-grey heavy steel tabulating card file cabinet (2 columns x 10 drawers)
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.78, 1.48, 0.64), this.oliveCabinet);
+    body.position.y = 0.74;
+    g.add(body);
+
+    for (let row = 0; row < 10; row++) {
+      for (let col = 0; col < 2; col++) {
+        // Leave row 6 right drawer pulled halfway out showing packed 80-column cards!
+        const pulled = (row === 6 && col === 1) ? 0.28 : 0;
+        const dx = col === 0 ? -0.18 : 0.18;
+        const dy = 0.12 + row * 0.135;
+        const front = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.115, 0.025), this.oliveCabinet);
+        front.position.set(dx, dy, 0.325 + pulled);
+        g.add(front);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.024), this.mats.brass);
+        handle.position.set(dx, dy, 0.345 + pulled);
+        g.add(handle);
+        if (pulled > 0) {
+          const tray = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.095, 0.30), this.manilaMat);
+          tray.position.set(dx, dy + 0.005, 0.18 + pulled * 0.5);
+          g.add(tray);
+          // Classic diagonal crimson marker stripe across top of card deck (to spot out-of-order cards!)
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.006, 0.28), this.crimsonSeal);
+          stripe.position.set(dx, dy + 0.056, 0.18 + pulled * 0.5);
+          stripe.rotation.y = 0.42;
+          g.add(stripe);
+        }
+      }
+    }
+
+    // Loose V-block tray of punched cards resting on top of cabinet
+    const topTray = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.42), this.mats.darkIron);
+    topTray.position.set(-0.14, 1.525, 0);
+    topTray.rotation.y = 0.16;
+    g.add(topTray);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.095, 0.36), this.manilaMat);
+    deck.position.set(-0.14, 1.545, 0);
+    deck.rotation.y = 0.16;
+    g.add(deck);
+
+    interactables.push({
+      x, y: y + 1.15, z, radius: 2.4,
+      label: 'Inspect 80-Column Punch-Card File Cabinet',
+      action: (sound) => {
+        sound.playPageTurn();
+        return '2,000-card steel file drawers labeled “IPL-V CHESS”, “IT COMPILER (IBM 650)”, and “BAKER 232 ANOVA DECK” — crimson diagonal sorting stripes intact.';
       },
     });
     group.add(g);
