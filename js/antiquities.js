@@ -2214,7 +2214,7 @@ export class AntiquitySystem {
     this.vt100ScreenMats = [0, 1, 2].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
     this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
     this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
-    this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), side: THREE.DoubleSide }));
+    this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
     this.andrewScreenMats = [0, 1].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
     this.petScreenMat = new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture() });
@@ -2287,7 +2287,7 @@ export class AntiquitySystem {
     let screenMat = this.screenCache.get(cacheKey);
     if (!screenMat) {
       const tex = makeProjectionScreenTexture(entry, deptLabel, theme);
-      screenMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+      screenMat = new THREE.MeshBasicMaterial({ map: tex });
       this.screenCache.set(cacheKey, screenMat);
     }
 

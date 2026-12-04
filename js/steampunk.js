@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=25';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=38';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=42';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -1990,6 +1990,21 @@ export class SteampunkPropSystem {
     return this._shaftTex[key];
   }
 
+  _makeDoubleFacedPlaque(w, h, title, subtitle) {
+    const signGrp = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ map: makePlaqueTexture(title, subtitle) });
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(w + 0.022, h + 0.022, 0.018), this.mats.brass);
+    signGrp.add(backing);
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    front.position.z = 0.011;
+    signGrp.add(front);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    back.position.z = -0.011;
+    back.rotation.y = Math.PI;
+    signGrp.add(back);
+    return signGrp;
+  }
+
   _buildStaircase(cur, above, below, stairDef, group, interactables, stairZones, yAt) {
     const x = cur.x;
     const z = cur.z;
@@ -2092,10 +2107,7 @@ export class SteampunkPropSystem {
       beacon.position.set(railX + 0.08, ceilH - 0.24, railHalfZ + 0.12);
       g.add(beacon);
 
-      const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.72, 0.24),
-        new THREE.MeshBasicMaterial({ map: makePlaqueTexture(`↑ FLOOR ${above.floor}`, 'Ladder Shaft'), side: THREE.DoubleSide })
-      );
+      const plaque = this._makeDoubleFacedPlaque(0.72, 0.24, `↑ FLOOR ${above.floor}`, 'Ladder Shaft');
       plaque.position.set(railX - 0.04, 2.02, 0);
       plaque.rotation.y = -Math.PI / 2;
       g.add(plaque);
@@ -2204,10 +2216,7 @@ export class SteampunkPropSystem {
       bRail.position.set(centerLocalX + hatchL * 0.5, railY, 0);
       g.add(bRail);
 
-      const plaqueD = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.72, 0.24),
-        new THREE.MeshBasicMaterial({ map: makePlaqueTexture(`↓ FLOOR ${below.floor}`, 'Ladder Hatch'), side: THREE.DoubleSide })
-      );
+      const plaqueD = this._makeDoubleFacedPlaque(0.72, 0.24, `↓ FLOOR ${below.floor}`, 'Ladder Hatch');
       plaqueD.position.set(centerLocalX + hatchL * 0.5 + 0.04, 1.24, 0);
       plaqueD.rotation.y = -Math.PI / 2;
       g.add(plaqueD);
@@ -2270,7 +2279,7 @@ export class SteampunkPropSystem {
     let screenMat = this.textScreenCache.get(cacheKey);
     if (!screenMat) {
       const tex = makeProjectionScreenTexture(entry, deptLabel, theme);
-      screenMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+      screenMat = new THREE.MeshBasicMaterial({ map: tex });
       this.textScreenCache.set(cacheKey, screenMat);
     }
 
