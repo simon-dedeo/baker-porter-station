@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=25';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=42';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=44';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -302,6 +302,19 @@ export class SteampunkPropSystem {
       soundBeacons.push({ x: 20, z: 0, kind: 'hydraulic', radius: 55, active: true });
       soundBeacons.push({ x: -30, z: 0, kind: 'warning', radius: 48, active: true });
     } else if (floorId === '2') {
+      // Room 208D Landmark — Scientist John Miller fiddling with his Agent-Based Apparatus!
+      const room208D = flObj.rooms.find((r) => r.id === '208D');
+      if (room208D) {
+        landmarkRoomIds.add('208D');
+        const anchor208D = this._bestRoomAnchor(room208D, 1.15, 1.45, floorId) || { x: room208D.center[0], z: room208D.center[1] };
+        const mx = anchor208D.x;
+        const mz = anchor208D.z;
+        const my = yAt(mx);
+        const dYaw = this._findFacingDoorInfo(floorId, room208D, flObj, mx, mz)?.yaw ?? -2.35;
+        this.setpieces.decorateRoomEnsemble(room208D, mx, my, mz, dYaw, group, rand);
+        this.antiquities.buildJohnMiller208D(mx, my, mz, dYaw, group, animators, interactables);
+      }
+
       // Floor 2 — Harmonic Relay #4 (History / English) + Suite 219 Blueprint Linking Book right outside 219!
       const relayHist = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('history') || (r.dept || '').toLowerCase().includes('english'), null, 1.45, 1.55);
       if (relayHist) {

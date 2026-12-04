@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=25';
 import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=35';
-import { SteampunkPropSystem } from './steampunk.js?v=42';
+import { SteampunkPropSystem } from './steampunk.js?v=44';
 import { SoundEngine } from './audio.js?v=40';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=43';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
@@ -1078,7 +1078,11 @@ class BakerPorterGame {
     let basePitch = -0.14;
     let baseDist = 0.88;
 
-    if (/Schematic Screen|Chalkboard|Easel|Poster|Plate/i.test(lbl) && !/Chladni|Broken Plates/i.test(lbl)) {
+    if (item.customInspect) {
+      fy = floorY + (item.customInspect.fyOffset ?? 1.22);
+      basePitch = item.customInspect.pitch ?? -0.08;
+      baseDist = item.customInspect.dist ?? 1.25;
+    } else if (/Schematic Screen|Chalkboard|Easel|Poster|Plate/i.test(lbl) && !/Chladni|Broken Plates/i.test(lbl)) {
       fy = Number.isFinite(item.y) ? item.y : floorY + 1.58;
       basePitch = -0.03;
       baseDist = 1.24;
@@ -1142,10 +1146,11 @@ class BakerPorterGame {
     st.orbitPitch = 0;
     st.zoomMul = 1.0;
 
-    const deptLabel = this.currentRoom?.dept ? `CLOSE-UP · ${this.currentRoom.dept.toUpperCase()}` : 'CLOSE-UP INSPECTION';
+    const deptLabel = item.customInspect?.kicker || (this.currentRoom?.dept ? `CLOSE-UP · ${this.currentRoom.dept.toUpperCase()}` : 'CLOSE-UP INSPECTION');
     document.getElementById('inspect-kicker').textContent = deptLabel;
-    document.getElementById('inspect-title').textContent = this._cleanInspectTitle(lbl);
+    document.getElementById('inspect-title').textContent = item.customInspect?.title || this._cleanInspectTitle(lbl);
     document.getElementById('inspect-desc').textContent = statusMsg || 'Inspecting station apparatus up close.';
+    document.getElementById('inspect-operate-btn').textContent = item.customInspect?.operateLabel || 'Operate [Space]';
     document.getElementById('inspect-hud').classList.remove('hidden');
     document.getElementById('crosshair').classList.add('hidden');
     document.getElementById('interact-prompt').classList.add('hidden');

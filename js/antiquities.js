@@ -2188,6 +2188,114 @@ function makeHornbostelBlueprintTexture(variant = 0) {
   return tex;
 }
 
+function makeAgentLatticeTexture(regime = 0) {
+  const W = 512, H = 360;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#091017';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#264458';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(10, 10, W - 20, H - 20);
+
+  ctx.fillStyle = '#8ce8ff';
+  ctx.font = 'bold 13px "Courier New", monospace';
+  if (regime === 0) {
+    ctx.fillText('ECHO / SPATIAL PRISONER’S DILEMMA · GEN 4,218', 22, 34);
+    // 18x11 cellular automaton lattice showing cooperative tribes vs defectors
+    const cols = 18, rows = 11, cw = 18, ch = 18, ox = 24, oy = 52;
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        const d1 = Math.hypot(col - 5.2, r - 4.8);
+        const d2 = Math.hypot(col - 13.0, r - 6.2);
+        let color = '#13202b';
+        if (d1 < 3.4 || d2 < 3.1) color = '#4be3ff'; // conditional cooperator cluster
+        else if (Math.abs(d1 - 3.9) < 0.75 || Math.abs(d2 - 3.6) < 0.75) color = '#f6b94d'; // boundary tit-for-tat
+        else if ((col * 7 + r * 13) % 11 === 0) color = '#e05646'; // isolated defector
+        ctx.fillStyle = color;
+        ctx.fillRect(ox + col * (cw + 3), oy + r * (ch + 3), cw, ch);
+      }
+    }
+    // Right-hand panel: Rule table & cooperation timeseries
+    ctx.strokeStyle = '#3c667e';
+    ctx.strokeRect(408, 52, 84, 228);
+    ctx.fillStyle = '#bfefff';
+    ctx.font = '11px "Courier New", monospace';
+    ctx.fillText('AGENTS:256', 414, 72);
+    ctx.fillText('RADIUS: 1', 414, 90);
+    ctx.fillText('MUTATE:.002', 414, 108);
+    ctx.fillStyle = '#f6b94d';
+    ctx.fillText('TRIBES: 2', 414, 132);
+    ctx.fillText('COOP: 74%', 414, 150);
+    ctx.fillStyle = '#8ce8ff';
+    ctx.fillText('DEST: SFI?', 414, 268);
+  } else if (regime === 1) {
+    ctx.fillText('EL FAROL BAR ATTENDANCE · N=100 ADAPTIVE AGENTS', 22, 34);
+    ctx.strokeStyle = '#2d4d63';
+    ctx.strokeRect(28, 54, 456, 214);
+    // Dashed threshold at 60%
+    const y60 = 54 + 214 * (1 - 0.60);
+    ctx.strokeStyle = '#f5b349';
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(28, y60); ctx.lineTo(484, y60); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#f5b349';
+    ctx.font = '11px "Courier New", monospace';
+    ctx.fillText('CROWD THRESHOLD = 60 (SANTA FE THURSDAY NIGHT)', 38, y60 - 7);
+    // Attendance oscillating around 60 without central coordination
+    const pts = [44, 78, 52, 66, 58, 63, 49, 71, 57, 62, 60, 55, 65, 59, 61, 56, 64, 60, 58, 62];
+    ctx.strokeStyle = '#5ef2c2';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    pts.forEach((v, i) => {
+      const px = 38 + (i / (pts.length - 1)) * 434;
+      const py = 54 + 214 * (1 - v / 100);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.fillStyle = '#cfeef8';
+    ctx.fillText('MEAN ATTENDANCE: 59.9 · ZERO EQUILIBRIUM ASSUMED', 28, 292);
+  } else {
+    ctx.fillText('SIMON NEAR-DECOMPOSABLE HIERARCHY & SUGARSCAPE', 22, 34);
+    // Two Sugarscape resource peaks + foraging agents on left, block-diagonal matrix on right
+    for (const [cx, cy] of [[118, 152], [218, 206]]) {
+      for (let rad = 64; rad >= 14; rad -= 14) {
+        ctx.strokeStyle = `rgba(246, 190, 84, ${(0.20 + (64 - rad) * 0.01).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    const agents = [[108,144],[124,158],[115,135],[132,148],[212,198],[226,214],[205,212],[168,176],[182,186]];
+    ctx.fillStyle = '#6cf4ff';
+    for (const [ax, ay] of agents) {
+      ctx.beginPath(); ctx.arc(ax, ay, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+    // Near-decomposable Simon matrix on right
+    const mx = 316, my = 66, ms = 180;
+    ctx.strokeStyle = '#4e7a94';
+    ctx.strokeRect(mx, my, ms, ms);
+    for (let b = 0; b < 3; b++) {
+      ctx.fillStyle = 'rgba(94, 232, 190, 0.28)';
+      ctx.fillRect(mx + b * 60 + 4, my + b * 60 + 4, 52, 52);
+      ctx.strokeStyle = '#6ef2c8';
+      ctx.strokeRect(mx + b * 60 + 4, my + b * 60 + 4, 52, 52);
+    }
+    ctx.fillStyle = '#bfefff';
+    ctx.font = '11px "Courier New", monospace';
+    ctx.fillText('HERB SIMON (1962): SHORT-RUN SUBSYSTEMS', 28, 292);
+  }
+
+  ctx.fillStyle = '#89b4c9';
+  ctx.font = '11px "Courier New", monospace';
+  ctx.fillText('J. H. MILLER · BAKER 208D / SANTA FE INST. BENCH', 22, 334);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -2255,6 +2363,7 @@ export class AntiquitySystem {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
+    this.abmLatticeMats = [0, 1, 2].map((r) => new THREE.MeshBasicMaterial({ map: makeAgentLatticeTexture(r) }));
 
     this.portraitMats = {};
     for (const [k, info] of Object.entries(HISTORICAL_PORTRAITS)) {
@@ -4358,6 +4467,278 @@ export class AntiquitySystem {
         return feedRate > 2.0
           ? 'Optical paper-tape reader chatters at 300 char/sec — loading Carnegie Tech ALGOL-60 & IPL-V bootstrap loader!'
           : 'Paper-tape capstan returned to standby tension.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // ROOM 208D LANDMARK: SCIENTIST JOHN MILLER & ADAPTIVE AGENT APPARATUS
+  // -------------------------------------------------------------------------
+  buildJohnMiller208D(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Wide Quartersawn Oak & Cast-Iron Adaptive Agent Workbench
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.055, 0.74), this.mats.oak);
+    top.position.set(0.08, 0.76, 0.06);
+    g.add(top);
+    for (const [lx, lz] of [[-0.58, -0.25], [0.74, -0.25], [-0.58, 0.37], [0.74, 0.37]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.76, 0.055), this.mats.darkIron);
+      leg.position.set(lx, 0.38, lz);
+      g.add(leg);
+    }
+
+    // Centerpiece Agent-Based Lattice Monitor & Brass Patch-Cord Console (facing +Z toward 208D door!)
+    const monHousing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.46, 0.34), this.tekBlue);
+    monHousing.position.set(0.24, 1.03, 0.02);
+    monHousing.rotation.y = -0.10;
+    g.add(monHousing);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.40, 0.024), this.charcoalKey);
+    bezel.position.set(0.224, 1.035, 0.192);
+    bezel.rotation.y = -0.10;
+    g.add(bezel);
+    const latticeScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.51, 0.355), this.abmLatticeMats[0]);
+    latticeScreen.position.set(0.222, 1.035, 0.206);
+    latticeScreen.rotation.y = -0.10;
+    g.add(latticeScreen);
+
+    // Sloped brass & iron parameter dial box (where John Miller is actively fiddling!)
+    const dialBox = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.15, 0.30), this.mats.darkIron);
+    dialBox.position.set(-0.30, 0.86, 0.10);
+    dialBox.rotation.x = 0.22;
+    g.add(dialBox);
+    const dialPlate = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.02, 0.26), this.mats.brass);
+    dialPlate.position.set(-0.30, 0.935, 0.105);
+    dialPlate.rotation.x = 0.22;
+    g.add(dialPlate);
+
+    const knobs = [];
+    const jewels = [];
+    for (let k = 0; k < 5; k++) {
+      const kx = -0.46 + k * 0.08;
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.022, 0.032, 10), this.mats.copper);
+      knob.position.set(kx, 0.96, 0.15);
+      knob.rotation.x = 0.22;
+      g.add(knob);
+      knobs.push(knob);
+
+      const jMat = k % 2 === 0 ? this.mats.plasmaCyan : this.mats.plasmaAmber;
+      const jwl = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), jMat);
+      jwl.position.set(kx, 0.975, 0.04);
+      g.add(jwl);
+      jewels.push(jwl);
+    }
+
+    // Oscillating analog mutation-rate needle turret & Santa Fe terracotta coffee mug!
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.10, 12), this.crimsonSeal);
+    mug.position.set(0.66, 0.838, 0.24);
+    g.add(mug);
+    const mugBand = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.041, 0.026, 12), this.mats.brass);
+    mugBand.position.set(0.66, 0.842, 0.24);
+    g.add(mugBand);
+    const legalPad = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.014, 0.29), this.manilaMat);
+    legalPad.position.set(-0.02, 0.795, 0.25);
+    legalPad.rotation.y = 0.16;
+    g.add(legalPad);
+
+    // 2. Articulated 3D Scientist Figure — JOHN MILLER (packed for Santa Fe, fiddling with the dials!)
+    const skinMat = new THREE.MeshStandardMaterial({ color: '#dfb18b', roughness: 0.68 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: '#5c5046', roughness: 0.82 });
+    const jacketMat = new THREE.MeshStandardMaterial({ color: '#6b5840', roughness: 0.84 }); // warm desert field blazer
+    const shirtMat = new THREE.MeshStandardMaterial({ color: '#496d8a', roughness: 0.76 });  // Santa Fe chambray blue shirt
+    const trouserMat = new THREE.MeshStandardMaterial({ color: '#3b3a36', roughness: 0.82 });
+
+    const miller = new THREE.Group();
+    miller.position.set(-0.34, 0, -0.34);
+    miller.rotation.y = 0.18; // Angled toward both the dial console and the 208D doorway!
+    g.add(miller);
+
+    // Desert hiking boots & trousers
+    for (const lx of [-0.11, 0.11]) {
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.22), this.mats.mahogany);
+      boot.position.set(lx, 0.05, 0.04);
+      miller.add(boot);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.78, 10), trouserMat);
+      leg.position.set(lx, 0.46, 0);
+      miller.add(leg);
+    }
+
+    const hips = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.21), trouserMat);
+    hips.position.set(0, 0.86, 0);
+    miller.add(hips);
+
+    // Torso pivot (leans slightly over apparatus while tinkering, straightens & turns when conversing!)
+    const torsoPivot = new THREE.Group();
+    torsoPivot.position.set(0, 0.92, 0);
+    miller.add(torsoPivot);
+
+    const jacket = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.50, 0.23), jacketMat);
+    jacket.position.set(0, 0.24, 0);
+    torsoPivot.add(jacket);
+    const shirtFront = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.44, 0.24), shirtMat);
+    shirtFront.position.set(0, 0.25, 0.005);
+    torsoPivot.add(shirtFront);
+    for (const sx of [-0.10, 0.10]) {
+      const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.28, 0.245), this.mats.mahogany);
+      lapel.position.set(sx, 0.31, 0.006);
+      lapel.rotation.z = sx < 0 ? -0.14 : 0.14;
+      torsoPivot.add(lapel);
+    }
+
+    // Neck & expressive Head with wire-rimmed spectacles!
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 0.53, 0.01);
+    torsoPivot.add(headPivot);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.09, 10), skinMat);
+    neck.position.y = 0.03;
+    headPivot.add(neck);
+
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 16, 14), skinMat);
+    skull.scale.set(0.92, 1.08, 0.96);
+    skull.position.set(0, 0.15, 0.01);
+    headPivot.add(skull);
+
+    // Silver-streaked tousled academic hair
+    const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.123, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+    hairTop.position.set(0, 0.165, -0.005);
+    hairTop.rotation.x = -0.22;
+    headPivot.add(hairTop);
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.14, 0.09), hairMat);
+    hairBack.position.set(0, 0.13, -0.075);
+    headPivot.add(hairBack);
+
+    // Nose, eyes & brass wire-rimmed glasses
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.048, 6), skinMat);
+    nose.rotation.x = Math.PI * 0.45;
+    nose.position.set(0, 0.145, 0.122);
+    headPivot.add(nose);
+
+    for (const ex of [-0.040, 0.040]) {
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.010, 6, 6), this.charcoalKey);
+      pupil.position.set(ex, 0.162, 0.106);
+      headPivot.add(pupil);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0035, 6, 16), this.mats.brass);
+      rim.position.set(ex, 0.162, 0.116);
+      headPivot.add(rim);
+    }
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.004, 0.004), this.mats.brass);
+    bridge.position.set(0, 0.165, 0.118);
+    headPivot.add(bridge);
+
+    // Articulated Right Arm (holding brass calibration driver, actively tuning knobs!)
+    const rShoulder = new THREE.Group();
+    rShoulder.position.set(-0.22, 0.44, 0.02);
+    torsoPivot.add(rShoulder);
+    const rUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.28, 8), jacketMat);
+    rUpper.position.set(0, -0.12, 0.05);
+    rUpper.rotation.x = -0.45;
+    rShoulder.add(rUpper);
+    const rElbow = new THREE.Group();
+    rElbow.position.set(0, -0.23, 0.12);
+    rShoulder.add(rElbow);
+    const rFore = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.034, 0.26, 8), jacketMat);
+    rFore.position.set(0.02, -0.04, 0.12);
+    rFore.rotation.x = -1.18;
+    rElbow.add(rFore);
+    const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), skinMat);
+    rHand.position.set(0.03, -0.08, 0.25);
+    rElbow.add(rHand);
+    // Brass tuning screwdriver in right hand
+    const toolHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.08, 6), this.crimsonSeal);
+    toolHandle.position.set(0.03, -0.10, 0.29);
+    toolHandle.rotation.x = 0.65;
+    rElbow.add(toolHandle);
+    const toolShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.09, 6), this.mats.brass);
+    toolShaft.position.set(0.03, -0.15, 0.33);
+    toolShaft.rotation.x = 0.65;
+    rElbow.add(toolShaft);
+
+    // Articulated Left Arm (resting near toggle bank & gesturing toward the agent lattice!)
+    const lShoulder = new THREE.Group();
+    lShoulder.position.set(0.22, 0.44, 0.02);
+    torsoPivot.add(lShoulder);
+    const lUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.28, 8), jacketMat);
+    lUpper.position.set(0, -0.12, 0.05);
+    lUpper.rotation.x = -0.42;
+    lShoulder.add(lUpper);
+    const lElbow = new THREE.Group();
+    lElbow.position.set(0, -0.23, 0.12);
+    lShoulder.add(lElbow);
+    const lFore = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.034, 0.25, 8), jacketMat);
+    lFore.position.set(-0.03, -0.04, 0.11);
+    lFore.rotation.x = -1.12;
+    lElbow.add(lFore);
+    const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), skinMat);
+    lHand.position.set(-0.04, -0.08, 0.23);
+    lElbow.add(lHand);
+
+    let talkTimer = 0;
+    let turnIdx = 0;
+
+    animators.push((t, dt = 0.016) => {
+      if (talkTimer > 0) talkTimer = Math.max(0, talkTimer - dt);
+      const talking = talkTimer > 0;
+      if (talking) {
+        // Looks up warmly toward the visitor & gestures toward the agent lattice and ceiling!
+        torsoPivot.rotation.x = 0.04 + Math.sin(t * 2.4) * 0.02;
+        torsoPivot.rotation.y = -0.12 + Math.sin(t * 1.7) * 0.06;
+        headPivot.rotation.x = -0.04 + Math.sin(t * 5.2) * 0.035;
+        headPivot.rotation.y = -0.08 + Math.sin(t * 2.1) * 0.10;
+        rShoulder.rotation.x = -0.22 + Math.sin(t * 4.2) * 0.12;
+        rElbow.rotation.y = Math.sin(t * 3.6) * 0.18;
+        lShoulder.rotation.x = -0.32 + Math.cos(t * 3.8) * 0.16;
+        lElbow.rotation.z = 0.15 + Math.sin(t * 4.5) * 0.12;
+      } else {
+        // Absorbed in fiddling with his apparatus: leaning over knobs, twisting screwdriver, glancing at CRT!
+        const glanceCRT = Math.sin(t * 0.85) > 0.35;
+        torsoPivot.rotation.x = 0.17 + Math.sin(t * 1.6) * 0.025;
+        torsoPivot.rotation.y = glanceCRT ? -0.16 : 0.05;
+        headPivot.rotation.x = glanceCRT ? 0.06 : 0.26;
+        headPivot.rotation.y = glanceCRT ? -0.34 : (0.06 + Math.sin(t * 2.2) * 0.08);
+        rShoulder.rotation.x = -0.14 + Math.sin(t * 2.8) * 0.07;
+        rShoulder.rotation.z = Math.sin(t * 1.3) * 0.11;
+        rElbow.rotation.z = Math.sin(t * 6.4) * 0.14; // brisk screwdriver twist!
+        lShoulder.rotation.x = -0.10 + Math.cos(t * 1.9) * 0.08;
+        lElbow.rotation.y = Math.sin(t * 2.1) * 0.10;
+      }
+      for (let k = 0; k < knobs.length; k++) {
+        knobs[k].rotation.y = Math.sin(t * (1.2 + k * 0.4)) * 0.9;
+        jewels[k].scale.setScalar(0.82 + 0.28 * Math.sin(t * (3.2 + k * 1.1) + k));
+      }
+    });
+
+    const lines = [
+      '“Hold on—you’re still aboard too? Look, they swore to me at the gate this shuttle connected through Santa Fe. Do the rings of Saturn look like Canyon Road to you?! I packed desert boots and a light jacket for New Mexico, and everybody else stampeded off to some ‘Miami Gaiasphere’!”',
+      '“Honestly, I almost caught the last pod, except right when the evacuation klaxon went off my spatial Prisoner’s Dilemma lattice evolved cooperative border tribes at generation 4,200. You can’t pull the plug on an emergent phase transition just to catch a bus to Miami!”',
+      '“See, the whole beauty of agent-based models—what Scott Page and I kept arguing from Porter 208 to Santa Fe—is you don’t pretend people are Olympian differential equations. Give a hundred bounded little finite-state agents two thumb-rules and a neighborhood, let them bump into each other, and boom: markets, norms, ecosystems.”',
+      '“Take the El Farol Bar in Santa Fe—great music Thursday nights unless more than sixty people show up. If everyone uses the same ‘rational’ forecast, either nobody goes or all hundred cram the door! Give agents a messy pocketful of heuristics instead, and attendance self-organizes right around sixty.”',
+      '“You know who saw all of this fifty years before the rest of us? Herb Simon, right upstairs in Baker 339. Herb would walk down this sloped corridor—never took the lift—poke his head into 208D, squint at my screen, and say: ‘John, your agents are still working too hard. Give them less memory and let the environment do half the thinking!’”',
+      '“My favorite Herb Simon story: someone once asked him why he hadn’t read a daily newspaper in twenty years. Herb tapped his chalk and said if anything genuinely important happened in the world, somebody in the Baker Hall hallway would tell him before lunch—everything else was just high-frequency noise! Though… that may explain how we missed the evacuation.”',
+      '“Herb loved that parable of an ant zig-zagging across a windswept beach: the complexity of its path isn’t locked inside the ant—it’s the geometry of the sand grains it’s navigating. Walk around Baker–Porter right now! Ten thousand years from Earth and you can still reconstruct Carnegie Mellon’s whole social mind from the chalkboards and coffee mugs.”',
+      '“Anyway, if you get all four harmonic relays humming and flag down a passing skiff, ask if anybody’s heading toward Santa Fe—or at least an asteroid with decent green chile and a clean whiteboard. Meanwhile, watch what happens when I cut the agent interaction radius in half…”',
+    ];
+
+    interactables.push({
+      x, y: y + 1.32, z, radius: 2.75,
+      label: 'Talk to John Miller',
+      customInspect: {
+        fyOffset: 1.24,
+        pitch: -0.07,
+        dist: 1.28,
+        kicker: 'JOHN MILLER · ROOM 208D (SOCIAL & DECISION SCIENCES / SFI)',
+        title: 'John Miller & Adaptive Agent Lattice',
+        operateLabel: 'Keep Talking [Space]',
+      },
+      action: (sound) => {
+        const line = lines[turnIdx % lines.length];
+        turnIdx++;
+        latticeScreen.material = this.abmLatticeMats[turnIdx % this.abmLatticeMats.length];
+        talkTimer = 6.5;
+        sound.playClockTick();
+        return line;
       },
     });
     group.add(g);
