@@ -761,4 +761,34 @@ export class SoundEngine {
       osc.stop(t + i * 0.12 + 1.9);
     });
   }
+
+  playAchievementChime() {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    // Warm two-chord brass & bell Steam-style medal unlock fanfare (A4 -> C#5 -> E5 -> A5)
+    const freqs = [440.0, 554.37, 659.25, 880.0];
+    freqs.forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      const overtone = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      overtone.type = 'sine';
+      osc.frequency.value = f;
+      overtone.frequency.value = f * 2;
+      const g2 = this.ctx.createGain();
+      g2.gain.value = 0.22;
+      const start = t + i * 0.068;
+      g.gain.setValueAtTime(0.0008, start);
+      g.gain.linearRampToValueAtTime(i === 3 ? 0.13 : 0.095, start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0004, start + (i === 3 ? 1.35 : 0.72));
+      osc.connect(g);
+      overtone.connect(g2);
+      g2.connect(g);
+      g.connect(this.master);
+      osc.start(start);
+      overtone.start(start);
+      osc.stop(start + 1.45);
+      overtone.stop(start + 1.45);
+    });
+  }
 }

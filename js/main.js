@@ -6,7 +6,8 @@ import { createTextures } from './textures.js?v=25';
 import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=35';
 import { SteampunkPropSystem } from './steampunk.js?v=39';
-import { SoundEngine } from './audio.js?v=25';
+import { SoundEngine } from './audio.js?v=40';
+import { AchievementSystem } from './achievements.js?v=40';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=28';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
@@ -71,6 +72,8 @@ class BakerPorterGame {
     this.textures = createTextures();
     this.solarSystem = createSolarSystem(this.scene, this.textures);
     this.sound = new SoundEngine();
+    this.achievements = new AchievementSystem(this.sound, this.telemetry);
+    this.achievements.onOpenModalRequest = () => this.toggleBadgesModal();
 
     this.world = null;
     this.building = null;
@@ -391,6 +394,7 @@ class BakerPorterGame {
       this._stuckElapsed = 0;
 
       if (via !== 'spawn' && this.started) {
+        this.achievements.onFloorArrival(floorId, via);
         const rx = Math.round(x * 100) / 100;
         const rz = Math.round(z * 100) / 100;
         this.telemetry.send('floor_change', {
@@ -418,6 +422,9 @@ class BakerPorterGame {
       }
 
       this._updateRoomHUD(true);
+      if (this.started) {
+        this.achievements.onPositionSample(this.activeFloorId, this.pos.x, this.pos.z, this.currentRoom, this._visitedRooms.size);
+      }
       this._drawMinimap();
     };
 
@@ -557,6 +564,8 @@ class BakerPorterGame {
         room: this.currentRoom?.id || '',
       });
       this._updateRoomHUD(true);
+      this.achievements.onEnterStation();
+      this.achievements.onPositionSample(this.activeFloorId, this.pos.x, this.pos.z, this.currentRoom, this._visitedRooms.size);
       if (this.isTouch) {
         this.touch.setEnabled(true);
         const el = document.documentElement;
@@ -682,6 +691,9 @@ class BakerPorterGame {
       if (code === 'KeyM') {
         e.preventDefault();
         this.toggleFullMap();
+      } else if (code === 'KeyB') {
+        e.preventDefault();
+        this.toggleBadgesModal();
       } else if (code === 'KeyF') {
         e.preventDefault();
         this.openQuickLiftModal();
@@ -711,6 +723,8 @@ class BakerPorterGame {
     document.getElementById('close-fullmap').addEventListener('click', () => this._closeModals());
     document.getElementById('btn-lift').addEventListener('click', () => this.openQuickLiftModal());
     document.getElementById('close-lift').addEventListener('click', () => this._closeModals());
+    document.getElementById('btn-badges').addEventListener('click', () => this.toggleBadgesModal());
+    document.getElementById('close-badges').addEventListener('click', () => this._closeModals());
     document.getElementById('close-reader').addEventListener('click', () => this._closeModals());
     document.getElementById('close-journal').addEventListener('click', () => this._closeModals());
     document.getElementById('close-letter').addEventListener('click', () => this._closeModals());
@@ -806,6 +820,7 @@ class BakerPorterGame {
     });
     this._floorChangedInAction = false;
     const msg = item.action(this.sound, this);
+    this.achievements.onInteract(label);
     // Ladders change floors; books, photos, letters, text screens, and lifts open their own modals.
     // Every other 3D computer, instrument, cabinet, diagram screen, chalkboard, or apparatus opens Close-Up 3D View!
     const isLadder = /^(Climb|Descend) Ladder/i.test(label);
@@ -1237,7 +1252,8 @@ class BakerPorterGame {
       !document.getElementById('lift-modal').classList.contains('hidden') ||
       !document.getElementById('reader-modal').classList.contains('hidden') ||
       !document.getElementById('journal-modal').classList.contains('hidden') ||
-      !document.getElementById('letter-modal').classList.contains('hidden')
+      !document.getElementById('letter-modal').classList.contains('hidden') ||
+      !document.getElementById('badges-modal').classList.contains('hidden')
     );
   }
 
@@ -1248,11 +1264,25 @@ class BakerPorterGame {
     document.getElementById('reader-modal').classList.add('hidden');
     document.getElementById('journal-modal').classList.add('hidden');
     document.getElementById('letter-modal').classList.add('hidden');
+    document.getElementById('badges-modal').classList.add('hidden');
+  }
+
+  toggleBadgesModal() {
+    const modal = document.getElementById('badges-modal');
+    if (!modal.classList.contains('hidden')) {
+      modal.classList.add('hidden');
+      return;
+    }
+    this._closeModals();
+    document.exitPointerLock?.();
+    this.achievements.renderModalGrid();
+    modal.classList.remove('hidden');
   }
 
   activateHarmonicRelay(relayId) {
     this.activeRelays.add(relayId);
     this.sound.setHarmonicCount(this.activeRelays.size);
+    this.achievements.onRelayActivated(this.activeRelays.size);
     return this.activeRelays.size;
   }
 
@@ -1265,6 +1295,7 @@ class BakerPorterGame {
     document.getElementById('journal-img').src = portrait.artUrl;
     document.getElementById('journal-text').textContent = portrait.text;
     document.getElementById('journal-modal').classList.remove('hidden');
+    this.achievements.onPortraitViewed(portrait.id || portrait.key || portrait.title);
     this.telemetry.send('portrait_open', {
       portraitId: String(portrait.id || ''),
       title: String(portrait.title || '').slice(0, 80),
@@ -1297,6 +1328,7 @@ class BakerPorterGame {
       psEl.classList.add('hidden');
     }
     document.getElementById('letter-modal').classList.remove('hidden');
+    this.achievements.onLetterRead(letter.id, this.foundLetters.size);
     this.telemetry.send('letter_open', {
       letterId: String(letter.id || ''),
       from: String(letter.from || '').slice(0, 60),
@@ -1316,6 +1348,7 @@ class BakerPorterGame {
     document.getElementById('journal-img').src = journal.artUrl;
     document.getElementById('journal-text').textContent = journal.text;
     document.getElementById('journal-modal').classList.remove('hidden');
+    this.achievements.onJournalRead(journal.id, this.foundJournals.size);
     this.telemetry.send('journal_open', {
       journalId: String(journal.id || ''),
       title: String(journal.title || '').slice(0, 80),
@@ -1333,6 +1366,7 @@ class BakerPorterGame {
     document.getElementById('reader-author').textContent = entry.author;
     document.getElementById('reader-excerpt').textContent = `“${entry.excerpt}”`;
     document.getElementById('reader-modal').classList.remove('hidden');
+    this.achievements.onScreenRead(`${entry.author}|${entry.work}`);
     this.telemetry.send('reader_open', {
       work: String(entry.work || '').slice(0, 90),
       dept: String(deptLabel || '').slice(0, 60),
@@ -1518,6 +1552,7 @@ class BakerPorterGame {
       const roomKey = `${this.activeFloorId}:${roomId}`;
       const isNewUnique = !this._visitedRooms.has(roomKey);
       this._visitedRooms.add(roomKey);
+      this.achievements.onPositionSample(this.activeFloorId, this.pos.x, this.pos.z, r, this._visitedRooms.size);
       if (roomKey !== this._lastLoggedRoomKey) {
         const now = performance.now();
         const prevDwellSec = this._roomEnteredAt > 0 ? Math.round((now - this._roomEnteredAt) / 100) / 10 : 0;

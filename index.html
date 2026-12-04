@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=39" />
+  <link rel="stylesheet" href="style.css?v=40" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -84,6 +84,7 @@
     <span class="kb-only"><b>E</b> Interact</span>
     <button id="btn-map" class="brass-btn"><b>M</b> Map</button>
     <button id="btn-lift" class="brass-btn"><b>F</b> Floors</button>
+    <button id="btn-badges" class="brass-btn"><b>B</b> Badges 0/32</button>
     <button id="btn-orb-compass" class="brass-btn"><b>219</b> Suite</button>
     <button id="btn-mute" class="brass-btn">Sound: On</button>
   </div>
@@ -183,6 +184,24 @@
     </div>
   </div>
 
+  <!-- 32-Badge Achievements Showcase Modal (Press B) -->
+  <div id="badges-modal" class="modal hidden">
+    <div class="modal-card badges-card">
+      <div class="modal-header">
+        <div>
+          <div class="reader-dept">CARNEGIE MELLON FEDERATION · STATION COMMENDATIONS</div>
+          <h2>Baker–Porter Achievements</h2>
+          <p id="badges-subtitle">0 of 32 station commendations unlocked</p>
+        </div>
+        <button id="close-badges" class="brass-btn">Close [B]</button>
+      </div>
+      <div id="badges-grid" class="badges-grid"></div>
+    </div>
+  </div>
+
+  <!-- Steam-Style Achievement Unlock Toast Stack -->
+  <div id="achievement-toast-stack" class="achievement-toast-stack"></div>
+
   <!-- Entry Overlay -->
   <div id="title-overlay">
     <div class="title-card">
@@ -218,6 +237,7 @@
         <span><b>Mouse</b> Look (click or drag)</span>
         <span><b>Shift</b> Faster Walk</span>
         <span><b>E</b> Interact / Ladders</span>
+        <span><b>B</b> Badges (32)</span>
         <span><b>C</b> Message Nearby Ghost</span>
         <span><b>M</b> Floor Plan</span>
       </div>
@@ -244,6 +264,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=39"></script>
+  <script type="module" src="js/main.js?v=40"></script>
 </body>
 </html>
