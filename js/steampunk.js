@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=25';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=33';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=36';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -139,6 +139,18 @@ export class SteampunkPropSystem {
     };
     this.textScreenCache = new Map();
     this.usedQuotes = new Set();
+    this.usedPortraits = new Set();
+    this.usedArtPlates = new Set(['orb_219_blueprint', 'riemannian_signal']);
+    // Disjoint per-floor pools partitioning all 24 historical CMU photographs by historical location
+    // so every photograph appears at most once across the entire building regardless of floor visit order!
+    this.floorPortraitPools = {
+      B: ['otto_stern_beam', 'ibm650_porter'],
+      A: ['alan_perlis', 'porter_materials_press', 'zener_metallurgy', 'cmmp_switch', 'navlab_van'],
+      '1': ['baker_guastavino_rotunda', 'henry_hornbostel', 'grace_hopper', 'dana_scott', 'morris_degroot', 'carnegie_calculators'],
+      '2': ['humanities_seminar', 'arthur_hamerschlag', 'richard_cyert', 'hornbostel_colonnade', 'raj_reddy'],
+      '3': ['herbert_simon', 'allen_newell', 'john_anderson', 'spice_lisp_station'],
+      '4': ['w3vc_radio_shack', 'hitech_chess'],
+    };
     this.quoteDecks = {};
     const qRand = seededRand(19001203);
     for (const [k, list] of Object.entries(ARCHIVAL_TEXTS)) {
@@ -312,7 +324,7 @@ export class SteampunkPropSystem {
       const doorYaw = doorInfo ? doorInfo.yaw : yaw;
       const doorDist = doorInfo ? doorInfo.dist : 2.5;
       this.setpieces.decorateRoomEnsemble(room, cx, cy, cz, yaw, group, rand);
-      this._placeDepartmentPiece(room, cx, cy, cz, yaw, doorYaw, doorDist, group, animators, interactables, soundBeacons, rand, wallClear);
+      this._placeDepartmentPiece(floorId, room, cx, cy, cz, yaw, doorYaw, doorDist, group, animators, interactables, soundBeacons, rand, wallClear);
     }
 
     // 2b. Dropped correspondence letters to/from historical CMU figures across rooms & hallways
@@ -408,6 +420,36 @@ export class SteampunkPropSystem {
     return null;
   }
 
+  _drawUniquePortrait(floorId, preferredKey = null) {
+    const pool = this.floorPortraitPools[floorId] || [];
+    if (preferredKey && pool.includes(preferredKey) && !this.usedPortraits.has(preferredKey)) {
+      this.usedPortraits.add(preferredKey);
+      return preferredKey;
+    }
+    for (const k of pool) {
+      if (!this.usedPortraits.has(k)) {
+        this.usedPortraits.add(k);
+        return k;
+      }
+    }
+    return null;
+  }
+
+  _drawUniqueArtPlate(preferredKey = null) {
+    const all = ['pittsburgh_miracle', 'miami_gaiasphere', 'dietrich_alchemy', 'alienist_mindmap'];
+    if (preferredKey && !this.usedArtPlates.has(preferredKey)) {
+      this.usedArtPlates.add(preferredKey);
+      return preferredKey;
+    }
+    for (const k of all) {
+      if (!this.usedArtPlates.has(k)) {
+        this.usedArtPlates.add(k);
+        return k;
+      }
+    }
+    return null;
+  }
+
   _hasInteriorLOS(room, ax, az, bx, bz) {
     const samples = [0.15, 0.30, 0.45, 0.60, 0.75, 0.88];
     for (const t of samples) {
@@ -462,7 +504,7 @@ export class SteampunkPropSystem {
     return best;
   }
 
-  _placeDepartmentPiece(room, cx, cy, cz, yaw, doorYaw, doorDist, group, animators, interactables, soundBeacons, rand, wallClear = 2.0) {
+  _placeDepartmentPiece(floorId, room, cx, cy, cz, yaw, doorYaw, doorDist, group, animators, interactables, soundBeacons, rand, wallClear = 2.0) {
     const dept = (room.dept || '').toLowerCase();
     const pick = (arr) => arr[Math.floor(rand() * arr.length)];
     const isCompactRoom = wallClear < 1.32;
@@ -667,8 +709,19 @@ export class SteampunkPropSystem {
       return;
     }
     if (kind.startsWith('portrait:')) {
-      this.antiquities.buildHistoricalPortrait(cx, cy, cz, doorYaw, kind.slice(9), true, group, interactables);
-      return;
+      const pKey = this._drawUniquePortrait(floorId, kind.slice(9));
+      if (pKey && this.antiquities.buildHistoricalPortrait(cx, cy, cz, doorYaw, pKey, true, group, interactables)) {
+        return;
+      }
+      kind = pick(['curtaCase', 'lispMachine', 'nextCube', 'andrewWS', 'archiveBoxes', 'vt100', 'macClassic', 'oscilloscope']);
+    }
+    if (kind.startsWith('art:')) {
+      const aKey = this._drawUniqueArtPlate(kind.slice(4));
+      if (!aKey) {
+        kind = pick(['flatFile', 'wardianCase', 'drafting', 'archiveBoxes']);
+      } else {
+        kind = `art:${aKey}`;
+      }
     }
 
     if (kind.startsWith('folio:')) {
@@ -2978,8 +3031,16 @@ export class SteampunkPropSystem {
             this.antiquities.buildAppleIIe(px, py, pz, faceYaw, group, animators, interactables);
           } else if (kind === 21 && !edge.exterior) {
             const pKeys = Object.keys(HISTORICAL_PORTRAITS);
-            const pKey = pKeys[curSlot % pKeys.length];
-            this.antiquities.buildHistoricalPortrait(wallX, py, wallZ, faceYaw, pKey, false, group, interactables);
+            const pKey = this._drawUniquePortrait(floorId, pKeys[curSlot % pKeys.length]);
+            if (!pKey || !this.antiquities.buildHistoricalPortrait(wallX, py, wallZ, faceYaw, pKey, false, group, interactables)) {
+              const entry = this._drawUniqueQuote('dietrich');
+              if (entry) {
+                const ceilH = this.world.bounds?.ceilingHeight || 4.2;
+                this.antiquities.buildStandaloneScreen(wallX, py, wallZ, faceYaw, 'wall', entry, 'Baker–Porter Hallway Display', curSlot % 2 ? 'amber' : 'cyan', ceilH, group, animators, interactables);
+              } else {
+                this.antiquities.buildArchiveBoxes(px, py, pz, faceYaw, group, interactables, rand);
+              }
+            }
           } else if (kind === 22) {
             this.antiquities.buildVT100Terminal(px, py, pz, faceYaw, group, animators, interactables);
           } else if (kind === 23) {

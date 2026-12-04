@@ -1999,6 +1999,7 @@ export class AntiquitySystem {
   constructor(mats) {
     this.mats = mats;
     this.loader = new THREE.TextureLoader();
+    this.placedPortraits = new Set();
 
     // Vintage plastic & instrument housing materials
     this.beigePlastic = new THREE.MeshStandardMaterial({ color: '#d8cfb8', roughness: 0.58, metalness: 0.06 });
@@ -2506,7 +2507,8 @@ export class AntiquitySystem {
   buildHistoricalPortrait(x, y, z, yaw, portraitKey, standing, group, interactables) {
     const info = HISTORICAL_PORTRAITS[portraitKey];
     const artMat = this.portraitMats[portraitKey];
-    if (!info || !artMat) return;
+    if (!info || !artMat || this.placedPortraits.has(portraitKey)) return false;
+    this.placedPortraits.add(portraitKey);
 
     const g = new THREE.Group();
     g.position.set(x, y, z);
@@ -2587,6 +2589,7 @@ export class AntiquitySystem {
       },
     });
     group.add(g);
+    return true;
   }
 
   // -------------------------------------------------------------------------
