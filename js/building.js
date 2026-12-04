@@ -353,6 +353,8 @@ export class BuildingEngine {
     const doors = [];        // interactive sliding doors
     const doorDedup = new Set();
     const lightAnchors = []; // positions for warm corridor sconces
+    const wallFixtures = []; // { x, z, nx, nz, halfSpan, kind } for corkboards, wall flyers & sconces
+    const roomOpenings = new Map(); // room.id -> [{ x, z, width, partnerType, outNx, outNz }]
     let flyerIdx = 0;
 
     // Step 1: Mirror every interior opening onto its opposing interior wall across the cavity
@@ -906,6 +908,7 @@ export class BuildingEngine {
                   const lz = sz + (ez - sz) * frac + inz * 0.14;
                   const ly = baseY + this.getSlopeY(lx) + 2.55;
                   lightAnchors.push({ x: lx, y: ly, z: lz, nx: inx, nz: inz });
+                  wallFixtures.push({ x: sx + (ex - sx) * frac, z: sz + (ez - sz) * frac, nx: inx, nz: inz, halfSpan: 0.20, kind: 'sconce' });
                   addGeo('brassTrim', makeOrientedBox(lx - inx * 0.06, ly - 0.08, lz - inz * 0.06, 0.14, 0.30, 0.16, angleY));
                   const bulb = new THREE.SphereGeometry(0.09, 8, 6);
                   bulb.translate(lx + inx * 0.04, ly + 0.06, lz + inz * 0.04);
@@ -919,6 +922,7 @@ export class BuildingEngine {
                     const faceYaw = Math.atan2(inx, inz);
 
                     if (flyerIdx % 3 === 0 && segLen >= 4.2) {
+                      wallFixtures.push({ x: fx, z: fz, nx: inx, nz: inz, halfSpan: 1.05, kind: 'corkboard' });
                       addGeo('woodTrim', makeOrientedBox(fx, fy, fz, 1.88, 1.12, 0.06, angleY));
                       addGeo('corkBoard', makeOrientedBox(fx + inx * 0.025, fy, fz + inz * 0.025, 1.74, 0.98, 0.04, angleY));
                       for (const off of [-0.52, 0.0, 0.52]) {
@@ -939,6 +943,7 @@ export class BuildingEngine {
                       const sfx = sx + (ex - sx) * sFrac + inx * 0.022;
                       const sfz = sz + (ez - sz) * sFrac + inz * 0.022;
                       const sfy = baseY + this.getSlopeY(sfx) + 1.62;
+                      wallFixtures.push({ x: sfx, z: sfz, nx: inx, nz: inz, halfSpan: 0.30, kind: 'flyer' });
                       const fm = this.materials.flyerMats[flyerIdx % this.materials.flyerMats.length];
                       flyerIdx++;
                       const fmMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.58), fm);
@@ -963,6 +968,21 @@ export class BuildingEngine {
               const mz = (sz + ez) * 0.5;
               const my = baseY + this.getSlopeY(mx);
               const ow = sp.e - sp.s;
+
+              const openPartner = sp.partnerRi != null ? flObj.rooms[sp.partnerRi] : (edge.neighbor != null ? flObj.rooms[edge.neighbor] : null);
+              let rOps = roomOpenings.get(room.id);
+              if (!rOps) {
+                rOps = [];
+                roomOpenings.set(room.id, rOps);
+              }
+              rOps.push({
+                x: mx,
+                z: mz,
+                width: ow,
+                partnerType: openPartner ? (openPartner.spaceType || '') : '',
+                outNx: edge.nx,
+                outNz: edge.nz,
+              });
 
               // Center the doorway tunnel & sliding door halfway across the actual inter-wall cavity!
               const halfCav = sp.perpDist * 0.5;
@@ -1146,6 +1166,8 @@ export class BuildingEngine {
       colliders,
       doorPassages,
       doors,
+      wallFixtures,
+      roomOpenings,
       rooms: flObj.rooms,
       meshCount,
     };

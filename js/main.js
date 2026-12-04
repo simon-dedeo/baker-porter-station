@@ -4,8 +4,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=25';
 import { createSolarSystem } from './solarSystem.js?v=25';
-import { BuildingEngine } from './building.js?v=25';
-import { SteampunkPropSystem } from './steampunk.js?v=33';
+import { BuildingEngine } from './building.js?v=34';
+import { SteampunkPropSystem } from './steampunk.js?v=34';
 import { SoundEngine } from './audio.js?v=25';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=28';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
