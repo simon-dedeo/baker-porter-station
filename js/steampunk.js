@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=25';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=44';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=46';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -313,6 +313,17 @@ export class SteampunkPropSystem {
         const dYaw = this._findFacingDoorInfo(floorId, room208D, flObj, mx, mz)?.yaw ?? -2.35;
         this.setpieces.decorateRoomEnsemble(room208D, mx, my, mz, dYaw, group, rand);
         this.antiquities.buildJohnMiller208D(mx, my, mz, dYaw, group, animators, interactables);
+      }
+
+      // Room 222D Landmark — Giant Water-Powered Computer (MONIAC-IX Hydraulic Integrator)!
+      const room222D = flObj.rooms.find((r) => r.id === '222D');
+      if (room222D) {
+        landmarkRoomIds.add('222D');
+        const wx = -70.00;
+        const wz = 33.48;
+        const wy = yAt(wx);
+        this.antiquities.buildGiantWaterComputer222D(wx, wy, wz, 0.0, group, animators, interactables);
+        soundBeacons.push({ x: wx, z: wz, kind: 'hydraulic', radius: 18, active: true });
       }
 
       // Floor 2 — Harmonic Relay #4 (History / English) + Suite 219 Blueprint Linking Book right outside 219!

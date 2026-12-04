@@ -2296,6 +2296,78 @@ function makeAgentLatticeTexture(regime = 0) {
   return tex;
 }
 
+function makeHydraulicChartTexture() {
+  const W = 512, H = 256;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Cream calibrated recording-drum graph paper
+  ctx.fillStyle = '#f3ebd4';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(196, 120, 88, 0.28)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx <= W; gx += 16) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+  }
+  for (let gy = 0; gy <= H; gy += 16) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(176, 86, 56, 0.48)';
+  for (let gy = 32; gy < H; gy += 64) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+
+  // Three continuous periodic ink traces (seamless wrap at x=0 and x=W for spinning drum!)
+  const traces = [
+    { color: '#1b5f9e', width: 2.4, fn: (u) => 0.48 + 0.22 * Math.sin(u * Math.PI * 4) + 0.08 * Math.cos(u * Math.PI * 10) },
+    { color: '#b8322c', width: 2.1, fn: (u) => 0.54 - 0.19 * Math.cos(u * Math.PI * 4 + 0.7) + 0.07 * Math.sin(u * Math.PI * 8) },
+    { color: '#1e7a56', width: 1.9, fn: (u) => 0.42 + 0.14 * Math.sin(u * Math.PI * 6 - 0.4) },
+  ];
+  for (const tr of traces) {
+    ctx.strokeStyle = tr.color;
+    ctx.lineWidth = tr.width;
+    ctx.beginPath();
+    for (let px = 0; px <= W; px += 4) {
+      const u = px / W;
+      const py = H * (1 - tr.fn(u));
+      if (px === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#3d2a1c';
+  ctx.font = 'bold 12px "Courier New", monospace';
+  ctx.fillText('MONIAC-IX · dH/dt = Q_in - k√H · GSIA / SDS 222D', 14, 20);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeHydraulicPlaqueTexture(title, subtitle) {
+  const W = 512, H = 112;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1d1610';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#d4a64a';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, W - 12, H - 12);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f5dfb0';
+  ctx.font = 'bold 24px Georgia, serif';
+  ctx.fillText(title, W * 0.5, 48, W - 32);
+  ctx.fillStyle = '#c8b080';
+  ctx.font = '17px "Courier New", monospace';
+  ctx.fillText(subtitle, W * 0.5, 82, W - 32);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -4741,6 +4813,542 @@ export class AntiquitySystem {
         return line;
       },
     });
+    group.add(g);
+  }
+
+  // =========================================================================
+  // 24. ROOM 222D: GIANT WATER-POWERED HYDRAULIC COMPUTER (MONIAC-IX)
+  // =========================================================================
+  buildGiantWaterComputer222D(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Custom borosilicate glass, illuminated fluid dyes, and chart materials
+    const boroGlassMat = new THREE.MeshPhysicalMaterial({
+      color: '#bfefff',
+      transparent: true,
+      opacity: 0.28,
+      roughness: 0.06,
+      metalness: 0.08,
+      depthWrite: false,
+    });
+    const sumpWaterMat = new THREE.MeshStandardMaterial({
+      color: '#1b9eb8',
+      emissive: '#0c5268',
+      emissiveIntensity: 0.62,
+      roughness: 0.14,
+      metalness: 0.18,
+      transparent: true,
+      opacity: 0.86,
+    });
+    const spillWaterMat = new THREE.MeshStandardMaterial({
+      color: '#6cf0ff',
+      emissive: '#1e8ca8',
+      emissiveIntensity: 0.72,
+      roughness: 0.12,
+      transparent: true,
+      opacity: 0.76,
+    });
+    const bubbleMat = new THREE.MeshBasicMaterial({
+      color: '#dcffff',
+      transparent: true,
+      opacity: 0.78,
+    });
+    const valveRedMat = new THREE.MeshStandardMaterial({
+      color: '#b82924',
+      roughness: 0.36,
+      metalness: 0.42,
+    });
+    const scalePlateMat = new THREE.MeshStandardMaterial({
+      color: '#f2ead6',
+      roughness: 0.42,
+      metalness: 0.05,
+    });
+    const chartDrumMat = new THREE.MeshStandardMaterial({
+      map: makeHydraulicChartTexture(),
+      roughness: 0.72,
+      metalness: 0.04,
+    });
+    const builderPlaqueMat = new THREE.MeshStandardMaterial({
+      map: makeHydraulicPlaqueTexture(
+        'MONIAC-IX HYDRAULIC COMPUTER',
+        'FLUIDIC DIFFERENTIAL & MACROECONOMIC INTEGRATOR · ROOM 222D'
+      ),
+      roughness: 0.42,
+      metalness: 0.35,
+    });
+
+    // -----------------------------------------------------------------------
+    // 1. Cast-Iron & Riveted Brass Sump Basin (2.68m W x 0.44m H x 1.02m D)
+    // -----------------------------------------------------------------------
+    const sumpOuter = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.34, 1.02), this.mats.darkIron);
+    sumpOuter.position.set(0, 0.17, 0);
+    g.add(sumpOuter);
+
+    // Four flared brass corner curb walls forming a real open-top water basin
+    const rimFront = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.14, 0.08), this.mats.brass);
+    rimFront.position.set(0, 0.39, 0.48);
+    g.add(rimFront);
+    const rimBack = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.14, 0.08), this.mats.brass);
+    rimBack.position.set(0, 0.39, -0.48);
+    g.add(rimBack);
+    for (const sx of [-1.32, 1.32]) {
+      const rimSide = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.90), this.mats.brass);
+      rimSide.position.set(sx, 0.39, 0);
+      g.add(rimSide);
+    }
+
+    // Shimmering illuminated water pool inside the sump basin
+    const sumpSurface = new THREE.Mesh(new THREE.PlaneGeometry(2.54, 0.88), sumpWaterMat);
+    sumpSurface.rotation.x = -Math.PI * 0.5;
+    sumpSurface.position.set(0, 0.38, 0);
+    g.add(sumpSurface);
+
+    // Front engraved builder's nameplate & brass drain petcocks
+    const mainPlaque = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.21), builderPlaqueMat);
+    mainPlaque.position.set(0, 0.21, 0.515);
+    g.add(mainPlaque);
+    for (const px of [-0.92, 0.92]) {
+      const petcock = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.09, 8), this.mats.copper);
+      petcock.rotation.x = Math.PI * 0.5;
+      petcock.position.set(px, 0.18, 0.54);
+      g.add(petcock);
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. Left-Flank Centrifugal Circulation Pump & Full-Height Copper Riser
+    // -----------------------------------------------------------------------
+    const pumpVolute = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.16, 20), this.mats.darkIron);
+    pumpVolute.rotation.x = Math.PI * 0.5;
+    pumpVolute.position.set(-1.14, 0.66, 0.18);
+    g.add(pumpVolute);
+
+    const pumpRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.018, 8, 20), this.mats.brass);
+    pumpRing.position.set(-1.14, 0.66, 0.265);
+    g.add(pumpRing);
+
+    // Spinning brass 6-vane impeller visible behind a borosilicate sight-port!
+    const impellerPivot = new THREE.Group();
+    impellerPivot.position.set(-1.14, 0.66, 0.255);
+    g.add(impellerPivot);
+    const impHub = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.03, 12), this.mats.brass);
+    impHub.rotation.x = Math.PI * 0.5;
+    impellerPivot.add(impHub);
+    for (let v = 0; v < 6; v++) {
+      const vane = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.022, 0.016), this.mats.copper);
+      const va = (v / 6) * Math.PI * 2;
+      vane.position.set(Math.cos(va) * 0.068, Math.sin(va) * 0.068, 0);
+      vane.rotation.z = va + 0.38;
+      impellerPivot.add(vane);
+    }
+    const pumpGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.012, 18), boroGlassMat);
+    pumpGlass.rotation.x = Math.PI * 0.5;
+    pumpGlass.position.set(-1.14, 0.66, 0.272);
+    g.add(pumpGlass);
+
+    // Main vertical 1.5-inch copper return standpipe rising into the overhead tank
+    const mainRiser = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 3.05, 14), this.mats.copper);
+    mainRiser.position.set(-1.26, 2.02, -0.26);
+    g.add(mainRiser);
+    for (const fy of [0.95, 1.75, 2.55, 3.30]) {
+      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.028, 14), this.mats.brass);
+      flange.position.set(-1.26, fy, -0.26);
+      g.add(flange);
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. Towering Floor-to-Ceiling Structural Iron & Brass Gantry (0.44..4.14m)
+    // -----------------------------------------------------------------------
+    for (const gx of [-1.28, -0.44, 0.44, 1.28]) {
+      for (const gz of [-0.36, 0.34]) {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.055, 3.72, 0.055), this.mats.darkIron);
+        col.position.set(gx, 2.28, gz);
+        g.add(col);
+      }
+      // Ceiling anchor collar at y = 4.14m
+      const ceilFlange = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.84), this.mats.brass);
+      ceilFlange.position.set(gx, 4.14, -0.01);
+      g.add(ceilFlange);
+    }
+
+    // Horizontal riveted brass crossbeams & operator deck shelf
+    for (const by of [0.92, 2.08, 3.20]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.065, 0.08), this.mats.brass);
+      beam.position.set(0, by, -0.36);
+      g.add(beam);
+      const frontTie = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.048, 0.05), this.mats.darkIron);
+      frontTie.position.set(0, by, 0.34);
+      g.add(frontTie);
+    }
+    const operatorDeck = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.045, 0.82), this.mats.mahogany);
+    operatorDeck.position.set(0, 0.90, 0.02);
+    g.add(operatorDeck);
+
+    // -----------------------------------------------------------------------
+    // 4. Overhead Copper & Brass Pressure Header Tank (y = 3.34..4.06m)
+    // -----------------------------------------------------------------------
+    const headerDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 2.42, 24), this.mats.copper);
+    headerDrum.rotation.z = Math.PI * 0.5;
+    headerDrum.position.set(0, 3.56, -0.04);
+    g.add(headerDrum);
+
+    for (const endX of [-1.21, 1.21]) {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 12), this.mats.brass);
+      cap.scale.set(0.45, 1, 1);
+      cap.position.set(endX, 3.56, -0.04);
+      g.add(cap);
+    }
+    for (const bandX of [-0.92, -0.32, 0.32, 0.92]) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.244, 0.014, 8, 24), this.mats.brass);
+      band.rotation.y = Math.PI * 0.5;
+      band.position.set(bandX, 3.56, -0.04);
+      g.add(band);
+    }
+    // Central air-cushion regulator dome atop header drum
+    const domeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.22, 16), this.mats.brass);
+    domeBody.position.set(0, 3.88, -0.04);
+    g.add(domeBody);
+    const domeCap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), this.mats.copper);
+    domeCap.position.set(0, 3.99, -0.04);
+    g.add(domeCap);
+
+    // Three front-facing pressure dial gauges with animated needles on the header tank
+    const gaugeNeedles = [];
+    for (const gx of [-0.62, 0.0, 0.62]) {
+      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.04, 18), this.mats.brass);
+      bezel.rotation.x = Math.PI * 0.5;
+      bezel.position.set(gx, 3.56, 0.21);
+      g.add(bezel);
+      const face = new THREE.Mesh(new THREE.CircleGeometry(0.082, 18), this.mats.gaugeFace);
+      face.position.set(gx, 3.56, 0.232);
+      g.add(face);
+      const needlePivot = new THREE.Group();
+      needlePivot.position.set(gx, 3.56, 0.236);
+      const needle = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.068, 0.004), valveRedMat);
+      needle.position.y = 0.024;
+      needlePivot.add(needle);
+      g.add(needlePivot);
+      gaugeNeedles.push(needlePivot);
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. Six Towering Illuminated Glass Water-Column Integrators (y = 0.94..3.14m)
+    // -----------------------------------------------------------------------
+    const colSpecs = [
+      { x: -1.00, color: '#24bdf2', emissive: '#0b5678', name: 'TREASURY', base: 0.66, freq: 0.72, phase: 0.0 },
+      { x: -0.64, color: '#2ce0b2', emissive: '#0c6850', name: 'CONSUMPTION', base: 0.54, freq: 0.95, phase: 1.1 },
+      { x: -0.28, color: '#f2b63d', emissive: '#7a520e', name: 'SAVINGS', base: 0.72, freq: 0.61, phase: 2.3 },
+      { x: 0.08,  color: '#3ad46e', emissive: '#10622c', name: 'INVESTMENT', base: 0.48, freq: 1.08, phase: 3.4 },
+      { x: 0.44,  color: '#3498e8', emissive: '#104478', name: 'IMPORT WEIR', base: 0.41, freq: 0.83, phase: 4.5 },
+      { x: 0.80,  color: '#e6556b', emissive: '#781828', name: 'EQUILIBRIUM', base: 0.60, freq: 0.77, phase: 5.2 },
+    ];
+
+    const TUBE_H = 2.08;
+    const TUBE_BASE_Y = 0.98;
+    const waterColumns = [];
+    const bubbles = [];
+
+    colSpecs.forEach((cs, idx) => {
+      // Calibrated ivory metering scale behind column + horizontal tick bars
+      const scaleBack = new THREE.Mesh(new THREE.BoxGeometry(0.19, TUBE_H + 0.06, 0.018), scalePlateMat);
+      scaleBack.position.set(cs.x, TUBE_BASE_Y + TUBE_H * 0.5, -0.18);
+      g.add(scaleBack);
+      for (let tk = 1; tk <= 9; tk++) {
+        const tick = new THREE.Mesh(
+          new THREE.BoxGeometry(tk % 5 === 0 ? 0.16 : 0.09, 0.008, 0.006),
+          this.mats.darkIron
+        );
+        tick.position.set(cs.x, TUBE_BASE_Y + (tk / 10) * TUBE_H, -0.168);
+        g.add(tick);
+      }
+
+      // Top & bottom turned brass packing glands + downcomer feed pipe from header tank
+      const botGland = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.104, 0.065, 18), this.mats.brass);
+      botGland.position.set(cs.x, TUBE_BASE_Y - 0.02, -0.02);
+      g.add(botGland);
+      const topGland = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.094, 0.065, 18), this.mats.brass);
+      topGland.position.set(cs.x, TUBE_BASE_Y + TUBE_H + 0.02, -0.02);
+      g.add(topGland);
+      const feedPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 10), this.mats.copper);
+      feedPipe.position.set(cs.x, 3.24, -0.02);
+      g.add(feedPipe);
+
+      // Outer borosilicate glass standpipe cylinder
+      const glassCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.080, TUBE_H, 20, 1, true), boroGlassMat);
+      glassCyl.position.set(cs.x, TUBE_BASE_Y + TUBE_H * 0.5, -0.02);
+      g.add(glassCyl);
+
+      // Inner animated dyed-water column (unit height 1.0, scaled along Y from TUBE_BASE_Y!)
+      const fluidMat = new THREE.MeshStandardMaterial({
+        color: cs.color,
+        emissive: cs.emissive,
+        emissiveIntensity: 0.68,
+        roughness: 0.16,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.86,
+      });
+      const fluidGeo = new THREE.CylinderGeometry(0.067, 0.067, 1.0, 18);
+      fluidGeo.translate(0, 0.5, 0); // pivot at bottom of water column!
+      const fluidMesh = new THREE.Mesh(fluidGeo, fluidMat);
+      fluidMesh.position.set(cs.x, TUBE_BASE_Y, -0.02);
+      g.add(fluidMesh);
+
+      // Luminous meniscus ring + buoyant brass float-bob & counterweight rocker arm
+      const floatBob = new THREE.Group();
+      floatBob.position.set(cs.x, TUBE_BASE_Y + cs.base * TUBE_H, -0.02);
+      const meniscus = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.068, 0.068, 0.014, 18),
+        new THREE.MeshBasicMaterial({ color: '#e8ffff', transparent: true, opacity: 0.85 })
+      );
+      floatBob.add(meniscus);
+      const brassFloat = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), this.mats.brass);
+      brassFloat.scale.set(1, 0.72, 1);
+      brassFloat.position.y = 0.018;
+      floatBob.add(brassFloat);
+      g.add(floatBob);
+
+      // Overhead pulley & proportional rocker arm driven by float height
+      const rocker = new THREE.Group();
+      rocker.position.set(cs.x, 3.16, 0.10);
+      const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.016, 14), this.mats.brass);
+      pulley.rotation.z = Math.PI * 0.5;
+      rocker.add(pulley);
+      const armBar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.26), this.mats.brass);
+      rocker.add(armBar);
+      g.add(rocker);
+
+      // Three rising air bubbles inside each fluid column
+      for (let b = 0; b < 3; b++) {
+        const rad = 0.008 + (b % 2) * 0.004;
+        const bMesh = new THREE.Mesh(new THREE.SphereGeometry(rad, 8, 6), bubbleMat);
+        const angle = (b * 2.1) + idx;
+        bMesh.position.set(cs.x + Math.cos(angle) * 0.026, TUBE_BASE_Y + 0.2, -0.02 + Math.sin(angle) * 0.026);
+        g.add(bMesh);
+        bubbles.push({
+          mesh: bMesh,
+          colIdx: idx,
+          prog: (b / 3 + idx * 0.17) % 1.0,
+          speed: 0.34 + b * 0.09 + (idx % 3) * 0.05,
+        });
+      }
+
+      waterColumns.push({
+        spec: cs,
+        fluidMesh,
+        floatBob,
+        rocker,
+        currentH: cs.base * TUBE_H,
+        targetOffset: 0,
+      });
+    });
+
+    // -----------------------------------------------------------------------
+    // 6. Cascading Sluice-Weir Chambers, Siphons & 5 Gate-Valve Handwheels
+    // -----------------------------------------------------------------------
+    const spillRibbons = [];
+    for (let w = 0; w < 5; w++) {
+      const wx = (colSpecs[w].x + colSpecs[w + 1].x) * 0.5;
+      const wy = 1.38 + (w % 2) * 0.44;
+      // Clear acrylic/borosilicate sluice weir box bridging adjacent columns
+      const weirBox = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.18, 0.16), boroGlassMat);
+      weirBox.position.set(wx, wy, 0.08);
+      g.add(weirBox);
+      const weirLip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.02, 0.18), this.mats.brass);
+      weirLip.position.set(wx, wy - 0.09, 0.08);
+      g.add(weirLip);
+
+      // Visible cascading water ribbon pouring out of the sluice weir into a brass catch-funnel!
+      const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.024, 0.36, 10), spillWaterMat);
+      ribbon.position.set(wx, wy - 0.27, 0.08);
+      g.add(ribbon);
+      spillRibbons.push(ribbon);
+
+      const funnel = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.09, 14, 1, true), this.mats.copper);
+      funnel.rotation.x = Math.PI;
+      funnel.position.set(wx, wy - 0.46, 0.08);
+      g.add(funnel);
+      const drainTube = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, wy - 0.52 - 0.38, 8), this.mats.copper);
+      drainTube.position.set(wx, (wy - 0.50 + 0.38) * 0.5, 0.08);
+      g.add(drainTube);
+    }
+
+    // Five spoked red-and-brass sluice gate-valve handwheels along the front operator rail!
+    const handwheels = [];
+    for (let v = 0; v < 5; v++) {
+      const vx = -0.82 + v * 0.36;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.22, 10), this.mats.brass);
+      stem.rotation.x = 0.55;
+      stem.position.set(vx, 1.03, 0.36);
+      g.add(stem);
+
+      const wheelGroup = new THREE.Group();
+      wheelGroup.position.set(vx, 1.12, 0.43);
+      wheelGroup.rotation.x = 0.55;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.012, 8, 20), valveRedMat);
+      wheelGroup.add(rim);
+      for (let sp = 0; sp < 4; sp++) {
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.010, 0.010), this.mats.brass);
+        spoke.rotation.z = (sp / 4) * Math.PI;
+        wheelGroup.add(spoke);
+      }
+      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.024, 8), this.mats.brass);
+      nut.rotation.x = Math.PI * 0.5;
+      wheelGroup.add(nut);
+      g.add(wheelGroup);
+      handwheels.push(wheelGroup);
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. Right-Hand Mechanical Drum Chart-Recorder & Stylus (x = +1.10m)
+    // -----------------------------------------------------------------------
+    const chartStand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.34), this.mats.brass);
+    chartStand.position.set(1.10, 0.94, 0.12);
+    g.add(chartStand);
+
+    const chartDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.36, 24), chartDrumMat);
+    chartDrum.position.set(1.10, 1.15, 0.12);
+    g.add(chartDrum);
+
+    const drumCap = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.02, 24), this.mats.brass);
+    drumCap.position.set(1.10, 1.34, 0.12);
+    g.add(drumCap);
+
+    // Vertical stylus post & live brass recording pen tracking Column #6 (Equilibrium)!
+    const stylusPost = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.44, 8), this.mats.darkIron);
+    stylusPost.position.set(0.95, 1.16, 0.24);
+    g.add(stylusPost);
+
+    const stylusCarriage = new THREE.Group();
+    stylusCarriage.position.set(0.95, 1.15, 0.24);
+    const penArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.010, 0.010), this.mats.brass);
+    penArm.position.set(0.06, 0, -0.05);
+    penArm.rotation.y = 0.42;
+    stylusCarriage.add(penArm);
+    const inkNib = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.024, 6), valveRedMat);
+    inkNib.rotation.z = -Math.PI * 0.5;
+    inkNib.position.set(0.11, 0, -0.08);
+    stylusCarriage.add(inkNib);
+    g.add(stylusCarriage);
+
+    // -----------------------------------------------------------------------
+    // 8. Coupled Hydraulic Differential Animation & Interactive Regimes
+    // -----------------------------------------------------------------------
+    const regimes = [
+      {
+        offsets: [0.00, 0.00, 0.00, 0.00, 0.00, 0.00],
+        msg: 'MONIAC-IX Hydraulic Computer (Baseline Flow): Six borosilicate standpipes integrate coupled differential equations in dyed water—continuing Bill Phillips’s 1949 hydraulic macro-computer and GSIA’s quantitative economics lab.',
+      },
+      {
+        offsets: [-0.22, +0.28, -0.18, +0.34, +0.16, +0.24],
+        msg: 'Sluice Gate #2 Opened (Fiscal Expansion Surge!): Water cascades out of the Treasury & Savings columns into Consumption and Investment; the brass float-pulleys rock upward and the ink stylus climbs on the recording drum.',
+      },
+      {
+        offsets: [+0.24, -0.20, +0.26, -0.22, -0.18, -0.14],
+        msg: 'Counter-Siphon Engaged (Modigliani Life-Cycle Buffering): Fluid redirects into the tall amber Savings accumulator, damping oscillations across the weir boxes just as Franco Modigliani and Herb Simon modeled bounded stabilization.',
+      },
+      {
+        offsets: [+0.10, +0.14, +0.08, +0.16, -0.24, +0.30],
+        msg: 'Full Station Ballast Coupling: Centrifugal pump RPM doubles—all six columns lock into a coupled limit-cycle harmonic, balancing orbital water reserves between Porter Mechanical Room 290 and Suite 222!',
+      },
+    ];
+
+    let regimeIdx = 0;
+    let surgeTimer = 0;
+    let wheelSpinVel = 0;
+
+    animators.push((t, dt = 0.016) => {
+      if (surgeTimer > 0) surgeTimer = Math.max(0, surgeTimer - dt);
+      const boost = 1.0 + (surgeTimer / 3.5) * 1.85;
+
+      // Spin centrifugal impeller & recording chart-drum
+      impellerPivot.rotation.z -= dt * 7.5 * boost;
+      chartDrum.rotation.y += dt * 0.42 * boost;
+
+      // Spin handwheels smoothly after operation
+      if (wheelSpinVel > 0.01) {
+        for (let v = 0; v < handwheels.length; v++) {
+          handwheels[v].rotation.z += (v % 2 === 0 ? 1 : -1) * wheelSpinVel * dt;
+        }
+        wheelSpinVel *= Math.pow(0.22, dt);
+      }
+
+      // Oscillate pressure gauge needles on overhead copper header tank
+      for (let k = 0; k < gaugeNeedles.length; k++) {
+        gaugeNeedles[k].rotation.z = -0.35 + 0.25 * (surgeTimer / 3.5) + Math.sin(t * (2.4 + k * 0.7) + k) * 0.14;
+      }
+
+      // Update each of the 6 coupled water columns, floats, rocker arms & rising bubbles!
+      for (let i = 0; i < waterColumns.length; i++) {
+        const wc = waterColumns[i];
+        const cs = wc.spec;
+        const wave =
+          0.075 * Math.sin(t * cs.freq * boost + cs.phase) +
+          0.032 * Math.cos(t * (cs.freq * 1.7) + i) +
+          (surgeTimer > 0 ? 0.08 * Math.sin(t * 5.2 - i * 0.7) * (surgeTimer / 3.5) : 0);
+        const targetFrac = Math.max(0.14, Math.min(0.93, cs.base + wc.targetOffset + wave));
+        const targetH = targetFrac * TUBE_H;
+        wc.currentH += (targetH - wc.currentH) * Math.min(1, dt * 3.8);
+
+        wc.fluidMesh.scale.y = wc.currentH;
+        wc.floatBob.position.y = TUBE_BASE_Y + wc.currentH;
+        wc.rocker.rotation.x = ((wc.currentH / TUBE_H) - 0.55) * 0.65;
+      }
+
+      // Drive live ink stylus from Column #6 (Equilibrium) water level!
+      const eqFrac = waterColumns[5].currentH / TUBE_H;
+      stylusCarriage.position.y = 1.00 + eqFrac * 0.30;
+
+      // Animate rising air bubbles inside each column
+      for (const b of bubbles) {
+        const colH = waterColumns[b.colIdx].currentH;
+        b.prog += dt * b.speed * boost / Math.max(0.35, colH);
+        if (b.prog >= 0.97) b.prog -= 0.95;
+        b.mesh.position.y = TUBE_BASE_Y + 0.04 + b.prog * (colH - 0.06);
+      }
+
+      // Shimmer waterfall ribbons & sump surface
+      for (let w = 0; w < spillRibbons.length; w++) {
+        const s = 0.85 + 0.28 * (surgeTimer / 3.5) + 0.14 * Math.sin(t * 7.5 + w * 1.3);
+        spillRibbons[w].scale.set(s, 1, s);
+      }
+      sumpSurface.position.y = 0.38 + Math.sin(t * 2.6) * 0.006;
+    });
+
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    interactables.push({
+      x: x + sinY * 0.45,
+      y: y + 1.48,
+      z: z + cosY * 0.45,
+      radius: 3.1,
+      inspectObj: g,
+      label: 'Operate Giant Water-Powered Computer',
+      customInspect: {
+        fyOffset: 1.84,
+        pitch: -0.04,
+        dist: 2.34,
+        kicker: 'FLUIDIC COMPUTING LAB · ROOM 222D (SOCIAL & DECISION SCIENCES)',
+        title: 'MONIAC-IX Giant Water-Powered Computer',
+        operateLabel: 'Open Sluice Valves [Space]',
+      },
+      action: (sound) => {
+        regimeIdx = (regimeIdx + 1) % regimes.length;
+        const reg = regimes[regimeIdx];
+        for (let i = 0; i < waterColumns.length; i++) {
+          waterColumns[i].targetOffset = reg.offsets[i];
+        }
+        surgeTimer = 3.5;
+        wheelSpinVel = 9.5;
+        if (sound && typeof sound.playHydraulicSurge === 'function') {
+          sound.playHydraulicSurge();
+        } else if (sound) {
+          sound.playLeverClunk();
+        }
+        return reg.msg;
+      },
+    });
+
     group.add(g);
   }
 }

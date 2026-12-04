@@ -642,6 +642,64 @@ export class SoundEngine {
     this.playSteamHiss(0.11);
   }
 
+  playHydraulicSurge() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+
+    // 1. Heavy brass sluice-wheel turn clunk
+    [260, 390].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t + i * 0.055);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.52, t + i * 0.055 + 0.11);
+      g.gain.setValueAtTime(0.12, t + i * 0.055);
+      g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.055 + 0.12);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + i * 0.055);
+      osc.stop(t + i * 0.055 + 0.13);
+    });
+
+    // 2. Rushing water weir cascade through bandpass-filtered noise
+    if (this.sharedNoiseBuf) {
+      const src = ctx.createBufferSource();
+      src.buffer = this.sharedNoiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(420, t + 0.04);
+      bp.frequency.exponentialRampToValueAtTime(980, t + 0.34);
+      bp.frequency.exponentialRampToValueAtTime(340, t + 0.92);
+      bp.Q.value = 1.6;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.001, t + 0.04);
+      ng.gain.linearRampToValueAtTime(0.11, t + 0.20);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+      src.connect(bp);
+      bp.connect(ng);
+      ng.connect(this.master);
+      src.start(t + 0.04, Math.random() * 1.2, 0.95);
+    }
+
+    // 3. Five ascending borosilicate water-column bubble bloops
+    [340, 415, 495, 580, 690].forEach((bf, k) => {
+      const bt = t + 0.14 + k * 0.11;
+      const osc = ctx.createOscillator();
+      const bg = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(bf, bt);
+      osc.frequency.exponentialRampToValueAtTime(bf * 1.85, bt + 0.085);
+      bg.gain.setValueAtTime(0.001, bt);
+      bg.gain.linearRampToValueAtTime(0.075, bt + 0.018);
+      bg.gain.exponentialRampToValueAtTime(0.001, bt + 0.095);
+      osc.connect(bg);
+      bg.connect(this.master);
+      osc.start(bt);
+      osc.stop(bt + 0.105);
+    });
+  }
+
   playLiftBell() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

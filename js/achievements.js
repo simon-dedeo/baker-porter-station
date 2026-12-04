@@ -478,6 +478,7 @@ export class AchievementSystem {
     else if (/IBM 029|Punched-Card Sorter/i.test(lbl)) { compTag = 'punch_card'; this.unlock('big_iron_pdp'); }
     else if (/Tektronix 4014/i.test(lbl)) { compTag = 'tek4014'; this.unlock('vector_phosphor'); }
     else if (/Oscilloscope/i.test(lbl)) { compTag = 'oscilloscope'; this.unlock('vector_phosphor'); }
+    else if (/Water-Powered Computer|Hydraulic Computer/i.test(lbl)) { compTag = 'moniac_hydraulic'; }
 
     if (compTag) {
       this.computerKinds.add(compTag);
@@ -502,6 +503,7 @@ export class AchievementSystem {
     else if (/Foucault Pendulum/i.test(lbl)) labTag = 'foucault';
     else if (/Orrery/i.test(lbl)) labTag = 'orrery';
     else if (/Galton/i.test(lbl)) labTag = 'galton';
+    else if (/Water-Powered Computer|Hydraulic Computer/i.test(lbl)) labTag = 'moniac_hydraulic';
     else if (/Microscope|Telescope|Barometer|Electrostatic|Seismograph|Flume|Truss/i.test(lbl)) labTag = lbl.slice(0, 18);
 
     if (labTag) {
