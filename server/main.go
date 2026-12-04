@@ -722,7 +722,35 @@ func (h *Hub) runBroadcastLoop() {
 						}
 					}
 
-					payloadLen := 6 + len(cands)*10
+					// Collect up to 24 other-ghost map beacons (distant same-floor or other floors)
+					// so clients know which floors other ghosts are on and can see them on the Full Map!
+					type beacon struct {
+						fl uint8
+						x  int16
+						z  int16
+					}
+					var beacons [24]beacon
+					bCount := 0
+					for oIdx := 0; oIdx < len(snaps) && bCount < 24; oIdx++ {
+						if oIdx == i {
+							continue
+						}
+						inCands := false
+						for _, cd := range cands {
+							if cd.idx == oIdx {
+								inCands = true
+								break
+							}
+						}
+						if inCands {
+							continue
+						}
+						o := &snaps[oIdx]
+						beacons[bCount] = beacon{fl: o.floorIdx, x: o.x, z: o.z}
+						bCount++
+					}
+
+					payloadLen := 6 + len(cands)*10 + 12 + 1 + bCount*5
 					frame := encodeWSBinaryFrame(payloadLen)
 					off := len(frame) - payloadLen
 					frame[off] = 0x02
@@ -739,6 +767,18 @@ func (h *Hub) runBroadcastLoop() {
 						frame[p+8] = o.flags
 						frame[p+9] = o.floorIdx
 						p += 10
+					}
+					for f := 0; f < numFloors; f++ {
+						binary.LittleEndian.PutUint16(frame[p:p+2], uint16(minInt(floorCounts[f], 65535)))
+						p += 2
+					}
+					frame[p] = uint8(bCount)
+					p++
+					for b := 0; b < bCount; b++ {
+						frame[p] = beacons[b].fl
+						binary.LittleEndian.PutUint16(frame[p+1:p+3], uint16(beacons[b].x))
+						binary.LittleEndian.PutUint16(frame[p+3:p+5], uint16(beacons[b].z))
+						p += 5
 					}
 
 					// Keep headroom in sendCh so chat/welcome/pong/boot control frames are never dropped
@@ -1285,8 +1325,17 @@ func (h *Hub) handleStatus(w http.ResponseWriter, r *http.Request) {
 	h.mu.RUnlock()
 
 	ip := clientIP(r)
+	floors := map[string]int32{
+		"B": h.byFloor[0].Load(),
+		"A": h.byFloor[1].Load(),
+		"1": h.byFloor[2].Load(),
+		"2": h.byFloor[3].Load(),
+		"3": h.byFloor[4].Load(),
+		"4": h.byFloor[5].Load(),
+	}
 	resp := map[string]any{
 		"online":       online,
+		"byFloor":      floors,
 		"maxConns":     maxConns,
 		"full":         online >= maxConns,
 		"isCMU":        isCMUIP(ip),

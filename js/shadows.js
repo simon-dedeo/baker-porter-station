@@ -106,6 +106,9 @@ export class ShadowVisitorSystem {
 
     this.totalOnline = 1;
     this.floorOnline = 1;
+    this.byFloor = { B: 0, A: 0, '1': 0, '2': 0, '3': 0, '4': 0 };
+    this.hasByFloor = false;
+    this.globalBeacons = [];
 
     this.shadows = new Map();
     this.sendBuf = new ArrayBuffer(10);
@@ -373,6 +376,33 @@ export class ShadowVisitorSystem {
       }
     }
 
+    // Optional trailing per-floor counts (6 × uint16) + cross-floor map beacons (bCount × 5)
+    if (off + 12 <= buf.byteLength) {
+      for (let f = 0; f < FLOOR_IDS.length; f++) {
+        this.byFloor[FLOOR_IDS[f]] = dv.getUint16(off + f * 2, true);
+      }
+      this.hasByFloor = true;
+      off += 12;
+      if (off + 1 <= buf.byteLength) {
+        const bCount = dv.getUint8(off);
+        off += 1;
+        const nextBeacons = [];
+        for (let b = 0; b < bCount && off + 5 <= buf.byteLength; b++) {
+          const flIdx = dv.getUint8(off);
+          const bx = dv.getInt16(off + 1, true) / 100.0;
+          const bz = dv.getInt16(off + 3, true) / 100.0;
+          off += 5;
+          nextBeacons.push({
+            floorId: FLOOR_IDS[flIdx] || '1',
+            x: bx,
+            z: bz,
+            alpha: 0.85,
+          });
+        }
+        this.globalBeacons = nextBeacons;
+      }
+    }
+
     // Mark shadows no longer in AOI to fade out cleanly
     for (const [id, s] of this.shadows.entries()) {
       if (!seen.has(id) && now - s.lastSeen > 600) {
@@ -581,12 +611,59 @@ export class ShadowVisitorSystem {
     return out;
   }
 
+  getShadowsForMap(floorId, activeFloorId) {
+    const out = [];
+    if (floorId === activeFloorId) {
+      for (const s of this.shadows.values()) {
+        if (s.alpha > 0.1) out.push(s);
+      }
+    }
+    for (const b of this.globalBeacons) {
+      if (b.floorId === floorId) out.push(b);
+    }
+    return out;
+  }
+
+  getOtherFloorCounts(selfFloorId) {
+    const counts = {};
+    for (const fid of FLOOR_IDS) {
+      const raw = this.hasByFloor ? (this.byFloor[fid] || 0) : (fid === selfFloorId ? this.floorOnline : 0);
+      counts[fid] = fid === selfFloorId ? Math.max(0, raw - 1) : Math.max(0, raw);
+    }
+    return counts;
+  }
+
   getStatusText(floorId) {
     if (!this.connected) return 'Solo walk';
     const otherTotal = Math.max(0, this.totalOnline - 1);
-    const otherFloor = Math.max(0, this.floorOnline - 1);
     if (otherTotal === 0) return 'No other ghosts aboard';
     const noun = otherTotal === 1 ? 'ghost' : 'ghosts';
-    return `${otherTotal} other ${noun} aboard · ${otherFloor} on Floor ${floorId}`;
+
+    if (!this.hasByFloor) {
+      const otherFloor = Math.max(0, this.floorOnline - 1);
+      return `${otherTotal} other ${noun} aboard · ${otherFloor} on Floor ${floorId}`;
+    }
+
+    const counts = this.getOtherFloorCounts(floorId);
+    const activeEntries = [];
+    // Put current floor first if another ghost is here, then remaining floors top-to-bottom
+    const order = [floorId, ...['4', '3', '2', '1', 'A', 'B'].filter((f) => f !== floorId)];
+    for (const fid of order) {
+      const c = counts[fid] || 0;
+      if (c > 0) activeEntries.push([fid, c]);
+    }
+    if (activeEntries.length === 0) {
+      return `${otherTotal} other ${noun} aboard`;
+    }
+    if (otherTotal === 1 && activeEntries.length === 1) {
+      const [fid] = activeEntries[0];
+      return fid === floorId
+        ? `1 other ghost aboard · here on Floor ${fid}`
+        : `1 other ghost aboard · on Floor ${fid}`;
+    }
+    const breakdown = activeEntries
+      .map(([fid, c]) => (fid === floorId ? `Floor ${fid}: ${c} here` : `Floor ${fid}: ${c}`))
+      .join(', ');
+    return `${otherTotal} other ${noun} aboard (${breakdown})`;
   }
 }

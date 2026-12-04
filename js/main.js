@@ -8,7 +8,7 @@ import { BuildingEngine } from './building.js?v=35';
 import { SteampunkPropSystem } from './steampunk.js?v=39';
 import { SoundEngine } from './audio.js?v=40';
 import { AchievementSystem } from './achievements.js?v=40';
-import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=28';
+import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -228,9 +228,16 @@ class BakerPorterGame {
           enterBtn.disabled = true;
         } else {
           ghostEl.classList.remove('full');
+          let floorSummary = '';
+          if (n > 0 && st.byFloor && typeof st.byFloor === 'object') {
+            const parts = ['4', '3', '2', '1', 'A', 'B']
+              .filter((fid) => Number(st.byFloor[fid] || 0) > 0)
+              .map((fid) => (n === 1 ? `Floor ${fid}` : `Floor ${fid}: ${st.byFloor[fid]}`));
+            if (parts.length > 0) floorSummary = ` (${parts.join(' · ')})`;
+          }
           if (n === 0) ghostEl.textContent = 'No other ghosts currently aboard the station';
-          else if (n === 1) ghostEl.textContent = '1 ghost currently wandering the station';
-          else ghostEl.textContent = `${n.toLocaleString()} ghosts currently wandering the station`;
+          else if (n === 1) ghostEl.textContent = `1 ghost currently wandering the station${floorSummary}`;
+          else ghostEl.textContent = `${n.toLocaleString()} ghosts currently wandering the station${floorSummary}`;
           enterBtn.textContent = 'Wake Up at Baker Entrance';
           if (this.worldReady) enterBtn.disabled = false;
         }
@@ -1396,10 +1403,13 @@ class BakerPorterGame {
   _buildFullMapTabs() {
     const wrap = document.getElementById('fullmap-tabs');
     wrap.innerHTML = '';
+    const otherCounts = this.shadows ? this.shadows.getOtherFloorCounts(this.activeFloorId) : {};
     for (const fl of this.world.floors) {
       const btn = document.createElement('button');
       btn.className = 'floor-tab' + (fl.id === this.mapViewFloor ? ' active' : '');
-      btn.textContent = fl.id === '2' ? `Floor ${fl.id} · 219` : `Floor ${fl.id}`;
+      const base = fl.id === '2' ? `Floor ${fl.id} · 219` : `Floor ${fl.id}`;
+      const gc = otherCounts[fl.id] || 0;
+      btn.textContent = gc > 0 ? `${base} (${gc} ${gc === 1 ? 'ghost' : 'ghosts'})` : base;
       btn.addEventListener('click', async () => {
         this.mapViewFloor = fl.id;
         this._buildFullMapTabs();
@@ -1435,12 +1445,15 @@ class BakerPorterGame {
     const wrap = document.getElementById('lift-buttons');
     wrap.innerHTML = '';
     const ordered = [...this.world.floors].reverse();
+    const otherCounts = this.shadows ? this.shadows.getOtherFloorCounts(this.activeFloorId) : {};
     for (const fl of ordered) {
       const stop = lift.stops.find((s) => s.floor === fl.id) || this._fallbackStop(fl.id);
       const btn = document.createElement('button');
       btn.className = 'lift-floor-btn' + (fl.id === this.activeFloorId ? ' current' : '');
       const special = fl.id === '2' ? ' · 219 Suite' : (fl.id === '1' ? ' · Ground Entrance' : '');
-      btn.innerHTML = `<span class="lf-code">Floor ${fl.id}${special}</span><span class="lf-desc">${fl.name}</span>`;
+      const gc = otherCounts[fl.id] || 0;
+      const ghostTag = gc > 0 ? ` · ${gc} ${gc === 1 ? 'ghost' : 'ghosts'}` : '';
+      btn.innerHTML = `<span class="lf-code">Floor ${fl.id}${special}${ghostTag}</span><span class="lf-desc">${fl.name}</span>`;
       btn.addEventListener('click', () => {
         modal.classList.add('hidden');
         if (fl.id === this.activeFloorId) {
@@ -1952,14 +1965,14 @@ class BakerPorterGame {
       ctx.stroke();
     }
 
-    // Draw other visitors as ghostly shadow dots if viewing active floor
-    if (floorId === this.activeFloorId && this.shadows) {
-      const near = this.shadows.getNearbyForMap();
+    // Draw other visitors as ghostly shadow dots on ANY floor (live AOI + cross-floor relay beacons!)
+    if (this.shadows) {
+      const near = this.shadows.getShadowsForMap(floorId, this.activeFloorId);
       for (const s of near) {
         const [sx, sy] = toPx(s.x, s.z);
-        ctx.fillStyle = `rgba(168, 198, 255, ${(0.75 * s.alpha).toFixed(2)})`;
+        ctx.fillStyle = `rgba(168, 198, 255, ${(0.82 * (s.alpha ?? 0.85)).toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(sx, sy, showFull ? 4.2 : 2.4, 0, Math.PI * 2);
+        ctx.arc(sx, sy, showFull ? 4.6 : 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
