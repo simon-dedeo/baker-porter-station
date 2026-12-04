@@ -124,6 +124,42 @@ export const HISTORICAL_PORTRAITS = {
     author: 'Porter–Baker Statistical & Ballistic Tables Lab · 1948',
     text: 'Long before the IBM 650 arrived in Porter Hall’s basement, teams of mathematicians and human computers in sunlit Baker and Porter workrooms integrated differential equations, inverted matrices, and checked finite-difference tables by hand on rotary Marchant and Friden desk calculators.',
   },
+  navlab_van: {
+    id: 'portrait_navlab_van',
+    key: 'navlab_van',
+    artUrl: 'assets/portraits/navlab_van.jpg?v=31',
+    dept: 'Historical Photograph · Robotics Institute',
+    title: 'CMU Navlab 1 Autonomous Van (1986)',
+    author: 'Schenley Park Drive beside Porter Hall · Archival Print',
+    text: 'Carnegie Mellon’s pioneering self-driving research vehicle—a modified Chevrolet van packed with onboard Sun workstations, a Warp systolic-array supercomputer, color cameras, and a roof-mounted scanning laser rangefinder—photographed during early road-following and neural-network steering trials along Schenley Park.',
+  },
+  hitech_chess: {
+    id: 'portrait_hitech_chess',
+    key: 'hitech_chess',
+    artUrl: 'assets/portraits/hitech_chess.jpg?v=31',
+    dept: 'Historical Photograph · Computer Chess & Search',
+    title: 'HiTech Custom VLSI Chess Engine (1985)',
+    author: 'Carnegie Mellon AI Hardware Lab · Silver-Gelatin Print',
+    text: 'Designed by Hans Berliner, Carl Ebeling, and colleagues, HiTech paired a custom wire-wrapped rack of 64 parallel VLSI move-generator chips—one chip per square of the chessboard—with oracle knowledge evaluation, becoming the first computer system to achieve a Senior Master rating and paving the road to Deep Thought.',
+  },
+  otto_stern_beam: {
+    id: 'portrait_otto_stern_beam',
+    key: 'otto_stern_beam',
+    artUrl: 'assets/portraits/otto_stern_beam.jpg?v=31',
+    dept: 'Historical Photograph · Molecular Beam Physics',
+    title: 'Otto Stern’s Molecular Beam Laboratory (1938)',
+    author: 'Carnegie Tech Basement Physics Wing · Glass-Plate Print',
+    text: 'After fleeing Hamburg in 1933, Otto Stern and Immanuel Estermann rebuilt their celebrated molecular-beam laboratory at Carnegie Tech—threading ultra-high-vacuum brass chambers and mercury diffusion pumps along vibration-isolated basement piers on the way to the 1943 Nobel Prize in Physics.',
+  },
+  hornbostel_colonnade: {
+    id: 'portrait_hornbostel_colonnade',
+    key: 'hornbostel_colonnade',
+    artUrl: 'assets/portraits/hornbostel_colonnade.jpg?v=31',
+    dept: 'Historical Photograph · Early Campus Life',
+    title: 'Winter Colonnade & Drafting Students (1916)',
+    author: 'Baker–Porter Breezeway · Sepia Glass-Plate Print',
+    text: 'Architecture and engineering students in winter overcoats carry wooden T-squares and leather drawing folios beneath Henry Hornbostel’s buff-brick arches overlooking the snowy Junction Hollow ravine during the first decade of Carnegie Technical Schools.',
+  },
 };
 
 // =========================================================================
@@ -429,6 +465,96 @@ export const DROPPED_LETTERS = [
     ],
     signoff: 'Yours truly,\nH. Hornbostel',
     postscript: 'Inspector stamp in violet ink: “FOUNDATION LEVEL B · APPROVED AUG 1913.”',
+  },
+  {
+    id: 'letter_stern_estermann_1936',
+    from: 'Otto Stern',
+    to: 'Immanuel Estermann',
+    date: 'November 8, 1936 · Molecular Beam Basement Lab',
+    locationHint: 'Level B Physics & Engineering Vaults',
+    subject: 'Forbes Street Trolley Vibrations & Mercury Pump Seals',
+    salutation: 'My dear Estermann,',
+    body: [
+      'Do not touch the collimating slit before midnight! Every time the heavy streetcar climbs Forbes Avenue before 11:00 PM, the galvanometer spot dances two millimeters across the scale, but after midnight the bedrock beneath our pier settles dead still.',
+      'Bring a fresh flask of liquid air and two cigars down to the basement at eleven-thirty—the hydrogen beam is sharper tonight than anything we ever coaxed out of the Hamburg apparatus.',
+    ],
+    signoff: 'Cordially,\nO. Stern',
+    postscript: 'Faint cigar-ash smudge near the bottom margin; penciled note: “Vacuum holding at 10⁻⁶ mm Hg.”',
+  },
+  {
+    id: 'letter_berliner_newell_1985',
+    from: 'Hans J. Berliner',
+    to: 'Allen Newell',
+    date: 'September 24, 1985 · Computer Chess Laboratory',
+    locationHint: 'Floor 3 AI & Psychology Wing',
+    subject: 'Sixty-Four Chips on One Board — HiTech Crosses 2300',
+    salutation: 'Allen —',
+    body: [
+      'Carl’s wire-wrapped backplane ran all weekend without dropping a single parity bit: one hundred seventy-five thousand positions per second, and in Saturday’s tournament round HiTech found a positional rook sacrifice three plies deeper than the human master across the table ever looked.',
+      'You and Herb promised in 1958 that chess would become the Drosophila of artificial intelligence; come watch our fruit fly play endgames after seminar.',
+    ],
+    signoff: 'Best,\nHans',
+    postscript: 'Margin diagram: “34. Rxc6!! bxc6 35. a6 — evaluation jumped +2.4 pawns at depth 9.”',
+  },
+  {
+    id: 'letter_thorpe_kanade_1986',
+    from: 'Charles E. Thorpe',
+    to: 'Takeo Kanade, Robotics Institute',
+    date: 'October 28, 1986 · Schenley Park Asphalt Loop',
+    locationHint: 'Level A Robotics & Engineering Passage',
+    subject: 'Autumn Leaves, Tree Shadows & Navlab Steering Runs',
+    salutation: 'Takeo,',
+    body: [
+      'Good news: the van drove sixty meters along the curving Schenley Park path this afternoon without touching the steering wheel. Less good news: when the sun broke through the oaks, our color classifier decided a bright patch of yellow maple leaves was the center of the road and politely aimed for a sycamore.',
+      'Adding a shadow-invariant color ratio tonight, and Dean’s graduate student wants to train a three-layer neural network directly on human steering frames—crazy enough that it might actually beat our hand-tuned geometry.',
+    ],
+    signoff: '— Chuck',
+    postscript: 'Grease smudge on corner: “Generator oil topped up; keep laser scanner cover on if it drizzles.”',
+  },
+  {
+    id: 'letter_simon_dorothea_1969',
+    from: 'Herbert A. Simon',
+    to: 'Dorothea Pye Simon',
+    date: 'April 16, 1969 · Baker Hall 339, 5:40 PM',
+    locationHint: 'Floor 3 Baker Hall Office',
+    subject: 'Page Proofs of The Sciences of the Artificial & Walking Home',
+    salutation: 'Dearest Dot,',
+    body: [
+      'I just signed off the final page proofs—including the ant walking across the wind-rippled beach. Five minutes watching that ant taught me half of what I know about human cognition: all the apparent intricacy of its path belongs to the grains of sand, not the ant.',
+      'Meet me by the east rotunda doors at six; the redbuds along Northumberland Street are finally opening and we have walked that mile together long enough to know every cracked flagstone by heart.',
+    ],
+    signoff: 'With love,\nHerb',
+    postscript: 'Pressed inside the fold: a dried tiny three-lobed redbud leaf.',
+  },
+  {
+    id: 'letter_seidenfeld_kadane_glymour_1989',
+    from: 'Teddy Seidenfeld',
+    to: 'Joseph B. Kadane & Clark Glymour',
+    date: 'March 9, 1989 · Baker Hall 135',
+    locationHint: 'Floor 1 Philosophy & Statistics Seam',
+    subject: 'Imprecise Probabilities & Why Interval Priors Dilate',
+    salutation: 'Jay, Clark —',
+    body: [
+      'Everyone nods politely when we say an honest scientist need not pretend to know the seventeenth decimal place of a prior probability—that a convex set of priors represents genuine suspense of judgment. Then we show them dilation on the blackboard: observing a fair coin tied to an uncertain pivot can actually widen your probability interval on every outcome!',
+      'Let’s test the intuition on tomorrow’s seminar crowd before revealing the algebra.',
+    ],
+    signoff: 'Yours,\nTeddy',
+    postscript: 'Chalk-dusted postscript: “0.2 ≤ P(H) ≤ 0.8 after conditioning on X — no paradox, just geometry!”',
+  },
+  {
+    id: 'letter_perlis_epigrams_1981',
+    from: 'Alan J. Perlis',
+    to: 'Friends in Porter & Baker Halls',
+    date: 'December 4, 1981 · Left on the Colloquium Lectern',
+    locationHint: 'Floor 2 Central Spine',
+    subject: 'Three Scraps Left Over After Today’s Lecture',
+    salutation: 'Colleagues,',
+    body: [
+      'Walking back up the inclined Baker corridor after twenty years away, I am delighted to report the terrazzo slope has not flattened by a millimeter, though the machines in the offices have shrunk by three orders of magnitude.',
+      'Three lines I crossed out of my talk notes that belong on a Baker blackboard instead: (1) One man’s constant is another man’s variable. (2) It is easier to write an incorrect program than understand a correct one. (3) If a listener nods his head when you’re explaining your program, wake him up!',
+    ],
+    signoff: 'Fondly,\nAlan Perlis',
+    postscript: 'Written on the back of a 1981 CMU Computer Science colloquium tea announcement.',
   },
 ];
 
@@ -959,7 +1085,7 @@ function makeDiagramScreenTexture(variant = 0) {
     ctx.fillStyle = '#9be8b0';
     ctx.font = '15px Georgia, serif';
     ctx.fillText('Spreading Activation Ai = Bi + Σ Wj Sji · Power Law of Practice', 34, 412);
-  } else {
+  } else if (variant === 5) {
     ctx.fillText('HEARSAY-II · SPEECH BLACKBOARD ARCHITECTURE (1975)', 32, 50, W - 64);
     const levels = ['PRAGMATIC / INTENT', 'SYNTACTIC PHRASES', 'LEXICAL WORDS', 'SYLLABLES & PHONEMES', 'ACOUSTIC SEGMENTS'];
     ctx.font = 'bold 13px "Courier New", monospace';
@@ -980,6 +1106,87 @@ function makeDiagramScreenTexture(variant = 0) {
     ctx.fillStyle = '#f2deb0';
     ctx.font = '15px Georgia, serif';
     ctx.fillText('Reddy, Erman, Fennell & Neely · Cooperating Knowledge Sources', 34, 412);
+  } else if (variant === 6) {
+    ctx.fillText('OTTO STERN · MOLECULAR BEAM DEFLECTION (CMU, 1936)', 32, 50, W - 64);
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 2.4;
+    // Effusion oven -> collimating slit -> inhomogeneous magnet -> split doublet detector
+    ctx.strokeRect(52, 178, 86, 64);
+    ctx.beginPath(); ctx.moveTo(196, 152); ctx.lineTo(196, 198); ctx.moveTo(196, 222); ctx.lineTo(196, 268); ctx.stroke();
+    ctx.strokeStyle = '#7be6ff';
+    ctx.strokeRect(268, 142, 136, 44);
+    ctx.strokeRect(268, 234, 136, 44);
+    ctx.strokeStyle = '#ff6e7a';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(138, 210); ctx.lineTo(268, 210); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(268, 210); ctx.quadraticCurveTo(360, 206, 536, 162); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(268, 210); ctx.quadraticCurveTo(360, 214, 536, 258); ctx.stroke();
+    ctx.strokeStyle = '#58ff9a';
+    ctx.beginPath(); ctx.moveTo(548, 128); ctx.lineTo(548, 296); ctx.stroke();
+    ctx.fillStyle = '#dff8ff';
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.fillText('OVEN', 72, 215);
+    ctx.fillText('∂B/∂z MAGNET', 284, 169);
+    ctx.fillText('+μz', 560, 166);
+    ctx.fillText('-μz', 560, 262);
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Stern & Estermann · Proton Magnetic Moment Precision Bench', 34, 412);
+  } else if (variant === 7) {
+    ctx.fillText('HITECH / DEEP THOUGHT · 64-CHIP MOVE PIPELINE (1988)', 32, 50, W - 64);
+    ctx.strokeStyle = '#7be6ff';
+    ctx.lineWidth = 2;
+    // Root -> 4 alpha-beta nodes -> 12 leaf nodes with pruned branches
+    const rootX = 320, rootY = 106;
+    ctx.strokeRect(rootX - 54, rootY - 20, 108, 40);
+    ctx.fillStyle = '#ffe08c';
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.fillText('ROOT POS', rootX - 34, rootY + 5);
+    for (let i = 0; i < 4; i++) {
+      const mx = 110 + i * 140, my = 208;
+      ctx.strokeStyle = i === 2 ? '#ff6868' : '#7be6ff';
+      ctx.beginPath(); ctx.moveTo(rootX, rootY + 20); ctx.lineTo(mx, my - 18); ctx.stroke();
+      ctx.strokeRect(mx - 44, my - 18, 88, 36);
+      ctx.fillStyle = i === 2 ? '#ff8a8a' : '#8effc6';
+      ctx.fillText(i === 2 ? 'β-CUTOFF' : `αβ +${(1.8 - i * 0.4).toFixed(1)}`, mx - 35, my + 5);
+      if (i !== 2) {
+        for (let k = -1; k <= 1; k++) {
+          const lx = mx + k * 34, ly = 308;
+          ctx.beginPath(); ctx.moveTo(mx, my + 18); ctx.lineTo(lx, ly); ctx.stroke();
+          ctx.beginPath(); ctx.arc(lx, ly + 6, 5, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    }
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Berliner, Ebeling, Hsu, Campbell & Nowatzyk · VLSI Search', 34, 412);
+  } else {
+    ctx.fillText('CMU NAVLAB 1 · SENSOR-TO-STEERING ARCHITECTURE (1986)', 32, 50, W - 64);
+    const blocks = [
+      [54, 112, 160, 62, 'ERIM LASER 3D'],
+      [54, 218, 160, 62, 'RGB ROAD CAM'],
+      [264, 165, 156, 68, 'WARP / ALVINN'],
+      [468, 165, 122, 68, 'STEER ARCS'],
+    ];
+    ctx.strokeStyle = '#7be6ff';
+    ctx.lineWidth = 2.2;
+    ctx.font = 'bold 13px "Courier New", monospace';
+    for (const [bx, by, bw, bh, bl] of blocks) {
+      ctx.fillStyle = '#0e2332';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = '#dff8ff';
+      ctx.fillText(bl, bx + 14, by + 39, bw - 24);
+    }
+    ctx.strokeStyle = '#58ff9a';
+    ctx.beginPath();
+    ctx.moveTo(214, 143); ctx.lineTo(264, 190);
+    ctx.moveTo(214, 249); ctx.lineTo(264, 208);
+    ctx.moveTo(420, 199); ctx.lineTo(468, 199);
+    ctx.stroke();
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Kanade, Thorpe, Whittaker & Pomerleau · Schenley Park Trials', 34, 412);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -1141,6 +1348,74 @@ function makeTek4014VectorTexture(plotIdx = 0) {
   return tex;
 }
 
+function makePET2001ScreenTexture() {
+  const W = 512, H = 384;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#05150c';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#5eff98';
+  ctx.font = 'bold 19px "Courier New", monospace';
+  const lines = [
+    '*** COMMODORE BASIC ***',
+    ' 7167 BYTES FREE',
+    '',
+    'READY.',
+    'LOAD "CHLADNI.PRG",1',
+    '',
+    'PRESS PLAY ON TAPE #1',
+    'OK',
+    'SEARCHING FOR CHLADNI.PRG',
+    'FOUND CHLADNI.PRG',
+    'LOADING',
+    'READY.',
+    'RUN',
+    ' EIGENMODE (3,2)  F = 587.3 HZ',
+    '█',
+  ];
+  lines.forEach((ln, i) => ctx.fillText(ln, 22, 34 + i * 23));
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeChladniSandTexture(mode = 0) {
+  const S = 256;
+  const c = makeCanvas(S, S);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#14161a';
+  ctx.fillRect(0, 0, S, S);
+  const pairs = [[3, 2], [4, 1], [5, 3]];
+  const [n, m] = pairs[mode % pairs.length];
+  const img = ctx.getImageData(0, 0, S, S);
+  const d = img.data;
+  for (let py = 0; py < S; py++) {
+    const y = py / (S - 1);
+    for (let px = 0; px < S; px++) {
+      const x = px / (S - 1);
+      const amp = Math.abs(
+        Math.cos(n * Math.PI * x) * Math.cos(m * Math.PI * y) -
+        Math.cos(m * Math.PI * x) * Math.cos(n * Math.PI * y)
+      );
+      if (amp < 0.14) {
+        const sand = 1.0 - amp / 0.14;
+        const idx = (py * S + px) * 4;
+        d[idx] = Math.min(255, Math.round(45 + 205 * sand));
+        d[idx + 1] = Math.min(255, Math.round(38 + 172 * sand));
+        d[idx + 2] = Math.min(255, Math.round(28 + 92 * sand));
+        d[idx + 3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  ctx.strokeStyle = '#b99345';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, S - 4, S - 4);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -1166,9 +1441,12 @@ export class AntiquitySystem {
     this.vt100ScreenMats = [0, 1, 2].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
     this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
     this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
-    this.diagramScreenMats = [0, 1, 2, 3, 4, 5].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), side: THREE.DoubleSide }));
+    this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), side: THREE.DoubleSide }));
     this.andrewScreenMats = [0, 1].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
+    this.petScreenMat = new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture() });
+    this.chladniMats = [0, 1, 2].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.62, metalness: 0.25 }));
+    this.petWhiteSteel = new THREE.MeshStandardMaterial({ color: '#e6e4dc', roughness: 0.42, metalness: 0.22 });
     this.tekFlashMat = new THREE.MeshBasicMaterial({ color: '#9effc8' });
     this.oliveCabinet = new THREE.MeshStandardMaterial({ color: '#4d584c', roughness: 0.54, metalness: 0.36 });
     this.pdpPurple = new THREE.MeshStandardMaterial({ color: '#6f2958', roughness: 0.45, metalness: 0.25 });
@@ -2086,6 +2364,9 @@ export class AntiquitySystem {
       'Perceptual Chunking in Chess — 5-Second Recall Trials (Chase & Simon, 1973)',
       'ACT-R & Soar Unified Cognitive Production Cycle (Baker Hall 3rd Floor)',
       'Hearsay-II Continuous-Speech Blackboard Architecture (Raj Reddy et al., 1975)',
+      'Molecular Beam Magnetic Deflection Bench (Otto Stern & Estermann, 1936)',
+      'HiTech & Deep Thought 64-Chip VLSI Alpha–Beta Pipeline (CMU, 1988)',
+      'CMU Navlab 1 Autonomous Sensor-to-Steering Architecture (1986)',
     ];
     interactables.push({
       x, y: y + 1.5, z, radius: 2.8,
@@ -2363,6 +2644,246 @@ export class AntiquitySystem {
       action: (sound) => {
         sound.playPageTurn();
         return '2,000-card steel file drawers labeled “IPL-V CHESS”, “IT COMPILER (IBM 650)”, and “BAKER 232 ANOVA DECK” — crimson diagonal sorting stripes intact.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // R. COMMODORE PET 2001 ALL-IN-ONE PERSONAL COMPUTER (Chiclet Key + Datasette)
+  // -------------------------------------------------------------------------
+  buildCommodorePET(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.05, 0.64), this.mats.oak);
+    top.position.y = 0.75;
+    g.add(top);
+    for (const [lx, lz] of [[-0.46, -0.26], [0.46, -0.26], [-0.46, 0.26], [0.46, 0.26]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 0.05), this.mats.darkIron);
+      leg.position.set(lx, 0.375, lz);
+      g.add(leg);
+    }
+
+    // Lower black steel base + white folded sheet-metal keyboard & Datasette deck
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.44), this.charcoalKey);
+    base.position.set(0, 0.83, 0.03);
+    g.add(base);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.04, 0.20), this.petWhiteSteel);
+    deck.position.set(0, 0.89, 0.16);
+    deck.rotation.x = 0.14;
+    g.add(deck);
+
+    // Left: compact metallic chiclet keyboard; Right: integrated cassette Datasette drive!
+    const chiclet = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.018, 0.12), this.tekBlue);
+    chiclet.position.set(-0.08, 0.912, 0.16);
+    chiclet.rotation.x = 0.14;
+    g.add(chiclet);
+    const tapeDeck = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.024, 0.14), this.charcoalKey);
+    tapeDeck.position.set(0.12, 0.914, 0.16);
+    tapeDeck.rotation.x = 0.14;
+    g.add(tapeDeck);
+
+    // Iconic forward-leaning trapezoidal white steel CRT turret on top!
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.25, 0.28, 4), this.petWhiteSteel);
+    turret.rotation.y = Math.PI / 4;
+    turret.position.set(0, 1.03, -0.04);
+    g.add(turret);
+    const face = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.23, 0.02), this.charcoalKey);
+    face.position.set(0, 1.03, 0.105);
+    face.rotation.x = -0.08;
+    g.add(face);
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.185), this.petScreenMat);
+    crt.position.set(0, 1.03, 0.118);
+    crt.rotation.x = -0.08;
+    g.add(crt);
+
+    interactables.push({
+      x, y: y + 1.04, z, radius: 2.4,
+      label: 'Press PLAY on Commodore PET 2001 Datasette',
+      action: (sound) => {
+        sound.playClockTick();
+        return 'Commodore PET 2001-8 (MOS 6502 · 8 KB RAM): built-in cassette spool turns — FOUND CHLADNI.PRG, plotting Baker acoustic modes.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // S. CHLADNI ACOUSTIC NODAL RESONANCE PLATE BENCH
+  // -------------------------------------------------------------------------
+  buildChladniPlateBench(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.80, 0.76), this.mats.mahogany);
+    bench.position.y = 0.40;
+    g.add(bench);
+
+    // Heavy cast-iron pedestal clamping the center of the vibrating square brass plate
+    const clampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.06, 12), this.mats.darkIron);
+    clampBase.position.set(-0.12, 0.83, 0);
+    g.add(clampBase);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.20, 10), this.mats.brass);
+    post.position.set(-0.12, 0.94, 0);
+    g.add(post);
+
+    let mode = 0;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.012, 0.48), this.chladniMats[0]);
+    plate.position.set(-0.12, 1.04, 0);
+    g.add(plate);
+
+    // Rosined horsehair bow + brass sand shaker resting beside the Chladni plate
+    const bow = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.58, 6), this.mats.oak);
+    bow.rotation.z = Math.PI / 2;
+    bow.rotation.y = 0.28;
+    bow.position.set(0.28, 0.82, 0.16);
+    g.add(bow);
+    const shaker = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.12, 10), this.mats.brass);
+    shaker.position.set(0.36, 0.86, -0.14);
+    g.add(shaker);
+
+    let ringUntil = 0;
+    animators.push((t) => {
+      if (t < ringUntil) {
+        plate.position.y = 1.04 + Math.sin(t * 55.0) * 0.003;
+      }
+    });
+
+    const labels = [
+      'Chladni eigenmode (3,2) bowed at 587.3 Hz (D5) — fine golden sand migrates into crisp hyperbolic nodal curves.',
+      'Chladni eigenmode (4,1) bowed at 784.0 Hz (G5) — sand leaps away from antinodes into a four-lobed cross.',
+      'Chladni eigenmode (5,3) bowed at 1,174.7 Hz (D6) — intricate filigree symmetry forms across the brass plate.',
+    ];
+    interactables.push({
+      x, y: y + 1.05, z, radius: 2.5,
+      label: 'Bow Chladni Acoustic Resonance Plate',
+      action: (sound) => {
+        mode = (mode + 1) % this.chladniMats.length;
+        plate.material = this.chladniMats[mode];
+        ringUntil = performance.now() * 0.001 + 1.8;
+        sound.playTuningFork(mode === 0 ? 587.33 : (mode === 1 ? 783.99 : 1174.66));
+        return labels[mode];
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // T. WHEATSTONE RESISTANCE BRIDGE & MIRROR GALVANOMETER BENCH
+  // -------------------------------------------------------------------------
+  buildWheatstoneBridge(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.80, 0.72), this.mats.oak);
+    table.position.y = 0.40;
+    g.add(table);
+
+    // Polished mahogany Leeds & Northrup decade resistance box with 5 brass dials
+    const bridgeBox = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.30), this.mats.mahogany);
+    bridgeBox.position.set(-0.20, 0.87, 0.06);
+    g.add(bridgeBox);
+    const eboniteTop = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.015, 0.27), this.charcoalKey);
+    eboniteTop.position.set(-0.20, 0.945, 0.06);
+    g.add(eboniteTop);
+    for (let d = 0; d < 4; d++) {
+      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.028, 12), this.mats.brass);
+      dial.position.set(-0.35 + d * 0.10, 0.965, 0.05);
+      g.add(dial);
+    }
+
+    // Tall suspended-coil mirror galvanometer on tripod leveling screws (+X)
+    const galvBase = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.05, 14), this.mats.darkIron);
+    galvBase.position.set(0.28, 0.825, -0.04);
+    g.add(galvBase);
+    const galvChamber = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.22, 14), this.mats.brass);
+    galvChamber.position.set(0.28, 0.96, -0.04);
+    g.add(galvChamber);
+    const suspensionTube = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.28, 8), this.mats.brass);
+    suspensionTube.position.set(0.28, 1.21, -0.04);
+    g.add(suspensionTube);
+    const mirrorSpot = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), this.mats.plasmaCyan);
+    mirrorSpot.position.set(0.28, 0.97, 0.048);
+    g.add(mirrorSpot);
+
+    let nulled = false;
+    animators.push((t) => {
+      mirrorSpot.position.x = 0.28 + (nulled ? 0 : Math.sin(t * 2.8 + z) * 0.032);
+    });
+
+    interactables.push({
+      x, y: y + 1.0, z, radius: 2.4,
+      label: 'Balance Wheatstone Decade Bridge',
+      action: (sound) => {
+        nulled = !nulled;
+        sound.playClockTick();
+        return nulled
+          ? 'Wheatstone bridge balanced at R_x = 1,413.5 Ω — mirror galvanometer light-spot settles dead-center at zero microamperes.'
+          : 'Bridge tap key released — galvanometer suspension oscillates gently across the frosted scale.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // U. 10-DRAWER ARCHITECTURAL BLUEPRINT FLAT-FILE CHEST & CYANOTYPE ROLLS
+  // -------------------------------------------------------------------------
+  buildBlueprintFlatFile(x, y, z, yaw, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Wide horizontal oak flat-file cabinet (two stacked 5-drawer map units)
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.88, 0.78), this.mats.oak);
+    chest.position.y = 0.44;
+    g.add(chest);
+    const topCap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.04, 0.82), this.mats.mahogany);
+    topCap.position.y = 0.90;
+    g.add(topCap);
+
+    for (let row = 0; row < 8; row++) {
+      const pulled = row === 5 ? 0.30 : 0;
+      const dy = 0.11 + row * 0.098;
+      const face = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.082, 0.024), this.mats.mahogany);
+      face.position.set(0, dy, 0.395 + pulled);
+      g.add(face);
+      for (const hx of [-0.32, 0.32]) {
+        const pull = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.020, 0.024), this.mats.brass);
+        pull.position.set(hx, dy, 0.414 + pulled);
+        g.add(pull);
+      }
+      if (pulled > 0) {
+        const sheet = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.015, 0.32), this.mats.blueprint);
+        sheet.position.set(0, dy + 0.025, 0.24 + pulled * 0.5);
+        g.add(sheet);
+      }
+    }
+
+    // Open cyanotype blueprint spread across the top + rolled linen tubes
+    const topSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.56), this.mats.blueprint);
+    topSheet.rotation.x = -Math.PI / 2;
+    topSheet.rotation.z = 0.06;
+    topSheet.position.set(-0.08, 0.924, 0.02);
+    g.add(topSheet);
+
+    for (let r = 0; r < 3; r++) {
+      const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.68, 10), r === 1 ? this.manilaMat : this.mats.blueprint);
+      roll.rotation.z = Math.PI / 2;
+      roll.rotation.y = 0.15 * (r - 1);
+      roll.position.set(0.14, 0.955 + (r === 2 ? 0.045 : 0), -0.24 + r * 0.055);
+      g.add(roll);
+    }
+
+    interactables.push({
+      x, y: y + 0.96, z, radius: 2.5,
+      label: 'Inspect Architectural Blueprint Flat-File',
+      action: (sound) => {
+        sound.playPageTurn();
+        return 'Flat-file Drawer 6: Henry Hornbostel’s 1912–1914 cyanotype linen sheets for Academic Hall (Baker) & Industries Hall (Porter), plus Suite 219 retrofit overlays.';
       },
     });
     group.add(g);

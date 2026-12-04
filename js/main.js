@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=25';
 import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=25';
-import { SteampunkPropSystem } from './steampunk.js?v=30';
+import { SteampunkPropSystem } from './steampunk.js?v=31';
 import { SoundEngine } from './audio.js?v=25';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=28';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
@@ -1185,9 +1185,33 @@ class BakerPorterGame {
   }
 
   _updateRoomHUD(force = false) {
-    const r = this.building.findRoomAt(this.activeFloorId, this.pos.x, this.pos.z);
-    if (!force && r && this.currentRoom && r.id === this.currentRoom.id) return;
+    let r = this.building.findRoomAt(this.activeFloorId, this.pos.x, this.pos.z);
+    if (!r) {
+      // Doorway jambs are ~14–22cm thick between adjacent CAD room polygons:
+      // prefer retaining currentRoom on the same floor, else snap within 0.26m so
+      // crossing a doorway never flickers to 'Hallway' or logs a 0.1s 'hallway' hop.
+      if (this.currentRoom && this.currentRoomFloor === this.activeFloorId) {
+        for (const [ox, oz] of [[0.28, 0], [-0.28, 0], [0, 0.28], [0, -0.28]]) {
+          const nr = this.building.findRoomAt(this.activeFloorId, this.pos.x + ox, this.pos.z + oz);
+          if (nr && nr.id === this.currentRoom.id) {
+            r = nr;
+            break;
+          }
+        }
+      }
+      if (!r) {
+        for (const [ox, oz] of [[0.26, 0], [-0.26, 0], [0, 0.26], [0, -0.26]]) {
+          const nr = this.building.findRoomAt(this.activeFloorId, this.pos.x + ox, this.pos.z + oz);
+          if (nr) {
+            r = nr;
+            break;
+          }
+        }
+      }
+    }
+    if (!force && r && this.currentRoom && r.id === this.currentRoom.id && this.currentRoomFloor === this.activeFloorId) return;
     this.currentRoom = r;
+    this.currentRoomFloor = this.activeFloorId;
 
     const flObj = this.world.floors.find((f) => f.id === this.activeFloorId);
     document.getElementById('hud-floor').textContent = `Floor ${this.activeFloorId}`;
