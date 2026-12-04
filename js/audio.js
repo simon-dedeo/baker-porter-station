@@ -1035,6 +1035,53 @@ export class SoundEngine {
     }
   }
 
+  playAndrewWorkstationAction(appIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    // 1. Crisp 3-button optical mouse microswitch click-release
+    for (const [dtOff, freq, amp] of [[0.0, 2350, 0.042], [0.048, 1780, 0.026]]) {
+      const mc = this.ctx.createOscillator();
+      const mg = this.ctx.createGain();
+      mc.type = 'triangle';
+      mc.frequency.setValueAtTime(freq, t + dtOff);
+      mg.gain.setValueAtTime(amp, t + dtOff);
+      mg.gain.exponentialRampToValueAtTime(0.0005, t + dtOff + 0.012);
+      mc.connect(mg);
+      mg.connect(this.master);
+      mc.start(t + dtOff);
+      mc.stop(t + dtOff + 0.015);
+    }
+    // 2. Venus / AFS local SCSI disk cache burst + Andrew 'console' new-mail soft chime
+    for (let s = 0; s < 5; s++) {
+      const st = t + 0.08 + s * 0.028;
+      const sk = this.ctx.createOscillator();
+      const sg = this.ctx.createGain();
+      sk.type = 'sawtooth';
+      sk.frequency.setValueAtTime(240 + ((s * 67) % 140), st);
+      sg.gain.setValueAtTime(0.020, st);
+      sg.gain.exponentialRampToValueAtTime(0.0004, st + 0.018);
+      sk.connect(sg);
+      sg.connect(this.master);
+      sk.start(st);
+      sk.stop(st + 0.022);
+    }
+    const chimeNotes = appIdx === 1 ? [880, 1174.66] : [1046.5, 1318.5];
+    chimeNotes.forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      const ct = t + 0.16 + idx * 0.065;
+      osc.frequency.setValueAtTime(f, ct);
+      g.gain.setValueAtTime(0.0008, ct);
+      g.gain.linearRampToValueAtTime(0.048, ct + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0004, ct + 0.22);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(ct);
+      osc.stop(ct + 0.24);
+    });
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

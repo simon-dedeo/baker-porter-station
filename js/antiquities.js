@@ -2292,7 +2292,7 @@ function makeAndrewScreenTexture(appIdx = 0) {
   const W = 640, H = 512;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
-  // Crisp paper-white /stippled grey 1-bit high-res Andrew workstation desktop (1024x768 style)
+  // Classic 1-bit stippled grey root weave of Gosling & Rosenthal's CMU Andrew 'wm' window manager
   ctx.fillStyle = '#cfd6d8';
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#7b8488';
@@ -2300,39 +2300,76 @@ function makeAndrewScreenTexture(appIdx = 0) {
     for (let x = (y % 4 === 0 ? 0 : 1); x < W; x += 2) ctx.fillRect(x, y, 1, 1);
   }
 
-  // Top-right Andrew 'console' system monitor strip
+  // Right-hand column: authentic CMU Andrew 'console' instrument panel + AFS/Vice status
   ctx.fillStyle = '#f8faf8';
   ctx.strokeStyle = '#14181c';
   ctx.lineWidth = 2;
-  ctx.fillRect(436, 16, 186, 98);
-  ctx.strokeRect(436, 16, 186, 98);
+  ctx.fillRect(436, 14, 190, 152);
+  ctx.strokeRect(436, 14, 190, 152);
   ctx.fillStyle = '#14181c';
-  ctx.fillRect(436, 16, 186, 20);
+  ctx.fillRect(436, 14, 190, 20);
   ctx.fillStyle = '#f8faf8';
   ctx.font = 'bold 12px "Courier New", monospace';
-  ctx.fillText('console · baker.andrew', 444, 30);
+  ctx.fillText('console · baker.andrew', 444, 28);
   ctx.fillStyle = '#14181c';
-  ctx.fillText('CPU: 14%   VICE: OK', 446, 54);
-  ctx.fillText('10,000 AD  ORBIT LOCK', 446, 74);
-  ctx.fillText('Mail: 1 unread (219)', 446, 94);
+  ctx.fillText('CPU: 28%   VICE: OK', 446, 52);
+  // Mini CPU & Vice bar graphs
+  ctx.strokeRect(446, 60, 80, 14);
+  ctx.fillRect(448, 62, 26 + (appIdx * 13), 10);
+  ctx.strokeRect(534, 60, 80, 14);
+  ctx.fillRect(536, 62, 48, 10);
+  ctx.fillText('VENUS CACHE: 98% HIT', 446, 92);
+  ctx.fillText('10,000 AD · RING LOCK', 446, 112);
+  ctx.fillText('Mail: 2 in /afs/simon', 446, 132);
+  ctx.fillText('Load: 0.42  Tokens: Y', 446, 152);
 
-  // Main tiled Andrew Toolkit ('ez' or 'Messages') window
-  const wx = 20, wy = 24, ww = 398, wh = 458;
+  // Lower-right tiled 'typescript' / 'clock' window
+  ctx.fillStyle = '#fbfcfa';
+  ctx.fillRect(436, 178, 190, 316);
+  ctx.strokeRect(436, 178, 190, 316);
+  ctx.fillStyle = '#14181c';
+  ctx.fillRect(436, 178, 190, 20);
+  ctx.fillStyle = '#fbfcfa';
+  ctx.fillText('typescript · csh', 444, 192);
+  ctx.fillStyle = '#14181c';
+  ctx.font = '11px "Courier New", monospace';
+  const sideLog = [
+    '% fs checkservers',
+    'All servers running.',
+    '% tokens',
+    'User\'s (AFS ID 219)',
+    'tokens for andrew.cmu',
+    '[Expires Dec 10001]',
+    '% finger @baker',
+    'miller  pts/2  208D',
+    'simon   console 339',
+    '% _',
+  ];
+  sideLog.forEach((ln, i) => ctx.fillText(ln, 444, 216 + i * 22));
+
+  // Main left tiled Andrew Toolkit ('ez', 'Messages', 'typescript/AFS', or 'zip' CAD) window
+  const wx = 16, wy = 14, ww = 408, wh = 480;
   ctx.fillStyle = '#fbfcfa';
   ctx.fillRect(wx, wy, ww, wh);
   ctx.strokeRect(wx, wy, ww, wh);
   ctx.fillStyle = '#14181c';
-  ctx.fillRect(wx, wy, ww, 24);
+  ctx.fillRect(wx, wy, ww, 22);
   ctx.fillStyle = '#fbfcfa';
-  ctx.font = 'bold 13px "Courier New", monospace';
+  ctx.font = 'bold 12px "Courier New", monospace';
 
-  if (appIdx % 2 === 0) {
-    ctx.fillText('ez — /afs/andrew.cmu.edu/usr/simon/notes.ez', wx + 10, wy + 17);
+  if (appIdx === 0) {
+    ctx.fillText('ez — /afs/andrew.cmu.edu/usr/simon/notes.ez', wx + 10, wy + 16);
+    // ATK Left Scrollbar
+    ctx.strokeStyle = '#14181c';
+    ctx.strokeRect(wx, wy + 22, 14, wh - 22);
+    ctx.fillStyle = '#7b8488';
+    ctx.fillRect(wx + 2, wy + 54, 10, 96);
+
     ctx.fillStyle = '#14181c';
     ctx.font = 'bold 19px Georgia, serif';
-    ctx.fillText('On Bounded Rationality in Deep Space', wx + 20, wy + 62);
-    ctx.font = 'italic 14px Georgia, serif';
-    ctx.fillText('Draft prepared on the Andrew File System · Baker 339', wx + 20, wy + 86);
+    ctx.fillText('On Bounded Rationality in Deep Space', wx + 26, wy + 60);
+    ctx.font = 'italic 13px Georgia, serif';
+    ctx.fillText('ATK Multimedia Draft · Andrew File System · Baker 339', wx + 26, wy + 84);
     ctx.font = '14px Georgia, serif';
     const body = [
       '1. Even across ten millennia of silent drift, a',
@@ -2343,37 +2380,110 @@ function makeAndrewScreenTexture(appIdx = 0) {
       '   relays (Philosophy, Statistics, Level A CEE,',
       '   and Floor 2 History) before entering 219.',
       '',
-      '   [Inset: Raster Equation Block — ζ(1/2 + it)]',
+      '   [ATK Inset: Embedded zip Wavelet Object]',
     ];
-    body.forEach((ln, i) => ctx.fillText(ln, wx + 20, wy + 124 + i * 24));
-    ctx.strokeRect(wx + 26, wy + 356, ww - 52, 78);
+    body.forEach((ln, i) => ctx.fillText(ln, wx + 26, wy + 120 + i * 24));
+    ctx.strokeRect(wx + 30, wy + 354, ww - 48, 96);
     ctx.beginPath();
-    for (let x = 0; x <= ww - 68; x += 3) {
-      const y = wy + 395 + Math.sin(x * 0.08) * Math.cos(x * 0.023) * 26;
-      if (x === 0) ctx.moveTo(wx + 34 + x, y); else ctx.lineTo(wx + 34 + x, y);
+    for (let px = 0; px <= ww - 64; px += 3) {
+      const py = wy + 402 + Math.sin(px * 0.08) * Math.cos(px * 0.023) * 32;
+      if (px === 0) ctx.moveTo(wx + 38 + px, py); else ctx.lineTo(wx + 38 + px, py);
     }
     ctx.stroke();
-  } else {
-    ctx.fillText('Messages — bboard:cmu.dietrich.evacuation', wx + 10, wy + 17);
+  } else if (appIdx === 1) {
+    ctx.fillText('Messages — bboard:cmu.dietrich.evacuation', wx + 10, wy + 16);
     ctx.fillStyle = '#14181c';
-    ctx.font = 'bold 13px "Courier New", monospace';
-    ctx.fillText('> 01 Dec  Provost      Shuttle Manifest (FINAL)', wx + 14, wy + 54);
-    ctx.fillText('  01 Dec  FMS Ops      Baker Corridor Grade Lock', wx + 14, wy + 74);
-    ctx.fillText('* 02 Dec  Suite 219    [Multimedia Attachment]', wx + 14, wy + 94);
-    ctx.beginPath(); ctx.moveTo(wx, wy + 112); ctx.lineTo(wx + ww, wy + 112); ctx.stroke();
+    ctx.font = 'bold 12px "Courier New", monospace';
+    ctx.fillText('  01 Dec  Provost      Shuttle Manifest (FINAL)', wx + 12, wy + 48);
+    ctx.fillText('  01 Dec  FMS Ops      Baker Corridor Grade Lock', wx + 12, wy + 68);
+    ctx.fillRect(wx + 8, wy + 75, ww - 16, 20);
+    ctx.fillStyle = '#fbfcfa';
+    ctx.fillText('> 02 Dec  N.Borenstein [ATK Multimedia Inset] (842)', wx + 12, wy + 90);
+    ctx.fillStyle = '#14181c';
+    ctx.beginPath(); ctx.moveTo(wx, wy + 104); ctx.lineTo(wx + ww, wy + 104); ctx.stroke();
     ctx.font = '14px Georgia, serif';
     const mail = [
-      'From: Automated Watch <watch@andrew.cmu.edu>',
-      'Subject: Anyone still in the Grad Lounge?',
+      'From: Nathaniel Borenstein <nsb+@andrew.cmu.edu>',
+      'Subject: Leaving Andrew running for the stars',
       '',
-      'All Dietrich College pods have cleared the',
-      'docking ring for the Miami Gaiasphere.',
+      'All Dietrich College pods have cleared the ring.',
+      'We left Vice & Venus replicating /afs/andrew.cmu',
+      'across the Baker-Porter core.',
       '',
-      'One workstation session in Baker Hall remains',
-      'logged in. If you wake from your nap, check',
-      'the dropped letters along the main corridor.',
+      'Click the embedded ATK pushbutton below to test',
+      'multimedia mail delivery across millennia:',
     ];
-    mail.forEach((ln, i) => ctx.fillText(ln, wx + 18, wy + 142 + i * 26));
+    mail.forEach((ln, i) => ctx.fillText(ln, wx + 18, wy + 132 + i * 25));
+    // 3D beveled ATK pushbutton inset!
+    ctx.fillStyle = '#dce2e4';
+    ctx.fillRect(wx + 84, wy + 380, 236, 42);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(wx + 84, wy + 380, 236, 42);
+    ctx.fillStyle = '#14181c';
+    ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+    ctx.fillText('[ Verify Suite 219 Beacon ]', wx + 106, wy + 406);
+  } else if (appIdx === 2) {
+    ctx.fillText('bush — /afs/andrew.cmu.edu/scs/mach/src', wx + 10, wy + 16);
+    ctx.fillStyle = '#14181c';
+    ctx.font = 'bold 12px "Courier New", monospace';
+    const tree = [
+      'afs/andrew.cmu.edu/',
+      ' +-- usr/simon/       (Quota: 14,134 / 20,000 KB)',
+      ' +-- scs/mach/kernel/ (Rashid · Mach 2.5 IPC)',
+      ' |    +-- ipc_port.c      18,432  Oct 29 1988',
+      ' |    +-- vm_object.c     31,104  Nov 04 1988',
+      ' |    +-- baker_orb219.c   9,728  Dec 04 10000',
+      ' +-- itc/atk/ez/      (Multimedia Insets)',
+      '',
+      '% vos examine user.simon',
+      'user.simon                536872191 RW   14134 K  On-line',
+      '    BAKER-VICE2.ANDREW.CMU.EDU /vicepa',
+      '    RWrite 536872191   ROnly 536872192',
+      '    MaxQuota 20000 K   Creation Mon Nov 11 1985',
+      '    Last Update Fri Dec 04 10000 AD — 0 errors',
+    ];
+    tree.forEach((ln, i) => ctx.fillText(ln, wx + 14, wy + 52 + i * 28));
+  } else {
+    ctx.fillText('zip — /afs/andrew.cmu.edu/arch/baker_grade.zip', wx + 10, wy + 16);
+    ctx.strokeStyle = '#14181c';
+    ctx.lineWidth = 2;
+    // Architectural longitudinal cross-section of Baker->Porter sloped corridor + 219 Rotunda!
+    ctx.strokeRect(wx + 24, wy + 48, ww - 48, 250);
+    ctx.beginPath();
+    ctx.moveTo(wx + 42, wy + 228);
+    ctx.lineTo(wx + ww - 42, wy + 178); // Famous Baker-Porter corridor slope!
+    ctx.moveTo(wx + 42, wy + 158);
+    ctx.lineTo(wx + ww - 42, wy + 108);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(wx + 92, wy + 185, 42, 0, Math.PI * 2); // West Porter 219 Orb Rotunda
+    ctx.stroke();
+    ctx.fillStyle = '#14181c';
+    ctx.font = 'bold 12px "Courier New", monospace';
+    ctx.fillText('PORTER 219 ORB', wx + 42, wy + 266);
+    ctx.fillText('BAKER EAST ATRIUM (+1.80m)', wx + 186, wy + 216);
+
+    // Classic Andrew 'wm' cascading "deck-of-cards" middle-button popup menu!
+    for (let card = 2; card >= 0; card--) {
+      const mx = wx + 150 - card * 8, my = wy + 292 - card * 8;
+      ctx.fillStyle = '#fbfcfa';
+      ctx.fillRect(mx, my, 168, 138);
+      ctx.strokeRect(mx, my, 168, 138);
+      ctx.fillStyle = '#14181c';
+      ctx.fillRect(mx, my, 168, 20);
+      ctx.fillStyle = '#fbfcfa';
+      ctx.fillText(card === 0 ? 'Window Manager' : 'File Ops', mx + 12, my + 14);
+      if (card === 0) {
+        ctx.fillStyle = '#14181c';
+        ctx.fillRect(mx + 4, my + 26, 160, 20);
+        ctx.fillStyle = '#fbfcfa';
+        ctx.fillText('Next Window', mx + 14, my + 40);
+        ctx.fillStyle = '#14181c';
+        ['Expose', 'Hide', 'Redraw', 'Delete Window'].forEach((it, j) => {
+          ctx.fillText(it, mx + 14, my + 64 + j * 20);
+        });
+      }
+    }
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -3037,7 +3147,7 @@ export class AntiquitySystem {
     this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
     this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
-    this.andrewScreenMats = [0, 1].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
+    this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
     this.petScreenMat = new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture() });
     this.chladniMats = [0, 1, 2].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.62, metalness: 0.25 }));
@@ -4574,57 +4684,116 @@ export class AntiquitySystem {
       g.add(leg);
     }
 
-    // Iconic flat "pizza-box" RISC CPU enclosure under the huge 19-inch Andrew monitor
+    // Iconic flat "pizza-box" Sun-3 / IBM RT CPU enclosure + external SCSI AFS Venus Cache "Shoebox" drive
     const pizzaBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.068, 0.44), this.platinumPlastic);
-    pizzaBox.position.set(-0.06, 0.81, -0.05);
+    pizzaBox.position.set(-0.09, 0.81, -0.06);
     g.add(pizzaBox);
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), this.mats.plasmaCyan);
-    led.position.set(0.13, 0.81, 0.172);
+    const cpuLedMat = new THREE.MeshBasicMaterial({ color: '#38ff9c' });
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), cpuLedMat);
+    led.position.set(0.10, 0.81, 0.162);
     g.add(led);
 
-    // Big 19-inch high-resolution 1-bit monochrome CRT on tilt-swivel neck
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.06, 10), this.charcoalKey);
-    neck.position.set(-0.06, 0.87, -0.05);
+    // External SCSI AFS Cache Shoebox + ThickNet AUI transceiver LEDs on right rear of desk
+    const shoebox = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.145, 0.32), this.platinumPlastic);
+    shoebox.position.set(0.31, 0.848, -0.08);
+    g.add(shoebox);
+    const sbGrille = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.012), this.charcoalKey);
+    sbGrille.position.set(0.31, 0.848, 0.078);
+    g.add(sbGrille);
+    const afsLedMat = new THREE.MeshBasicMaterial({ color: '#4a2b08' });
+    const netLedMat = new THREE.MeshBasicMaterial({ color: '#1e5c2e' });
+    const afsLed = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.007, 0.008), afsLedMat);
+    afsLed.position.set(0.255, 0.892, 0.084);
+    const netLed = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.007, 0.008), netLedMat);
+    netLed.position.set(0.280, 0.892, 0.084);
+    g.add(afsLed, netLed);
+
+    // Big 19-inch high-resolution 1-bit MegaPel CRT on articulated tilt-swivel neck
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.06, 12), this.charcoalKey);
+    neck.position.set(-0.09, 0.87, -0.06);
     g.add(neck);
+
+    const monTilt = new THREE.Group();
+    monTilt.position.set(-0.09, 1.09, -0.06);
+    g.add(monTilt);
     const mon = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.41, 0.42), this.platinumPlastic);
-    mon.position.set(-0.06, 1.09, -0.05);
-    g.add(mon);
+    monTilt.add(mon);
     const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.36, 0.02), this.charcoalKey);
-    bezel.position.set(-0.06, 1.09, 0.155);
-    g.add(bezel);
+    bezel.position.set(0, 0, 0.205);
+    monTilt.add(bezel);
 
     let appIdx = 0;
+    let animTimer = 0;
     const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.41, 0.32), this.andrewScreenMats[0]);
-    crt.position.set(-0.06, 1.09, 0.168);
-    g.add(crt);
+    crt.position.set(0, 0, 0.218);
+    monTilt.add(crt);
 
-    // Wide Unix keyboard + 3-button optical mouse on silver grid pad
+    // Wide Unix keyboard + articulated 3-button Mouse Systems optical mouse on reflective grid pad
     const kb = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.028, 0.16), this.platinumPlastic);
-    kb.position.set(-0.08, 0.79, 0.22);
+    kb.position.set(-0.10, 0.79, 0.22);
     kb.rotation.x = 0.08;
     g.add(kb);
     const keys = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.012, 0.115), this.charcoalKey);
-    keys.position.set(-0.08, 0.806, 0.22);
+    keys.position.set(-0.10, 0.806, 0.22);
     keys.rotation.x = 0.08;
     g.add(keys);
 
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.006, 0.22), this.tekBlue);
-    pad.position.set(0.30, 0.778, 0.20);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.006, 0.23), this.tekBlue);
+    pad.position.set(0.31, 0.778, 0.21);
     g.add(pad);
-    const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.026, 0.10), this.platinumPlastic);
-    mouse.position.set(0.30, 0.794, 0.20);
-    g.add(mouse);
+    const mouseGrp = new THREE.Group();
+    mouseGrp.position.set(0.31, 0.794, 0.21);
+    const mouseBody = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.024, 0.102), this.platinumPlastic);
+    mouseGrp.add(mouseBody);
+    // 3 distinct Mouse Systems optical buttons (Left, Middle 'wm' menu button, Right!)
+    const mBtns = [];
+    for (let b = 0; b < 3; b++) {
+      const btn = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.006, 0.030), this.charcoalKey);
+      btn.position.set(-0.020 + b * 0.020, 0.013, -0.030);
+      mouseGrp.add(btn);
+      mBtns.push(btn);
+    }
+    g.add(mouseGrp);
+
+    animators.push((t, dt = 0.016) => {
+      if (animTimer > 0) {
+        animTimer = Math.max(0, animTimer - dt);
+        const p = 1.0 - animTimer / 1.05;
+        // Glide 3-button optical mouse across grid pad & depress middle 'wm' button!
+        mouseGrp.position.x = 0.31 + Math.sin(p * Math.PI * 2) * 0.032;
+        mouseGrp.position.z = 0.21 - Math.sin(p * Math.PI) * 0.036;
+        mBtns[1].position.y = 0.013 - (p < 0.28 ? 0.0035 : 0);
+        monTilt.rotation.y = Math.sin(p * Math.PI) * 0.035;
+        // Blink Venus/AFS SCSI cache amber LED & campus Ethernet packet LED
+        const fast = (Math.floor(t * 28) & 1) === 0;
+        afsLedMat.color.setHex(fast ? 0xffa828 : 0x4a2b08);
+        netLedMat.color.setHex(!fast ? 0x3eff78 : 0x184824);
+      } else {
+        mouseGrp.position.set(0.31, 0.794, 0.21);
+        mBtns[1].position.y = 0.013;
+        monTilt.rotation.y = 0;
+        afsLedMat.color.setHex(0x4a2b08);
+        netLedMat.color.setHex((Math.floor(t * 3) & 1) ? 0x2bd860 : 0x184824);
+      }
+    });
+
+    const summaries = [
+      'CMU Andrew Workstation (19" MegaPel · ATK ez): editing "/afs/andrew.cmu.edu/usr/simon/notes.ez" with embedded wavelet inset.',
+      'CMU Andrew Workstation (Messages · Nathaniel Borenstein): multimedia bboard post with live ATK pushbutton in cmu.dietrich.evacuation.',
+      'CMU Andrew Workstation (bush & AFS Vice/Venus): "vos examine user.simon" reports BAKER-VICE2 online across 10,000 years.',
+      'CMU Andrew Workstation (ATK zip & wm menu): middle-button cascading card menu over Baker-Porter corridor slope CAD drawing.',
+    ];
 
     interactables.push({
       x, y: y + 1.1, z, radius: 2.5,
-      label: 'Switch CMU Andrew Workstation Window',
+      label: 'Operate CMU Andrew "3M" Workstation (wm / AFS)',
       action: (sound) => {
         appIdx = (appIdx + 1) % this.andrewScreenMats.length;
         crt.material = this.andrewScreenMats[appIdx];
-        sound.playClockTick();
-        return appIdx === 0
-          ? 'Andrew Workstation (1M pixel display): switched to ez multi-media manuscript editor (/afs/andrew.cmu.edu).'
-          : 'Andrew Workstation: switched to Messages bboard (cmu.dietrich.evacuation).';
+        animTimer = 1.05;
+        if (sound && sound.playAndrewWorkstationAction) sound.playAndrewWorkstationAction(appIdx);
+        else if (sound) sound.playClockTick();
+        return summaries[appIdx];
       },
     });
     group.add(g);
