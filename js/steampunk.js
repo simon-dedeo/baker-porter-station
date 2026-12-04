@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Vertical Brass Ladders,
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=50';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=51';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=50';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=51';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {

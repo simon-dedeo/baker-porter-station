@@ -924,6 +924,45 @@ export class SoundEngine {
     });
   }
 
+  playBBCMicroAction(mode = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    // Authentic TI SN76489 square-wave two-tone Acorn MOS Ctrl-Break beep + cassette relay click & Cumana DFS seek
+    const tones =
+      mode === 0 ? [1024, 512] :       // Classic Ctrl-Break two-tone "BEEP-BOOP"
+      mode === 1 ? [784, 1046.5, 1318.5] : // BBC BASIC SOUND 1,-15,p,4 harmonic triad
+      mode === 2 ? [440, 587.3, 880] :     // Elite docking radar lock chime
+                   [1244.5, 622.25];       // 6502 Tube second-processor monitor reset
+    tones.forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t + i * 0.085);
+      g.gain.setValueAtTime(0.0008, t + i * 0.085);
+      g.gain.linearRampToValueAtTime(0.055, t + i * 0.085 + 0.006);
+      g.gain.setValueAtTime(0.05, t + i * 0.085 + 0.068);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + i * 0.085 + 0.084);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + i * 0.085);
+      osc.stop(t + i * 0.085 + 0.09);
+    });
+    // Mechanical BBC cassette motor relay click + Cumana 5.25" stepper ticks
+    for (let s = 0; s < 5; s++) {
+      const st = t + 0.22 + s * 0.036;
+      const click = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      click.type = 'triangle';
+      click.frequency.setValueAtTime(s === 0 ? 1850 : 320 + (s % 2) * 90, st);
+      cg.gain.setValueAtTime(s === 0 ? 0.05 : 0.03, st);
+      cg.gain.exponentialRampToValueAtTime(0.0005, st + 0.02);
+      click.connect(cg);
+      cg.connect(this.master);
+      click.start(st);
+      click.stop(st + 0.024);
+    }
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

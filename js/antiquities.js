@@ -3,7 +3,7 @@
 // Projector-less Standalone Screens, and Dropped Correspondence Letters.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { makeProjectionScreenTexture } from './media.js?v=50';
+import { makeProjectionScreenTexture } from './media.js?v=51';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -1347,46 +1347,203 @@ function makeMacClassicScreenTexture(mode = 0) {
   return tex;
 }
 
-function makeBBCMicroScreenTexture() {
+function makeBBCMicroScreenTexture(mode = 0) {
   const W = 512, H = 384;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#080a12';
+  ctx.fillStyle = '#06080f';
   ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = '#f6f6f0';
-  ctx.font = 'bold 19px "Courier New", monospace';
-  ctx.fillText('BBC Computer 32K', 22, 34);
-  ctx.fillText('Acorn DFS', 22, 58);
-  ctx.fillText('BASIC', 22, 82);
-  ctx.fillStyle = '#ffe855';
-  ctx.fillText('>CHAIN "ZETAPLT"', 22, 112);
+  if (mode === 0) {
+    // MODE 7 Teletext (SAA5050) — CEEFAX / CMU-FAX Page 100
+    ctx.fillStyle = '#1d38d8';
+    ctx.fillRect(18, 16, W - 36, 46);
+    ctx.fillStyle = '#ffe838';
+    ctx.font = 'bold 16px "Courier New", monospace';
+    ctx.fillText('P100  CMU-FAX 100  Sat 04 Dec  10000 AD', 26, 36);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 26px "Courier New", monospace';
+    ctx.fillText('BAKER-PORTER TELETEXT', 36, 56);
 
-  // Colourful BBC MODE 2 harmonic waveform plot
-  ctx.strokeStyle = '#44e8ff';
-  ctx.lineWidth = 2.5;
-  ctx.strokeRect(24, 132, 464, 224);
-  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(24, 244); ctx.lineTo(488, 244);
-  ctx.moveTo(256, 132); ctx.lineTo(256, 356);
-  ctx.stroke();
+    // Teletext Red/Yellow/Cyan Mosaic Divider
+    const cols = ['#ff3838', '#ffe838', '#42f56c', '#3cf0ff'];
+    for (let k = 0; k < 28; k++) {
+      ctx.fillStyle = cols[k % 4];
+      ctx.fillRect(20 + k * 17, 70, 13, 8);
+    }
 
-  ctx.strokeStyle = '#ff4848';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  for (let i = 0; i <= 220; i++) {
-    const t = (i / 220) * Math.PI * 2;
-    const px = 256 + Math.sin(3 * t + 0.4) * 185;
-    const py = 244 + Math.sin(4 * t) * 88;
-    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    ctx.font = 'bold 17px "Courier New", monospace';
+    ctx.fillStyle = '#3cf0ff';
+    ctx.fillText('ORBITAL STATION BULLETIN — RING B-4', 24, 102);
+    ctx.fillStyle = '#f6f6f0';
+    ctx.font = 'bold 15px "Courier New", monospace';
+    ctx.fillText('HULL PRESSURE .... 101.3 kPa (NOMINAL)', 24, 132);
+    ctx.fillText('SLOPE GYROSCOPE .. +1.24 deg EAST->WEST', 24, 156);
+    ctx.fillText('ECONET RING ...... STN 254 FILESERVER OK', 24, 180);
+    ctx.fillText('219 SINGULARITY .. CONTAINMENT LOCKED', 24, 204);
+
+    ctx.fillStyle = '#183a22';
+    ctx.fillRect(20, 224, W - 40, 86);
+    ctx.strokeStyle = '#42f56c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 224, W - 40, 86);
+    ctx.fillStyle = '#ffe838';
+    ctx.fillText('ACORN ECONET BROADCAST (PORT &99):', 32, 248);
+    ctx.fillStyle = '#58ff7e';
+    ctx.fillText('"Tea urn in Room 161 Philosophy is at', 32, 272);
+    ctx.fillText(' 98 C. Mind the Saturnian ring-tide."', 32, 296);
+
+    ctx.fillStyle = '#ff3838';
+    ctx.fillRect(20, 332, 112, 28);
+    ctx.fillStyle = '#42f56c';
+    ctx.fillRect(138, 332, 112, 28);
+    ctx.fillStyle = '#ffe838';
+    ctx.fillRect(256, 332, 112, 28);
+    ctx.fillStyle = '#3cf0ff';
+    ctx.fillRect(374, 332, 118, 28);
+    ctx.fillStyle = '#06080f';
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.fillText('f0 HARMONIC', 27, 351);
+    ctx.fillText('f1 RADAR', 154, 351);
+    ctx.fillText('f2 TUBE6502', 263, 351);
+    ctx.fillText('f3 TELETEXT', 382, 351);
+  } else if (mode === 1) {
+    // MODE 2 8-Color BBC BASIC IV Lissajous & Hull Antenna Spectrum
+    ctx.fillStyle = '#f6f6f0';
+    ctx.font = 'bold 18px "Courier New", monospace';
+    ctx.fillText('BBC Computer 32K   Acorn DFS   BASIC', 22, 32);
+    ctx.fillStyle = '#ffe838';
+    ctx.fillText('>CHAIN "ZETAPLT"  (f0: RUN)', 22, 58);
+
+    ctx.strokeStyle = '#3cf0ff';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(24, 74, 464, 246);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(24, 197); ctx.lineTo(488, 197);
+    ctx.moveTo(256, 74); ctx.lineTo(256, 320);
+    ctx.stroke();
+
+    for (const [col, a, b, ph] of [['#ff3838', 3, 4, 0.4], ['#ffe838', 5, 4, 1.1], ['#42f56c', 2, 3, 0.0]]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = col === '#ff3838' ? 2.8 : 1.7;
+      ctx.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const t = (i / 240) * Math.PI * 2;
+        const px = 256 + Math.sin(a * t + ph) * 192;
+        const py = 197 + Math.sin(b * t) * 98;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ff52ff';
+    ctx.font = 'bold 15px "Courier New", monospace';
+    ctx.fillText('GCOL 0,1: ZETA ZERO #1 = 14.134725 Hz', 26, 346);
+    ctx.fillStyle = '#58ff7e';
+    ctx.fillText('GCOL 0,2: ZETA ZERO #2 = 21.022040 Hz', 26, 368);
+  } else if (mode === 2) {
+    // MODE 4 Split-Screen Wireframe Orbital Docking Computer (1984 Acorn Classic Homage!)
+    ctx.strokeStyle = '#f6f6f0';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(16, 14, W - 32, 242);
+    ctx.strokeRect(16, 256, W - 32, 112);
+
+    // Starfield + Saturn & Coriolis/Baker-Porter wireframe docking slot
+    ctx.fillStyle = '#ffffff';
+    for (let s = 0; s < 28; s++) {
+      ctx.fillRect(28 + ((s * 73) % 450), 24 + ((s * 41) % 215), 2, 2);
+    }
+    ctx.save();
+    ctx.translate(256, 134);
+    ctx.strokeStyle = '#ffe838';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let k = 0; k <= 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + 0.39;
+      const x = Math.cos(a) * 86, y = Math.sin(a) * 64;
+      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    for (let k = 0; k <= 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + 0.39;
+      const x = Math.cos(a) * 44 - 18, y = Math.sin(a) * 32 + 10;
+      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      ctx.moveTo(x, y);
+      ctx.lineTo(Math.cos(a) * 86, Math.sin(a) * 64);
+    }
+    ctx.stroke();
+    // Glowing docking mail-slot
+    ctx.strokeStyle = '#3cf0ff';
+    ctx.strokeRect(-26, 4, 34, 11);
+    ctx.restore();
+
+    ctx.fillStyle = '#42f56c';
+    ctx.font = 'bold 15px "Courier New", monospace';
+    ctx.fillText('COMMANDER SIMON · BAKER-PORTER DOCK', 28, 38);
+    ctx.fillStyle = '#ffe838';
+    ctx.fillText('DOCKING COMPUTER ENGAGED — ALIGNED', 84, 244);
+
+    // Lower HUD radar ellipse & shield bars
+    ctx.strokeStyle = '#42f56c';
+    ctx.beginPath();
+    ctx.ellipse(256, 314, 108, 38, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(148, 314); ctx.lineTo(364, 314);
+    ctx.moveTo(256, 276); ctx.lineTo(256, 352);
+    ctx.stroke();
+    ctx.fillStyle = '#ff3838';
+    ctx.fillRect(34, 274, 68, 12);
+    ctx.fillRect(34, 294, 68, 12);
+    ctx.fillStyle = '#3cf0ff';
+    ctx.fillRect(408, 274, 64, 12);
+    ctx.fillRect(408, 294, 52, 12);
+    ctx.fillStyle = '#f6f6f0';
+    ctx.font = 'bold 12px "Courier New", monospace';
+    ctx.fillText('FWD SHLD', 34, 324);
+    ctx.fillText('AFT SHLD', 34, 342);
+    ctx.fillText('SPD 0.14c', 404, 326);
+    ctx.fillText('ROLL +0.0', 404, 344);
+  } else {
+    // MODE 0 65C02 Tube Second-Processor Inline Assembler & Econet Hex Monitor
+    ctx.fillStyle = '#3cf0ff';
+    ctx.font = 'bold 17px "Courier New", monospace';
+    ctx.fillText('Acorn 6502 Second Processor (3 MHz Tube)', 20, 32);
+    ctx.fillStyle = '#ffe838';
+    ctx.font = 'bold 15px "Courier New", monospace';
+    ctx.fillText('>*INFO $.ORB6502   000800 0009C4 001A', 20, 58);
+
+    const asm = [
+      '0800  A2 00     .loop  LDX #&00',
+      '0802  BD 40 08         LDA msg,X',
+      '0805  F0 06            BEQ done',
+      '0807  20 EE FF         JSR &FFEE   ; OSWRCH',
+      '080A  E8               INX',
+      '080B  D0 F5            BNE loop',
+      '080D  A9 7E     .done  LDA #&7E    ; ACK TUBE',
+      '080F  20 F4 FF         JSR &FFF4   ; OSBYTE',
+      '0812  60               RTS',
+    ];
+    ctx.fillStyle = '#f6f6f0';
+    ctx.font = 'bold 14px "Courier New", monospace';
+    asm.forEach((ln, idx) => ctx.fillText(ln, 24, 90 + idx * 22));
+
+    ctx.strokeStyle = '#ff3838';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 296, W - 40, 68);
+    ctx.fillStyle = '#58ff7e';
+    ctx.fillText('TUBE R1 FIFO: 42 41 4B 45 52 2D 32 31 39  "BAKER-219"', 30, 322);
+    ctx.fillStyle = '#ffe838';
+    ctx.fillText('IRQ1V=&0204  VIA6522 T1=100Hz  [READY]_', 30, 348);
   }
-  ctx.stroke();
 
-  ctx.fillStyle = '#58ff7e';
-  ctx.font = 'bold 15px "Courier New", monospace';
-  ctx.fillText('CH1: 14.1347 Hz   CH2: 21.0220 Hz', 38, 344);
+  // Subtle Microvitec Cub RGB slot-mask scanlines
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+  for (let y = 0; y < H; y += 3) {
+    ctx.fillRect(0, y, W, 1);
+  }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -2750,7 +2907,8 @@ export class AntiquitySystem {
     this.appleScreenMat = this.appleScreenMats[0];
     this.macScreenMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeMacClassicScreenTexture(m) }));
     this.macScreenMat = this.macScreenMats[0];
-    this.bbcScreenMat = new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture() });
+    this.bbcScreenMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture(m) }));
+    this.bbcScreenMat = this.bbcScreenMats[0];
     this.vt100ScreenMats = [0, 1, 2].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
     this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
     this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
@@ -3264,41 +3422,125 @@ export class AntiquitySystem {
       g.add(leg);
     }
 
-    // Cream & black wedge keyboard case with famous red f0..f9 function key strip!
+    // Cream & black BBC Model B wedge case
     const wedge = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.072, 0.34), this.beigePlastic);
-    wedge.position.set(0, 0.81, 0.11);
+    wedge.position.set(-0.10, 0.81, 0.12);
     g.add(wedge);
-    const blackVent = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.015, 0.09), this.charcoalKey);
-    blackVent.position.set(0, 0.848, -0.01);
+    const blackVent = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.015, 0.085), this.charcoalKey);
+    blackVent.position.set(-0.10, 0.848, 0.00);
     g.add(blackVent);
     const qwerty = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.02, 0.13), this.charcoalKey);
-    qwerty.position.set(-0.01, 0.848, 0.17);
+    qwerty.position.set(-0.11, 0.848, 0.18);
     qwerty.rotation.x = 0.12;
     g.add(qwerty);
-    const redFuncRow = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.022, 0.026), this.acornRedKey);
-    redFuncRow.position.set(-0.02, 0.855, 0.085);
-    g.add(redFuncRow);
 
-    // Microvitec Cub monitor on steel bridge stand behind BBC Micro
+    // 10 individually articulated red f0..f9 function keys along the iconic Acorn top strip!
+    const fKeys = [];
+    for (let k = 0; k < 10; k++) {
+      const fk = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.020, 0.024), this.acornRedKey);
+      fk.position.set(-0.245 + k * 0.028, 0.856, 0.092);
+      g.add(fk);
+      fKeys.push(fk);
+    }
+
+    // Left-hand BBC Micro status LEDs: CASSETTE MOTOR (pulsing), CAPS LOCK, SHIFT LOCK
+    const cassLedMat = new THREE.MeshBasicMaterial({ color: '#451212' });
+    const capsLedMat = new THREE.MeshBasicMaterial({ color: '#ff3228' });
+    const shiftLedMat = new THREE.MeshBasicMaterial({ color: '#451212' });
+    [cassLedMat, capsLedMat, shiftLedMat].forEach((lm, idx) => {
+      const led = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.006, 8), lm);
+      led.position.set(-0.285 + idx * 0.015, 0.850, 0.092);
+      g.add(led);
+    });
+
+    // Cumana Dual 5.25" Acorn DFS Disk Drive beside the BBC Micro + pivoting latch & sliding diskette!
+    const cumana = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.135, 0.30), this.beigePlastic);
+    cumana.position.set(0.29, 0.842, 0.06);
+    g.add(cumana);
+    const cumFace = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.12, 0.012), this.charcoalKey);
+    cumFace.position.set(0.29, 0.842, 0.208);
+    g.add(cumFace);
+    for (const dy of [0.868, 0.815]) {
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.008, 0.014), this.mats.obsidian);
+      slot.position.set(0.29, dy, 0.211);
+      g.add(slot);
+    }
+    const dfsLedMat = new THREE.MeshBasicMaterial({ color: '#3b2408' });
+    const dfsLed = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.007, 0.008), dfsLedMat);
+    dfsLed.position.set(0.22, 0.884, 0.214);
+    g.add(dfsLed);
+
+    // Pivoting Drive 0 latch + 5.25" Acorn DFS floppy sleeve
+    const latchPivot = new THREE.Group();
+    latchPivot.position.set(0.29, 0.882, 0.215);
+    const latchBar = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.011, 0.012), this.beigePlastic);
+    latchBar.position.set(0, -0.008, 0.004);
+    latchPivot.add(latchBar);
+    g.add(latchPivot);
+
+    const dfsDisk = new THREE.Mesh(new THREE.BoxGeometry(0.138, 0.004, 0.138), this.charcoalKey);
+    dfsDisk.position.set(0.29, 0.868, 0.175);
+    g.add(dfsDisk);
+
+    // Microvitec Cub RGB monitor on steel bridge stand behind BBC Micro
     const stand = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.28), this.mats.darkIron);
-    stand.position.set(0, 0.835, -0.13);
+    stand.position.set(-0.10, 0.835, -0.13);
     g.add(stand);
-    const cub = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.31, 0.34), this.beigePlastic);
-    cub.position.set(0, 1.05, -0.13);
+    const cub = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.32, 0.34), this.beigePlastic);
+    cub.position.set(-0.10, 1.055, -0.13);
     g.add(cub);
-    const cubFace = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.26, 0.02), this.charcoalKey);
-    cubFace.position.set(0, 1.05, 0.036);
+    const cubFace = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.27, 0.02), this.charcoalKey);
+    cubFace.position.set(-0.10, 1.055, 0.036);
     g.add(cubFace);
-    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.295, 0.225), this.bbcScreenMat);
-    crt.position.set(0, 1.05, 0.048);
+
+    let mode = 0;
+    let activeKeyIdx = 0;
+    let animTimer = 0;
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.305, 0.232), this.bbcScreenMats[0]);
+    crt.position.set(-0.10, 1.055, 0.048);
     g.add(crt);
+
+    animators.push((dt, t) => {
+      if (animTimer > 0) {
+        animTimer = Math.max(0, animTimer - dt);
+        const p = 1.0 - animTimer / 1.15;
+        // Depress selected red f-key then spring back smoothly
+        const kDip = p < 0.28 ? Math.sin((p / 0.28) * Math.PI) * 0.009 : 0;
+        fKeys.forEach((fk, idx) => {
+          fk.position.y = 0.856 - (idx === activeKeyIdx ? kDip : 0);
+        });
+        // Open Drive 0 latch briefly while seating DFS diskette & blinking amber DFS + red Cassette relay LEDs
+        const latchAng = p < 0.45 ? Math.sin((p / 0.45) * Math.PI) * 1.18 : 0;
+        latchPivot.rotation.z = latchAng;
+        dfsDisk.position.z = 0.175 + (p < 0.42 ? Math.sin((p / 0.42) * Math.PI) * 0.065 : 0);
+        const blink = Math.sin(t * 36) > 0;
+        dfsLedMat.color.setHex(blink ? 0xffa826 : 0x4a2906);
+        cassLedMat.color.setHex(p < 0.55 ? 0xff2e24 : 0x451212);
+        shiftLedMat.color.setHex(mode === 3 ? 0xff3228 : 0x451212);
+      } else {
+        dfsLedMat.color.setHex(0x3b2408);
+        cassLedMat.color.setHex(0x451212);
+      }
+    });
+
+    const narratives = [
+      'Acorn BBC Micro 32K (SAA5050 MODE 7): Ctrl-Break two-tone beep — CMU-FAX Page 100 reports Econet Station 254 online & Philosophy tea urn at 98 °C.',
+      'BBC BASIC IV (MODE 2 8-color GCOL): Cumana DFS loads "ZETAPLT" — plotting multicolor Lissajous hull-antenna harmonics on the Microvitec Cub.',
+      'Acorn DFS Drive 0 (*CAT / MODE 4): wireframe orbital docking computer locks onto Baker-Porter Station\'s Saturnian mooring slot.',
+      '65C02 Tube Second Processor (3 MHz MODE 0): inline assembler disassembles OSWRCH/OSBYTE FIFO packets from Suite 219.',
+    ];
 
     interactables.push({
       x, y: y + 1.05, z, radius: 2.5,
-      label: 'Run Acorn BBC Microcomputer (Model B)',
+      label: 'Operate Acorn BBC Microcomputer (f0–f3 / DFS)',
       action: (sound) => {
-        sound.playClockTick();
-        return 'BBC Micro 32K (6502 second processor): two-tone startup chime — plotting MODE 2 Lissajous harmonics from the outer hull antenna.';
+        mode = (mode + 1) % this.bbcScreenMats.length;
+        activeKeyIdx = mode;
+        crt.material = this.bbcScreenMats[mode];
+        animTimer = 1.15;
+        if (sound && sound.playBBCMicroAction) sound.playBBCMicroAction(mode);
+        else if (sound) sound.playClockTick();
+        return narratives[mode];
       },
     });
     group.add(g);

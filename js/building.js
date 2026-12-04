@@ -107,6 +107,141 @@ function makeOrientedBox(cx, cy, cz, w, h, d, angleY) {
   return g;
 }
 
+// Exact Sutherland-Hodgman half-plane polygon clipper for splitting indexed floor/ceiling slabs
+// along razor-straight architectural boundaries without dropping skinny triangles or altering winding!
+function clipPolyAxis(poly, axisKey, cutVal, keepGte) {
+  const out = [];
+  const n = poly.length;
+  if (n < 3) return out;
+  for (let i = 0; i < n; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % n];
+    const da = a[axisKey] - cutVal;
+    const db = b[axisKey] - cutVal;
+    const inA = keepGte ? da >= -1e-7 : da <= 1e-7;
+    const inB = keepGte ? db >= -1e-7 : db <= 1e-7;
+    if (inA && inB) {
+      out.push(b);
+    } else if (inA && !inB) {
+      const t = da / (da - db);
+      out.push({
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t,
+        z: a.z + (b.z - a.z) * t,
+        nx: a.nx + (b.nx - a.nx) * t,
+        ny: a.ny + (b.ny - a.ny) * t,
+        nz: a.nz + (b.nz - a.nz) * t,
+        u: a.u + (b.u - a.u) * t,
+        v: a.v + (b.v - a.v) * t,
+      });
+    } else if (!inA && inB) {
+      const t = da / (da - db);
+      out.push({
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t,
+        z: a.z + (b.z - a.z) * t,
+        nx: a.nx + (b.nx - a.nx) * t,
+        ny: a.ny + (b.ny - a.ny) * t,
+        nz: a.nz + (b.nz - a.nz) * t,
+        u: a.u + (b.u - a.u) * t,
+        v: a.v + (b.v - a.v) * t,
+      });
+      out.push(b);
+    }
+  }
+  return out;
+}
+
+function trisToBufferGeo(tris) {
+  if (!tris || tris.length === 0) return null;
+  const vCount = tris.length * 3;
+  const pos = new Float32Array(vCount * 3);
+  const nrm = new Float32Array(vCount * 3);
+  const uv = new Float32Array(vCount * 2);
+  const idx = new Uint32Array(vCount);
+  let vi = 0;
+  for (const [p0, p1, p2] of tris) {
+    for (const p of [p0, p1, p2]) {
+      pos[vi * 3] = p.x;
+      pos[vi * 3 + 1] = p.y;
+      pos[vi * 3 + 2] = p.z;
+      nrm[vi * 3] = p.nx;
+      nrm[vi * 3 + 1] = p.ny;
+      nrm[vi * 3 + 2] = p.nz;
+      uv[vi * 2] = p.u;
+      uv[vi * 2 + 1] = p.v;
+      idx[vi] = vi;
+      vi++;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  return g;
+}
+
+function splitGeoByXZBox(geo, xMin, xMax, zMin, zMax) {
+  const pos = geo.attributes.position;
+  const nrm = geo.attributes.normal;
+  const uv = geo.attributes.uv;
+  const idx = geo.index ? geo.index.array : null;
+  const insideTris = [];
+  const outsideTris = [];
+
+  const getV = (i) => ({
+    x: pos.getX(i),
+    y: pos.getY(i),
+    z: pos.getZ(i),
+    nx: nrm ? nrm.getX(i) : 0,
+    ny: nrm ? nrm.getY(i) : 1,
+    nz: nrm ? nrm.getZ(i) : 0,
+    u: uv ? uv.getX(i) : 0,
+    v: uv ? uv.getY(i) : 0,
+  });
+
+  const pushFan = (arr, poly) => {
+    for (let k = 1; k + 1 < poly.length; k++) {
+      arr.push([poly[0], poly[k], poly[k + 1]]);
+    }
+  };
+
+  const triCount = idx ? idx.length : pos.count;
+  for (let t = 0; t < triCount; t += 3) {
+    const i0 = idx ? idx[t] : t;
+    const i1 = idx ? idx[t + 1] : t + 1;
+    const i2 = idx ? idx[t + 2] : t + 2;
+    const tri = [getV(i0), getV(i1), getV(i2)];
+
+    const west = clipPolyAxis(tri, 'x', xMin, false);
+    if (west.length >= 3) pushFan(outsideTris, west);
+    const geXMin = clipPolyAxis(tri, 'x', xMin, true);
+    if (geXMin.length < 3) continue;
+
+    const east = clipPolyAxis(geXMin, 'x', xMax, true);
+    if (east.length >= 3) pushFan(outsideTris, east);
+    const midX = clipPolyAxis(geXMin, 'x', xMax, false);
+    if (midX.length < 3) continue;
+
+    const north = clipPolyAxis(midX, 'z', zMin, false);
+    if (north.length >= 3) pushFan(outsideTris, north);
+    const geZMin = clipPolyAxis(midX, 'z', zMin, true);
+    if (geZMin.length < 3) continue;
+
+    const south = clipPolyAxis(geZMin, 'z', zMax, true);
+    if (south.length >= 3) pushFan(outsideTris, south);
+    const boxIn = clipPolyAxis(geZMin, 'z', zMax, false);
+    if (boxIn.length >= 3) pushFan(insideTris, boxIn);
+  }
+
+  geo.dispose();
+  return {
+    inside: trisToBufferGeo(insideTris),
+    outside: trisToBufferGeo(outsideTris),
+  };
+}
+
 export class BuildingEngine {
   constructor(worldData, textures, { maxLights = 16 } = {}) {
     this.world = worldData;
@@ -711,31 +846,17 @@ export class BuildingEngine {
         fUv.setXY(i, vx * 0.34, vz * 0.34);
       }
       floorGeo.computeVertexNormals();
-      if (floorId === '1' && room.id === '176' && floorGeo.index) {
-        // Split Baker East Entrance Foyer (x >= 135.33) onto red terracotta quarry tiles, west spine onto terrazzo!
-        const fIdx = floorGeo.index.array;
-        const westIdx = [];
-        const eastIdx = [];
-        for (let i = 0; i < fIdx.length; i += 3) {
-          const i0 = fIdx[i], i1 = fIdx[i + 1], i2 = fIdx[i + 2];
-          const avgX = (fPos.getX(i0) + fPos.getX(i1) + fPos.getX(i2)) / 3;
-          const avgZ = (fPos.getZ(i0) + fPos.getZ(i1) + fPos.getZ(i2)) / 3;
-          if (avgX >= 135.33 && avgZ >= -6.8 && avgZ <= 2.5) {
-            eastIdx.push(i0, i1, i2);
-          } else {
-            westIdx.push(i0, i1, i2);
-          }
-        }
-        if (westIdx.length > 0) {
-          const wg = floorGeo.clone();
-          wg.setIndex(westIdx);
-          addGeo('terrazzoFloor', wg);
-        }
-        if (eastIdx.length > 0) {
-          const eg = floorGeo.clone();
-          eg.setIndex(eastIdx);
-          addGeo('bakerQuarryFloor', eg);
-        }
+      if (floorId === '1' && room.id === '176') {
+        // Exact vertical-plane split at x = 135.33: Baker East Foyer gets red quarry tile, west spine keeps terrazzo!
+        const { inside: eastFoyerFloor, outside: westSpineFloor } = splitGeoByXZBox(
+          floorGeo,
+          135.33,
+          160.0,
+          -6.75,
+          2.50
+        );
+        if (westSpineFloor) addGeo('terrazzoFloor', westSpineFloor);
+        if (eastFoyerFloor) addGeo('bakerQuarryFloor', eastFoyerFloor);
       } else {
         addGeo(this._pickFloorMat(room), floorGeo);
       }
@@ -752,25 +873,20 @@ export class BuildingEngine {
         cPos.setY(i, baseY + this.getSlopeY(vx) + roomH + ceilBias);
         cUv.setXY(i, vx * 0.32, vz * 0.32);
       }
-      // Flip triangle winding after Z negation so normal points downward (-Y)
+      // Flip triangle winding after Z negation so normal points strictly downward (-Y)
       const cIdx = ceilGeo.index.array;
-      const keptCeilIdx = [];
-      const omitBakerVaultCeil =
-        (floorId === '1' && room.id === '176') ||
-        (floorId === '2' && room.id === '275');
       for (let i = 0; i < cIdx.length; i += 3) {
-        const i0 = cIdx[i], i1 = cIdx[i + 2], i2 = cIdx[i + 1];
-        if (omitBakerVaultCeil) {
-          const maxVx = Math.max(cPos.getX(i0), cPos.getX(i1), cPos.getX(i2));
-          const avgVz = (cPos.getZ(i0) + cPos.getZ(i1) + cPos.getZ(i2)) / 3;
-          // Open the Baker East Double-Height Guastavino Barrel Vault & Balcony Bridge (x > 135.25)!
-          if (maxVx > 135.30 && avgVz > -6.65 && avgVz < 2.35) continue;
-        }
-        keptCeilIdx.push(i0, i1, i2);
+        const tmp = cIdx[i + 1];
+        cIdx[i + 1] = cIdx[i + 2];
+        cIdx[i + 2] = tmp;
       }
-      if (keptCeilIdx.length > 0) {
-        ceilGeo.setIndex(keptCeilIdx);
-        ceilGeo.computeVertexNormals();
+      ceilGeo.computeVertexNormals();
+      if (floorId === '1' && room.id === '176') {
+        // Open ONLY the exact Baker East Foyer & Balcony Soffit rectangle (x >= 135.33, z in [-5.69, 1.77]);
+        // Floor 2 (275) stops at x = 139.672 and keeps 100% of its y2 + 4.20m ceiling!
+        const { outside: keptCeil } = splitGeoByXZBox(ceilGeo, 135.33, 160.0, -5.69, 1.77);
+        if (keptCeil) addGeo(this._pickCeilingMat(room), keptCeil);
+      } else {
         addGeo(this._pickCeilingMat(room), ceilGeo);
       }
 
@@ -882,6 +998,49 @@ export class BuildingEngine {
               'creamGlazedBrick',
               makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.32, 0.32)
             );
+            continue;
+          }
+          // Floor 2 English 259 (z=-7.22) & 260 (z=+1.83) walls back directly onto the Baker East Atrium vault (z=-5.69..+1.77),
+          // NOT outer space! Render a clean FrontSide interior wall + backlit arched clerestory lunette facing into 259/260 so
+          // nothing protrudes into or flickers with the Atrium!
+          const isAtriumBackingWall2 =
+            floorId === '2' &&
+            ((room.id === '259' && Math.abs(eMidZ + 7.22) < 0.25 && eMidX > 139.4 && eMidX < 152.0) ||
+             (room.id === '260' && Math.abs(eMidZ - 1.83) < 0.25 && eMidX > 139.0 && eMidX < 152.5));
+          if (isAtriumBackingWall2) {
+            addGeo(
+              baseWallMat,
+              makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.26, 1.0 / roomH)
+            );
+            // Interior arched clerestory lunette window centered at x = 147.05 looking into the warm Atrium vault
+            const lxC = 147.05;
+            if (Math.min(x1, x2) < lxC - 2.3 && Math.max(x1, x2) > lxC + 2.3) {
+              const lRad = 2.25;
+              const lyBase = baseY + this.getSlopeY(lxC) + 0.34;
+              const lzIn = z1 + inz * 0.028;
+              for (let f = 0; f < 14; f++) {
+                const a0 = (f / 14) * Math.PI;
+                const a1 = ((f + 1) / 14) * Math.PI;
+                const gFan = new THREE.BufferGeometry();
+                const pFan = new Float32Array([
+                  lxC, lyBase, lzIn,
+                  lxC + Math.cos(a0) * lRad, lyBase + Math.sin(a0) * lRad * 0.86, lzIn,
+                  lxC + Math.cos(a1) * lRad, lyBase + Math.sin(a1) * lRad * 0.86, lzIn,
+                ]);
+                const nFan = new Float32Array([0, 0, inz, 0, 0, inz, 0, 0, inz]);
+                const uvFan = new Float32Array([0.5, 0, 0.5 + 0.5 * Math.cos(a0), Math.sin(a0), 0.5 + 0.5 * Math.cos(a1), Math.sin(a1)]);
+                gFan.setAttribute('position', new THREE.BufferAttribute(pFan, 3));
+                gFan.setAttribute('normal', new THREE.BufferAttribute(nFan, 3));
+                gFan.setAttribute('uv', new THREE.BufferAttribute(uvFan, 2));
+                gFan.setIndex(inz > 0 ? [0, 2, 1] : [0, 1, 2]);
+                addGeo('lunetteGlowGlass', gFan);
+              }
+              addGeo('woodTrim', makeOrientedBox(lxC, lyBase, lzIn + inz * 0.02, lRad * 2.06, 0.08, 0.06, 0));
+              for (const mxOff of [-1.25, -0.42, 0.42, 1.25]) {
+                const mh = Math.sqrt(Math.max(0.05, 1 - (mxOff / lRad) ** 2)) * lRad * 0.86;
+                addGeo('darkBronzeMullion', makeOrientedBox(lxC + mxOff, lyBase + mh * 0.5, lzIn + inz * 0.015, 0.055, mh, 0.04, 0));
+              }
+            }
             continue;
           }
 
@@ -1467,14 +1626,15 @@ export class BuildingEngine {
     const y2 = (x) => this.getFloorY('2', x); // = y1(x) + 4.40
 
     // -----------------------------------------------------------------------
-    // 1. Double-Height Herringbone Guastavino Barrel Vault (x = 135.25..154.88)
+    // 1. Double-Height Herringbone Guastavino Barrel Vault (STRICTLY EAST OF X_BALCONY: 139.672..154.85)
+    //    West of X_BALCONY on Floor 2 is the open English cross-corridor leading to 259 & 260!
     // -----------------------------------------------------------------------
     const VAULT_SPRING_H = 4.56; // above y1(x); crown reaches y1 + 4.56 + 3.73 = y1 + 8.29m!
-    const xSegs = 8;
+    const xSegs = 7;
     const thSegs = 24;
     for (let ix = 0; ix < xSegs; ix++) {
-      const xa = 135.25 + ((X_EAST - 135.25) * ix) / xSegs;
-      const xb = 135.25 + ((X_EAST - 135.25) * (ix + 1)) / xSegs;
+      const xa = X_BALCONY + ((X_EAST - X_BALCONY) * ix) / xSegs;
+      const xb = X_BALCONY + ((X_EAST - X_BALCONY) * (ix + 1)) / xSegs;
       const yaBase = y1(xa) + VAULT_SPRING_H;
       const ybBase = y1(xb) + VAULT_SPRING_H;
 
@@ -1497,8 +1657,8 @@ export class BuildingEngine {
         const ny = -Math.sin(tm);
         const nz = Math.cos(tm);
         const nrm = new Float32Array([0, ny, nz, 0, ny, nz, 0, ny, nz, 0, ny, nz]);
-        const arc0 = it * (Math.PI * R_VAULT / thSegs) * 0.34;
-        const arc1 = (it + 1) * (Math.PI * R_VAULT / thSegs) * 0.34;
+        const arc0 = it * ((Math.PI * R_VAULT) / thSegs) * 0.34;
+        const arc1 = (it + 1) * ((Math.PI * R_VAULT) / thSegs) * 0.34;
         const uvs = new Float32Array([
           xa * 0.34, arc0,
           xb * 0.34, arc0,
@@ -1509,24 +1669,25 @@ export class BuildingEngine {
         g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
         g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         g.setIndex([0, 1, 2, 0, 2, 3]);
-        addGeo('guastavinoDouble', g);
+        addGeo('guastavinoCeiling', g);
       }
     }
 
-    // Projecting transverse Guastavino arch ribs + the Cream Glazed-Brick Balcony Triumphal Arch!
+    // Projecting transverse Guastavino arch ribs across the East Foyer barrel vault + Triumphal Arch at X_BALCONY!
     const ribSpecs = [
-      { x: X_BRIDGE_W + 0.08, mat: 'creamGlazedBrickDouble', w: 0.34, thick: 0.16 },
-      { x: X_BALCONY,         mat: 'creamGlazedBrickDouble', w: 0.42, thick: 0.22 },
-      { x: 143.45,            mat: 'guastavinoDouble',       w: 0.28, thick: 0.10 },
-      { x: 147.10,            mat: 'guastavinoDouble',       w: 0.28, thick: 0.10 },
-      { x: 150.75,            mat: 'guastavinoDouble',       w: 0.28, thick: 0.10 },
-      { x: X_EAST - 0.18,     mat: 'creamGlazedBrickDouble', w: 0.36, thick: 0.20 },
+      { x: X_BALCONY + 0.14, mat: 'creamGlazedBrick',  w: 0.28, thick: 0.18, minHAboveY1: 5.52 }, // strictly above parapet coping!
+      { x: 143.55,           mat: 'guastavinoCeiling', w: 0.28, thick: 0.10, minHAboveY1: 4.56 },
+      { x: 147.05,           mat: 'guastavinoCeiling', w: 0.28, thick: 0.10, minHAboveY1: 4.56 },
+      { x: 150.55,           mat: 'guastavinoCeiling', w: 0.28, thick: 0.10, minHAboveY1: 4.56 },
+      { x: X_EAST - 0.18,    mat: 'creamGlazedBrick',  w: 0.32, thick: 0.18, minHAboveY1: 4.56 },
     ];
     for (const rb of ribSpecs) {
       const ry0 = y1(rb.x) + VAULT_SPRING_H;
-      for (let it = 0; it < 20; it++) {
-        const tm = ((it + 0.5) / 20) * Math.PI;
-        const segLen = (Math.PI * R_VAULT) / 20 + 0.03;
+      for (let it = 0; it < 22; it++) {
+        const tm = ((it + 0.5) / 22) * Math.PI;
+        const hCenter = VAULT_SPRING_H + Math.sin(tm) * (R_VAULT - rb.thick * 0.45);
+        if (hCenter < rb.minHAboveY1) continue;
+        const segLen = (Math.PI * R_VAULT) / 22 + 0.025;
         const rz = Z_MID - Math.cos(tm) * (R_VAULT - rb.thick * 0.45);
         const ry = ry0 + Math.sin(tm) * (R_VAULT - rb.thick * 0.45);
         const box = new THREE.BoxGeometry(rb.w, rb.thick, segLen);
@@ -1536,65 +1697,85 @@ export class BuildingEngine {
       }
     }
 
-    // West gable closure above Floor 2 ceiling at x = 135.25 so the high barrel vault is watertight!
+    // Upper spandrel closure at x = X_BALCONY above the Triumphal Arch up to Floor 2's ceiling (y2 + 4.20 = y1 + 8.60)
+    // so looking East from Floor 2 or West from Floor 1 is 100% watertight with zero overlap!
     {
-      const xw = 135.25;
-      const ySpring = y1(xw) + VAULT_SPRING_H;
-      const yCeil2 = y2(xw) + 4.18; // ~y1 + 8.58 (above vault crown y1+8.29, seals between y2+4.18 & vault)
-      for (let it = 0; it < 18; it++) {
-        const t0 = (it / 18) * Math.PI;
-        const t1 = ((it + 1) / 18) * Math.PI;
+      const xb = X_BALCONY;
+      const ySpring = y1(xb) + VAULT_SPRING_H;
+      const yCeil2 = y2(xb) + 4.20;
+      for (let it = 0; it < 20; it++) {
+        const t0 = (it / 20) * Math.PI;
+        const t1 = ((it + 1) / 20) * Math.PI;
         const z0 = Z_MID - Math.cos(t0) * R_VAULT;
         const z1 = Z_MID - Math.cos(t1) * R_VAULT;
-        const h0 = Math.max(4.18, VAULT_SPRING_H - 4.40 + Math.sin(t0) * R_VAULT);
-        const h1 = Math.max(4.18, VAULT_SPRING_H - 4.40 + Math.sin(t1) * R_VAULT);
-        if (ySpring + Math.sin(t0) * R_VAULT > y2(xw) + 4.15 || ySpring + Math.sin(t1) * R_VAULT > y2(xw) + 4.15) {
+        const archY0 = ySpring + Math.sin(t0) * R_VAULT;
+        const archY1 = ySpring + Math.sin(t1) * R_VAULT;
+        addGeo(
+          'creamGlazedBrick',
+          makeSlopedQuad(xb - 0.02, z0, archY0, yCeil2, xb - 0.02, z1, archY1, yCeil2, -1, 0, 0.32, 0.32)
+        );
+      }
+      // If on Floor 1, cap the Floor 2 Balcony ceiling (x = 135.33..139.672) at y2 + 4.19m so looking up over the
+      // herringbone balcony parapet from Floor 1 shows the authentic second-floor Guastavino vault (Photos 1 & 2)!
+      if (floorId === '1') {
+        const gBalCeil = new THREE.PlaneGeometry(X_BALCONY - X_BRIDGE_W, Z_SOUTH - Z_NORTH, 2, 1);
+        gBalCeil.rotateX(Math.PI * 0.5); // normal strictly (0, -1, 0)
+        const pBC = gBalCeil.attributes.position;
+        const midBX = (X_BRIDGE_W + X_BALCONY) * 0.5;
+        for (let i = 0; i < pBC.count; i++) {
+          const wx = pBC.getX(i) + midBX;
+          const wz = pBC.getZ(i) + Z_MID;
+          pBC.setXYZ(i, wx, y2(wx) + 4.19, wz);
+        }
+        gBalCeil.computeVertexNormals();
+        addGeo('guastavinoCeiling', gBalCeil);
+        addGeo(
+          'creamGlazedBrick',
+          makeSlopedQuad(X_BRIDGE_W, Z_NORTH, y1(X_BRIDGE_W) + 4.20, y2(X_BRIDGE_W) + 4.19, X_BRIDGE_W, Z_SOUTH, y1(X_BRIDGE_W) + 4.20, y2(X_BRIDGE_W) + 4.19, 1, 0, 0.32, 0.32)
+        );
+        for (const [wzSide, inNz] of [[Z_NORTH, 1], [Z_SOUTH, -1]]) {
           addGeo(
-            'creamGlazedBrickDouble',
-            makeSlopedQuad(
-              xw, z0, y2(xw) + 4.16, ySpring + Math.sin(t0) * R_VAULT,
-              xw, z1, y2(xw) + 4.16, ySpring + Math.sin(t1) * R_VAULT,
-              1, 0, 0.3, 0.3
-            )
+            'creamGlazedBrick',
+            makeSlopedQuad(X_BRIDGE_W, wzSide, y1(X_BRIDGE_W) + 4.20, y2(X_BRIDGE_W) + 4.19, X_BALCONY, wzSide, y1(X_BALCONY) + 4.20, y2(X_BALCONY) + 4.19, 0, inNz, 0.32, 0.32)
           );
         }
-        void h0; void h1;
       }
     }
 
     // -----------------------------------------------------------------------
-    // 2. Molded Limestone Cornices & Upper Semicircular Lunette Windows (Photos 1 & 4)
+    // 2. Molded Limestone Cornices & Semicircular Lunette Windows (STRICTLY X_BALCONY..X_EAST)
+    //    Starts at y1 + 4.20m (edge-to-edge above Floor 1's 4.20m walls — ZERO coplanar overlap!)
     // -----------------------------------------------------------------------
     for (const side of [-1, 1]) {
       const wz = side < 0 ? Z_NORTH : Z_SOUTH;
-      const inNz = side < 0 ? 1 : -1; // pointing inward toward Z_MID
-      // Continuous upper cream-brick frieze (4.16..4.58m above y1) + projecting grey-buff limestone cornice!
+      const inNz = side < 0 ? 1 : -1;
       addGeo(
-        'creamGlazedBrickDouble',
+        'creamGlazedBrick',
         makeSlopedQuad(
-          X_BRIDGE_W, wz, y1(X_BRIDGE_W) + 4.08, y1(X_BRIDGE_W) + VAULT_SPRING_H + 0.06,
-          X_EAST,     wz, y1(X_EAST) + 4.08,     y1(X_EAST) + VAULT_SPRING_H + 0.06,
+          X_BALCONY, wz, y1(X_BALCONY) + 4.20, y1(X_BALCONY) + VAULT_SPRING_H + 0.04,
+          X_EAST,    wz, y1(X_EAST) + 4.20,    y1(X_EAST) + VAULT_SPRING_H + 0.04,
           0, inNz, 0.32, 0.32
         )
       );
-      const cornLen = X_EAST - X_BRIDGE_W;
-      const cornMidX = (X_BRIDGE_W + X_EAST) * 0.5;
+      const cornX0 = X_BALCONY + 0.28;
+      const cornX1 = X_EAST - 0.20;
+      const cornLen = cornX1 - cornX0;
+      const cornMidX = (cornX0 + cornX1) * 0.5;
       addGeo(
         'corniceStone',
-        makeOrientedBox(cornMidX, y1(cornMidX) + 4.38, wz + inNz * 0.12, cornLen, 0.24, 0.28, 0)
+        makeOrientedBox(cornMidX, y1(cornMidX) + 4.40, wz + inNz * 0.14, cornLen, 0.22, 0.26, 0)
       );
       addGeo(
         'corniceStone',
-        makeOrientedBox(cornMidX, y1(cornMidX) + 4.02, wz + inNz * 0.07, cornLen, 0.14, 0.16, 0)
+        makeOrientedBox(cornMidX, y1(cornMidX) + 4.08, wz + inNz * 0.09, cornLen, 0.12, 0.16, 0)
       );
 
       // Semicircular Lunette Clerestory Window centered at x = 147.05 (above BH 161 & BH 160 storefronts!)
       const lxC = 147.05;
       const lRad = 2.45;
       const lyBase = y1(lxC) + VAULT_SPRING_H + 0.04;
-      const lzPane = wz + inNz * 0.08;
+      const lzPane = wz + inNz * 0.06;
 
-      // Glowing semicircular fanlight lunette disc (16 radial segments)
       const fanSegs = 16;
       for (let f = 0; f < fanSegs; f++) {
         const a0 = (f / fanSegs) * Math.PI;
@@ -1613,56 +1794,53 @@ export class BuildingEngine {
         gFan.setIndex(inNz > 0 ? [0, 2, 1] : [0, 1, 2]);
         addGeo('lunetteGlowGlass', gFan);
 
-        // Cream-brick archivolt ring framing the lunette
         const am = (a0 + a1) * 0.5;
-        const archBox = new THREE.BoxGeometry(0.36, 0.18, 0.18);
+        const archBox = new THREE.BoxGeometry(0.36, 0.18, 0.14);
         archBox.rotateZ(am - Math.PI * 0.5);
         archBox.translate(
           lxC + Math.cos(am) * (lRad + 0.08),
           lyBase + Math.sin(am) * (lRad * 0.88 + 0.08),
-          lzPane + inNz * 0.04
+          lzPane + inNz * 0.06
         );
-        addGeo('creamGlazedBrickDouble', archBox);
+        addGeo('creamGlazedBrick', archBox);
       }
-      // Dark-bronze vertical & horizontal muntin bars across the lunette window (Photo 4!)
       for (const mxOff of [-1.45, -0.52, 0.52, 1.45]) {
         const mh = Math.sqrt(Math.max(0.05, 1 - (mxOff / lRad) ** 2)) * lRad * 0.88;
-        addGeo('darkBronzeMullion', makeOrientedBox(lxC + mxOff, lyBase + mh * 0.5, lzPane + inNz * 0.02, 0.065, mh, 0.08, 0));
+        addGeo('darkBronzeMullion', makeOrientedBox(lxC + mxOff, lyBase + mh * 0.5, lzPane + inNz * 0.03, 0.065, mh, 0.05, 0));
       }
-      addGeo('darkBronzeMullion', makeOrientedBox(lxC, lyBase + 0.92, lzPane + inNz * 0.02, lRad * 1.72, 0.06, 0.08, 0));
-      addGeo('darkBronzeMullion', makeOrientedBox(lxC, lyBase + 0.04, lzPane + inNz * 0.03, lRad * 2.04, 0.08, 0.12, 0));
+      addGeo('darkBronzeMullion', makeOrientedBox(lxC, lyBase + 0.92, lzPane + inNz * 0.03, lRad * 1.72, 0.06, 0.05, 0));
+      addGeo('darkBronzeMullion', makeOrientedBox(lxC, lyBase + 0.04, lzPane + inNz * 0.04, lRad * 2.04, 0.08, 0.08, 0));
     }
 
     // -----------------------------------------------------------------------
-    // 3. The Floor 2 Balcony Bridge & Herringbone Parapet (x = 135.33..139.672)
+    // 3. Zero-Flicker Floor 2 Balcony Bridge Soffit & True-Recessed Herringbone Parapet
+    //    Partitioned into strictly disjoint FrontSide bands so NO two surfaces share a plane!
     // -----------------------------------------------------------------------
-    const archSpanHalf = R_VAULT - 0.42; // 3.31m clear arch span between cream-brick side piers
+    const archSpanHalf = R_VAULT - 0.42; // 3.31m clear arch span
     const archRise = 0.52;               // rises from y1 + 3.62m at springing to y1 + 4.14m at crown!
     const archSpringH = 3.62;
 
-    // Cream glazed-brick side piers supporting the balcony bridge on North & South
-    for (const [pz0, pz1] of [[Z_NORTH, Z_MID - archSpanHalf], [Z_MID + archSpanHalf, Z_SOUTH]]) {
-      const pMidZ = (pz0 + pz1) * 0.5;
-      const pW = Math.abs(pz1 - pz0);
-      const pLen = X_BALCONY - X_BRIDGE_W;
-      const pMidX = (X_BRIDGE_W + X_BALCONY) * 0.5;
-      addGeo(
-        'creamGlazedBrickDouble',
-        makeOrientedBox(pMidX, y1(pMidX) + 2.75, pMidZ, pLen, 5.50, pW, 0)
-      );
-    }
-
-    // Curved segmental cream-brick soffit under the Floor 2 Balcony Bridge (Photos 1 & 2!)
+    const zStations = [Z_NORTH];
     const segN = 16;
-    for (let s = 0; s < segN; s++) {
-      const u0 = -1 + (2 * s) / segN;
-      const u1 = -1 + (2 * (s + 1)) / segN;
-      const za = Z_MID + u0 * archSpanHalf;
-      const zb = Z_MID + u1 * archSpanHalf;
-      const ha = archSpringH + (1 - u0 * u0) * archRise;
-      const hb = archSpringH + (1 - u1 * u1) * archRise;
+    for (let s = 0; s <= segN; s++) {
+      zStations.push(Z_MID + (-1 + (2 * s) / segN) * archSpanHalf);
+    }
+    zStations.push(Z_SOUTH);
 
-      // Underside soffit quad from X_BRIDGE_W to X_BALCONY
+    const soffitHAtZ = (z) => {
+      const u = (z - Z_MID) / archSpanHalf;
+      if (Math.abs(u) >= 1) return archSpringH;
+      return archSpringH + (1 - u * u) * archRise;
+    };
+
+    for (let i = 0; i + 1 < zStations.length; i++) {
+      const za = zStations[i];
+      const zb = zStations[i + 1];
+      if (zb - za < 1e-4) continue;
+      const ha = soffitHAtZ(za);
+      const hb = soffitHAtZ(zb);
+
+      // Underside soffit quad from X_BRIDGE_W to X_BALCONY (normal strictly -Y)
       const gSof = new THREE.BufferGeometry();
       const posS = new Float32Array([
         X_BRIDGE_W, y1(X_BRIDGE_W) + ha, za,
@@ -1671,52 +1849,69 @@ export class BuildingEngine {
         X_BRIDGE_W, y1(X_BRIDGE_W) + hb,  zb,
       ]);
       const nrmS = new Float32Array([0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0]);
-      const uvS = new Float32Array([0, s * 0.2, 1.4, s * 0.2, 1.4, (s + 1) * 0.2, 0, (s + 1) * 0.2]);
+      const uvS = new Float32Array([0, (za - Z_NORTH) * 0.34, 1.48, (za - Z_NORTH) * 0.34, 1.48, (zb - Z_NORTH) * 0.34, 0, (zb - Z_NORTH) * 0.34]);
       gSof.setAttribute('position', new THREE.BufferAttribute(posS, 3));
       gSof.setAttribute('normal', new THREE.BufferAttribute(nrmS, 3));
       gSof.setAttribute('uv', new THREE.BufferAttribute(uvS, 2));
       gSof.setIndex([0, 2, 1, 0, 3, 2]);
-      addGeo('guastavinoDouble', gSof);
+      addGeo('guastavinoCeiling', gSof);
 
-      // East & West vertical cream-brick arch spandrel faces rising from ha/hb up to y2 + 0.16!
-      for (const [xFace, nxFace] of [[X_BALCONY, 1], [X_BRIDGE_W, -1]]) {
-        const yTop = y2(xFace) + 0.16;
-        addGeo(
-          'creamGlazedBrickDouble',
-          makeSlopedQuad(
-            xFace, za, y1(xFace) + ha, yTop,
-            xFace, zb, y1(xFace) + hb, yTop,
-            nxFace, 0, 0.35, 0.35
-          )
-        );
-      }
+      // West arch spandrel at X_BRIDGE_W sealing soffit up to Floor 1's 4.20m ceiling (normal -X)
+      addGeo(
+        'creamGlazedBrick',
+        makeSlopedQuad(
+          X_BRIDGE_W, za, y1(X_BRIDGE_W) + ha, y1(X_BRIDGE_W) + 4.20,
+          X_BRIDGE_W, zb, y1(X_BRIDGE_W) + hb, y1(X_BRIDGE_W) + 4.20,
+          -1, 0, 0.35, 0.35
+        )
+      );
+
+      // East lower arch spandrel at X_BALCONY rising from ha/hb strictly up to y2(X_BALCONY) (normal +X)
+      addGeo(
+        'creamGlazedBrick',
+        makeSlopedQuad(
+          X_BALCONY, za, y1(X_BALCONY) + ha, y2(X_BALCONY),
+          X_BALCONY, zb, y1(X_BALCONY) + hb, y2(X_BALCONY),
+          1, 0, 0.35, 0.35
+        )
+      );
     }
 
-    // Waist-high Balcony Parapet at x = X_BALCONY (y2 .. y2 + 1.06m) with Recessed Herringbone Terracotta Panel!
-    const yBal2 = y2(X_BALCONY);
-    const parSpan = archSpanHalf * 2 + 0.18;
-    // Solid cream-brick parapet core (waist-high, 1.02m tall so Floor 2 walker at eye=1.68m looks straight over it!)
-    addGeo(
-      'creamGlazedBrickDouble',
-      makeOrientedBox(X_BALCONY - 0.11, yBal2 + 0.51, Z_MID, 0.22, 1.02, parSpan, 0)
-    );
-    // Iconic recessed Herringbone Terracotta Guastavino Panel on the East face of the Balcony (Photos 1 & 2!)
-    addGeo(
-      'guastavinoDouble',
-      makeOrientedBox(X_BALCONY + 0.012, yBal2 + 0.56, Z_MID, 0.025, 0.70, parSpan - 0.88, 0)
-    );
-    // Dark limestone/bronze coping rail along the top of the parapet (y2 + 1.05m)
-    addGeo(
-      'darkBronzeMullion',
-      makeOrientedBox(X_BALCONY - 0.10, yBal2 + 1.05, Z_MID, 0.30, 0.07, parSpan + 0.30, 0)
-    );
+    // Waist-high Balcony Parapet (y2 .. y2 + 1.02m, z = -5.54 .. +1.56 — clears 259 & 260 doorways completely!)
+    {
+      const yB = y2(X_BALCONY);
+      const xEastFace = X_BALCONY;          // 139.672 (East face, normal +X)
+      const xPanelFace = X_BALCONY - 0.035; // 139.637 (True 35mm recessed Herringbone panel, normal +X — ZERO Z-fighting!)
+      const xWestFace = X_BALCONY - 0.23;   // 139.442 (Floor 2 walkway inner face, normal -X)
+      const zParN = -5.54;
+      const zParS = 1.56;
+      const zPanN = -4.82;
+      const zPanS = 0.90;
+      const hBot = 0.18;
+      const hTop = 0.88;
+      const hPar = 1.02;
 
-    if (floorId === '1') {
-      // Visible Floor 2 balcony deck & upper corridor arch backdrop when looking UP from Floor 1!
-      const bMidX = (X_BRIDGE_W + X_BALCONY) * 0.5;
+      // East Face border frame (4 non-overlapping cream-brick quads around the recessed herringbone panel!)
+      addGeo('creamGlazedBrick', makeSlopedQuad(xEastFace, Z_NORTH, yB, yB + hBot, xEastFace, Z_SOUTH, yB, yB + hBot, 1, 0, 0.35, 0.35));
+      addGeo('creamGlazedBrick', makeSlopedQuad(xEastFace, Z_NORTH, yB + hTop, yB + hPar, xEastFace, Z_SOUTH, yB + hTop, yB + hPar, 1, 0, 0.35, 0.35));
+      addGeo('creamGlazedBrick', makeSlopedQuad(xEastFace, Z_NORTH, yB + hBot, yB + hTop, xEastFace, zPanN, yB + hBot, yB + hTop, 1, 0, 0.35, 0.35));
+      addGeo('creamGlazedBrick', makeSlopedQuad(xEastFace, zPanS, yB + hBot, yB + hTop, xEastFace, Z_SOUTH, yB + hBot, yB + hTop, 1, 0, 0.35, 0.35));
+
+      // True 35mm Recessed Herringbone Terracotta Panel + side reveal returns (Photos 1 & 2!)
+      addGeo('guastavinoCeiling', makeSlopedQuad(xPanelFace, zPanN, yB + hBot, yB + hTop, xPanelFace, zPanS, yB + hBot, yB + hTop, 1, 0, 0.42, 0.42));
+      addGeo('creamGlazedBrick', makeSlopedQuad(xPanelFace, zPanN, yB + hBot, yB + hTop, xEastFace, zPanN, yB + hBot, yB + hTop, 0, 1, 0.35, 0.35));
+      addGeo('creamGlazedBrick', makeSlopedQuad(xPanelFace, zPanS, yB + hBot, yB + hTop, xEastFace, zPanS, yB + hBot, yB + hTop, 0, -1, 0.35, 0.35));
+
+      // Floor 2 West Inner Face (facing Floor 2 walker) + North/South jamb endcaps
+      const yBW = y2(xWestFace);
+      addGeo('creamGlazedBrick', makeSlopedQuad(xWestFace, zParN, yBW, yBW + hPar, xWestFace, zParS, yBW, yBW + hPar, -1, 0, 0.35, 0.35));
+      addGeo('creamGlazedBrick', makeSlopedQuad(xWestFace, zParN, yBW, yBW + hPar, xEastFace, zParN, yB, yB + hPar, 0, -1, 0.35, 0.35));
+      addGeo('creamGlazedBrick', makeSlopedQuad(xWestFace, zParS, yBW, yBW + hPar, xEastFace, zParS, yB, yB + hPar, 0, 1, 0.35, 0.35));
+
+      // Dark limestone/bronze coping rail sitting strictly ABOVE y2 + 1.02m (y2 + 1.02 .. y2 + 1.09m)
       addGeo(
-        'terrazzoFloor',
-        makeOrientedBox(bMidX, y2(bMidX), Z_MID, X_BALCONY - X_BRIDGE_W, 0.06, R_VAULT * 2, 0)
+        'darkBronzeMullion',
+        makeOrientedBox((xWestFace + xEastFace) * 0.5, yB + hPar + 0.036, (zParN + zParS) * 0.5, (xEastFace - xWestFace) + 0.06, 0.07, (zParS - zParN) + 0.06, 0)
       );
     }
 
@@ -1732,7 +1927,7 @@ export class BuildingEngine {
     // Cream-brick side piers & upper spandrel corners framing the 2-story semicircular arch
     for (const [za, zb] of [[Z_NORTH, pZMid - pHalfW], [pZMid + pHalfW, Z_SOUTH]]) {
       addGeo(
-        'creamGlazedBrickDouble',
+        'creamGlazedBrick',
         makeSlopedQuad(xPortal, za, yEast1, yEast1 + VAULT_SPRING_H + R_VAULT, xPortal, zb, yEast1, yEast1 + VAULT_SPRING_H + R_VAULT, -1, 0, 0.32, 0.32)
       );
     }
@@ -1747,7 +1942,7 @@ export class BuildingEngine {
       const vltYa = yEast1 + VAULT_SPRING_H + Math.sqrt(Math.max(0, R_VAULT * R_VAULT - (za - Z_MID) ** 2));
       const vltYb = yEast1 + VAULT_SPRING_H + Math.sqrt(Math.max(0, R_VAULT * R_VAULT - (zb - Z_MID) ** 2));
       addGeo(
-        'creamGlazedBrickDouble',
+        'creamGlazedBrick',
         makeSlopedQuad(xPortal, za, winYa, Math.max(winYa + 0.15, vltYa + 0.08), xPortal, zb, winYb, Math.max(winYb + 0.15, vltYb + 0.08), -1, 0, 0.32, 0.32)
       );
 
@@ -1799,14 +1994,12 @@ export class BuildingEngine {
     const vX0 = 153.37, vX1 = xPortal;
     const vZ0 = -3.51, vZ1 = 0.12, vZM = (vZ0 + vZ1) * 0.5, vW = vZ1 - vZ0;
     const vH = 3.02;
-    // Vestibule roof cap & glazed front/sides
     addGeo('darkBronzeMullion', makeOrientedBox((vX0 + vX1) * 0.5, yEast1 + vH, vZM, vX1 - vX0 + 0.12, 0.12, vW + 0.12, 0));
     addGeo('storefrontGlass', makeSlopedQuad(vX0, vZ0, yEast1 + 0.25, yEast1 + vH, vX0, vZ1, yEast1 + 0.25, yEast1 + vH, -1, 0, 1, 1));
     for (const vzSide of [vZ0, vZ1]) {
       addGeo('storefrontGlass', makeSlopedQuad(vX0, vzSide, yEast1 + 0.25, yEast1 + vH, vX1, vzSide, yEast1 + 0.25, yEast1 + vH, 0, vzSide < vZM ? -1 : 1, 1, 1));
       addGeo('darkBronzeMullion', makeOrientedBox((vX0 + vX1) * 0.5, yEast1 + vH * 0.5, vzSide, 0.08, vH, 0.08, 0));
     }
-    // Double entrance doors + transom & brass push-bars on front of airlock (x = 153.37)
     for (const dz of [vZ0, -2.55, -1.70, -0.84, vZ1]) {
       addGeo('darkBronzeMullion', makeOrientedBox(vX0, yEast1 + vH * 0.5, dz, 0.10, vH, 0.085, 0));
     }
@@ -1824,9 +2017,10 @@ export class BuildingEngine {
     // 5. Shared Foyer Furnishings, Sconces, Plaques & Floor-2 Look-Down Shell
     // -----------------------------------------------------------------------
     if (floorId === '2') {
-      // Render the complete Floor 1 Baker Entrance Foyer below the balcony so looking down from Floor 2 English matches Photo 1!
-      const fMidX = (X_BRIDGE_W + X_EAST) * 0.5;
-      const gFl1 = new THREE.PlaneGeometry(X_EAST - X_BRIDGE_W, Z_SOUTH - Z_NORTH + 0.8, 6, 1);
+      // Render the Floor 1 Baker Entrance Foyer below the balcony (strictly x = X_BALCONY..X_EAST)
+      // so looking down from Floor 2 English matches Photo 1 with zero overlap!
+      const fMidX = (X_BALCONY + X_EAST) * 0.5;
+      const gFl1 = new THREE.PlaneGeometry(X_EAST - X_BALCONY, Z_SOUTH - Z_NORTH + 0.4, 5, 1);
       gFl1.rotateX(-Math.PI * 0.5);
       const pFl1 = gFl1.attributes.position;
       for (let i = 0; i < pFl1.count; i++) {
@@ -1837,28 +2031,29 @@ export class BuildingEngine {
       gFl1.computeVertexNormals();
       addGeo('bakerQuarryFloor', gFl1);
 
-      // Lower North & South glazed-brick piers + glowing BH 161 (Philosophy) & BH 160 (Advising) storefronts!
+      // Lower North & South glazed-brick piers (y1 .. y1 + 4.20m) + glowing BH 161 (Philosophy) & BH 160 (Advising) storefronts!
       for (const side of [-1, 1]) {
         const wz = side < 0 ? Z_NORTH : Z_SOUTH;
         const inNz = side < 0 ? 1 : -1;
-        // West & East glazed-brick piers flanking the 5.1m storefront
-        for (const [xa, xb] of [[X_BRIDGE_W, 144.45], [149.65, X_EAST]]) {
+        for (const [xa, xb] of [[X_BALCONY, 144.45], [149.65, X_EAST]]) {
           addGeo(
-            'creamGlazedBrickDouble',
-            makeSlopedQuad(xa, wz, y1(xa), y1(xa) + 4.10, xb, wz, y1(xb), y1(xb) + 4.10, 0, inNz, 0.32, 0.32)
+            'creamGlazedBrick',
+            makeSlopedQuad(xa, wz, y1(xa), y1(xa) + 4.20, xb, wz, y1(xb), y1(xb) + 4.20, 0, inNz, 0.32, 0.32)
           );
         }
-        // Warm illuminated interior alcove backdrop behind the 5.1m storefront glass!
-        const backZ = wz - inNz * 1.45;
+        addGeo(
+          'creamGlazedBrick',
+          makeSlopedQuad(144.45, wz, y1(144.45) + 3.88, y1(144.45) + 4.20, 149.65, wz, y1(149.65) + 3.88, y1(149.65) + 4.20, 0, inNz, 0.32, 0.32)
+        );
+        const backZ = wz - inNz * 1.40;
         addGeo(
           'lunetteGlowGlass',
-          makeSlopedQuad(144.45, backZ, y1(144.45), y1(144.45) + 3.95, 149.65, backZ, y1(149.65), y1(149.65) + 3.95, 0, inNz, 1, 1)
+          makeSlopedQuad(144.45, backZ, y1(144.45), y1(144.45) + 3.90, 149.65, backZ, y1(149.65), y1(149.65) + 3.90, 0, inNz, 1, 1)
         );
         addGeo(
           'parquetFloor',
-          makeOrientedBox(147.05, y1(147.05) + 0.01, (wz + backZ) * 0.5, 5.25, 0.03, 1.50, 0)
+          makeOrientedBox(147.05, y1(147.05) + 0.01, (wz + backZ) * 0.5, 5.20, 0.02, 1.38, 0)
         );
-        // Full-height dark-bronze 3-bay storefront mullion grid + clear glass
         const sfY = y1(147.05);
         addGeo('darkBronzeMullion', makeOrientedBox(147.05, sfY + 0.18, wz, 5.20, 0.36, 0.14, 0));
         addGeo('storefrontGlass', makeSlopedQuad(144.45, wz, sfY + 0.36, sfY + 3.88, 149.65, wz, sfY + 0.36, sfY + 3.88, 0, inNz, 1, 1));
@@ -1873,15 +2068,15 @@ export class BuildingEngine {
 
     // Charcoal Entrance Carpet Runner down the center of the quarry-tile foyer + storefront mats (Photos 1, 2, 5!)
     {
-      const rMidX = 145.4;
-      const rLen = 15.6;
-      const gRun = new THREE.PlaneGeometry(rLen, 1.88, 5, 1);
+      const rX0 = 139.85, rX1 = 153.20;
+      const rMidX = (rX0 + rX1) * 0.5;
+      const gRun = new THREE.PlaneGeometry(rX1 - rX0, 1.88, 5, 1);
       gRun.rotateX(-Math.PI * 0.5);
       const pR = gRun.attributes.position;
       for (let i = 0; i < pR.count; i++) {
         const wx = pR.getX(i) + rMidX;
         const wz = pR.getZ(i) + pZMid;
-        pR.setXYZ(i, wx, y1(wx) + 0.012, wz);
+        pR.setXYZ(i, wx, y1(wx) + 0.015, wz);
       }
       gRun.computeVertexNormals();
       addGeo('entranceMatRunner', gRun);
@@ -1889,7 +2084,7 @@ export class BuildingEngine {
       for (const mz of [-4.72, 0.55]) {
         const gMat = new THREE.PlaneGeometry(2.55, 1.15);
         gMat.rotateX(-Math.PI * 0.5);
-        gMat.translate(147.05, y1(147.05) + 0.012, mz);
+        gMat.translate(147.05, y1(147.05) + 0.015, mz);
         addGeo('entranceMatRunner', gMat);
       }
     }
@@ -1932,8 +2127,8 @@ export class BuildingEngine {
         addGeo('brassTrim', makeOrientedBox(tx, ty + sh, tz - 0.02, 0.46, 0.025, 0.30, 0));
       }
 
-      // Waiting benches along east & west piers (north & south walls)
-      for (const [bx, bz] of [[151.85, Z_NORTH + 0.34], [151.95, Z_SOUTH - 0.34], [142.35, Z_NORTH + 0.34]]) {
+      // Waiting benches along east & west piers (north & south walls, matching Photos 1–3!)
+      for (const [bx, bz] of [[151.85, Z_NORTH + 0.34], [151.95, Z_SOUTH - 0.34], [142.35, Z_NORTH + 0.34], [142.35, Z_SOUTH - 0.34]]) {
         const by = y1(bx);
         addGeo('woodTrim', makeOrientedBox(bx, by + 0.44, bz, 1.48, 0.055, 0.46, 0));
         for (const lxOff of [-0.58, 0.58]) {
@@ -1950,14 +2145,15 @@ export class BuildingEngine {
       }
 
       // Warm Tiffany-style amber desk lamp & crimson club armchairs visible inside BH 161 Philosophy (Photo 1 & 3!)
-      const px = 148.65, pz = -7.65, py = y1(px);
-      addGeo('woodTrim', makeOrientedBox(px, py + 0.38, pz, 0.86, 0.76, 0.56, 0));
+      const armZ = floorId === '1' ? -7.65 : -6.65;
+      const px = 148.95, pz = armZ - 0.15, py = y1(px);
+      addGeo('woodTrim', makeOrientedBox(px, py + 0.38, pz, 0.80, 0.76, 0.52, 0));
       addGeo('brassTrim', makeOrientedBox(px, py + 0.92, pz, 0.04, 0.32, 0.04, 0));
       const shade = new THREE.ConeGeometry(0.22, 0.18, 12);
       shade.translate(px, py + 1.10, pz);
       addGeo('milkGlassGlobe', shade);
-      for (const [ax, az] of [[148.85, -6.98], [145.35, -7.15]]) {
-        addGeo('auditoriumWall', makeOrientedBox(ax, y1(ax) + 0.36, az, 0.74, 0.68, 0.72, 0));
+      for (const [ax, az] of [[148.95, armZ + 0.45], [145.05, armZ]]) {
+        addGeo('auditoriumWall', makeOrientedBox(ax, y1(ax) + 0.36, az, 0.72, 0.68, 0.70, 0));
       }
     }
   }
