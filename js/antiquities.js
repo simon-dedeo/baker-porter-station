@@ -1131,69 +1131,216 @@ function makeAppleIIeScreenTexture(mode = 0) {
   return tex;
 }
 
-function makeMacClassicScreenTexture() {
+function makeMacClassicScreenTexture(mode = 0) {
   const W = 512, H = 384;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
-  // Classic 1-bit dithered grey desktop
-  ctx.fillStyle = '#d9dedc';
+  // Classic 1-bit 50% dithered System 6 desktop pattern
+  ctx.fillStyle = '#dfe4e1';
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#232629';
+  ctx.fillStyle = '#1d2023';
   for (let y = 24; y < H; y += 2) {
     for (let x = (y % 4 === 0 ? 0 : 1); x < W; x += 2) {
       ctx.fillRect(x, y, 1, 1);
     }
   }
-  // White menu bar
-  ctx.fillStyle = '#f5f7f4';
+  // White System 6 menu bar with rounded top-corner feel
+  ctx.fillStyle = '#f7f9f6';
   ctx.fillRect(0, 0, W, 24);
   ctx.fillStyle = '#111315';
   ctx.fillRect(0, 23, W, 2);
-  ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
-  ctx.fillText('   File   Edit   View   Special   Andrew', 14, 17);
 
-  // Hard disk & Trash icons on right
-  ctx.fillStyle = '#f5f7f4';
+  // Desktop icons on right (Andrew_FS & Trash)
+  ctx.fillStyle = '#f7f9f6';
   ctx.strokeStyle = '#111315';
   ctx.lineWidth = 2;
-  ctx.fillRect(422, 42, 64, 42);
-  ctx.strokeRect(422, 42, 64, 42);
-  ctx.fillStyle = '#111315';
-  ctx.font = '11px "Trebuchet MS", sans-serif';
-  ctx.fillText('Andrew_FS', 424, 100);
-
-  // MacWrite document window
-  const wx = 34, wy = 48, ww = 358, wh = 296;
-  ctx.fillStyle = '#f8f9f6';
-  ctx.fillRect(wx, wy, ww, wh);
-  ctx.strokeRect(wx, wy, ww, wh);
-  ctx.fillRect(wx + 3, wy + wh, ww, 3);
-  ctx.fillRect(wx + ww, wy + 3, 3, wh);
-  // Window title bar pinstripes
-  for (let py = wy + 5; py < wy + 21; py += 3) {
-    ctx.fillRect(wx + 6, py, ww - 12, 1);
+  ctx.fillRect(434, 38, 56, 34);
+  ctx.strokeRect(434, 38, 56, 34);
+  ctx.fillRect(446, 308, 34, 40);
+  ctx.strokeRect(446, 308, 34, 40);
+  for (let gx = 453; gx <= 473; gx += 6) {
+    ctx.beginPath(); ctx.moveTo(gx, 315); ctx.lineTo(gx, 342); ctx.stroke();
   }
-  ctx.fillStyle = '#f8f9f6';
-  ctx.fillRect(wx + 88, wy + 3, 182, 19);
+  ctx.fillStyle = '#f7f9f6';
+  ctx.fillRect(428, 76, 68, 15);
+  ctx.fillRect(442, 352, 42, 15);
   ctx.fillStyle = '#111315';
-  ctx.font = 'bold 13px Georgia, serif';
-  ctx.fillText('Memo_Dietrich_219.doc', wx + 96, wy + 17);
-  ctx.fillRect(wx, wy + 24, ww, 2);
+  ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+  ctx.fillText('Andrew_FS', 432, 88);
+  ctx.fillText('Trash', 448, 363);
 
-  ctx.font = '14px Georgia, serif';
-  const docLines = [
-    'CARNEGIE MELLON · CAMPUS COMPUTING',
-    '',
-    'To: All Baker & Porter Cluster Users',
-    'From: Andrew Project Operations',
-    '',
-    'Vice file servers remain mounted across the',
-    'Baker–Porter spine. Please log out of your',
-    'Mac Classic before boarding the Gaiasphere',
-    'shuttle—unclosed buffers in Suite 219 are',
-    'still echoing prime-interval packets.',
-  ];
-  docLines.forEach((ln, i) => ctx.fillText(ln, wx + 18, wy + 52 + i * 22));
+  const drawWindow = (wx, wy, ww, wh, title) => {
+    ctx.fillStyle = '#f9faf7';
+    ctx.fillRect(wx, wy, ww, wh);
+    ctx.strokeStyle = '#111315';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(wx, wy, ww, wh);
+    ctx.fillStyle = '#111315';
+    ctx.fillRect(wx + 3, wy + wh, ww, 3);
+    ctx.fillRect(wx + ww, wy + 3, 3, wh);
+    for (let py = wy + 5; py < wy + 21; py += 3) {
+      ctx.fillRect(wx + 6, py, ww - 12, 1);
+    }
+    // Close box
+    ctx.fillStyle = '#f9faf7';
+    ctx.fillRect(wx + 10, wy + 5, 13, 13);
+    ctx.strokeRect(wx + 10, wy + 5, 13, 13);
+    // Title pill
+    ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+    const tw = ctx.measureText(title).width + 20;
+    const tx = wx + (ww - tw) * 0.5;
+    ctx.fillStyle = '#f9faf7';
+    ctx.fillRect(tx, wy + 3, tw, 19);
+    ctx.fillStyle = '#111315';
+    ctx.fillText(title, tx + 10, wy + 17);
+    ctx.fillRect(wx, wy + 24, ww, 2);
+  };
+
+  if (mode === 0) {
+    ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+    ctx.fillText('   File   Edit   Search   Format   Font   Andrew', 14, 17);
+    drawWindow(28, 44, 384, 304, 'Memo_Dietrich_219.doc');
+    // MacWrite ruler ticks
+    ctx.fillStyle = '#111315';
+    ctx.fillRect(28, 90, 384, 1);
+    for (let rx = 42; rx < 400; rx += 24) {
+      ctx.fillRect(rx, 83, 1, 7);
+    }
+    ctx.font = '14px Georgia, serif';
+    const docLines = [
+      'CARNEGIE MELLON · CAMPUS COMPUTING',
+      '',
+      'To: All Baker & Porter Cluster Users',
+      'From: Andrew Project Operations',
+      '',
+      'Vice file servers remain mounted across the',
+      'Baker–Porter spine. Please log out of your',
+      'Mac Classic before boarding the Gaiasphere',
+      'shuttle—unclosed buffers in Suite 219 are',
+      'still echoing prime-interval packets.',
+    ];
+    docLines.forEach((ln, i) => ctx.fillText(ln, 46, 114 + i * 21));
+  } else if (mode === 1) {
+    // HyperCard 2.0 interactive Baker–Porter architectural stack (homage to Myst's HyperCard origins!)
+    ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+    ctx.fillText('   File   Edit   Go   Tools   Objects   Stack', 14, 17);
+    drawWindow(24, 40, 392, 314, 'Baker_Porter_Tour · Card 14 of 38');
+
+    // 1-bit HyperCard illustration of the Suite 219 armillary orb & sloped colonnade
+    ctx.strokeStyle = '#111315';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(42, 78, 236, 186);
+    // Perspective corridor arches + central orb
+    ctx.beginPath();
+    ctx.moveTo(42, 264); ctx.lineTo(116, 206); ctx.lineTo(204, 206); ctx.lineTo(278, 264);
+    ctx.moveTo(42, 78);  ctx.lineTo(116, 126); ctx.lineTo(204, 126); ctx.lineTo(278, 78);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(160, 166, 36, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(160, 166, 52, 18, 0.35, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(160, 166, 52, 18, -0.35, 0, Math.PI * 2); ctx.stroke();
+
+    // Right-hand HyperCard field & rounded navigation buttons
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    ctx.fillText('SUITE 219 ROTUNDA', 290, 96);
+    ctx.font = '12px Georgia, serif';
+    const cardNotes = ['4 Relays: STANDBY', 'Slope: 1.8m E→W', 'Signal: ζ(1/2 + it)', '', 'Click orb to link', 'floor harmonies.'];
+    cardNotes.forEach((n, i) => ctx.fillText(n, 290, 118 + i * 19));
+
+    for (const [bx, lbl] of [[44, '◀ Prev'], [134, 'Home ⌂'], [224, 'Next ▶'], [314, 'Link ☞']]) {
+      ctx.fillStyle = lbl === 'Link ☞' ? '#111315' : '#f9faf7';
+      ctx.fillRect(bx, 282, 78, 26);
+      ctx.strokeRect(bx, 282, 78, 26);
+      ctx.fillStyle = lbl === 'Link ☞' ? '#f9faf7' : '#111315';
+      ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+      ctx.fillText(lbl, bx + 14, 299);
+    }
+  } else if (mode === 2) {
+    // MacPaint 2.0 1-bit architectural drawing with classic left tool grid & bottom fill patterns!
+    ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+    ctx.fillText('   File   Edit   Goodies   Font   FontSize   Style', 14, 17);
+    // Left 2x8 tool palette
+    ctx.fillStyle = '#f9faf7';
+    ctx.fillRect(16, 38, 56, 232);
+    ctx.strokeRect(16, 38, 56, 232);
+    for (let r = 1; r < 8; r++) {
+      ctx.beginPath(); ctx.moveTo(16, 38 + r * 29); ctx.lineTo(72, 38 + r * 29); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(44, 38); ctx.lineTo(44, 270); ctx.stroke();
+    // Highlight active pencil tool cell (inverted black!)
+    ctx.fillStyle = '#111315';
+    ctx.fillRect(17, 39 + 3 * 29, 27, 28);
+
+    // Main MacPaint canvas window
+    drawWindow(82, 38, 336, 258, 'Hornbostel_Vault.pnt');
+    // Guastavino dome cross-section sketch
+    ctx.beginPath();
+    ctx.arc(250, 232, 108, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(250, 232, 94, Math.PI, 0);
+    ctx.stroke();
+    for (let a = 1; a < 9; a++) {
+      const th = Math.PI + (a / 9) * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(250 + Math.cos(th) * 94, 232 + Math.sin(th) * 94);
+      ctx.lineTo(250 + Math.cos(th) * 108, 232 + Math.sin(th) * 108);
+      ctx.stroke();
+    }
+    ctx.fillRect(126, 232, 248, 4);
+    ctx.font = '12px "Courier New", monospace';
+    ctx.fillText('GUASTAVINO HERRINGBONE SHELL · 1914', 112, 266);
+
+    // Bottom pattern bar
+    ctx.fillStyle = '#f9faf7';
+    ctx.fillRect(16, 306, 402, 46);
+    ctx.strokeRect(16, 306, 402, 46);
+    for (let p = 0; p < 10; p++) {
+      const px = 22 + p * 39;
+      ctx.strokeRect(px, 312, 33, 34);
+      for (let dy = 315; dy < 344; dy += (p % 3) + 3) {
+        ctx.fillStyle = '#111315';
+        ctx.fillRect(px + 3, dy, 27, 1);
+      }
+    }
+  } else {
+    // NCSA Telnet 2.3 to CMU Andrew UNIX + System 6 Double-Bordered Alert Box!
+    ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+    ctx.fillText('   File   Edit   Session   Network   Connections', 14, 17);
+    drawWindow(22, 38, 396, 226, 'unix3.andrew.cmu.edu (NCSA Telnet 2.3)');
+    ctx.font = 'bold 13px "Courier New", monospace';
+    const term = [
+      '% fs listquota /afs/andrew.cmu.edu/usr14',
+      'Volume Name          Quota    Used %Used',
+      'user.miller.208d      5000    4912   98%',
+      '% finger @baker-spine.cmu.edu',
+      'Login    Name           TTY  Idle  Location',
+      'jmiller  John H Miller  p2   0:00  Porter 208D',
+      'moniac   Fluidic Lab    p5   0:02  Porter 222D',
+    ];
+    term.forEach((t, i) => ctx.fillText(t, 34, 84 + i * 23));
+
+    // Classic System 6 modal alert dialog overlapping bottom!
+    const ax = 68, ay = 238, aw = 356, ah = 120;
+    ctx.fillStyle = '#f9faf7';
+    ctx.fillRect(ax, ay, aw, ah);
+    ctx.strokeStyle = '#111315';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(ax, ay, aw, ah);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(ax + 5, ay + 5, aw - 10, ah - 10);
+    ctx.fillStyle = '#111315';
+    ctx.font = 'bold 26px Georgia, serif';
+    ctx.fillText('!', ax + 26, ay + 52);
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    ctx.fillText('Andrew File System Notice:', ax + 56, ay + 36);
+    ctx.font = '12px "Trebuchet MS", sans-serif';
+    ctx.fillText('Dietrich Shuttle Pod 4 has cleared airlock.', ax + 56, ay + 56);
+    ctx.fillText('2 terminals remain active on Floor 2.', ax + 56, ay + 74);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(ax + 264, ay + 82, 72, 24);
+    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+    ctx.fillText('OK', ax + 291, ay + 99);
+  }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -2601,7 +2748,8 @@ export class AntiquitySystem {
 
     this.appleScreenMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeAppleIIeScreenTexture(m) }));
     this.appleScreenMat = this.appleScreenMats[0];
-    this.macScreenMat = new THREE.MeshBasicMaterial({ map: makeMacClassicScreenTexture() });
+    this.macScreenMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeMacClassicScreenTexture(m) }));
+    this.macScreenMat = this.macScreenMats[0];
     this.bbcScreenMat = new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture() });
     this.vt100ScreenMats = [0, 1, 2].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
     this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
@@ -2955,49 +3103,145 @@ export class AntiquitySystem {
       g.add(leg);
     }
 
-    // Iconic tall compact Macintosh Classic housing
+    // Iconic tall compact Macintosh Classic housing (rotated 0.06 rad in local group)
+    const macUnit = new THREE.Group();
+    macUnit.position.set(-0.06, 0.945, -0.03);
+    macUnit.rotation.y = 0.06;
+    g.add(macUnit);
+
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.255, 0.34, 0.285), this.platinumPlastic);
-    body.position.set(-0.06, 0.945, -0.03);
-    body.rotation.y = 0.06;
-    g.add(body);
+    macUnit.add(body);
 
     const screenRecess = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.16, 0.015), this.charcoalKey);
-    screenRecess.position.set(-0.052, 0.995, 0.108);
-    screenRecess.rotation.y = 0.06;
-    g.add(screenRecess);
+    screenRecess.position.set(0, 0.050, 0.138);
+    macUnit.add(screenRecess);
 
-    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.188, 0.142), this.macScreenMat);
-    crt.position.set(-0.051, 0.995, 0.117);
-    crt.rotation.y = 0.06;
-    g.add(crt);
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.188, 0.142), this.macScreenMats[0]);
+    crt.position.set(0, 0.050, 0.147);
+    macUnit.add(crt);
 
-    // 3.5" Sony microfloppy slot
-    const floppySlot = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.007, 0.015), this.charcoalKey);
-    floppySlot.position.set(-0.015, 0.855, 0.112);
-    floppySlot.rotation.y = 0.06;
-    g.add(floppySlot);
+    // 3.5" Sony SuperDrive slot + animated cobalt-blue 3.5" microfloppy with metal shutter!
+    const floppySlot = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.008, 0.015), this.charcoalKey);
+    floppySlot.position.set(0.038, -0.090, 0.141);
+    macUnit.add(floppySlot);
 
-    // Detached ADB keyboard & boxy single-button mouse
+    const floppyGroup = new THREE.Group();
+    floppyGroup.position.set(0.038, -0.090, 0.112); // seated inside slot by default
+    const diskShell = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.0045, 0.090), this.ibmBlueSteel);
+    floppyGroup.add(diskShell);
+    const diskShutter = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.0052, 0.030), this.mats.mercury);
+    diskShutter.position.set(0.006, 0, -0.028);
+    floppyGroup.add(diskShutter);
+    macUnit.add(floppyGroup);
+
+    // Lower-left six-color rainbow Apple badge
+    const rainbowBadge = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.018, 0.004), this.acornRedKey);
+    rainbowBadge.position.set(-0.088, -0.128, 0.144);
+    macUnit.add(rainbowBadge);
+
+    // Detached ADB keyboard with sculpted key rows
     const kb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.026, 0.135), this.platinumPlastic);
     kb.position.set(-0.04, 0.79, 0.20);
     kb.rotation.x = 0.08;
     g.add(kb);
-    const keys = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.012, 0.098), this.charcoalKey);
-    keys.position.set(-0.04, 0.805, 0.20);
-    keys.rotation.x = 0.08;
-    g.add(keys);
+    const keyStrips = [];
+    for (let kr = 0; kr < 4; kr++) {
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(kr === 3 ? 0.24 : 0.33, 0.012, 0.019),
+        this.charcoalKey
+      );
+      strip.position.set(-0.04, 0.806 - kr * 0.002, 0.162 + kr * 0.025);
+      strip.rotation.x = 0.08;
+      g.add(strip);
+      keyStrips.push(strip);
+    }
 
-    const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.028, 0.095), this.platinumPlastic);
-    mouse.position.set(0.24, 0.79, 0.21);
-    mouse.rotation.y = -0.15;
-    g.add(mouse);
+    // Dark neoprene mousepad + animated boxy single-button ADB mouse!
+    const mousePad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.005, 0.20), this.tekBlue);
+    mousePad.position.set(0.24, 0.777, 0.20);
+    g.add(mousePad);
+
+    const mouseGroup = new THREE.Group();
+    mouseGroup.position.set(0.24, 0.793, 0.21);
+    mouseGroup.rotation.y = -0.15;
+    const mouseShell = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.026, 0.095), this.platinumPlastic);
+    mouseGroup.add(mouseShell);
+    const mouseBtn = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.007, 0.034), this.beigePlastic);
+    mouseBtn.position.set(0, 0.013, -0.026);
+    mouseGroup.add(mouseBtn);
+    g.add(mouseGroup);
+
+    const apps = [
+      {
+        ejects: false,
+        msg: 'Macintosh Classic [MacWrite II · Andrew_FS]: “Memo_Dietrich_219.doc” warns cluster users that unclosed buffers in Suite 219 are still echoing prime-interval packets.',
+      },
+      {
+        ejects: true,
+        msg: 'Macintosh Classic [HyperCard 2.0 · Baker_Porter_Tour]: Auto-inject 3.5" drive loads an interactive 1-bit HyperCard stack mapping Suite 219’s armillary orb and four harmonic relays!',
+      },
+      {
+        ejects: false,
+        msg: 'Macintosh Classic [MacPaint 2.0 · Hornbostel_Vault.pnt]: Crisp 512×342 1-bit cross-section of Henry Hornbostel’s 1914 Guastavino herringbone tile dome in FatBits.',
+      },
+      {
+        ejects: true,
+        msg: 'Macintosh Classic [NCSA Telnet 2.3 · unix3.andrew.cmu.edu]: AFS quota check shows `jmiller` (Porter 208D) and `moniac` (Porter 222D) still logged in after Shuttle Pod 4 sealed!',
+      },
+    ];
+
+    let appIdx = 0;
+    let ejectAnim = 0; // >0 pops 3.5" disk out then draws new disk in!
+    let mouseAnim = 0;
+
+    animators.push((t, dt = 0.016) => {
+      if (ejectAnim > 0) ejectAnim = Math.max(0, ejectAnim - dt);
+      if (mouseAnim > 0) mouseAnim = Math.max(0, mouseAnim - dt);
+
+      // Motorized Sony 3.5" floppy eject & pull-in cycle
+      let targetDiskZ = 0.112;
+      if (ejectAnim > 0.55) targetDiskZ = 0.176; // popped halfway out of slot!
+      floppyGroup.position.z += (targetDiskZ - floppyGroup.position.z) * Math.min(1, dt * 14.0);
+
+      // Smooth ADB mouse glide & button click when operated
+      if (mouseAnim > 0) {
+        const u = mouseAnim / 1.1;
+        mouseGroup.position.x = 0.24 + Math.sin(t * 9.5) * 0.024 * u;
+        mouseGroup.position.z = 0.21 + Math.cos(t * 7.2) * 0.022 * u;
+        mouseBtn.position.y = 0.013 - (mouseAnim > 0.85 ? 0.003 : 0);
+      } else {
+        mouseBtn.position.y = 0.013;
+      }
+
+      for (let kr = 0; kr < keyStrips.length; kr++) {
+        const dip = mouseAnim > 0.4 ? Math.max(0, Math.sin(t * 26.0 + kr * 1.5)) * 0.0025 : 0;
+        keyStrips[kr].position.y = (0.806 - kr * 0.002) - dip;
+      }
+    });
 
     interactables.push({
       x, y: y + 1.0, z, radius: 2.4,
+      inspectObj: g,
       label: 'Inspect Macintosh Classic (Andrew Cluster)',
+      customInspect: {
+        fyOffset: 0.95,
+        pitch: -0.10,
+        dist: 0.78,
+        kicker: 'ANDREW CLUSTER · MOTOROLA 68000 @ 7.83 MHZ',
+        title: 'Macintosh Classic (System 6.0.7)',
+        operateLabel: 'Switch System 6 App / Disk [Space]',
+      },
       action: (sound) => {
-        sound.playClockTick();
-        return 'Macintosh Classic (System 6.0.7 · Andrew File System): “Memo_Dietrich_219.doc” remains open on the 1-bit crisp monochrome screen.';
+        appIdx = (appIdx + 1) % apps.length;
+        crt.material = this.macScreenMats[appIdx];
+        mouseAnim = 1.1;
+        if (apps[appIdx].ejects) ejectAnim = 1.15;
+        if (sound && typeof sound.playMacClassicAction === 'function') {
+          sound.playMacClassicAction(apps[appIdx].ejects);
+        } else if (sound) {
+          sound.playClockTick();
+        }
+        return apps[appIdx].msg;
       },
     });
     group.add(g);

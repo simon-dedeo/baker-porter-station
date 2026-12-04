@@ -745,6 +745,65 @@ export class SoundEngine {
     }
   }
 
+  playMacClassicAction(withFloppyEject = false) {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+
+    // 1. Crisp ADB single-button mouse double-click
+    [0, 0.075].forEach((dtOff, idx) => {
+      const clickOsc = ctx.createOscillator();
+      const cg = ctx.createGain();
+      clickOsc.type = 'triangle';
+      clickOsc.frequency.setValueAtTime(idx === 0 ? 1850 : 2150, t + dtOff);
+      clickOsc.frequency.exponentialRampToValueAtTime(420, t + dtOff + 0.018);
+      cg.gain.setValueAtTime(0.085, t + dtOff);
+      cg.gain.exponentialRampToValueAtTime(0.001, t + dtOff + 0.022);
+      clickOsc.connect(cg);
+      cg.connect(this.master);
+      clickOsc.start(t + dtOff);
+      clickOsc.stop(t + dtOff + 0.024);
+    });
+
+    // 2. Classic Mac bright System 6 chordal alert/launch chime
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t + 0.14);
+      g.gain.setValueAtTime(0.001, t + 0.14);
+      g.gain.linearRampToValueAtTime(0.05 / (1 + i * 0.25), t + 0.165);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.56);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t + 0.14);
+      osc.stop(t + 0.58);
+    });
+
+    // 3. Motorized Sony 3.5" SuperDrive auto-eject / auto-inject servo gear whir!
+    if (withFloppyEject) {
+      for (const [wStart, f0, f1] of [[0.22, 310, 470], [0.68, 440, 290]]) {
+        const servo = ctx.createOscillator();
+        const sg = ctx.createGain();
+        servo.type = 'sawtooth';
+        servo.frequency.setValueAtTime(f0, t + wStart);
+        servo.frequency.linearRampToValueAtTime(f1, t + wStart + 0.24);
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'bandpass';
+        lp.frequency.value = 780;
+        lp.Q.value = 2.4;
+        sg.gain.setValueAtTime(0.001, t + wStart);
+        sg.gain.linearRampToValueAtTime(0.065, t + wStart + 0.04);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + wStart + 0.26);
+        servo.connect(lp);
+        lp.connect(sg);
+        sg.connect(this.master);
+        servo.start(t + wStart);
+        servo.stop(t + wStart + 0.28);
+      }
+    }
+  }
+
   playLiftBell() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

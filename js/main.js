@@ -5,8 +5,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=25';
 import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=35';
-import { SteampunkPropSystem } from './steampunk.js?v=48';
-import { SoundEngine } from './audio.js?v=47';
+import { SteampunkPropSystem } from './steampunk.js?v=49';
+import { SoundEngine } from './audio.js?v=49';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
@@ -1593,6 +1593,23 @@ class BakerPorterGame {
     document.getElementById('reader-work').textContent = entry.work;
     document.getElementById('reader-author').textContent = entry.author;
     document.getElementById('reader-excerpt').textContent = `“${entry.excerpt}”`;
+    const rBar = document.getElementById('reader-source-bar');
+    const rNote = document.getElementById('reader-source-note');
+    const rLink = document.getElementById('reader-source-link');
+    if (rBar && rNote && rLink) {
+      if (entry.sourceUrl || entry.sourceNote) {
+        rNote.textContent = entry.sourceNote || 'Verbatim from original historical source.';
+        if (entry.sourceUrl) {
+          rLink.href = entry.sourceUrl;
+          rLink.classList.remove('hidden');
+        } else {
+          rLink.classList.add('hidden');
+        }
+        rBar.classList.remove('hidden');
+      } else {
+        rBar.classList.add('hidden');
+      }
+    }
     document.getElementById('reader-modal').classList.remove('hidden');
     this.achievements.onScreenRead(`${entry.author}|${entry.work}`);
     this.telemetry.send('reader_open', {
