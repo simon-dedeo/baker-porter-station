@@ -46,11 +46,47 @@ export const HISTORICAL_PORTRAITS = {
   henry_hornbostel: {
     id: 'portrait_henry_hornbostel',
     key: 'henry_hornbostel',
-    artUrl: 'assets/portraits/henry_hornbostel.jpg?v=28',
+    artUrl: 'assets/portraits/henry_hornbostel.jpg?v=29',
     dept: 'Historical Photograph · Campus Architecture',
     title: 'Henry Hornbostel (1867–1961)',
     author: 'Baker Hall Guastavino Corridor Construction · 1914',
     text: 'Original master architect of Carnegie Technical Schools and founder of its School of Architecture. Hornbostel gave Baker and Porter Halls their signature yellow buff brick, herringbone Guastavino terracotta vaults, and Baker Hall’s famous continuous 1.8-meter sloped corridor—engineered so heavy apparatus could roll down the spine along the natural hillside.',
+  },
+  arthur_hamerschlag: {
+    id: 'portrait_arthur_hamerschlag',
+    key: 'arthur_hamerschlag',
+    artUrl: 'assets/portraits/arthur_hamerschlag.jpg?v=29',
+    dept: 'Historical Photograph · Founding Administration',
+    title: 'Arthur Arton Hamerschlag (1867–1927)',
+    author: 'Carnegie Technical Schools · Glass-Plate Print, c. 1912',
+    text: 'First president of Carnegie Technical Schools (1903–1922). Recruited at age thirty-five to build a new kind of technical institution in Pittsburgh, Hamerschlag partnered with Henry Hornbostel to raise Porter and Baker Halls out of the Schenley Park hollow and made “My heart is in the work” the enduring ethos of the campus.',
+  },
+  grace_hopper: {
+    id: 'portrait_grace_hopper',
+    key: 'grace_hopper',
+    artUrl: 'assets/portraits/grace_hopper.jpg?v=29',
+    dept: 'Historical Photograph · Visiting Computation Colloquia',
+    title: 'Grace Murray Hopper (1906–1992)',
+    author: 'Porter Hall Lecture Auditorium · Archival Print, c. 1959',
+    text: 'Pioneering compiler architect and guest colloquium speaker in Porter Hall during the formative years of automatic programming. Photographed holding her famous bundle of 11.8-inch wire strands—the maximum distance electricity or light can travel in a single nanosecond—while debating algebraic versus English-language compilers with Alan Perlis.',
+  },
+  morris_degroot: {
+    id: 'portrait_morris_degroot',
+    key: 'morris_degroot',
+    artUrl: 'assets/portraits/morris_degroot.jpg?v=29',
+    dept: 'Historical Photograph · Department of Statistics',
+    title: 'Morris H. DeGroot (1931–1989)',
+    author: 'Baker Hall Statistics Seminar · Silver-Gelatin Print, c. 1974',
+    text: 'Founding head of Carnegie Mellon’s Department of Statistics in Baker Hall (1966) and author of Optimal Statistical Decisions. DeGroot established Baker Hall as a world center for Bayesian inference, subjective probability elicitation, and lively cross-hall collaborations with Philosophy, Economics, and Social & Decision Sciences.',
+  },
+  richard_cyert: {
+    id: 'portrait_richard_cyert',
+    key: 'richard_cyert',
+    artUrl: 'assets/portraits/richard_cyert.jpg?v=29',
+    dept: 'Historical Photograph · Economics & University Leadership',
+    title: 'Richard M. Cyert (1921–1998)',
+    author: 'Baker–Porter Executive Suite · Archival Print, c. 1968',
+    text: 'Co-author with James March of A Behavioral Theory of the Firm and sixth president of Carnegie Mellon (1972–1990). Cyert championed the strategy of comparative advantage—concentrating the university’s strength on computation, cognitive psychology, statistics, and interdisciplinary problem-solving, culminating in the campus-wide Andrew network.',
   },
 };
 
@@ -177,6 +213,96 @@ export const DROPPED_LETTERS = [
     ],
     signoff: 'Yours,\nClark',
     postscript: 'P.S. Keep the radiator valve half-turned; the floppy disks dislike Baker Hall’s steam heat.',
+  },
+  {
+    id: 'letter_hamerschlag_carnegie_1904',
+    from: 'Arthur Arton Hamerschlag',
+    to: 'Andrew Carnegie, Esq.',
+    date: 'November 15, 1904 · Office of the Director, Schenley Park',
+    locationHint: 'Baker Hall First Floor Dean’s Corridor',
+    subject: 'Grading the Hollow Between Industries & Academic Halls',
+    salutation: 'Dear Mr. Carnegie,',
+    body: [
+      'The steam shovels have cleared the ravine edge along Frew Street, and Mr. Hornbostel’s drawings for the first shop and classroom wings are pinned across two trestle tables. Young men and women from the mill districts have already walked up the mud path before dawn asking when the night classes in drafting and metallurgy will open.',
+      'We are building plain, honest rooms full of north light, heavy timber benches, and brick vaults meant to outlast our century. Whatever apparatus future generations wheel into these corridors, they will find the walls plumb and the floors ready to bear the load.',
+    ],
+    signoff: 'Most respectfully yours,\nArthur A. Hamerschlag',
+    postscript: 'Embossed corner seal: “CARNEGIE TECHNICAL SCHOOLS · MY HEART IS IN THE WORK.”',
+  },
+  {
+    id: 'letter_hopper_perlis_1959',
+    from: 'Grace Murray Hopper',
+    to: 'Prof. Alan J. Perlis, Computation Center',
+    date: 'April 22, 1959 · Following the Porter Hall Colloquium',
+    locationHint: 'Porter Hall 100 Auditorium Entry',
+    subject: 'Algebraic Notation, Subroutines & One Nanosecond of Wire',
+    salutation: 'Dear Alan,',
+    body: [
+      'What a pleasure arguing compilers with your lively crowd in Porter 100 yesterday! Your students are quite certain nobody will ever want to write a program in anything except pure mathematical symbols, while my people remain convinced half the world thinks in verbs and ledger nouns. Happily, the machine itself does not care so long as our subroutines link cleanly.',
+      'I accidentally left three of my 11.8-inch nanosecond wires in the chalk tray of the auditorium. Keep them on your console—whenever a systems programmer complains about memory latency, hand them a wire and remind them how short a billionth of a second really is.',
+    ],
+    signoff: 'Warmest regards,\nGrace M. Hopper',
+    postscript: 'Clipped to the top corner: a single 11.8-inch strand of bell wire in copper insulation.',
+  },
+  {
+    id: 'letter_cyert_simon_1972',
+    from: 'President Richard M. Cyert',
+    to: 'Herbert A. Simon',
+    date: 'October 9, 1972 · Baker Hall Memorandum',
+    locationHint: 'Floor 2 Executive & SDS Wing',
+    subject: 'Comparative Advantage & Betting the University on Computation',
+    salutation: 'Dear Herb,',
+    body: [
+      'A university with our modest endowment cannot imitate institutions five times our size by maintaining polite, average departments in fifty traditional fields. Our comparative advantage lies right along the seam between Baker and Porter Halls—where psychologists, statisticians, economists, and computer scientists walk through the same doors every morning.',
+      'If we put a terminal within reach of every scholar—even the humanists in English and History who currently eye the Computation Center with healthy suspicion—we will change what a university feels like from the inside.',
+    ],
+    signoff: 'Best,\nDick Cyert',
+    postscript: 'Penciled reply in margin: “Agreed—provided nobody replaces the blackboards!”',
+  },
+  {
+    id: 'letter_fienberg_degroot_1980',
+    from: 'Stephen E. Fienberg',
+    to: 'Morris H. DeGroot',
+    date: 'January 29, 1980 · Department of Statistics, Baker 232',
+    locationHint: 'Floor 2 Statistics Suite',
+    subject: 'Log-Linear Models & the Steam Pipe in Baker 232',
+    salutation: 'Morrie —',
+    body: [
+      'I timed the steam riser in the corner of 232 during yesterday’s PhD seminar with a stopwatch: forty-one clanks in twenty minutes, and I regret to inform you the inter-arrival intervals reject a homogeneous Poisson process at p < 0.01.',
+      'On a more productive note, the contingency-table iterations converged in six cycles on the VAX last night. Leave the galleys on my chair if you head down for coffee before noon.',
+    ],
+    signoff: '— Steve',
+    postscript: 'Margin tally marks: “|||| |||| |||| ||  (17 clanks between 10:05 and 10:12).”',
+  },
+  {
+    id: 'letter_anderson_newell_1983',
+    from: 'John R. Anderson',
+    to: 'Allen Newell',
+    date: 'November 4, 1983 · Department of Psychology, Baker Hall 3rd Floor',
+    locationHint: 'Floor 3 Psychology Corridor',
+    subject: 'Spreading Activation, Chunking & Power-Law Practice Curves',
+    salutation: 'Dear Allen,',
+    body: [
+      'Looking over your latest Soar notes alongside our ACT* latency curves from the Baker basement cubicles, I am struck that we keep arriving at the same power law of practice from opposite ends of the hall—yours from universal subgoaling and chunking, ours from production compilation and memory strength.',
+      'Come by 345 after four; the LISP terminal has two thousand subject keystroke traces plotted and we can argue whether declarative memory is a separate store or an artifact of retrieval.',
+    ],
+    signoff: 'Warmly,\nJohn',
+    postscript: 'Typed footer: “BAKER HALL COGNITIVE LAB · DO NOT UNPLUG TERMINAL 3.”',
+  },
+  {
+    id: 'letter_rashid_satya_1984',
+    from: 'Richard F. Rashid',
+    to: 'Mahadev Satyanarayanan ("Satya")',
+    date: 'August 17, 1984 · Information Technology Center',
+    locationHint: 'Level A Communications & Network Spine',
+    subject: 'Mach IPC Ports & Andrew Vice/Venus Whole-File Caching',
+    salutation: 'Satya,',
+    body: [
+      'Whole-file caching on local disk is the right call. When five hundred students in Baker and Porter open the same compiler headers at 9:00 AM on Monday, Venus can satisfy ninety percent of reads locally without melting the Vice servers across campus.',
+      'I just ran a Mach message-passing stress test over the tunnel coax beneath Level A—clean zero-copy page transfers, though FMS asked why our test rack sounds like a beehive.',
+    ],
+    signoff: '— Rick',
+    postscript: 'Yellow sticky note attached: “Check coax tap A49 near the west Porter shaft.”',
   },
 ];
 
@@ -477,6 +603,181 @@ function makePortraitPlaqueTexture(name, sub) {
   return tex;
 }
 
+function makeVT100ScreenTexture(page = 0) {
+  const W = 512, H = 384;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#140c03';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255, 178, 56, 0.05)';
+  for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+
+  ctx.fillStyle = '#ffb83c';
+  ctx.font = 'bold 18px "Courier New", monospace';
+  const pages = [
+    [
+      'CMU-CS-A TOPS-20 Monitor 5.1(4421)',
+      '@LOGIN SIMON.NEWELL',
+      ' Job 14 on TTY42  03-Dec  Baker-339',
+      '@LISP',
+      'CMU Common Lisp / Spice Kernel',
+      '* (load "gps-means-ends.fasl")',
+      '; Loading #P"PS:<NEWELL>GPS.FASL"',
+      '* (solve-goal \'STATE-219 \'QUIET-ORBIT)',
+      '  [1] DIFFERENCE: HARMONIC-PHASE-DRIFT',
+      '  [2] OPERATOR:   TUNE-FOUR-RELAYS',
+      '  [3] SUBGOAL:    PHIL+STAT+CEE+LVLA',
+      '* _',
+    ],
+    [
+      '@FINGER @CMU-CS-A',
+      'Login    Name              TTY  Idle  Location',
+      'PERLIS   Alan Perlis        04     -  Porter Mach',
+      'SIMON    Herb Simon         42  10ky  Baker 339',
+      'DEGROOT  Morrie DeGroot     19  10ky  Baker 232',
+      'RASHID   Rick Rashid        51  10ky  ITC / Andrew',
+      'NAPPING  Grad Student       07  0:00  Baker Lounge',
+      '',
+      '1 active user aboard Baker-Porter Station.',
+      '@_',
+    ],
+    [
+      'W3VC / SUITE-219 SPECTRUM MONITOR',
+      '----------------------------------------',
+      'BAND      FREQ (Hz)     ZETA IMAGINARY t',
+      'CH-01     14.134725     14.134725142  LOCK',
+      'CH-02     21.022040     21.022039639  LOCK',
+      'CH-03     25.010858     25.010857580  LOCK',
+      'CH-04     30.424876     30.424876126  DRIFT',
+      '',
+      'STATUS: MIAMI GAIASPHERE BEACON AT 14.2 AU',
+      '@_',
+    ],
+  ];
+  pages[page % pages.length].forEach((ln, i) => ctx.fillText(ln, 20, 38 + i * 26));
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeInterferometerFringeTexture(shift = 0) {
+  const S = 256;
+  const c = makeCanvas(S, S);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#120406';
+  ctx.fillRect(0, 0, S, S);
+  for (let r = 118; r >= 4; r -= 2) {
+    const phase = Math.cos((r * 0.24) - shift * 1.6);
+    const bright = Math.max(0, phase);
+    ctx.strokeStyle = `rgba(255, ${Math.round(50 + bright * 90)}, ${Math.round(65 + bright * 80)}, ${(0.12 + bright * 0.82).toFixed(2)})`;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(128, 128, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,220,180,0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(128, 12); ctx.lineTo(128, 244);
+  ctx.moveTo(12, 128); ctx.lineTo(244, 128);
+  ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeDiagramScreenTexture(variant = 0) {
+  const W = 640, H = 460;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#09131c';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#58d5ff';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+  ctx.strokeStyle = 'rgba(88, 213, 255, 0.14)';
+  ctx.lineWidth = 1;
+  for (let x = 40; x < W - 20; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, H - 20); ctx.stroke();
+  }
+  for (let y = 40; y < H - 20; y += 40) {
+    ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(W - 20, y); ctx.stroke();
+  }
+
+  ctx.fillStyle = '#ffe08c';
+  ctx.font = 'bold 20px "Courier New", monospace';
+  if (variant === 0) {
+    ctx.fillText('GENERAL PROBLEM SOLVER · MEANS–ENDS TABLE (1959)', 32, 50, W - 64);
+    ctx.strokeStyle = '#7be6ff';
+    ctx.lineWidth = 2;
+    const boxes = [
+      [54, 110, 150, 66, 'CURRENT STATE S'],
+      [246, 110, 150, 66, 'DIFFERENCE Δ(S,G)'],
+      [438, 110, 150, 66, 'OPERATOR Q(Δ)'],
+      [246, 250, 150, 66, 'SUBGOAL S → PRE(Q)'],
+    ];
+    ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+    for (const [bx, by, bw, bh, lbl] of boxes) {
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = '#d9f6ff';
+      ctx.fillText(lbl, bx + 12, by + 38, bw - 24);
+    }
+    ctx.beginPath();
+    ctx.moveTo(204, 143); ctx.lineTo(246, 143);
+    ctx.moveTo(396, 143); ctx.lineTo(438, 143);
+    ctx.moveTo(513, 176); ctx.lineTo(513, 283); ctx.lineTo(396, 283);
+    ctx.moveTo(246, 283); ctx.lineTo(129, 283); ctx.lineTo(129, 176);
+    ctx.stroke();
+    ctx.fillStyle = '#9be8b0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Newell, Shaw & Simon · Baker–Porter Heuristic Archive', 34, 412);
+  } else if (variant === 1) {
+    ctx.fillText('CMU ANDREW NETWORK · VICE / VENUS TOPOLOGY (1986)', 32, 50, W - 64);
+    ctx.strokeStyle = '#ffcf70';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(320, 210, 210, 74, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    const nodes = [
+      [110, 210, 'PORTER 100'], [220, 142, 'VICE FS-1'], [420, 142, 'VICE FS-2'],
+      [530, 210, 'BAKER 135'], [415, 278, 'BAKER 339'], [225, 278, 'SUITE 219'],
+    ];
+    ctx.font = 'bold 12px "Courier New", monospace';
+    for (const [nx, ny, nl] of nodes) {
+      ctx.fillStyle = '#0d2230';
+      ctx.fillRect(nx - 46, ny - 18, 92, 36);
+      ctx.strokeRect(nx - 46, ny - 18, 92, 36);
+      ctx.fillStyle = '#7ef2ff';
+      ctx.fillText(nl, nx - 38, ny + 5);
+    }
+    ctx.fillStyle = '#ffd782';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Campus Token-Ring Backbone · Whole-File Client Caching', 34, 412);
+  } else {
+    ctx.fillText('BAKER HALL INCLINED SPINE · GRADE PROFILE (1914)', 32, 50, W - 64);
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(60, 310);
+    ctx.lineTo(575, 165);
+    ctx.lineTo(575, 330);
+    ctx.lineTo(60, 330);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillStyle = '#8ce8ff';
+    ctx.font = 'bold 15px "Courier New", monospace';
+    ctx.fillText('PORTER WEST (-155m, +0.00m)', 62, 362);
+    ctx.fillText('BAKER ROTUNDA (+155m, +1.80m)', 335, 146);
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Henry Hornbostel · Continuous Gravity-Assist Apparatus Grade', 34, 412);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -499,7 +800,13 @@ export class AntiquitySystem {
     this.appleScreenMat = new THREE.MeshBasicMaterial({ map: makeAppleIIeScreenTexture() });
     this.macScreenMat = new THREE.MeshBasicMaterial({ map: makeMacClassicScreenTexture() });
     this.bbcScreenMat = new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture() });
+    this.vt100ScreenMats = [0, 1, 2].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
     this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
+    this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
+    this.diagramScreenMats = [0, 1, 2].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), side: THREE.DoubleSide }));
+    this.pdpPurple = new THREE.MeshStandardMaterial({ color: '#6f2958', roughness: 0.45, metalness: 0.25 });
+    this.pdpOchre = new THREE.MeshStandardMaterial({ color: '#c88b2e', roughness: 0.45, metalness: 0.25 });
+    this.glassSplitter = new THREE.MeshStandardMaterial({ color: '#9ee8ff', transparent: true, opacity: 0.46, roughness: 0.12, metalness: 0.2 });
     this.letterSheetMat = new THREE.MeshStandardMaterial({
       map: makeDroppedLetterSheetTexture(),
       roughness: 0.86,
@@ -1102,6 +1409,320 @@ export class AntiquitySystem {
           return null;
         }
         return `Letter from ${letter.from} to ${letter.to}`;
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // I. DEC VT100 VIDEO TERMINAL (Amber Phosphor · TOPS-20 / Spice Lisp)
+  // -------------------------------------------------------------------------
+  buildVT100Terminal(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.05, 0.66), this.mats.oak);
+    top.position.y = 0.75;
+    g.add(top);
+    for (const [lx, lz] of [[-0.48, -0.27], [0.48, -0.27], [-0.48, 0.27], [0.48, 0.27]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 0.05), this.mats.darkIron);
+      leg.position.set(lx, 0.375, lz);
+      g.add(leg);
+    }
+
+    // Sculpted DEC VT100 CRT cabinet on swivel pedestal
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.06, 12), this.charcoalKey);
+    ped.position.set(0, 0.805, -0.05);
+    g.add(ped);
+
+    const crtCase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.35, 0.38), this.beigePlastic);
+    crtCase.position.set(0, 1.00, -0.05);
+    g.add(crtCase);
+
+    const darkMask = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.29, 0.02), this.charcoalKey);
+    darkMask.position.set(0, 1.00, 0.135);
+    g.add(darkMask);
+
+    let page = 0;
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.245), this.vt100ScreenMats[0]);
+    crt.position.set(-0.015, 1.00, 0.148);
+    g.add(crt);
+
+    // Detached sloped VT100 keyboard with coiled cord
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.038, 0.17), this.beigePlastic);
+    kb.position.set(0, 0.795, 0.20);
+    kb.rotation.x = 0.11;
+    g.add(kb);
+    const mainKeys = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.016, 0.115), this.charcoalKey);
+    mainKeys.position.set(-0.055, 0.818, 0.20);
+    mainKeys.rotation.x = 0.11;
+    g.add(mainKeys);
+    const numPad = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.016, 0.115), this.charcoalKey);
+    numPad.position.set(0.155, 0.818, 0.20);
+    numPad.rotation.x = 0.11;
+    g.add(numPad);
+
+    const summaries = [
+      'VT100 Terminal (CMU-CS-A TOPS-20): Common Lisp / GPS Means–Ends solver paused awaiting all 4 station relays.',
+      'VT100 Terminal (@FINGER): 1 active user aboard — “NAPPING · Grad Student · Baker Lounge”.',
+      'VT100 Terminal (W3VC Monitor): tracking prime-harmonic zeta carrier locks across Suite 219.',
+    ];
+    interactables.push({
+      x, y: y + 1.05, z, radius: 2.5,
+      label: 'Cycle DEC VT100 Terminal Buffer',
+      action: (sound) => {
+        page = (page + 1) % this.vt100ScreenMats.length;
+        crt.material = this.vt100ScreenMats[page];
+        sound.playClockTick();
+        return summaries[page];
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // J. DEC PDP-11/45 MINICOMPUTER RACK WITH BLINKING FRONT-PANEL REGISTERS
+  // -------------------------------------------------------------------------
+  buildPDP11Rack(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 19-inch tall steel equipment cabinet
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.72, 0.62), this.mats.darkIron);
+    cab.position.y = 0.86;
+    g.add(cab);
+    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.71, 0.06, 0.65), this.platinumPlastic);
+    topTrim.position.y = 1.73;
+    g.add(topTrim);
+
+    // Signature PDP-11 purple & ochre programmer's console panel
+    const panelBack = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.26, 0.03), this.beigePlastic);
+    panelBack.position.set(0, 1.24, 0.31);
+    g.add(panelBack);
+    const purpleBand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.085, 0.036), this.pdpPurple);
+    purpleBand.position.set(0, 1.29, 0.312);
+    g.add(purpleBand);
+    const ochreBand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.075, 0.036), this.pdpOchre);
+    ochreBand.position.set(0, 1.19, 0.312);
+    g.add(ochreBand);
+
+    // 16 blinking red register LEDs + paddle toggle switches
+    const leds = [];
+    for (let i = 0; i < 16; i++) {
+      const lx = -0.24 + i * 0.032;
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 6, 6), this.mats.plasmaRuby);
+      led.position.set(lx, 1.29, 0.334);
+      g.add(led);
+      leds.push(led);
+
+      const sw = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.028, 0.024), i % 3 === 0 ? this.pdpPurple : this.pdpOchre);
+      sw.position.set(lx, 1.16, 0.335);
+      sw.rotation.x = (i % 2 === 0 ? 0.35 : -0.35);
+      g.add(sw);
+    }
+
+    // Twin RK05 removable disk pack drawers below console
+    for (const dy of [0.86, 0.56]) {
+      const rk = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.22, 0.025), this.platinumPlastic);
+      rk.position.set(0, dy, 0.312);
+      g.add(rk);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.03), this.charcoalKey);
+      win.position.set(-0.06, dy + 0.02, 0.314);
+      g.add(win);
+    }
+
+    let fastMode = 1;
+    animators.push((t, dt, boost) => {
+      const step = Math.floor(t * 9.0 * fastMode * boost);
+      for (let i = 0; i < leds.length; i++) {
+        const on = ((step + i * 3) ^ (step >> 2)) & 1;
+        leds[i].scale.setScalar(on ? 1.25 : 0.42);
+      }
+    });
+
+    interactables.push({
+      x, y: y + 1.25, z, radius: 2.6,
+      label: 'Toggle PDP-11/45 Front-Panel Switch Register',
+      action: (sound) => {
+        fastMode = fastMode === 1 ? 3.2 : 1;
+        sound.playLeverClunk();
+        return fastMode > 1
+          ? 'PDP-11/45 console: CONT switch lifted — Unix / C-mmp interrupt loop racing across 18-bit address lights.'
+          : 'PDP-11/45 console: single-stepped back to steady kernel idle loop.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // K. MICHELSON OPTICAL INTERFEROMETER BENCH
+  // -------------------------------------------------------------------------
+  buildInterferometerBench(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Heavy cast-iron & slate vibration-isolated optical table
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 0.88), this.charcoalKey);
+    slab.position.y = 0.84;
+    g.add(slab);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.04, 0.92), this.mats.brass);
+    trim.position.y = 0.79;
+    g.add(trim);
+    for (const [lx, lz] of [[-0.58, -0.36], [0.58, -0.36], [-0.58, 0.36], [0.58, 0.36]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.78, 10), this.mats.darkIron);
+      leg.position.set(lx, 0.39, lz);
+      g.add(leg);
+    }
+
+    // Coherent ruby source tube on left (-X)
+    const laser = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.38, 12), this.mats.brass);
+    laser.rotation.z = Math.PI / 2;
+    laser.position.set(-0.44, 0.98, 0);
+    g.add(laser);
+
+    // Central 45° half-silvered beam-splitter cube
+    const splitter = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), this.glassSplitter);
+    splitter.position.set(0, 0.98, 0);
+    splitter.rotation.y = Math.PI / 4;
+    g.add(splitter);
+
+    // Far mirror (+X) with micrometer screw & North mirror (-Z)
+    for (const [mx, mz, ry] of [[0.48, 0, Math.PI / 2], [0, -0.32, 0]]) {
+      const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.03, 14), this.mats.brass);
+      holder.rotation.x = Math.PI / 2;
+      holder.rotation.z = ry;
+      holder.position.set(mx, 0.98, mz);
+      g.add(holder);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.12, 8), this.mats.darkIron);
+      post.position.set(mx, 0.91, mz);
+      g.add(post);
+    }
+
+    // Thin ruby optical beam paths
+    const beamX = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.92, 6), this.mats.plasmaRuby);
+    beamX.rotation.z = Math.PI / 2;
+    beamX.position.set(0.02, 0.98, 0);
+    g.add(beamX);
+    const beamZ = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.64, 6), this.mats.plasmaRuby);
+    beamZ.rotation.x = Math.PI / 2;
+    beamZ.position.set(0, 0.98, 0);
+    g.add(beamZ);
+
+    // Viewing fringe screen (+Z) showing concentric interference rings!
+    let shiftIdx = 0;
+    const screenFrame = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.02), this.mats.brass);
+    screenFrame.position.set(0, 1.01, 0.34);
+    g.add(screenFrame);
+    const fringeDisc = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.22), this.fringeMats[0]);
+    fringeDisc.position.set(0, 1.01, 0.353);
+    g.add(fringeDisc);
+
+    interactables.push({
+      x, y: y + 1.02, z, radius: 2.5,
+      label: 'Turn Interferometer Micrometer Screw',
+      action: (sound) => {
+        shiftIdx = (shiftIdx + 1) % this.fringeMats.length;
+        fringeDisc.material = this.fringeMats[shiftIdx];
+        sound.playClockTick();
+        return `Interferometer path-length shifted by λ/2 — concentric Haidinger fringes step inward (order m+${shiftIdx}).`;
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // L. 9-TRACK ARCHIVAL MAGNETIC TAPE CANNISTER RACK
+  // -------------------------------------------------------------------------
+  buildMagneticTapeRack(x, y, z, yaw, group, interactables, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.56, 0.36), this.mats.darkIron);
+    frame.position.y = 0.78;
+    g.add(frame);
+
+    const reelColors = [this.crimsonSeal, this.tekBlue, this.pdpOchre, this.beigePlastic];
+    for (let shelf = 0; shelf < 3; shelf++) {
+      const sy = 0.36 + shelf * 0.44;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.03, 0.34), this.mats.brass);
+      bar.position.y = sy - 0.16;
+      g.add(bar);
+      for (let slot = 0; slot < 6; slot++) {
+        const rx = -0.35 + slot * 0.14;
+        const reel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.135, 0.135, 0.036, 14),
+          reelColors[(shelf * 3 + slot) % reelColors.length]
+        );
+        reel.rotation.z = Math.PI / 2 + (rand() - 0.5) * 0.06;
+        reel.position.set(rx, sy, 0.02);
+        g.add(reel);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.042, 10), this.platinumPlastic);
+        hub.rotation.z = reel.rotation.z;
+        hub.position.copy(reel.position);
+        g.add(hub);
+      }
+    }
+
+    interactables.push({
+      x, y: y + 1.0, z, radius: 2.4,
+      label: 'Inspect 9-Track Magnetic Tape Archive',
+      action: (sound) => {
+        sound.playPageTurn();
+        return '10.5-inch 9-track magnetic reels: IPL-V Chess Runs, CMU-10A TOPS-10 Backups, Spice Lisp Images, and W3VC Orbital Recordings.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // M. PROJECTOR-LESS SCIENTIFIC DIAGRAM DISPLAY SCREEN
+  // -------------------------------------------------------------------------
+  buildDiagramScreen(x, y, z, yaw, style, variant, ceilH, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const W = 1.68, H = 1.22;
+    const screenY = style === 'suspended' ? 2.16 : 1.56;
+    const mat = this.diagramScreenMats[variant % this.diagramScreenMats.length];
+
+    if (style === 'suspended') {
+      const rodH = Math.max(0.4, (ceilH || 4.2) - (screenY + H * 0.5));
+      for (const sx of [-0.68, 0.68]) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, rodH, 8), this.mats.brass);
+        rod.position.set(sx, screenY + H * 0.5 + rodH * 0.5, 0);
+        g.add(rod);
+      }
+    }
+
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(W + 0.09, H + 0.09, 0.04), this.mats.brass);
+    bezel.position.set(0, screenY, 0.02);
+    g.add(bezel);
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
+    front.position.set(0, screenY, 0.043);
+    g.add(front);
+    if (style !== 'wall') {
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
+      back.position.set(0, screenY, -0.003);
+      back.rotation.y = Math.PI;
+      g.add(back);
+    }
+
+    const titles = [
+      'General Problem Solver (GPS) Means–Ends Schematic (Newell & Simon, 1959)',
+      'CMU Andrew Campus Backbone & Vice/Venus File-Cache Topology (1986)',
+      'Baker Hall 1.8m Continuous Corridor Grade Profile (Henry Hornbostel, 1914)',
+    ];
+    interactables.push({
+      x, y: y + 1.5, z, radius: 2.8,
+      label: 'Inspect Archival Schematic Screen',
+      action: (sound) => {
+        sound.playClockTick();
+        return titles[variant % titles.length];
       },
     });
     group.add(g);

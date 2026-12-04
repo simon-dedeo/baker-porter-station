@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=25';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=28';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=29';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -441,50 +441,50 @@ export class SteampunkPropSystem {
     let kind;
     if (isCompactRoom) {
       // Compact pedestal, desktop computer & archive instruments (< 0.65m radius) so smaller offices never clip walls!
-      if (dept.includes('philosophy')) kind = pick(['polyhedron', 'macClassic', 'appleIIe', 'archiveBoxes', 'orrery', 'folio:fludd_monochord', 'folio:kepler_solids', 'coatRack', 'teaSamovar']);
-      else if (dept.includes('history')) kind = pick(['globe', 'archiveBoxes', 'macClassic', 'folio:cellarius_atlas', 'barometer', 'clock', 'cardCatalog', 'coatRack']);
-      else if (dept.includes('english') || dept.includes('press')) kind = pick(['macClassic', 'archiveBoxes', 'folio:diderot_press', 'clock', 'tapeDeck', 'cardCatalog', 'teaSamovar']);
-      else if (dept.includes('languages') || dept.includes('linguistic')) kind = pick(['phonograph', 'bbcMicro', 'macClassic', 'archiveBoxes', 'folio:kircher_mundus', 'cardCatalog']);
-      else if (dept.includes('statistics')) kind = pick(['galton', 'appleIIe', 'macClassic', 'oscilloscope', 'reckoner', 'cardSorter', 'archiveBoxes']);
+      if (dept.includes('philosophy')) kind = pick(['polyhedron', 'vt100', 'macClassic', 'appleIIe', 'archiveBoxes', 'orrery', 'folio:fludd_monochord', 'folio:kepler_solids', 'coatRack']);
+      else if (dept.includes('history')) kind = pick(['globe', 'archiveBoxes', 'tapeRack', 'macClassic', 'folio:cellarius_atlas', 'barometer', 'clock', 'cardCatalog']);
+      else if (dept.includes('english') || dept.includes('press')) kind = pick(['macClassic', 'vt100', 'archiveBoxes', 'folio:diderot_press', 'clock', 'tapeDeck', 'cardCatalog']);
+      else if (dept.includes('languages') || dept.includes('linguistic')) kind = pick(['phonograph', 'bbcMicro', 'vt100', 'macClassic', 'archiveBoxes', 'folio:kircher_mundus']);
+      else if (dept.includes('statistics')) kind = pick(['galton', 'vt100', 'appleIIe', 'macClassic', 'oscilloscope', 'tapeRack', 'cardSorter', 'archiveBoxes']);
       else if (dept.includes('civil') || dept.includes('environmental')) kind = pick(['oscilloscope', 'bbcMicro', 'barometer', 'seismograph', 'archiveBoxes', 'wardianCase']);
-      else if (dept.includes('psychology') || dept.includes('neuroscience')) kind = pick(['appleIIe', 'oscilloscope', 'macClassic', 'zoetrope', 'microscope', 'archiveBoxes', 'teaSamovar']);
-      else if (dept.includes('social & decision')) kind = pick(['macClassic', 'appleIIe', 'archiveBoxes', 'reckoner', 'galton', 'globe', 'cardSorter']);
+      else if (dept.includes('psychology') || dept.includes('neuroscience')) kind = pick(['vt100', 'appleIIe', 'oscilloscope', 'macClassic', 'zoetrope', 'microscope', 'archiveBoxes']);
+      else if (dept.includes('social & decision')) kind = pick(['vt100', 'macClassic', 'appleIIe', 'archiveBoxes', 'reckoner', 'galton', 'globe', 'cardSorter']);
       else if (dept.includes('architecture') || dept.includes('design')) kind = pick(['macClassic', 'archiveBoxes', 'polyhedron', 'barometer', 'folio:diderot_astronomy', 'wardianCase']);
-      else if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('fms')) kind = pick(['oscilloscope', 'bbcMicro', 'condenser', 'barometer', 'gearTower', 'seismograph']);
-      else kind = pick(['macClassic', 'appleIIe', 'bbcMicro', 'oscilloscope', 'archiveBoxes', 'orrery', 'polyhedron', 'microscope', 'barometer', 'clock', 'cardCatalog', 'teaSamovar', 'seismograph']);
+      else if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('fms')) kind = pick(['oscilloscope', 'pdp11', 'bbcMicro', 'tapeRack', 'condenser', 'gearTower', 'seismograph']);
+      else kind = pick(['vt100', 'macClassic', 'appleIIe', 'bbcMicro', 'oscilloscope', 'tapeRack', 'archiveBoxes', 'orrery', 'polyhedron', 'microscope', 'clock', 'cardCatalog']);
     } else if (dept.includes('philosophy')) {
-      kind = pick(['appleIIe', 'macClassic', 'archiveBoxes', 'portrait:herbert_simon', 'polyhedron', 'orrery', 'alchemicalBench', 'foucault', 'organ', 'chalkboard:0', 'rollingChalk:0', 'teaSamovar', 'cardCatalog', 'art:dietrich_alchemy', 'folio:fludd_monochord', 'folio:kepler_solids', 'telescope']);
+      kind = pick(['appleIIe', 'vt100', 'macClassic', 'interferometer', 'diagram:0', 'archiveBoxes', 'portrait:herbert_simon', 'polyhedron', 'orrery', 'alchemicalBench', 'foucault', 'organ', 'chalkboard:0', 'rollingChalk:0', 'folio:fludd_monochord', 'telescope']);
     } else if (dept.includes('history')) {
-      kind = pick(['archiveBoxes', 'portrait:henry_hornbostel', 'macClassic', 'globe', 'library', 'cardCatalog', 'coatRack', 'teaSamovar', 'art:pittsburgh_miracle', 'art:miami_gaiasphere', 'easel:kircher_mundus', 'folio:cellarius_atlas', 'cabinet', 'chalkboard:1', 'tapeDeck']);
+      kind = pick(['archiveBoxes', 'portrait:henry_hornbostel', 'portrait:arthur_hamerschlag', 'diagram:2', 'macClassic', 'globe', 'library', 'cardCatalog', 'teaSamovar', 'art:pittsburgh_miracle', 'easel:kircher_mundus', 'folio:cellarius_atlas', 'cabinet']);
     } else if (dept.includes('english') || dept.includes('press')) {
-      kind = pick(['macClassic', 'appleIIe', 'archiveBoxes', 'press', 'library', 'cardCatalog', 'teaSamovar', 'coatRack', 'organ', 'folio:diderot_press', 'art:pittsburgh_miracle', 'cameraObscura', 'clock', 'pneumatic']);
+      kind = pick(['macClassic', 'vt100', 'appleIIe', 'archiveBoxes', 'portrait:arthur_hamerschlag', 'press', 'library', 'cardCatalog', 'teaSamovar', 'organ', 'folio:diderot_press', 'cameraObscura', 'pneumatic']);
     } else if (dept.includes('languages') || dept.includes('linguistic')) {
-      kind = pick(['bbcMicro', 'macClassic', 'archiveBoxes', 'phonograph', 'library', 'cardCatalog', 'teaSamovar', 'rollingChalk:1', 'telegraph', 'folio:kircher_mundus', 'art:riemannian_signal', 'radioConsole']);
+      kind = pick(['bbcMicro', 'vt100', 'macClassic', 'tapeRack', 'archiveBoxes', 'phonograph', 'library', 'cardCatalog', 'rollingChalk:1', 'telegraph', 'folio:kircher_mundus', 'radioConsole']);
     } else if (dept.includes('statistics')) {
-      kind = pick(['appleIIe', 'macClassic', 'oscilloscope', 'archiveBoxes', 'portrait:alan_perlis', 'galton', 'reckoner', 'cardSorter', 'rollingChalk:2', 'chalkboard:2', 'telegraph', 'foucault', 'art:riemannian_signal']);
+      kind = pick(['appleIIe', 'vt100', 'pdp11', 'tapeRack', 'oscilloscope', 'archiveBoxes', 'portrait:morris_degroot', 'portrait:alan_perlis', 'galton', 'reckoner', 'cardSorter', 'rollingChalk:2', 'chalkboard:2', 'foucault']);
     } else if (dept.includes('civil') || dept.includes('environmental')) {
-      kind = pick(['oscilloscope', 'bbcMicro', 'portrait:henry_hornbostel', 'archiveBoxes', 'bridge', 'flume', 'seismograph', 'wardianCase', 'foucault', 'pneumatic', 'barometer', 'drafting']);
+      kind = pick(['interferometer', 'oscilloscope', 'bbcMicro', 'diagram:2', 'portrait:henry_hornbostel', 'portrait:arthur_hamerschlag', 'archiveBoxes', 'bridge', 'flume', 'seismograph', 'foucault', 'drafting']);
     } else if (dept.includes('psychology') || dept.includes('neuroscience')) {
-      kind = pick(['appleIIe', 'bbcMicro', 'oscilloscope', 'macClassic', 'archiveBoxes', 'portrait:herbert_simon', 'portrait:allen_newell', 'zoetrope', 'microscope', 'wardianCase', 'cardSorter', 'art:alienist_mindmap', 'cameraObscura', 'folio:vesalius_anatomy', 'tapeDeck']);
+      kind = pick(['vt100', 'pdp11', 'appleIIe', 'bbcMicro', 'oscilloscope', 'interferometer', 'diagram:0', 'archiveBoxes', 'portrait:herbert_simon', 'portrait:allen_newell', 'zoetrope', 'microscope', 'cardSorter', 'cameraObscura', 'tapeDeck']);
     } else if (dept.includes('social & decision')) {
-      kind = pick(['appleIIe', 'macClassic', 'archiveBoxes', 'portrait:herbert_simon', 'portrait:allen_newell', 'balance', 'reckoner', 'galton', 'cardSorter', 'rollingChalk:2', 'teaSamovar', 'chalkboard:2', 'globe', 'art:miami_gaiasphere']);
+      kind = pick(['vt100', 'appleIIe', 'macClassic', 'diagram:0', 'archiveBoxes', 'portrait:herbert_simon', 'portrait:richard_cyert', 'portrait:allen_newell', 'balance', 'reckoner', 'galton', 'cardSorter', 'rollingChalk:2', 'globe']);
     } else if (dept.includes('architecture') || dept.includes('design')) {
-      kind = pick(['macClassic', 'portrait:henry_hornbostel', 'archiveBoxes', 'drafting', 'foucault', 'wardianCase', 'rollingChalk:1', 'art:orb_219_blueprint', 'art:pittsburgh_miracle', 'cameraObscura', 'telescope']);
+      kind = pick(['macClassic', 'diagram:2', 'portrait:henry_hornbostel', 'portrait:arthur_hamerschlag', 'archiveBoxes', 'drafting', 'foucault', 'wardianCase', 'rollingChalk:1', 'art:orb_219_blueprint', 'cameraObscura', 'telescope']);
     } else if (dept.includes('dean') || dept.includes('provost') || dept.includes('registrar') || dept.includes('enrollment')) {
-      kind = pick(['macClassic', 'archiveBoxes', 'portrait:herbert_simon', 'portrait:henry_hornbostel', 'clock', 'cardCatalog', 'teaSamovar', 'coatRack', 'wardianCase', 'organ', 'pneumatic', 'globe', 'radioConsole']);
+      kind = pick(['macClassic', 'vt100', 'archiveBoxes', 'portrait:richard_cyert', 'portrait:arthur_hamerschlag', 'portrait:herbert_simon', 'clock', 'cardCatalog', 'teaSamovar', 'organ', 'pneumatic', 'globe']);
     } else if (dept.includes('mechanical') || dept.includes('electrical')) {
-      kind = pick(['oscilloscope', 'bbcMicro', 'appleIIe', 'portrait:alan_perlis', 'gearTower', 'seismograph', 'hauksbee', 'pneumatic', 'foucault', 'condenser', 'barometer', 'bridge', 'radioConsole']);
+      kind = pick(['pdp11', 'interferometer', 'oscilloscope', 'bbcMicro', 'tapeRack', 'portrait:grace_hopper', 'portrait:alan_perlis', 'gearTower', 'seismograph', 'hauksbee', 'foucault', 'condenser', 'bridge']);
     } else if (dept.includes('network') || dept.includes('cluster') || dept.includes('cabling') || dept.includes('telecom')) {
-      kind = pick(['macClassic', 'appleIIe', 'bbcMicro', 'oscilloscope', 'portrait:alan_perlis', 'portrait:allen_newell', 'switchboard', 'cardSorter', 'telegraph', 'radioConsole', 'hauksbee']);
+      kind = pick(['pdp11', 'vt100', 'tapeRack', 'diagram:1', 'macClassic', 'appleIIe', 'oscilloscope', 'portrait:grace_hopper', 'portrait:alan_perlis', 'portrait:allen_newell', 'switchboard', 'cardSorter', 'radioConsole']);
     } else if (dept.includes('fms') || room.spaceType === 'mechanical' || room.spaceType === 'utility') {
-      kind = pick(['oscilloscope', 'archiveBoxes', 'boiler', 'seismograph', 'pneumatic', 'gearTower', 'barometer', 'hauksbee', 'radioConsole']);
+      kind = pick(['pdp11', 'oscilloscope', 'tapeRack', 'archiveBoxes', 'boiler', 'seismograph', 'pneumatic', 'gearTower', 'barometer', 'hauksbee']);
     } else {
       kind = pick([
+        'vt100', 'pdp11', 'interferometer', 'tapeRack', 'diagram:0', 'diagram:1',
         'appleIIe', 'macClassic', 'bbcMicro', 'oscilloscope', 'archiveBoxes',
         'portrait:herbert_simon', 'portrait:allen_newell', 'portrait:alan_perlis', 'portrait:henry_hornbostel',
-        'orrery', 'foucault', 'organ', 'pneumatic', 'telegraph', 'chalkboard:1',
-        'rollingChalk:0', 'cardCatalog', 'teaSamovar', 'wardianCase', 'seismograph', 'cardSorter',
-        'telescope', 'microscope', 'cameraObscura', 'reckoner', 'cabinet',
+        'portrait:arthur_hamerschlag', 'portrait:grace_hopper', 'portrait:morris_degroot', 'portrait:richard_cyert',
+        'orrery', 'foucault', 'organ', 'pneumatic', 'telegraph', 'cardCatalog', 'seismograph', 'cardSorter',
       ]);
     }
 
@@ -502,6 +502,27 @@ export class SteampunkPropSystem {
     }
     if (kind === 'oscilloscope') {
       this.antiquities.buildOscilloscope(cx, cy, cz, yaw, group, animators, interactables);
+      return;
+    }
+    if (kind === 'vt100') {
+      this.antiquities.buildVT100Terminal(cx, cy, cz, yaw, group, animators, interactables);
+      return;
+    }
+    if (kind === 'pdp11') {
+      this.antiquities.buildPDP11Rack(cx, cy, cz, yaw, group, animators, interactables);
+      return;
+    }
+    if (kind === 'interferometer') {
+      this.antiquities.buildInterferometerBench(cx, cy, cz, yaw, group, animators, interactables);
+      return;
+    }
+    if (kind === 'tapeRack') {
+      this.antiquities.buildMagneticTapeRack(cx, cy, cz, yaw, group, interactables, rand);
+      return;
+    }
+    if (kind.startsWith('diagram:')) {
+      const ceilH = this.world.bounds?.ceilingHeight || 4.2;
+      this.antiquities.buildDiagramScreen(cx, cy, cz, yaw, 'suspended', Number(kind.slice(8)), ceilH, group, interactables);
       return;
     }
     if (kind === 'archiveBoxes') {
@@ -2702,7 +2723,7 @@ export class SteampunkPropSystem {
           placedPts.push([px, pz]);
           const py = yAt(px);
           const jitter = (rand() - 0.5) * 0.24;
-          const kind = slot % 23;
+          const kind = slot % 27;
           slot++;
 
           const wallX = edge.x1 + dx * s + inx * 0.025;
@@ -2754,6 +2775,15 @@ export class SteampunkPropSystem {
             const pKeys = Object.keys(HISTORICAL_PORTRAITS);
             const pKey = pKeys[slot % pKeys.length];
             this.antiquities.buildHistoricalPortrait(wallX, py, wallZ, faceYaw, pKey, false, group, interactables);
+          } else if (kind === 22) {
+            this.antiquities.buildVT100Terminal(px, py, pz, faceYaw, group, animators, interactables);
+          } else if (kind === 23) {
+            this.antiquities.buildPDP11Rack(px, py, pz, faceYaw, group, animators, interactables);
+          } else if (kind === 24) {
+            this.antiquities.buildMagneticTapeRack(px, py, pz, faceYaw, group, interactables, rand);
+          } else if (kind === 25 && !edge.exterior) {
+            const ceilH = this.world.bounds?.ceilingHeight || 4.2;
+            this.antiquities.buildDiagramScreen(wallX, py, wallZ, faceYaw, 'wall', slot % 3, ceilH, group, interactables);
           } else if (!edge.exterior) {
             const entry = this._drawUniqueQuote('dietrich');
             if (entry) {
@@ -4272,17 +4302,23 @@ export class SteampunkPropSystem {
       '1': [
         { id: 'letter_hornbostel_hamerschlag_1914', match: (r) => r.spaceType === 'corridor' && r.areaSqFt > 2000, fallbackX: 118.0 },
         { id: 'letter_glymour_scott_seidenfeld_1986', match: (r) => (r.dept || '').toLowerCase().includes('philosophy') && r.areaSqFt >= 140 },
+        { id: 'letter_hamerschlag_carnegie_1904', match: (r) => (r.dept || '').toLowerCase().includes('dean') && r.areaSqFt >= 140 },
+        { id: 'letter_hopper_perlis_1959', match: (r) => r.id === '100' || (r.spaceType === 'corridor' && r.areaSqFt > 2000), fallbackX: -54.0 },
       ],
       '2': [
         { id: 'letter_degroot_fienberg_kadane_1974', match: (r) => (r.dept || '').toLowerCase().includes('statistics') && r.areaSqFt >= 150 },
+        { id: 'letter_fienberg_degroot_1980', match: (r) => (r.dept || '').toLowerCase().includes('statistics') && r.areaSqFt >= 130 },
         { id: 'letter_march_simon_cyert_1958', match: (r) => (r.dept || '').toLowerCase().includes('social & decision') && r.areaSqFt >= 150 },
+        { id: 'letter_cyert_simon_1972', match: (r) => (r.dept || '').toLowerCase().includes('dean') || (r.dept || '').toLowerCase().includes('social & decision') },
         { id: 'letter_perlis_simon_cyert_1965', match: (r) => r.spaceType === 'corridor' && r.areaSqFt > 2000, fallbackX: 12.0 },
       ],
       '3': [
         { id: 'letter_simon_newell_1955', match: (r) => r.id === '339' || ((r.dept || '').toLowerCase().includes('psychology') && r.areaSqFt >= 160) },
+        { id: 'letter_anderson_newell_1983', match: (r) => (r.dept || '').toLowerCase().includes('psychology') && r.areaSqFt >= 170 },
       ],
       'A': [
         { id: 'letter_zener_teare_1956', match: (r) => ((r.dept || '').toLowerCase().includes('civil') || (r.dept || '').toLowerCase().includes('mechanical')) && r.areaSqFt >= 160 },
+        { id: 'letter_rashid_satya_1984', match: (r) => (r.dept || '').toLowerCase().includes('cabling') || (r.dept || '').toLowerCase().includes('network') || (r.spaceType === 'corridor' && r.areaSqFt > 1000) },
       ],
       'B': [
         { id: 'letter_newell_perlis_1958', match: (r) => ((r.dept || '').toLowerCase().includes('electrical') || r.spaceType === 'corridor') && r.areaSqFt >= 140 },

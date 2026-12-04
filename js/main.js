@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=25';
 import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=25';
-import { SteampunkPropSystem } from './steampunk.js?v=28';
+import { SteampunkPropSystem } from './steampunk.js?v=29';
 import { SoundEngine } from './audio.js?v=25';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=28';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
@@ -143,6 +143,11 @@ class BakerPorterGame {
       },
       isBlocked: () => this._isModalOpen() || this._isTypingInInput(),
     });
+    this.idleCheckTimer = setInterval(() => {
+      if (this.started && !this.isCMU && (performance.now() - this.lastActivityAt > this.idleLimitMs)) {
+        this._returnToMainScreen('Returned to the main screen after 30 minutes of stillness.');
+      }
+    }, 15000);
     this._startTitleStatusPolling();
     this._loadWorld();
   }

@@ -40,7 +40,7 @@ const (
 	maxScanPerCell = 96
 	maxRangeSq     = int64(7000) * int64(7000) // 70m visibility
 	tickInterval   = 166 * time.Millisecond    // ~6 Hz
-	readTimeout    = 45 * time.Second
+	readTimeout    = 95 * time.Second          // >60s so browser-throttled background-tab timers stay connected
 	writeTimeout   = 4 * time.Second
 	maxPayloadLen  = 1024
 	maxChatBytes   = 240
