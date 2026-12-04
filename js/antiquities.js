@@ -160,6 +160,42 @@ export const HISTORICAL_PORTRAITS = {
     author: 'Baker–Porter Breezeway · Sepia Glass-Plate Print',
     text: 'Architecture and engineering students in winter overcoats carry wooden T-squares and leather drawing folios beneath Henry Hornbostel’s buff-brick arches overlooking the snowy Junction Hollow ravine during the first decade of Carnegie Technical Schools.',
   },
+  ibm650_porter: {
+    id: 'portrait_ibm650_porter',
+    key: 'ibm650_porter',
+    artUrl: 'assets/portraits/ibm650_porter.jpg?v=32',
+    dept: 'Historical Photograph · Porter Hall Computation Center',
+    title: 'Porter Hall Basement Drum Machine Room (1958)',
+    author: 'Carnegie Tech Computation Center · Silver-Gelatin Print',
+    text: 'Two night-shift graduate programmers inspect bi-quinary neon register indicators between tall vacuum-column magnetic tape drives in the basement of Porter Hall—where the IT compiler, IPL list-processing programs, and early econometrics simulations ran around the clock.',
+  },
+  cmmp_switch: {
+    id: 'portrait_cmmp_switch',
+    key: 'cmmp_switch',
+    artUrl: 'assets/portraits/cmmp_switch.jpg?v=32',
+    dept: 'Historical Photograph · Multiprocessor Architecture',
+    title: 'C.mmp 16×16 Crossbar Switch Cabinet (1975)',
+    author: 'Carnegie Mellon Computer Science Lab · Archival Print',
+    text: 'Built under Bill Wulf, Gordon Bell, and colleagues, C.mmp linked sixteen modified PDP-11 minicomputers to shared memory across this hand-wired coaxial crossbar switch—pioneering symmetric multiprocessing and the capability-based Hydra operating system.',
+  },
+  zener_metallurgy: {
+    id: 'portrait_zener_metallurgy',
+    key: 'zener_metallurgy',
+    artUrl: 'assets/portraits/zener_metallurgy.jpg?v=32',
+    dept: 'Historical Photograph · Solid-State Physics & Metallurgy',
+    title: 'Clarence Zener & the Anelasticity Pendulum (1954)',
+    author: 'Porter Hall Metals Research Lab · Warm Silver Print',
+    text: 'Clarence Zener—discoverer of Zener breakdown and pioneer of internal-friction spectroscopy—adjusts a vacuum torsion pendulum in Porter Hall to measure interstitial atomic diffusion in crystalline alloys from tiny mechanical damping phase lags.',
+  },
+  humanities_seminar: {
+    id: 'portrait_humanities_seminar',
+    key: 'humanities_seminar',
+    artUrl: 'assets/portraits/humanities_seminar.jpg?v=32',
+    dept: 'Historical Photograph · Dietrich Humanities & History',
+    title: 'Baker Hall History & Letters Seminar (1928)',
+    author: 'Baker Hall 2nd Floor Casement Room · Sepia Print',
+    text: 'Long before Dietrich College bore its modern name, Carnegie Tech insisted that engineers and scientists study history, literature, and social institutions alongside their shop and laboratory courses—gathered around quartersawn oak tables overlooking Schenley Park.',
+  },
 };
 
 // =========================================================================
@@ -555,6 +591,96 @@ export const DROPPED_LETTERS = [
     ],
     signoff: 'Fondly,\nAlan Perlis',
     postscript: 'Written on the back of a 1981 CMU Computer Science colloquium tea announcement.',
+  },
+  {
+    id: 'letter_wulf_bell_1974',
+    from: 'William A. Wulf',
+    to: 'C. Gordon Bell',
+    date: 'June 19, 1974 · Multiprocessor Project Note',
+    locationHint: 'Level A Systems & Crossbar Conduit',
+    subject: 'Sixteen Processors, One Crossbar & Hydra Capabilities',
+    salutation: 'Gordon —',
+    body: [
+      'We finally closed the last coaxial trunk on the 16×16 switch without smoking a bus terminator. Watching ten PDP-11s share pages simultaneously feels like watching an orchestra tune up without a conductor—terrifying for the first thirty seconds, then unexpectedly harmonious.',
+      'Hydra’s capability checks cost a few microseconds per call, but wait until someone tries to debug sixteen asynchronous processors without memory protection!',
+    ],
+    signoff: 'Best,\nBill Wulf',
+    postscript: 'Hand-labeled cable tag clipped to sheet: “PORT 07 → MEM BANK 12 · DO NOT CRIMP.”',
+  },
+  {
+    id: 'letter_teare_everard_1952',
+    from: 'Dean B. Richard Teare, Jr.',
+    to: 'President John C. Warner',
+    date: 'October 3, 1952 · Office of the Dean, Porter Hall',
+    locationHint: 'Floor 1 Porter Engineering Corridor',
+    subject: 'The Carnegie Plan & Teaching Students to Frame Unsolved Problems',
+    salutation: 'Dear Jake,',
+    body: [
+      'A textbook exercise where every required quantity is neatly listed at the top of the page trains clerks, not engineers or scientists. Under the Carnegie Plan, tomorrow’s sophomore exam gives them a raw, noisy description of a failing river pier and asks them first to decide what physics even governs it.',
+      'Half the class will grumble until Thanksgiving; ten years from now they will thank us for every ambiguous problem we refused to pre-digest.',
+    ],
+    signoff: 'Sincerely,\nDick Teare',
+    postscript: 'Stamped in blue ink: “CARNEGIE PLAN CURRICULUM COMMITTEE · PORTER HALL.”',
+  },
+  {
+    id: 'letter_avie_rashid_1989',
+    from: 'Avadis ("Avie") Tevanian, Jr.',
+    to: 'Richard F. Rashid',
+    date: 'May 2, 1989 · Mach Kernel Correspondence',
+    locationHint: 'Floor 2 Workstation Cluster',
+    subject: 'Black Magnesium Cubes Running CMU Mach on Campus Desks',
+    salutation: 'Rick —',
+    body: [
+      'Seeing our CMU Mach 2.5 kernel boot straight into Display PostScript on these matte-black magnesium NeXT cubes still feels slightly surreal after all those midnight panics on wire-wrapped VAX boards.',
+      'Tell the Baker Hall linguists and philosophers that the built-in optical drive holds an entire Collegiate Dictionary plus Shakespeare—though I suspect they will fill it with causal-graph traces and Lisp images before Friday.',
+    ],
+    signoff: '— Avie',
+    postscript: 'P.S. Keep fingerprints off the black magnesium casing; every chalk smudge from Baker 135 glows under the desk lamps.',
+  },
+  {
+    id: 'letter_modigliani_miller_simon_1958',
+    from: 'Franco Modigliani & Merton H. Miller',
+    to: 'Herbert A. Simon',
+    date: 'April 11, 1958 · Economics & Industrial Administration',
+    locationHint: 'Floor 2 Economics & SDS Wing',
+    subject: 'Whole Milk, Cream & Slicing the Capital-Structure Pie',
+    salutation: 'Dear Herb,',
+    body: [
+      'Before we send the final proofs off to the American Economic Review, thank you for tearing apart Section II in Tuesday’s seminar. Once we stripped away the institutional folklore, the arbitrage proof fit on half a slate: you cannot make a dairy farm worth more merely by skimming the cream into one bottle and pouring the skim milk into another.',
+      'Of course, you will immediately remind us that real firms swim in taxes, friction, and boundedly rational bankers—which leaves plenty of work for next semester!',
+    ],
+    signoff: 'Warmly,\nFranco & Mert',
+    postscript: 'Chalk-stained margin doodle of two pie charts labeled “V_L = V_U”.',
+  },
+  {
+    id: 'letter_mullins_metallurgy_1963',
+    from: 'William W. Mullins',
+    to: 'Robert F. Sekerka, Porter Hall Metals Lab',
+    date: 'July 22, 1963 · Porter Hall Solidification Group',
+    locationHint: 'Level A Porter Materials Wing',
+    subject: 'When a Planar Crystal Interface Sprouts Dendritic Fingers',
+    salutation: 'Bob —',
+    body: [
+      'Check the perturbation sign on line 14 of our spherical-harmonic sheet! As soon as diffusion outruns capillarity by a hair, the smooth freezing front breaks symmetry and blossoms into a forest of snowflakes and dendrites.',
+      'It delights me that the whole morphological instability comes down to two competing terms small enough to write on the back of a Porter cafeteria napkin.',
+    ],
+    signoff: 'Best,\nBill Mullins',
+    postscript: 'Sketched at bottom: a sinusoidal ripple amplifying into branching crystal tips.',
+  },
+  {
+    id: 'letter_newell_unified_1990',
+    from: 'Allen Newell',
+    to: 'Graduate Students of Baker & Wean Halls',
+    date: 'November 29, 1990 · Seminar Handout Marginalia',
+    locationHint: 'Floor 3 Psychology & Cognitive Science',
+    subject: 'You Can’t Play Twenty Questions with Nature and Win',
+    salutation: 'Friends,',
+    body: [
+      'Do not spend your best years piling up isolated binary experiments—vision versus imagery, serial versus parallel, syntax versus semantics—hoping the bricks will someday stack themselves into a cathedral.',
+      'Build one complete working architecture that has to perceive, remember, decide, and act under real time bands from ten milliseconds up to ten years. Even where your unified theory is wrong, it will fail instructively enough to show the next generation where to dig.',
+    ],
+    signoff: 'Onward,\nAllen',
+    postscript: 'Hand-drawn log-scale ladder in margin: “10⁻³ s Neural · 10⁻¹ s Deliberate · 10⁰ s Cognitive · 10² s Rational.”',
   },
 ];
 
@@ -1160,7 +1286,7 @@ function makeDiagramScreenTexture(variant = 0) {
     ctx.fillStyle = '#f2deb0';
     ctx.font = '15px Georgia, serif';
     ctx.fillText('Berliner, Ebeling, Hsu, Campbell & Nowatzyk · VLSI Search', 34, 412);
-  } else {
+  } else if (variant === 8) {
     ctx.fillText('CMU NAVLAB 1 · SENSOR-TO-STEERING ARCHITECTURE (1986)', 32, 50, W - 64);
     const blocks = [
       [54, 112, 160, 62, 'ERIM LASER 3D'],
@@ -1187,6 +1313,72 @@ function makeDiagramScreenTexture(variant = 0) {
     ctx.fillStyle = '#f2deb0';
     ctx.font = '15px Georgia, serif';
     ctx.fillText('Kanade, Thorpe, Whittaker & Pomerleau · Schenley Park Trials', 34, 412);
+  } else if (variant === 9) {
+    ctx.fillText('C.MMP · 16×16 CROSSBAR MULTIPROCESSOR (CMU, 1975)', 32, 50, W - 64);
+    ctx.strokeStyle = '#7be6ff';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 6; i++) {
+      const gx = 160 + i * 64, gy = 110 + i * 36;
+      ctx.beginPath(); ctx.moveTo(gx, 92); ctx.lineTo(gx, 326); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(120, gy); ctx.lineTo(520, gy); ctx.stroke();
+      ctx.fillStyle = '#ffcf70';
+      ctx.beginPath(); ctx.arc(gx, gy, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#8effc6';
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.fillText('16 × PDP-11 PROCESSORS (HYDRA CAPABILITY OS)', 142, 82);
+    ctx.fillText('16 SHARED MEMORY PORTS →', 42, 356);
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Wulf, Bell, Levin & Harbison · Symmetric Multiprocessing Pioneer', 34, 412);
+  } else if (variant === 10) {
+    ctx.fillText('CMU MACH MICROKERNEL · PORT & VM ARCHITECTURE (1987)', 32, 50, W - 64);
+    const boxes = [
+      [58, 108, 152, 58, 'BSD UNIX SERVER'],
+      [244, 108, 152, 58, 'ANDREW / AFS'],
+      [430, 108, 152, 58, 'NEXTSTEP GUI'],
+      [118, 242, 404, 76, 'MACH 2.5 MICROKERNEL · IPC PORTS & EXTERNAL PAGER'],
+    ];
+    ctx.strokeStyle = '#58ff9a';
+    ctx.lineWidth = 2.2;
+    ctx.font = 'bold 12px "Courier New", monospace';
+    for (const [bx, by, bw, bh, bl] of boxes) {
+      ctx.fillStyle = '#0d222e';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = '#e4fbff';
+      ctx.fillText(bl, bx + 12, by + bh * 0.56, bw - 24);
+    }
+    ctx.strokeStyle = '#ffd27d';
+    for (const ax of [134, 320, 506]) {
+      ctx.beginPath(); ctx.moveTo(ax, 166); ctx.lineTo(ax, 242); ctx.stroke();
+    }
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Rashid, Tevanian, Young, Golub & Baron · Copy-on-Write IPC', 34, 412);
+  } else {
+    ctx.fillText('TETRAD / PC ALGORITHM · CAUSAL GRAPH DISCOVERY (1987)', 32, 50, W - 64);
+    const pts = [
+      [140, 136, 'X1'], [320, 118, 'X2'], [500, 136, 'X3'],
+      [220, 248, 'Z (COLLIDER)'], [430, 248, 'Y1'], [320, 336, 'OUTCOME Y2'],
+    ];
+    ctx.strokeStyle = '#ffcf70';
+    ctx.lineWidth = 2.4;
+    for (const [x1, y1, x2, y2] of [[140, 136, 220, 248], [320, 118, 220, 248], [320, 118, 430, 248], [500, 136, 430, 248], [220, 248, 320, 336], [430, 248, 320, 336]]) {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+    ctx.font = 'bold 12px "Courier New", monospace';
+    for (const [px, py, pl] of pts) {
+      ctx.fillStyle = '#112838';
+      ctx.strokeStyle = '#7be6ff';
+      ctx.fillRect(px - 54, py - 18, 108, 36);
+      ctx.strokeRect(px - 54, py - 18, 108, 36);
+      ctx.fillStyle = '#9effc8';
+      ctx.fillText(pl, px - 42, py + 5, 84);
+    }
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Spirtes, Glymour & Scheines · Baker Hall 135 Philosophy Lab', 34, 412);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -1416,6 +1608,133 @@ function makeChladniSandTexture(mode = 0) {
   return tex;
 }
 
+function makeNeXTScreenTexture(view = 0) {
+  const W = 512, H = 384;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  // Classic 2-bit 4-greyscale NeXTSTEP MegaPixel desktop
+  ctx.fillStyle = '#55585c';
+  ctx.fillRect(0, 0, W, H);
+  // Right vertical Dock of 48x48 bevelled tiles
+  for (let d = 0; d < 6; d++) {
+    const dy = 14 + d * 56;
+    ctx.fillStyle = '#adb2b8';
+    ctx.fillRect(450, dy, 48, 48);
+    ctx.strokeStyle = '#1b1d20';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(450, dy, 48, 48);
+    ctx.fillStyle = '#23262a';
+    ctx.font = 'bold 11px "Courier New", monospace';
+    ctx.fillText(['NeXT', 'Mach', 'Lisp', 'Mail', ' Math', ' 219'][d], 456, dy + 29);
+  }
+  // Top-left vertical tear-off menu
+  ctx.fillStyle = '#c8cdd2';
+  ctx.fillRect(14, 14, 114, 152);
+  ctx.strokeRect(14, 14, 114, 152);
+  ctx.fillStyle = '#141618';
+  ctx.fillRect(14, 14, 114, 22);
+  ctx.fillStyle = '#f2f4f6';
+  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+  ctx.fillText('Workspace', 22, 29);
+  ctx.fillStyle = '#141618';
+  ['Info...', 'Browser', 'Terminal', 'Mathematica', 'Hide', 'Log Out'].forEach((m, i) => {
+    ctx.fillText(m, 22, 52 + i * 20);
+  });
+
+  // Main black-titlebar Terminal / Mathematica window
+  const wx = 142, wy = 34, ww = 292, wh = 318;
+  ctx.fillStyle = '#e5e8eb';
+  ctx.fillRect(wx, wy, ww, wh);
+  ctx.strokeRect(wx, wy, ww, wh);
+  ctx.fillStyle = '#111315';
+  ctx.fillRect(wx, wy, ww, 24);
+  ctx.fillStyle = '#f4f6f8';
+  ctx.font = 'bold 12px "Courier New", monospace';
+  if (view % 2 === 0) {
+    ctx.fillText('Terminal — CMU Mach 2.5 #04', wx + 12, wy + 16);
+    ctx.fillStyle = '#15181b';
+    const lines = [
+      'NeXT Mach 2.5 (CMU-CS/Baker)',
+      'baker-cube% hostinfo',
+      'Mach kernel version 2.5:',
+      '  MC68040 CPU + DSP56001',
+      '  Optical Disk: SHAKESPEARE',
+      'baker-cube% ping suite219',
+      '64 bytes: t1=14.1347 ms',
+      '64 bytes: t2=21.0220 ms',
+      '64 bytes: t3=25.0108 ms',
+      'baker-cube% _',
+    ];
+    lines.forEach((ln, i) => ctx.fillText(ln, wx + 12, wy + 48 + i * 25));
+  } else {
+    ctx.fillText('Mathematica — ZetaZero.ma', wx + 12, wy + 16);
+    ctx.fillStyle = '#15181b';
+    ctx.fillText('In[1]:= N[Zeta[1/2 + 14.134725 I]]', wx + 10, wy + 52);
+    ctx.fillText('Out[1]= 0. + 0. I', wx + 10, wy + 78);
+    ctx.fillText('In[2]:= ParametricPlot[Critical]', wx + 10, wy + 108);
+    ctx.strokeStyle = '#15181b';
+    ctx.beginPath();
+    for (let k = 0; k <= 180; k++) {
+      const a = (k / 180) * Math.PI * 5;
+      const r = 14 + (k / 180) * 68;
+      const px = wx + 146 + Math.cos(a) * r;
+      const py = wy + 220 + Math.sin(a * 1.3) * (r * 0.72);
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeCloudChamberTexture(burst = 0) {
+  const S = 256;
+  const c = makeCanvas(S, S);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#050811';
+  ctx.fillRect(0, 0, S, S);
+  // Supersaturated alcohol mist radial glow
+  const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 122);
+  grad.addColorStop(0, 'rgba(130, 195, 255, 0.20)');
+  grad.addColorStop(1, 'rgba(8, 14, 28, 0.95)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, S, S);
+
+  ctx.shadowColor = '#b8ebff';
+  ctx.shadowBlur = 7;
+  // Thick straight alpha-particle ionization tracks + curly electron spirals
+  const seed = burst * 1.9;
+  for (let i = 0; i < 6; i++) {
+    const a = seed + i * 1.04;
+    ctx.strokeStyle = 'rgba(235, 248, 255, 0.92)';
+    ctx.lineWidth = i % 2 === 0 ? 3.0 : 1.4;
+    ctx.beginPath();
+    ctx.moveTo(128 + Math.cos(a) * 18, 128 + Math.sin(a) * 18);
+    ctx.lineTo(128 + Math.cos(a + 0.08) * 108, 128 + Math.sin(a + 0.08) * 108);
+    ctx.stroke();
+  }
+  // Pair-production V-spiral in magnetic field
+  ctx.strokeStyle = 'rgba(148, 232, 255, 0.85)';
+  ctx.lineWidth = 1.5;
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    for (let t = 0; t <= 60; t++) {
+      const u = t / 60;
+      const rad = 38 * (1 - u * 0.65);
+      const ang = seed + u * dir * 6.5;
+      const px = (128 + dir * 32) + Math.cos(ang) * rad;
+      const py = 124 + Math.sin(ang) * rad;
+      if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -1441,11 +1760,15 @@ export class AntiquitySystem {
     this.vt100ScreenMats = [0, 1, 2].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
     this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
     this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
-    this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), side: THREE.DoubleSide }));
+    this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), side: THREE.DoubleSide }));
     this.andrewScreenMats = [0, 1].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
     this.petScreenMat = new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture() });
     this.chladniMats = [0, 1, 2].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.62, metalness: 0.25 }));
+    this.nextScreenMats = [0, 1].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
+    this.cloudTrackMats = [0, 1, 2].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
+    this.nextMagnesium = new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.38, metalness: 0.42 });
+    this.ibmBlueSteel = new THREE.MeshStandardMaterial({ color: '#38587a', roughness: 0.48, metalness: 0.34 });
     this.petWhiteSteel = new THREE.MeshStandardMaterial({ color: '#e6e4dc', roughness: 0.42, metalness: 0.22 });
     this.tekFlashMat = new THREE.MeshBasicMaterial({ color: '#9effc8' });
     this.oliveCabinet = new THREE.MeshStandardMaterial({ color: '#4d584c', roughness: 0.54, metalness: 0.36 });
@@ -2367,6 +2690,9 @@ export class AntiquitySystem {
       'Molecular Beam Magnetic Deflection Bench (Otto Stern & Estermann, 1936)',
       'HiTech & Deep Thought 64-Chip VLSI Alpha–Beta Pipeline (CMU, 1988)',
       'CMU Navlab 1 Autonomous Sensor-to-Steering Architecture (1986)',
+      'C.mmp 16×16 Crossbar Symmetric Multiprocessor Schematic (Wulf & Bell, 1975)',
+      'CMU Mach 2.5 Microkernel IPC Port & External Pager Topology (1987)',
+      'TETRAD / PC Algorithm Automated Causal Discovery Graph (Baker Hall 135)',
     ];
     interactables.push({
       x, y: y + 1.5, z, radius: 2.8,
@@ -2884,6 +3210,250 @@ export class AntiquitySystem {
       action: (sound) => {
         sound.playPageTurn();
         return 'Flat-file Drawer 6: Henry Hornbostel’s 1912–1914 cyanotype linen sheets for Academic Hall (Baker) & Industries Hall (Porter), plus Suite 219 retrofit overlays.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // V. NeXTcube WORKSTATION (Matte-Black 1-Foot Magnesium Cube + CMU Mach OS)
+  // -------------------------------------------------------------------------
+  buildNeXTcube(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.05, 0.70), this.mats.mahogany);
+    top.position.y = 0.75;
+    g.add(top);
+    for (const [lx, lz] of [[-0.54, -0.29], [0.54, -0.29], [-0.54, 0.29], [0.54, 0.29]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 0.05), this.mats.darkIron);
+      leg.position.set(lx, 0.375, lz);
+      g.add(leg);
+    }
+
+    // Iconic 12" × 12" × 12" (0.305 m) matte-black die-cast magnesium NeXTcube on right!
+    const cube = new THREE.Mesh(new THREE.BoxGeometry(0.305, 0.305, 0.305), this.nextMagnesium);
+    cube.position.set(0.34, 0.93, -0.04);
+    cube.rotation.y = -0.14;
+    g.add(cube);
+    const moSlot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.010, 0.015), this.mats.darkIron);
+    moSlot.position.set(0.32, 0.99, 0.11);
+    moSlot.rotation.y = -0.14;
+    g.add(moSlot);
+
+    // 17-inch MegaPixel Display on cast-aluminum easel stand (-X)
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.10, 0.20), this.nextMagnesium);
+    stand.position.set(-0.14, 0.825, -0.06);
+    g.add(stand);
+    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.37, 0.28), this.nextMagnesium);
+    mon.position.set(-0.14, 1.05, -0.04);
+    mon.rotation.x = -0.06;
+    g.add(mon);
+
+    let view = 0;
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.30), this.nextScreenMats[0]);
+    crt.position.set(-0.14, 1.05, 0.103);
+    crt.rotation.x = -0.06;
+    g.add(crt);
+
+    // Black NeXT keyboard & sleek two-button mouse
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.024, 0.15), this.nextMagnesium);
+    kb.position.set(-0.14, 0.79, 0.21);
+    kb.rotation.x = 0.08;
+    g.add(kb);
+    const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.022, 0.098), this.nextMagnesium);
+    mouse.position.set(0.16, 0.788, 0.22);
+    g.add(mouse);
+
+    interactables.push({
+      x, y: y + 1.06, z, radius: 2.5,
+      label: 'Inspect NeXTcube Workstation (CMU Mach 2.5)',
+      action: (sound) => {
+        view = (view + 1) % this.nextScreenMats.length;
+        crt.material = this.nextScreenMats[view];
+        sound.playClockTick();
+        return view === 0
+          ? 'NeXTcube (MC68040 · CMU Mach 2.5 microkernel): magneto-optical drive spins — pinging Suite 219 harmonic nodes.'
+          : 'NeXTcube: switched Display PostScript workspace to Mathematica critical-line notebook.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // W. WILSON DIFFUSION CLOUD CHAMBER PARTICLE TRACK TANK
+  // -------------------------------------------------------------------------
+  buildCloudChamberBench(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.80, 0.78), this.mats.darkIron);
+    bench.position.y = 0.40;
+    g.add(bench);
+
+    // Dry-ice copper cooling base + cylindrical glass observation tank
+    const coldPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.33, 0.12, 20), this.mats.copper);
+    coldPlate.position.set(0, 0.86, 0);
+    g.add(coldPlate);
+
+    let burst = 0;
+    const trackFloor = new THREE.Mesh(new THREE.CircleGeometry(0.27, 24), this.cloudTrackMats[0]);
+    trackFloor.rotation.x = -Math.PI / 2;
+    trackFloor.position.set(0, 0.925, 0);
+    g.add(trackFloor);
+
+    const glassWall = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.24, 20, 1, true), this.glassSplitter);
+    glassWall.position.set(0, 1.04, 0);
+    g.add(glassWall);
+    const topRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.018, 8, 24), this.mats.brass);
+    topRing.rotation.x = Math.PI / 2;
+    topRing.position.set(0, 1.16, 0);
+    g.add(topRing);
+
+    // Side collimated illumination lamp
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.18, 10), this.mats.brass);
+    lamp.rotation.z = Math.PI / 2;
+    lamp.position.set(-0.38, 1.00, 0);
+    g.add(lamp);
+
+    animators.push((t) => {
+      trackFloor.rotation.z = Math.sin(t * 0.25 + x) * 0.08;
+    });
+
+    interactables.push({
+      x, y: y + 1.05, z, radius: 2.5,
+      label: 'Pulse Cloud Chamber Clearing Field',
+      action: (sound) => {
+        burst = (burst + 1) % this.cloudTrackMats.length;
+        trackFloor.material = this.cloudTrackMats[burst];
+        sound.playSteamHiss(0.07);
+        return 'High-voltage clearing field pulsed across supersaturated isopropanol vapor — fresh cosmic-ray muons & pair-production spirals condense!';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // X. IBM 029 PRINTING CARD KEYPUNCH DESK
+  // -------------------------------------------------------------------------
+  buildKeypunchDesk(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Classic blue-steel & grey pedestal keypunch console
+    const pedRight = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.72, 0.58), this.ibmBlueSteel);
+    pedRight.position.set(0.36, 0.36, 0);
+    g.add(pedRight);
+    const legLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.56), this.ibmBlueSteel);
+    legLeft.position.set(-0.48, 0.36, 0);
+    g.add(legLeft);
+    const tableSlab = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.045, 0.64), this.platinumPlastic);
+    tableSlab.position.set(-0.04, 0.74, 0.02);
+    g.add(tableSlab);
+
+    // Upper card-transport housing (hopper -> punch station -> reading station -> stacker)
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.42, 0.28), this.platinumPlastic);
+    upper.position.set(-0.04, 0.97, -0.12);
+    g.add(upper);
+    const blueVisor = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.14, 0.03), this.ibmBlueSteel);
+    blueVisor.position.set(-0.04, 1.08, 0.025);
+    g.add(blueVisor);
+
+    // Card hopper (+X) & angled stacker (-X) holding manila 80-column card decks
+    const hopperDeck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.09), this.manilaMat);
+    hopperDeck.position.set(0.24, 1.02, 0.04);
+    g.add(hopperDeck);
+    const stackerDeck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.09), this.manilaMat);
+    stackerDeck.position.set(-0.30, 1.00, 0.04);
+    stackerDeck.rotation.z = 0.15;
+    g.add(stackerDeck);
+
+    // Cantilevered numeric/alphanumeric keypunch keyboard unit on right front
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.22), this.ibmBlueSteel);
+    kb.position.set(0.16, 0.79, 0.20);
+    kb.rotation.x = 0.14;
+    g.add(kb);
+
+    interactables.push({
+      x, y: y + 1.02, z, radius: 2.5,
+      label: 'Punch 80-Column Program Card (IBM 029)',
+      action: (sound) => {
+        sound.playLeverClunk();
+        return 'IBM 029 Keypunch: FEED–REG–PUNCH! Column 7–72 stamped “      CALL ZETA(0.5D0, 14.134725D0)” across fresh Hollerith manila stock.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // Y. EVACUATED BELL-JAR VACUUM PUMP & SPINNING CROOKES RADIOMETER
+  // -------------------------------------------------------------------------
+  buildVacuumBellJarRig(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.80, 0.70), this.mats.oak);
+    table.position.y = 0.40;
+    g.add(table);
+
+    // Heavy machined brass vacuum baseplate + stopcock manifold
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.045, 20), this.mats.brass);
+    plate.position.set(-0.18, 0.822, 0);
+    g.add(plate);
+
+    // Tall glass bell jar enclosing a 4-vane Crookes light-mill rotor!
+    const rotor = new THREE.Group();
+    rotor.position.set(-0.18, 0.99, 0);
+    g.add(rotor);
+    const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.24, 6), this.mats.brass);
+    rotor.add(needle);
+    for (let v = 0; v < 4; v++) {
+      const a = (v / 4) * Math.PI * 2;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.004, 0.004), this.mats.copper);
+      arm.position.set(Math.cos(a) * 0.055, 0.05, Math.sin(a) * 0.055);
+      arm.rotation.y = -a;
+      rotor.add(arm);
+      const vane = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.048, 0.038), v % 2 === 0 ? this.charcoalKey : this.petWhiteSteel);
+      vane.position.set(Math.cos(a) * 0.10, 0.05, Math.sin(a) * 0.10);
+      vane.rotation.y = -a;
+      rotor.add(vane);
+    }
+
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.20, 0.34, 18, 1, true), this.glassSplitter);
+    jar.position.set(-0.18, 1.01, 0);
+    g.add(jar);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), this.glassSplitter);
+    dome.position.set(-0.18, 1.18, 0);
+    g.add(dome);
+
+    // Belt-driven rotary oil roughing pump (+X)
+    const pump = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.22, 0.24), this.tekBlue);
+    pump.position.set(0.26, 0.91, 0);
+    g.add(pump);
+    const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.024, 16), this.mats.darkIron);
+    pulley.rotation.x = Math.PI / 2;
+    pulley.position.set(0.26, 0.94, 0.135);
+    g.add(pulley);
+
+    let spinRate = 1.4;
+    animators.push((t, dt, boost) => {
+      rotor.rotation.y += dt * spinRate * boost;
+      pulley.rotation.z -= dt * spinRate * 1.6 * boost;
+    });
+
+    interactables.push({
+      x, y: y + 1.05, z, radius: 2.4,
+      label: 'Open Rotary Vacuum Pump Valve',
+      action: (sound) => {
+        spinRate = spinRate < 2.0 ? 5.2 : 1.4;
+        sound.playSteamHiss(0.08);
+        return spinRate > 2.0
+          ? 'Bell jar pumped down to 50 millitorr — thermal creep spins the black-and-silver Crookes radiometer vanes briskly!'
+          : 'Dry nitrogen bled into bell jar — viscous drag slows the radiometer rotor.';
       },
     });
     group.add(g);

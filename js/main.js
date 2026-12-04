@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=25';
 import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=25';
-import { SteampunkPropSystem } from './steampunk.js?v=31';
+import { SteampunkPropSystem } from './steampunk.js?v=32';
 import { SoundEngine } from './audio.js?v=25';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=28';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
@@ -538,9 +538,9 @@ class BakerPorterGame {
             .catch(() => {});
         }
       } else {
-        this.canvas.requestPointerLock?.();
+        this._tryPointerLock();
       }
-      this.showToast('Baker Hall ground floor entrance. Walk west along the corridor, or climb Room 188 stairs.');
+      this.showToast('Baker Hall ground floor entrance. Walk west along the corridor, or climb the Room 188 ladder.');
     });
 
     // Pointer lock & drag-look fallback
@@ -554,7 +554,7 @@ class BakerPorterGame {
       if (!this.pointerLocked && e.button === 0) {
         this.isDragging = true;
         this.lastMouse = { x: e.clientX, y: e.clientY };
-        this.canvas.requestPointerLock?.();
+        this._tryPointerLock();
       }
     });
 
@@ -1163,13 +1163,20 @@ class BakerPorterGame {
     return { floor: floorId, x: 8.0, z: 0.0 };
   }
 
+  _tryPointerLock() {
+    try {
+      const p = this.canvas.requestPointerLock?.();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (_) {}
+  }
+
   _prettyType(st) {
     const map = {
       corridor: 'Public Corridor',
       office: 'Faculty / Dept. Office',
       classroom: 'Classroom',
       lab: 'Laboratory',
-      stairway: 'Stairwell',
+      stairway: 'Ladder Shaft',
       restroom: 'Public Rest Room',
       food: 'Food Facility',
       lounge: 'Lounge',
