@@ -196,6 +196,42 @@ export const HISTORICAL_PORTRAITS = {
     author: 'Baker Hall 2nd Floor Casement Room · Sepia Print',
     text: 'Long before Dietrich College bore its modern name, Carnegie Tech insisted that engineers and scientists study history, literature, and social institutions alongside their shop and laboratory courses—gathered around quartersawn oak tables overlooking Schenley Park.',
   },
+  spice_lisp_station: {
+    id: 'portrait_spice_lisp_station',
+    key: 'spice_lisp_station',
+    artUrl: 'assets/portraits/spice_lisp_station.jpg?v=33',
+    dept: 'Historical Photograph · Spice Project & Common Lisp',
+    title: 'CMU Spice Lisp Personal AI Workstation (1983)',
+    author: 'Carnegie Mellon Computer Science Lab · Silver-Gelatin Print',
+    text: 'Under Scott Fahlman, Richard Rashid, and the Spice Project, Carnegie Mellon pioneered networked personal bitmapped AI workstations and CMU Common Lisp—pairing tall portrait raster displays with multi-modifier symbolic Lisp keyboards across campus.',
+  },
+  w3vc_radio_shack: {
+    id: 'portrait_w3vc_radio_shack',
+    key: 'w3vc_radio_shack',
+    artUrl: 'assets/portraits/w3vc_radio_shack.jpg?v=33',
+    dept: 'Historical Photograph · Carnegie Tech Radio Club (W3VC)',
+    title: 'W3VC Shortwave & Sputnik Tracking Watch (1957)',
+    author: 'Porter Hall Attic Radio Shack · Archival Print',
+    text: 'Student operators of Carnegie Tech’s historic amateur station W3VC monitor vacuum-tube HF receivers with Bakelite headphones—where in October 1957 faculty and students recorded Sputnik 1’s 20.005 MHz Doppler curves to compute its orbital elements over Pittsburgh.',
+  },
+  baker_guastavino_rotunda: {
+    id: 'portrait_baker_guastavino_rotunda',
+    key: 'baker_guastavino_rotunda',
+    artUrl: 'assets/portraits/baker_guastavino_rotunda.jpg?v=33',
+    dept: 'Historical Photograph · Guastavino Cohesive Vaulting',
+    title: 'Baker Hall Herringbone Terracotta Rotunda (1915)',
+    author: 'East Entrance Vestibule · Sepia Glass-Plate Print',
+    text: 'Sunlight washes across the newly completed Guastavino cohesive timbrel tile dome and terrazzo floor of Baker Hall—a self-supporting acoustic shell laid by Rafael Guastavino Jr.’s masons for architect Henry Hornbostel.',
+  },
+  porter_materials_press: {
+    id: 'portrait_porter_materials_press',
+    key: 'porter_materials_press',
+    artUrl: 'assets/portraits/porter_materials_press.jpg?v=33',
+    dept: 'Historical Photograph · Civil & Materials Testing',
+    title: 'Porter Hall Universal Compression Frame (1932)',
+    author: 'Industries Hall Heavy Testing Bay · Warm Silver Print',
+    text: 'Civil engineering researchers read twin brass dial extensometers on a concrete bridge-pier cylinder inside Porter Hall’s towering cast-iron universal testing machine—testing structural stone, steel, and concrete for Pittsburgh’s river spans.',
+  },
 };
 
 // =========================================================================
@@ -681,6 +717,96 @@ export const DROPPED_LETTERS = [
     ],
     signoff: 'Onward,\nAllen',
     postscript: 'Hand-drawn log-scale ladder in margin: “10⁻³ s Neural · 10⁻¹ s Deliberate · 10⁰ s Cognitive · 10² s Rational.”',
+  },
+  {
+    id: 'letter_fahlman_steele_1982',
+    from: 'Scott E. Fahlman',
+    to: 'Guy L. Steele, Jr. & the Spice Group',
+    date: 'September 19, 1982 · CMU CS BBoard & Spice Lisp Note',
+    locationHint: 'Floor 2 Campus Computing & Lisp Suite',
+    subject: 'Common Lisp Macros & Marking Jokes Sideways on the BBoard',
+    salutation: 'Guy & friends —',
+    body: [
+      'Now that the Spice Lisp reader handles backquote macros without choking on nested commas, can we solve a much harder parsing problem—namely, half the department taking deadpan physics riddles on the electronic bboard literally—like that absurd warning about a mercury spill in the elevator shifting the building’s gravity?',
+      'I just posted a modest proposal to general bboard: type :-) whenever you are joking, and :-( when you are not. Read it sideways; three ASCII characters are cheaper than a three-day flame war!',
+    ],
+    signoff: 'Cheers,\nScott :-)',
+    postscript: 'BBoard header stamp: “19-Sep-82 11:44 · Scott E Fahlman at CMU-20C.”',
+  },
+  {
+    id: 'letter_w3vc_sputnik_1957',
+    from: 'W3VC Night Operators (Carnegie Tech Radio Club)',
+    to: 'Prof. James B. Woodford, Electrical Engineering',
+    date: 'October 5, 1957 · 03:10 AM · Porter Hall Attic Shack',
+    locationHint: 'Floor 4 / Porter Attic Radio Passage',
+    subject: '20.005 MHz Doppler Zero-Crossing Over Schenley Park!',
+    salutation: 'Professor Woodford,',
+    body: [
+      'We caught the 02:14 pass loud and clear on the Hallicrafters! The chirp rose out of the static right above 20.005 megacycles, held a crisp three-tenths-second pulse, and slid downward nearly a kilocycle as it crossed zenith toward the Allegheny.',
+      'We beat the signal against our crystal standard onto quarter-inch magnetic tape—bring the Computation Center’s curve-fitting deck after breakfast and we can pin down the perigee height before noon!',
+    ],
+    signoff: '73,\nW3VC Watch',
+    postscript: 'Graph-paper strip stapled to corner: “INFLECTION t₀ = 02:17:41.8 EST · Δf = −940 Hz.”',
+  },
+  {
+    id: 'letter_blum_rudich_1988',
+    from: 'Manuel Blum',
+    to: 'Steven Rudich & the Baker–Wean Theory Seminar',
+    date: 'October 21, 1988 · Seminar Chalk-Tray Note',
+    locationHint: 'Floor 1 Philosophy & Logic Wing',
+    subject: 'Flipping a Fair Coin Over the Telephone & Proving Without Revealing',
+    salutation: 'Dear Steve,',
+    body: [
+      'Thank the Baker Hall philosophers for packing the back row today—nobody asks sharper questions about what “knowledge” actually means when a prover convinces a skeptical verifier that a graph is 3-colorable without leaking a single color!',
+      'Tell the students to try the quadratic-residue coin flip with pencil and paper tonight: once you realize mistrustful strangers can play a fair game over bare copper wire using nothing but the hardness of factoring, cryptography turns into epistemology.',
+    ],
+    signoff: 'Warmly,\nManuel',
+    postscript: 'Doodled in blue ink: Alice ⇄ Bob with a padlock labeled “x² mod N”.',
+  },
+  {
+    id: 'letter_fenves_au_1966',
+    from: 'Steven J. Fenves',
+    to: 'Prof. Thomas Au, Civil Engineering, Porter Hall',
+    date: 'March 14, 1966 · Porter Hall 119',
+    locationHint: 'Floor 1 Porter Civil Engineering Wing',
+    subject: 'Teaching Bridge Engineers to Converse with Machines in Plain Terms',
+    salutation: 'Dear Tom,',
+    body: [
+      'When a structural designer has to translate every truss joint into hexadecimal drum addresses, he stops thinking about wind sway and starts worrying about octal carries. With STRESS and our problem-oriented tables running down in Porter, a junior can describe a three-span arch in the language of joints, members, and loads—and test five geometries before supper.',
+      'Left the stiffness-matrix listings on the lab bench in 107E; check the cantilever deflection column when you come in.',
+    ],
+    signoff: 'Best regards,\nSteve Fenves',
+    postscript: 'Blue pencil checkmarks along margin: “MAX MOMENT = 412.6 KIP-FT — VERIFIED.”',
+  },
+  {
+    id: 'letter_cohen_scott_1963',
+    from: 'Paul J. Cohen (Visiting Colloquium)',
+    to: 'Dana S. Scott',
+    date: 'May 17, 1963 · Guest Pad, Carnegie Tech',
+    locationHint: 'Floor 1 Logic & Foundations Alcove',
+    subject: 'Finite Conditions & Gentle Forcing Over Countable Models',
+    salutation: 'Dear Dana,',
+    body: [
+      'On the train into Pittsburgh I simplified the lemma that bothered us last month: you never have to hand the model a finished infinite subset all at once—finite partial conditions decide every sentence step by step without collapsing a single cardinal.',
+      'Your remark over coffee about viewing truth values directly inside a Boolean algebra keeps echoing in my head; I suspect that reformulation will make the whole construction look inevitable to logicians ten years from now.',
+    ],
+    signoff: 'Cordially,\nPaul',
+    postscript: 'Margin notation: “p ⊩ ¬(2^ℵ₀ = ℵ₁)”.',
+  },
+  {
+    id: 'letter_warden_grad_lounge_evac',
+    from: 'Evacuation Warden, Dietrich Pod 4',
+    to: 'Whoever Left Their Coat on the Grad Lounge Sofa',
+    date: 'Evacuation Hour −00:12 · Final Sweep Log, Baker Hall 1st Floor',
+    locationHint: 'Floor 1 Baker Grad Lounge Corridor',
+    subject: 'Last Shuttle Boarding for the Miami Gaiasphere!',
+    salutation: 'Hey —',
+    body: [
+      'I banged on the doors of 152, 155, and the Philosophy seminar room twice, shut off the espresso burner before the china rattled off the counter, and checked the corridor toward Porter. Somebody left a wool coat and an open notebook on the grad lounge cushions, so I assume you already walked down to Dock C with the Statistics crowd.',
+      'If by some miracle anyone ever comes back aboard: the four departmental tuning relays (Philosophy, Statistics, Level A Engineering, and Floor 2 History) are latched on standby to keep the Suite 219 containment orb calm. Don’t oversleep!',
+    ],
+    signoff: '— M.K., Floor Warden\nDietrich Evacuation Pod 4',
+    postscript: 'Scrawled in haste at 00:03: “AIRLOCK SEALING NOW — SEE YOU ALL ON THE GAIASPHERE.”',
   },
 ];
 
@@ -1356,7 +1482,7 @@ function makeDiagramScreenTexture(variant = 0) {
     ctx.fillStyle = '#f2deb0';
     ctx.font = '15px Georgia, serif';
     ctx.fillText('Rashid, Tevanian, Young, Golub & Baron · Copy-on-Write IPC', 34, 412);
-  } else {
+  } else if (variant === 11) {
     ctx.fillText('TETRAD / PC ALGORITHM · CAUSAL GRAPH DISCOVERY (1987)', 32, 50, W - 64);
     const pts = [
       [140, 136, 'X1'], [320, 118, 'X2'], [500, 136, 'X3'],
@@ -1379,6 +1505,71 @@ function makeDiagramScreenTexture(variant = 0) {
     ctx.fillStyle = '#f2deb0';
     ctx.font = '15px Georgia, serif';
     ctx.fillText('Spirtes, Glymour & Scheines · Baker Hall 135 Philosophy Lab', 34, 412);
+  } else if (variant === 12) {
+    ctx.fillText('CMU SPICE LISP / COMMON LISP · TAGGED WORD (1982)', 32, 50, W - 64);
+    ctx.strokeStyle = '#7be6ff';
+    ctx.lineWidth = 2.4;
+    ctx.strokeRect(56, 108, 132, 64);
+    ctx.strokeRect(188, 108, 392, 64);
+    ctx.fillStyle = '#ffcf70';
+    ctx.font = 'bold 15px "Courier New", monospace';
+    ctx.fillText('TAG [31..27]', 68, 146);
+    ctx.fillStyle = '#9effc8';
+    ctx.fillText('27-BIT VIRTUAL OBJECT ADDRESS [26..0]', 208, 146);
+    // Cons cell spine below
+    for (let k = 0; k < 3; k++) {
+      const cx = 86 + k * 176, cy = 246;
+      ctx.strokeRect(cx, cy, 68, 52);
+      ctx.strokeRect(cx + 68, cy, 68, 52);
+      ctx.fillStyle = '#dff8ff';
+      ctx.fillText('CAR', cx + 18, cy + 31);
+      ctx.fillText(k === 2 ? 'NIL' : 'CDR', cx + 86, cy + 31);
+      if (k < 2) {
+        ctx.beginPath(); ctx.moveTo(cx + 136, cy + 26); ctx.lineTo(cx + 176, cy + 26); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Fahlman, Steele,Wholey & MacLachlan · Python Compiler Heritage', 34, 412);
+  } else if (variant === 13) {
+    ctx.fillText('W3VC PORTER HALL · SPUTNIK 20.005 MHz DOPPLER (1957)', 32, 50, W - 64);
+    ctx.strokeStyle = 'rgba(126,242,255,0.35)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(64, 96, 512, 248);
+    ctx.beginPath(); ctx.moveTo(64, 220); ctx.lineTo(576, 220); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(320, 96); ctx.lineTo(320, 344); ctx.stroke();
+    ctx.strokeStyle = '#58ff9a';
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    for (let x = 0; x <= 480; x += 4) {
+      const u = (x - 240) / 72;
+      const py = 220 + (u / Math.sqrt(1 + u * u)) * 96;
+      if (x === 0) ctx.moveTo(80 + x, py); else ctx.lineTo(80 + x, py);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#ffd27d';
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.fillText('+470 Hz APPROACH', 84, 124);
+    ctx.fillText('TCA = 02:17:41.8 EST (SLOPE → SLANT RANGE)', 232, 368);
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Carnegie Tech Radio Club & Computation Center Orbit Fit', 34, 412);
+  } else {
+    ctx.fillText('GUASTAVINO TIMBREL VAULT · CATENARY THRUST LINE (1914)', 32, 50, W - 64);
+    ctx.strokeStyle = '#ffd27d';
+    ctx.lineWidth = 3.0;
+    ctx.beginPath(); ctx.arc(320, 360, 248, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+    ctx.beginPath(); ctx.arc(320, 360, 226, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+    ctx.strokeStyle = '#ff6e7a';
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.arc(320, 360, 237, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#9effc8';
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.fillText('3-PLY HERRINGBONE TERRACOTTA SHELL (9.5 cm THICK)', 122, 336);
+    ctx.fillStyle = '#f2deb0';
+    ctx.font = '15px Georgia, serif';
+    ctx.fillText('Rafael Guastavino Jr. & Henry Hornbostel · Baker East Rotunda', 34, 412);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -1735,6 +1926,72 @@ function makeCloudChamberTexture(burst = 0) {
   return tex;
 }
 
+function makeLispMachineScreenTexture(pane = 0) {
+  const W = 440, H = 560;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  // Crisp paper-white portrait Lisp Machine display
+  ctx.fillStyle = '#f2f4ee';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#121518';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(6, 6, W - 12, H - 12);
+
+  // Inverse top listener title bar
+  ctx.fillStyle = '#121518';
+  ctx.fillRect(12, 12, W - 24, 26);
+  ctx.fillStyle = '#f2f4ee';
+  ctx.font = 'bold 13px "Courier New", monospace';
+  ctx.fillText(pane % 2 === 0 ? 'Symbolics / CMU Spice Lisp Listener 1' : 'Zmacs Inspector — #<ORB-RESONATOR 219>', 20, 30);
+
+  ctx.fillStyle = '#121518';
+  ctx.font = 'bold 13px "Courier New", monospace';
+  const lines = pane % 2 === 0
+    ? [
+        'Command: (describe \'baker-porter:station)',
+        '',
+        'BAKER-PORTER:STATION is an external symbol:',
+        '  EPOCH:        10000-AD',
+        '  CREW-ABOARD:  1 (GRAD-LOUNGE-SLEEPER)',
+        '  RELAYS:       (:PHIL :STAT :CEE :HIST)',
+        '',
+        '=> (defun riemann-lock (t-zero)',
+        '     (declare (optimize (speed 3)))',
+        '     (let ((z (zeta (complex 0.5d0 t-zero))))',
+        '       (values (abs z) :locked)))',
+        'RIEMANN-LOCK',
+        '=> (riemann-lock 14.13472514d0)',
+        '1.24d-11',
+        ':LOCKED',
+        '',
+        '[Mouse-L: Inspect  Mouse-M: Eval  Meta-.]',
+      ]
+    : [
+        'INSPECTING #<SUITE-219-CONTAINMENT #x41FE0>',
+        '--------------------------------------------',
+        '0  CLASS:         #<STANDARD-CLASS ORB>',
+        '1  HARMONICS:     #(14.1347 21.0220 25.0108)',
+        '2  VAULT-TILES:   :GUASTAVINO-HERRINGBONE',
+        '3  SHUTTLE-DEST:  "Miami Gaiasphere"',
+        '4  BBOARD-SMILEY: ":-)"',
+        '',
+        'Stack Frame 4: (WAIT-FOR-FOUR-RELAYS)',
+        'Stack Frame 3: (HOLD-CONTAINMENT-FIELD)',
+        'Stack Frame 2: (LISP-TOP-LEVEL)',
+      ];
+  lines.forEach((ln, i) => ctx.fillText(ln, 20, 64 + i * 25));
+
+  // Bottom mouse documentation who-line bar
+  ctx.fillStyle = '#121518';
+  ctx.fillRect(12, H - 38, W - 24, 26);
+  ctx.fillStyle = '#f2f4ee';
+  ctx.fillText('03-Dec 10000 AD  USER: NAPPING  GC: IDLE', 20, H - 20);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -1760,13 +2017,14 @@ export class AntiquitySystem {
     this.vt100ScreenMats = [0, 1, 2].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
     this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
     this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
-    this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), side: THREE.DoubleSide }));
+    this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), side: THREE.DoubleSide }));
     this.andrewScreenMats = [0, 1].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
     this.petScreenMat = new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture() });
     this.chladniMats = [0, 1, 2].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.62, metalness: 0.25 }));
     this.nextScreenMats = [0, 1].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
     this.cloudTrackMats = [0, 1, 2].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
+    this.lispScreenMats = [0, 1].map((p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
     this.nextMagnesium = new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.38, metalness: 0.42 });
     this.ibmBlueSteel = new THREE.MeshStandardMaterial({ color: '#38587a', roughness: 0.48, metalness: 0.34 });
     this.petWhiteSteel = new THREE.MeshStandardMaterial({ color: '#e6e4dc', roughness: 0.42, metalness: 0.22 });
@@ -2693,6 +2951,9 @@ export class AntiquitySystem {
       'C.mmp 16×16 Crossbar Symmetric Multiprocessor Schematic (Wulf & Bell, 1975)',
       'CMU Mach 2.5 Microkernel IPC Port & External Pager Topology (1987)',
       'TETRAD / PC Algorithm Automated Causal Discovery Graph (Baker Hall 135)',
+      'CMU Spice Lisp / Common Lisp 32-Bit Tagged Object Architecture (1982)',
+      'W3VC Porter Hall Sputnik 1 20.005 MHz Doppler Curve (Oct 5, 1957)',
+      'Guastavino Herringbone Terracotta Vault Catenary Thrust Line (1914)',
     ];
     interactables.push({
       x, y: y + 1.5, z, radius: 2.8,
@@ -3454,6 +3715,250 @@ export class AntiquitySystem {
         return spinRate > 2.0
           ? 'Bell jar pumped down to 50 millitorr — thermal creep spins the black-and-silver Crookes radiometer vanes briskly!'
           : 'Dry nitrogen bled into bell jar — viscous drag slows the radiometer rotor.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // Z. SYMBOLICS 3600 / SPICE LISP MACHINE CONSOLE (Portrait CRT + Space-Cadet KB)
+  // -------------------------------------------------------------------------
+  buildLispMachineConsole(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Desk + floor-standing Lisp processor sidecar cabinet
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.05, 0.72), this.mats.oak);
+    top.position.y = 0.75;
+    g.add(top);
+    for (const [lx, lz] of [[-0.52, -0.30], [0.52, -0.30], [-0.52, 0.30], [0.52, 0.30]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 0.05), this.mats.darkIron);
+      leg.position.set(lx, 0.375, lz);
+      g.add(leg);
+    }
+    const sidecar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.68, 0.58), this.beigePlastic);
+    sidecar.position.set(0.32, 0.34, -0.02);
+    g.add(sidecar);
+
+    // Tall portrait-orientation 1-bit paper-white CRT monitor!
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.07, 10), this.charcoalKey);
+    neck.position.set(-0.08, 0.81, -0.06);
+    g.add(neck);
+    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.49, 0.38), this.beigePlastic);
+    mon.position.set(-0.08, 1.08, -0.06);
+    mon.rotation.x = -0.06;
+    g.add(mon);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.43, 0.02), this.charcoalKey);
+    bezel.position.set(-0.08, 1.08, 0.125);
+    bezel.rotation.x = -0.06;
+    g.add(bezel);
+
+    let pane = 0;
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.385), this.lispScreenMats[0]);
+    crt.position.set(-0.08, 1.08, 0.138);
+    crt.rotation.x = -0.06;
+    g.add(crt);
+
+    // Wide multi-modifier "Space-Cadet" Lisp keyboard (Hyper / Super / Meta / Greek keys!)
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.036, 0.19), this.beigePlastic);
+    kb.position.set(-0.08, 0.795, 0.21);
+    kb.rotation.x = 0.11;
+    g.add(kb);
+    const mainKeys = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.015, 0.13), this.tekBlue);
+    mainKeys.position.set(-0.08, 0.818, 0.21);
+    mainKeys.rotation.x = 0.11;
+    g.add(mainKeys);
+    for (const mx of [-0.28, 0.12]) {
+      const modCluster = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.016, 0.12), this.charcoalKey);
+      modCluster.position.set(mx, 0.818, 0.21);
+      modCluster.rotation.x = 0.11;
+      g.add(modCluster);
+    }
+
+    interactables.push({
+      x, y: y + 1.12, z, radius: 2.5,
+      label: 'Evaluate Form on Lisp Machine Console',
+      action: (sound) => {
+        pane = (pane + 1) % this.lispScreenMats.length;
+        crt.material = this.lispScreenMats[pane];
+        sound.playClockTick();
+        return pane === 0
+          ? 'Lisp Machine (CMU Spice Lisp / Genera): (riemann-lock 14.13472514d0) => 1.24d-11, :LOCKED.'
+          : 'Lisp Machine: Meta-Shift-I opened Zmacs structure inspector on #<SUITE-219-CONTAINMENT>.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // AA. CURTA MECHANICAL CALCULATOR & K&E SLIDE-RULE DISPLAY VITRINE
+  // -------------------------------------------------------------------------
+  buildCurtaCalculatorCase(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.84, 0.62), this.mats.mahogany);
+    ped.position.y = 0.42;
+    g.add(ped);
+    const velvet = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.025, 0.54), this.crimsonSeal);
+    velvet.position.y = 0.852;
+    g.add(velvet);
+
+    // Upright black-anodized cylindrical "pepper-mill" Curta Type II calculator + top crank!
+    const curta = new THREE.Group();
+    curta.position.set(-0.22, 0.94, 0);
+    g.add(curta);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.15, 16), this.nextMagnesium);
+    curta.add(body);
+    const dialCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.03, 16), this.mats.brass);
+    dialCollar.position.y = 0.06;
+    curta.add(dialCollar);
+    const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.012, 0.018), this.mats.brass);
+    crankArm.position.set(0.028, 0.095, 0);
+    curta.add(crankArm);
+    const crankKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.035, 8), this.nextMagnesium);
+    crankKnob.position.set(0.058, 0.115, 0);
+    curta.add(crankKnob);
+
+    // Pair of ivory-and-boxwood K&E Log-Log Duplex Decitrig slide rules beside the Curta
+    for (let s = 0; s < 2; s++) {
+      const rule = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.010, 0.052), this.manilaMat);
+      rule.position.set(0.14, 0.87, -0.10 + s * 0.18);
+      rule.rotation.y = s === 0 ? 0.06 : -0.09;
+      g.add(rule);
+      const cursor = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.018, 0.062), this.mats.brass);
+      cursor.position.set(0.10 + s * 0.09, 0.874, -0.10 + s * 0.18);
+      cursor.rotation.y = rule.rotation.y;
+      g.add(cursor);
+    }
+
+    // Glass museum vitrine hood framed in brass
+    const vitrine = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.28, 0.56), this.glassSplitter);
+    vitrine.position.y = 1.00;
+    g.add(vitrine);
+
+    let turnUntil = 0;
+    animators.push((t, dt) => {
+      if (t < turnUntil) curta.rotation.y += dt * 7.5;
+    });
+
+    interactables.push({
+      x, y: y + 1.0, z, radius: 2.4,
+      label: 'Turn Curta Type II Mechanical Calculator Crank',
+      action: (sound) => {
+        turnUntil = performance.now() * 0.001 + 1.1;
+        sound.playClockTick();
+        return 'Curta Type II 15-digit stepped-drum calculator clicks smoothly — beside two K&E Log-Log Duplex slide rules from Porter Hall.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // AB. BENCHTOP CENTRIFUGE & UV-VIS GRATING SPECTROPHOTOMETER
+  // -------------------------------------------------------------------------
+  buildSpectrophotometerBench(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.80, 0.72), this.mats.oak);
+    bench.position.y = 0.40;
+    g.add(bench);
+
+    // Left: Beckman/Bausch & Lomb style UV-Vis Spectrophotometer with cuvette chimney & glowing λ scale
+    const specBody = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.22, 0.38), this.beigePlastic);
+    specBody.position.set(-0.24, 0.91, 0);
+    g.add(specBody);
+    const cuvetteHatch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.16), this.charcoalKey);
+    cuvetteHatch.position.set(-0.14, 1.04, 0.04);
+    g.add(cuvetteHatch);
+    const meter = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.09), this.mats.plasmaCyan);
+    meter.position.set(-0.26, 0.94, 0.193);
+    g.add(meter);
+
+    // Right: Domed clinical/chemistry rotor centrifuge with spinning sample spider inside glass porthole!
+    const centBase = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.23, 0.24, 16), this.tekBlue);
+    centBase.position.set(0.30, 0.92, 0);
+    g.add(centBase);
+    const spider = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 6), this.mats.brass);
+    spider.position.set(0.30, 1.05, 0);
+    g.add(spider);
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.46), this.glassSplitter);
+    lid.position.set(0.30, 1.03, 0);
+    g.add(lid);
+
+    let rpm = 1.5;
+    animators.push((t, dt, boost) => {
+      spider.rotation.y += dt * rpm * boost;
+    });
+
+    interactables.push({
+      x, y: y + 1.02, z, radius: 2.5,
+      label: 'Run Centrifuge & Scan Spectrophotometer',
+      action: (sound) => {
+        rpm = rpm < 3.0 ? 11.0 : 1.5;
+        sound.playLeverClunk();
+        return rpm > 3.0
+          ? 'Centrifuge rotor spools to 4,200 RPM while monochromator locks onto the 589.3 nm Sodium D-doublet absorption line.'
+          : 'Centrifuge brake engaged — cuvette absorbance steady at A = 0.412.';
+      },
+    });
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // AC. HIGH-SPEED OPTICAL PUNCHED PAPER-TAPE READER & DUAL BRASS REELS
+  // -------------------------------------------------------------------------
+  buildPaperTapeReader(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.86, 0.54), this.mats.darkIron);
+    stand.position.y = 0.43;
+    g.add(stand);
+    const faceplate = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.48, 0.04), this.platinumPlastic);
+    faceplate.position.set(0, 1.10, 0.25);
+    g.add(faceplate);
+
+    // Twin 8-inch brass paper-tape takeup & supply reels + yellow oiled 8-track paper tape span!
+    const reels = [];
+    for (const rx of [-0.22, 0.22]) {
+      const reel = new THREE.Group();
+      reel.position.set(rx, 1.12, 0.29);
+      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.022, 16), this.mats.brass);
+      flange.rotation.x = Math.PI / 2;
+      reel.add(flange);
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.022, 0.026), this.mats.darkIron);
+      reel.add(spoke);
+      g.add(reel);
+      reels.push(reel);
+    }
+    const tapeSpan = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.026, 0.006), this.pdpOchre);
+    tapeSpan.position.set(0, 1.24, 0.29);
+    g.add(tapeSpan);
+    const photoHead = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.075, 0.045), this.crimsonSeal);
+    photoHead.position.set(0, 1.24, 0.285);
+    g.add(photoHead);
+
+    let feedRate = 0.8;
+    animators.push((t, dt, boost) => {
+      reels[0].rotation.z -= dt * feedRate * boost;
+      reels[1].rotation.z -= dt * feedRate * 1.15 * boost;
+    });
+
+    interactables.push({
+      x, y: y + 1.12, z, radius: 2.4,
+      label: 'Feed 8-Channel Punched Paper Tape',
+      action: (sound) => {
+        feedRate = feedRate < 2.0 ? 6.5 : 0.8;
+        sound.playClockTick();
+        return feedRate > 2.0
+          ? 'Optical paper-tape reader chatters at 300 char/sec — loading Carnegie Tech ALGOL-60 & IPL-V bootstrap loader!'
+          : 'Paper-tape capstan returned to standby tension.';
       },
     });
     group.add(g);
