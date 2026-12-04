@@ -700,6 +700,51 @@ export class SoundEngine {
     });
   }
 
+  playAppleIISeek(driveIdx = 1) {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+
+    // 1. Iconic 1000 Hz 0.09s square-wave Apple //e speaker Ctrl-G beep
+    const beep = ctx.createOscillator();
+    const bg = ctx.createGain();
+    beep.type = 'square';
+    beep.frequency.setValueAtTime(driveIdx === 1 ? 1004 : 932, t);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 2800;
+    bg.gain.setValueAtTime(0.085, t);
+    bg.gain.setValueAtTime(0.085, t + 0.075);
+    bg.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+    beep.connect(lp);
+    lp.connect(bg);
+    bg.connect(this.master);
+    beep.start(t);
+    beep.stop(t + 0.10);
+
+    // 2. Alps Disk II 5.25" stepper-motor track-seek chatter (12 rapid steps)
+    for (let s = 0; s < 12; s++) {
+      const st = t + 0.12 + s * 0.042 + (s === 6 ? 0.04 : 0);
+      const stepOsc = ctx.createOscillator();
+      const sg = ctx.createGain();
+      stepOsc.type = 'sawtooth';
+      const f = 135 + ((s * 29 + driveIdx * 17) % 85);
+      stepOsc.frequency.setValueAtTime(f, st);
+      stepOsc.frequency.exponentialRampToValueAtTime(f * 0.65, st + 0.028);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 620;
+      bp.Q.value = 1.8;
+      sg.gain.setValueAtTime(0.075, st);
+      sg.gain.exponentialRampToValueAtTime(0.001, st + 0.030);
+      stepOsc.connect(bp);
+      bp.connect(sg);
+      sg.connect(this.master);
+      stepOsc.start(st);
+      stepOsc.stop(st + 0.032);
+    }
+  }
+
   playLiftBell() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

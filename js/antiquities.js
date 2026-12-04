@@ -885,36 +885,134 @@ export const DROPPED_LETTERS = [
 // =========================================================================
 // 3. PROCEDURAL VINTAGE CRT & LABEL TEXTURES
 // =========================================================================
-function makeAppleIIeScreenTexture() {
+function makeAppleIIeScreenTexture(mode = 0) {
   const W = 512, H = 384;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#071408';
+  ctx.fillStyle = '#061307';
   ctx.fillRect(0, 0, W, H);
-  // Subtle green CRT scanlines
-  ctx.fillStyle = 'rgba(72, 255, 102, 0.05)';
+
+  if (mode === 0) {
+    ctx.fillStyle = '#56ff74';
+    ctx.font = 'bold 19px "Courier New", monospace';
+    const lines = [
+      '        APPLE //e — CMU BAKER 135',
+      '',
+      ']LOAD HEURISTIC.BAS,D1',
+      ']LIST 10-60',
+      '',
+      '10 REM BOUNDED RATIONALITY SEARCH',
+      '20 FOR K = 1 TO 14 : READ Z(K) : NEXT',
+      '30 PRINT "SCANNING SUITE 219 BAND..."',
+      '40 H = SIN(Z(K) * 0.5) * LOG(14.1347)',
+      '50 IF ABS(H) < 0.001 THEN GOSUB 200',
+      '60 PRINT "NODE ";K;"  RESIDUAL=";H',
+      '',
+      ']CALL -151',
+      '*0300: A9 2A 8D 19 02 20 ED FD',
+      '*_',
+    ];
+    lines.forEach((ln, i) => ctx.fillText(ln, 22, 34 + i * 22));
+  } else if (mode === 1) {
+    // Apple II Hi-Res Graphics (HGR 280x192 top + 4-line text window at bottom!)
+    ctx.strokeStyle = '#257a36';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(20, 18, W - 40, 256);
+
+    // Draw perspective 3D orbital resonance mesh in bright P31 phosphor green
+    for (let row = 0; row <= 10; row++) {
+      const v = row / 10;
+      ctx.strokeStyle = row % 2 === 0 ? '#5cff79' : '#35c852';
+      ctx.lineWidth = row === 5 ? 2.4 : 1.5;
+      ctx.beginPath();
+      for (let col = 0; col <= 48; col++) {
+        const u = col / 48;
+        const dx = (u - 0.5) * 3.6;
+        const dz = (v - 0.5) * 3.6;
+        const r = Math.hypot(dx, dz);
+        const amp = Math.cos(r * 3.1) * Math.exp(-r * 0.42);
+        const sx = 64 + u * 356 + (v - 0.5) * 48;
+        const sy = 158 + (v - 0.5) * 86 - amp * 68;
+        if (col === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+    }
+
+    // Bottom 4-line Apple II mixed-mode text window
+    ctx.fillStyle = '#061307';
+    ctx.fillRect(16, 280, W - 32, 92);
+    ctx.strokeStyle = '#48e866';
+    ctx.beginPath(); ctx.moveTo(18, 282); ctx.lineTo(W - 18, 282); ctx.stroke();
+    ctx.fillStyle = '#56ff74';
+    ctx.font = 'bold 18px "Courier New", monospace';
+    ctx.fillText(']HGR : HCOLOR=3 : GOSUB 4000', 22, 306);
+    ctx.fillText('SUITE 219 / SATURN B-RING WELL', 22, 328);
+    ctx.fillText('LOCK FREQ = 14.134725 HZ  [OK]', 22, 350);
+    ctx.fillText(']_', 22, 370);
+  } else if (mode === 2) {
+    // Classic VisiCalc green inverse-video spreadsheet (Drive 2)
+    ctx.fillStyle = '#56ff74';
+    ctx.fillRect(16, 16, W - 32, 46);
+    ctx.fillStyle = '#061307';
+    ctx.font = 'bold 18px "Courier New", monospace';
+    ctx.fillText(' C8 (V)  @SUM(C4...C7)          64K ', 20, 36);
+    ctx.fillText('    A            B         C      D ', 20, 56);
+
+    ctx.fillStyle = '#56ff74';
+    const rows = [
+      ' 1  BAKER-PORTER RELAY & POD LEDGER',
+      ' 2  --------------------------------',
+      ' 3  SECTOR       FREQ HZ   LOAD%  ST',
+      ' 4  PHIL RELAY    261.63   24.8   OK',
+      ' 5  STAT RELAY    329.63   25.1   OK',
+      ' 6  ENG  LEVEL A  440.00   24.6   OK',
+      ' 7  HIST FLOOR 2  587.33   24.9   OK',
+      ' 8  TOTAL HARMONIC         99.4   LK',
+      ' 9  --------------------------------',
+      '10  DIETRICH POD 4: DEPARTED GAIASPH',
+      '11  ROOM 208D: 1 PASSENGER OVERDUE! ',
+    ];
+    rows.forEach((r, i) => ctx.fillText(r, 18, 86 + i * 25));
+  } else {
+    // OPS5-Micro Production System & 6502 Register Trace (CMU Cognitive Lab)
+    ctx.fillStyle = '#56ff74';
+    ctx.font = 'bold 18px "Courier New", monospace';
+    ctx.fillText('OPS5-MICRO · CMU PSYCHOLOGY 65C02', 22, 32);
+    ctx.strokeStyle = '#48e866';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(24, 48, 286, 198);
+    const maze = [
+      '############ S ############',
+      '#....#.......*.......#....#',
+      '#.##.#.#####.*.#####.#.##.#',
+      '#.#..#.....#.*.*...#...#..#',
+      '#.#.######.#.###.#.#####..#',
+      '#........#.......*.*.@....#',
+      '##########.#######.#.######',
+      '#..........#.......#...G..#',
+      '###########################',
+    ];
+    ctx.font = 'bold 16px "Courier New", monospace';
+    maze.forEach((m, i) => ctx.fillText(m, 30, 72 + i * 20));
+    ctx.font = 'bold 16px "Courier New", monospace';
+    ctx.fillText('WM: 19', 324, 74);
+    ctx.fillText('GOAL: SUB3', 324, 98);
+    ctx.fillText('CHUNKS: 14', 324, 122);
+    ctx.fillText('A=$2A X=$04', 324, 162);
+    ctx.fillText('Y=$19 S=$F8', 324, 186);
+    ctx.fillText('PC=$1E4C', 324, 210);
+    ctx.font = 'bold 18px "Courier New", monospace';
+    ctx.fillText('FIRE P17: (GOAL ^SUB AVOID-CUL-DE-SAC)', 22, 278);
+    ctx.fillText('SATISFICING PATH FOUND IN 41 CYCLES', 22, 304);
+    ctx.fillText(']SAVE CHUNK.OPS,D2', 22, 336);
+    ctx.fillText(']_', 22, 362);
+  }
+
+  // Authentic green CRT scanlines & subtle phosphor vignette
+  ctx.fillStyle = 'rgba(0, 14, 4, 0.22)';
   for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
 
-  ctx.fillStyle = '#56ff74';
-  ctx.font = 'bold 20px "Courier New", monospace';
-  const lines = [
-    '        APPLE //e — CMU BAKER 135',
-    '',
-    ']LOAD HEURISTIC.BAS,D1',
-    ']LIST 10-60',
-    '',
-    '10 REM BOUNDED RATIONALITY SEARCH',
-    '20 FOR K = 1 TO 14 : READ Z(K) : NEXT',
-    '30 PRINT "SCANNING SUITE 219 BAND..."',
-    '40 H = SIN(Z(K) * 0.5) * LOG(14.1347)',
-    '50 IF ABS(H) < 0.001 THEN GOSUB 200',
-    '60 PRINT "NODE ";K;"  RESIDUAL=";H',
-    '',
-    ']CALL -151',
-    '*0300: A9 2A 8D 19 02 20 ED FD',
-    '*_',
-  ];
-  lines.forEach((ln, i) => ctx.fillText(ln, 22, 34 + i * 22));
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -2388,7 +2486,8 @@ export class AntiquitySystem {
     this.manilaMat = new THREE.MeshStandardMaterial({ color: '#e3cf9e', roughness: 0.88, metalness: 0.01 });
     this.crimsonSeal = new THREE.MeshStandardMaterial({ color: '#981e1e', roughness: 0.42, metalness: 0.12 });
 
-    this.appleScreenMat = new THREE.MeshBasicMaterial({ map: makeAppleIIeScreenTexture() });
+    this.appleScreenMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeAppleIIeScreenTexture(m) }));
+    this.appleScreenMat = this.appleScreenMats[0];
     this.macScreenMat = new THREE.MeshBasicMaterial({ map: makeMacClassicScreenTexture() });
     this.bbcScreenMat = new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture() });
     this.vt100ScreenMats = [0, 1, 2].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
@@ -2553,14 +2652,32 @@ export class AntiquitySystem {
       g.add(leg);
     }
 
-    // Apple IIe main chassis + sloped keyboard deck
+    // Apple IIe main chassis + sloped sculpted keycap rows + green POWER LED
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.085, 0.44), this.beigePlastic);
     base.position.set(-0.16, 0.825, 0.04);
     g.add(base);
-    const kbWedge = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.045, 0.17), this.charcoalKey);
+    const kbWedge = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.045, 0.17), this.beigePlastic);
     kbWedge.position.set(-0.16, 0.86, 0.18);
     kbWedge.rotation.x = 0.18;
     g.add(kbWedge);
+
+    const keyRows = [];
+    for (let kr = 0; kr < 4; kr++) {
+      const rowMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(kr === 3 ? 0.22 : 0.34, 0.014, 0.024),
+        this.charcoalKey
+      );
+      rowMesh.position.set(-0.16, 0.884 - kr * 0.006, 0.125 + kr * 0.034);
+      rowMesh.rotation.x = 0.18;
+      g.add(rowMesh);
+      keyRows.push(rowMesh);
+    }
+    const powerLed = new THREE.Mesh(
+      new THREE.BoxGeometry(0.014, 0.010, 0.014),
+      new THREE.MeshBasicMaterial({ color: '#58ff74' })
+    );
+    powerLed.position.set(-0.31, 0.870, 0.242);
+    g.add(powerLed);
 
     // Tilted Apple Monitor II on top of the CPU case
     const monGroup = new THREE.Group();
@@ -2572,53 +2689,137 @@ export class AntiquitySystem {
     const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.23, 0.02), this.charcoalKey);
     bezel.position.set(0, 0.01, 0.162);
     monGroup.add(bezel);
-    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.195), this.appleScreenMat);
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.195), this.appleScreenMats[0]);
     crt.position.set(0, 0.01, 0.174);
     monGroup.add(crt);
 
-    // Twin stacked Disk II 5.25" drives to the right + red busy LED
-    let diskLed = null;
+    // Twin stacked Disk II 5.25" drives (D1 top, D2 bottom) with pivoting latches, floppy sleeves & busy LEDs!
+    const driveGroups = [];
+    const diskLeds = [];
+    const latchPivots = [];
+    const floppySleeves = [];
+    const ledOffMat = this.charcoalKey;
+    const ledOnMat = this.mats.plasmaRuby;
+
     for (let d = 0; d < 2; d++) {
+      // d=0 is bottom (Drive 2), d=1 is top (Drive 1)
       const dy = 0.835 + d * 0.095;
+      const dGrp = new THREE.Group();
+      dGrp.position.set(0.22, dy, 0.02);
+      g.add(dGrp);
+
       const drv = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.086, 0.23), this.beigePlastic);
-      drv.position.set(0.22, dy, 0.02);
-      g.add(drv);
+      dGrp.add(drv);
       const faceplate = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.068, 0.012), this.charcoalKey);
-      faceplate.position.set(0.22, dy, 0.136);
-      g.add(faceplate);
-      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.008, 0.016), this.mats.darkIron);
-      slot.position.set(0.22, dy + 0.01, 0.14);
-      g.add(slot);
-      const led = new THREE.Mesh(
-        new THREE.SphereGeometry(0.008, 6, 6),
-        d === 0 ? this.mats.plasmaRuby : this.charcoalKey
-      );
-      led.position.set(0.165, dy - 0.015, 0.144);
-      g.add(led);
-      if (d === 0) diskLed = led;
+      faceplate.position.set(0, 0, 0.116);
+      dGrp.add(faceplate);
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.008, 0.016), this.mats.darkIron);
+      slot.position.set(0, 0.010, 0.120);
+      dGrp.add(slot);
+
+      // 5.25" black Verbatim/3M floppy sleeve seated in the drive slot
+      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.004, 0.09), this.nextMagnesium);
+      sleeve.position.set(0, 0.010, d === 1 ? 0.092 : 0.118);
+      dGrp.add(sleeve);
+      floppySleeves.push(sleeve);
+
+      // Pivoting Disk II center latch lever!
+      const latchPivot = new THREE.Group();
+      latchPivot.position.set(0, 0.020, 0.125);
+      latchPivot.rotation.z = d === 1 ? 0.0 : -1.15; // D1 latched vertical, D2 unlatched horizontal
+      const latchTab = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.032, 0.012), this.beigePlastic);
+      latchTab.position.set(0, -0.013, 0.004);
+      latchPivot.add(latchTab);
+      dGrp.add(latchPivot);
+      latchPivots.push(latchPivot);
+
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 8, 6), d === 1 ? ledOnMat : ledOffMat);
+      led.position.set(-0.055, -0.016, 0.124);
+      dGrp.add(led);
+      diskLeds.push(led);
+      driveGroups.push(dGrp);
     }
 
-    // Box of 5.25" floppy disks beside keyboard
+    // Box of 5.25" floppy disks beside keyboard + fanned diskette on top
     const diskBox = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.18), this.hollingerTan);
     diskBox.position.set(0.42, 0.86, 0.12);
     diskBox.rotation.y = -0.22;
     g.add(diskBox);
 
-    let spinUntil = 0;
-    animators.push((t) => {
-      if (diskLed) {
-        const active = t < spinUntil || Math.sin(t * 0.9 + x) > 0.86;
-        diskLed.scale.setScalar(active ? 1.35 : 0.7);
+    const programs = [
+      {
+        drive: 1, // top drive (D1)
+        msg: 'Apple //e [Drive 1 · HEURISTIC.BAS]: 65C02 @ 1.023 MHz loads Herb Simon’s bounded-rationality search routine and drops into the $FF69 hex monitor.',
+      },
+      {
+        drive: 1, // top drive (D1)
+        msg: 'Apple //e [Drive 1 · HGR ORBIT PLOT]: Switched to 280×192 Hi-Res Graphics (`HCOLOR=3`)—mapping the Suite 219 / Saturn B-Ring harmonic well at 14.1347 Hz!',
+      },
+      {
+        drive: 0, // bottom drive (D2)
+        msg: 'Apple //e [Drive 2 · VISICALC 64K]: Latch clicks onto Disk 2—recalculating all four Baker–Porter harmonic relays (`99.4% LOCK`) and Dietrich Pod 4’s evacuation manifest.',
+      },
+      {
+        drive: 0, // bottom drive (D2)
+        msg: 'Apple //e [Drive 2 · OPS5-MICRO]: Running a 6502 production-system maze solver from CMU Psychology—satisficing path found in 41 working-memory cycles!',
+      },
+    ];
+
+    let progIdx = 0;
+    let seekTimer = 0;
+    let keyPressTimer = 0;
+
+    animators.push((t, dt = 0.016) => {
+      if (seekTimer > 0) seekTimer = Math.max(0, seekTimer - dt);
+      if (keyPressTimer > 0) keyPressTimer = Math.max(0, keyPressTimer - dt);
+
+      const activeDrv = programs[progIdx].drive; // 1 = D1 (top), 0 = D2 (bottom)
+      for (let d = 0; d < 2; d++) {
+        const isAct = d === activeDrv;
+        // Smoothly flip Disk II drive latch & seat/protrude 5.25" floppy sleeve!
+        const targetLatch = isAct ? 0.0 : -1.15;
+        latchPivots[d].rotation.z += (targetLatch - latchPivots[d].rotation.z) * Math.min(1, dt * 10.0);
+        const targetSleeveZ = isAct ? 0.092 : 0.122;
+        floppySleeves[d].position.z += (targetSleeveZ - floppySleeves[d].position.z) * Math.min(1, dt * 9.0);
+
+        // Busy LED & subtle stepper head-seek vibration on active Disk II!
+        const seeking = isAct && (seekTimer > 0 || Math.sin(t * 0.75 + x) > 0.90);
+        diskLeds[d].material = seeking ? ledOnMat : ledOffMat;
+        const pulse = seeking ? (1.15 + 0.30 * Math.sin(t * 34.0)) : 0.82;
+        diskLeds[d].scale.setScalar(pulse);
+        driveGroups[d].position.x = 0.22 + (isAct && seekTimer > 0 ? Math.sin(t * 58.0) * 0.0016 : 0);
+      }
+
+      // Subtle typing ripple across keyboard rows right after pressing Space/E
+      for (let kr = 0; kr < keyRows.length; kr++) {
+        const dip = keyPressTimer > 0 ? Math.max(0, Math.sin(t * 28.0 + kr * 1.7)) * 0.0035 : 0;
+        keyRows[kr].position.y = (0.884 - kr * 0.006) - dip;
       }
     });
 
     interactables.push({
       x, y: y + 1.05, z, radius: 2.5,
+      inspectObj: g,
       label: 'Use Apple IIe Personal Computer',
+      customInspect: {
+        fyOffset: 0.96,
+        pitch: -0.12,
+        dist: 0.84,
+        kicker: 'PERSONAL COMPUTING · MOS 65C02 @ 1.023 MHZ',
+        title: 'Apple //e & Twin Disk II Drives',
+        operateLabel: 'Boot Next Disk Program [Space]',
+      },
       action: (sound) => {
-        spinUntil = performance.now() * 0.001 + 4.0;
-        sound.playClockTick();
-        return 'Apple IIe Disk II whirs: ]RUN HEURISTIC.BAS — scanning Baker–Porter harmonic nodes on 6502 @ 1.023 MHz.';
+        progIdx = (progIdx + 1) % programs.length;
+        crt.material = this.appleScreenMats[progIdx];
+        seekTimer = 1.65;
+        keyPressTimer = 0.55;
+        if (sound && typeof sound.playAppleIISeek === 'function') {
+          sound.playAppleIISeek(programs[progIdx].drive);
+        } else if (sound) {
+          sound.playClockTick();
+        }
+        return programs[progIdx].msg;
       },
     });
     group.add(g);
