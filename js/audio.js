@@ -996,6 +996,45 @@ export class SoundEngine {
     bell.stop(bellStart + 0.38);
   }
 
+  playPDP11Action(mode = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    // 1. Rapid staggered snap-clack of DEC PDP-11/45 octal paddle toggle switches + LOAD ADRS / START throw
+    for (let i = 0; i < 6; i++) {
+      const st = t + i * 0.032 + (i === 5 ? 0.035 : 0);
+      const snap = this.ctx.createOscillator();
+      const sg = this.ctx.createGain();
+      snap.type = 'triangle';
+      snap.frequency.setValueAtTime(i === 5 ? 620 : 1420 + (i % 3) * 190, st);
+      snap.frequency.exponentialRampToValueAtTime(210, st + 0.018);
+      sg.gain.setValueAtTime(i === 5 ? 0.075 : 0.045, st);
+      sg.gain.exponentialRampToValueAtTime(0.0005, st + 0.022);
+      snap.connect(sg);
+      sg.connect(this.master);
+      snap.start(st);
+      snap.stop(st + 0.025);
+    }
+    // 2. RK05 voice-coil head seek chatter (mode 1) or TU56 DECtape reel shuttle whir (mode 2)
+    const driveStart = t + 0.24;
+    if (mode === 1 || mode === 2) {
+      const steps = mode === 1 ? 5 : 3;
+      for (let k = 0; k < steps; k++) {
+        const kt = driveStart + k * (mode === 1 ? 0.038 : 0.085);
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = mode === 1 ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(mode === 1 ? 185 + (k % 2) * 55 : 290, kt);
+        osc.frequency.linearRampToValueAtTime(mode === 1 ? 135 : (k % 2 === 0 ? 430 : 220), kt + 0.06);
+        g.gain.setValueAtTime(0.032, kt);
+        g.gain.exponentialRampToValueAtTime(0.0005, kt + 0.07);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(kt);
+        osc.stop(kt + 0.075);
+      }
+    }
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

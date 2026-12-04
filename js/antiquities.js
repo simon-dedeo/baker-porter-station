@@ -1832,6 +1832,49 @@ function makeVT100ScreenTexture(page = 0) {
   return tex;
 }
 
+function makePDP11ConsoleSilkscreenTexture() {
+  const W = 512, H = 192;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1b1a1e';
+  ctx.fillRect(0, 0, W, H);
+
+  // Top DEC PDP-11/45 banner in classic magenta-purple & marigold-ochre
+  ctx.fillStyle = '#6f2958';
+  ctx.fillRect(10, 8, 224, 32);
+  ctx.fillStyle = '#c88b2e';
+  ctx.fillRect(238, 8, 264, 32);
+  ctx.fillStyle = '#f6f2e8';
+  ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
+  ctx.fillText('digital · pdp 11/45', 22, 30);
+  ctx.fillStyle = '#1b1a1e';
+  ctx.font = 'bold 12px "Courier New", monospace';
+  ctx.fillText('CMU C.mmp / UNIX V7 NODE #04', 250, 29);
+
+  // Alternating purple & ochre octal bit-group legend bars for 18-bit ADDRESS & 16-bit DATA
+  for (let grp = 0; grp < 6; grp++) {
+    const gx = 16 + grp * 64;
+    ctx.fillStyle = grp % 2 === 0 ? '#6f2958' : '#c88b2e';
+    ctx.fillRect(gx, 48, 60, 16);
+    ctx.fillRect(gx, 96, 60, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px "Courier New", monospace';
+    const hiBit = 17 - grp * 3;
+    ctx.fillText(`${hiBit}..${hiBit - 2}`, gx + 12, 60);
+  }
+  ctx.fillStyle = '#d8d2c4';
+  ctx.font = 'bold 10px "Courier New", monospace';
+  ctx.fillText('ADDRESS (18-BIT)', 406, 60);
+  ctx.fillText('DATA PATHS (16)', 406, 108);
+  ctx.fillText('RUN PAUS MSTR KRNL', 402, 152);
+  ctx.fillStyle = '#c88b2e';
+  ctx.fillText('LOAD  EXAM  CONT  HALT  START', 216, 180);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function makeInterferometerFringeTexture(shift = 0) {
   const S = 256;
   const c = makeCanvas(S, S);
@@ -3008,6 +3051,7 @@ export class AntiquitySystem {
     this.oliveCabinet = new THREE.MeshStandardMaterial({ color: '#4d584c', roughness: 0.54, metalness: 0.36 });
     this.pdpPurple = new THREE.MeshStandardMaterial({ color: '#6f2958', roughness: 0.45, metalness: 0.25 });
     this.pdpOchre = new THREE.MeshStandardMaterial({ color: '#c88b2e', roughness: 0.45, metalness: 0.25 });
+    this.pdpSilkMat = new THREE.MeshStandardMaterial({ map: makePDP11ConsoleSilkscreenTexture(), roughness: 0.42, metalness: 0.14 });
     this.glassSplitter = new THREE.MeshStandardMaterial({ color: '#9ee8ff', transparent: true, opacity: 0.46, roughness: 0.12, metalness: 0.2 });
     this.letterSheetMat = new THREE.MeshStandardMaterial({
       map: makeDroppedLetterSheetTexture(),
@@ -3581,7 +3625,7 @@ export class AntiquitySystem {
     crt.position.set(-0.10, 1.055, 0.048);
     g.add(crt);
 
-    animators.push((dt, t) => {
+    animators.push((t, dt = 0.016) => {
       if (animTimer > 0) {
         animTimer = Math.max(0, animTimer - dt);
         const p = 1.0 - animTimer / 1.15;
@@ -4021,7 +4065,7 @@ export class AntiquitySystem {
       return ml;
     });
 
-    animators.push((dt, t) => {
+    animators.push((t, dt = 0.016) => {
       if (animTimer > 0) {
         animTimer = Math.max(0, animTimer - dt);
         const p = 1.0 - animTimer / 1.10;
@@ -4078,68 +4122,251 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // 19-inch tall steel equipment cabinet
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.72, 0.62), this.mats.darkIron);
-    cab.position.y = 0.86;
+    // DEC H960 19-inch tall steel equipment cabinet with brushed aluminum side rails
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.76, 0.62), this.mats.darkIron);
+    cab.position.y = 0.88;
     g.add(cab);
-    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.71, 0.06, 0.65), this.platinumPlastic);
-    topTrim.position.y = 1.73;
+    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.71, 0.065, 0.65), this.platinumPlastic);
+    topTrim.position.y = 1.77;
     g.add(topTrim);
-
-    // Signature PDP-11 purple & ochre programmer's console panel
-    const panelBack = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.26, 0.03), this.beigePlastic);
-    panelBack.position.set(0, 1.24, 0.31);
-    g.add(panelBack);
-    const purpleBand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.085, 0.036), this.pdpPurple);
-    purpleBand.position.set(0, 1.29, 0.312);
-    g.add(purpleBand);
-    const ochreBand = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.075, 0.036), this.pdpOchre);
-    ochreBand.position.set(0, 1.19, 0.312);
-    g.add(ochreBand);
-
-    // 16 blinking red register LEDs + paddle toggle switches
-    const leds = [];
-    for (let i = 0; i < 16; i++) {
-      const lx = -0.24 + i * 0.032;
-      const led = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 6, 6), this.mats.plasmaRuby);
-      led.position.set(lx, 1.29, 0.334);
-      g.add(led);
-      leds.push(led);
-
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.028, 0.024), i % 3 === 0 ? this.pdpPurple : this.pdpOchre);
-      sw.position.set(lx, 1.16, 0.335);
-      sw.rotation.x = (i % 2 === 0 ? 0.35 : -0.35);
-      g.add(sw);
+    for (const sx of [-0.325, 0.325]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.028, 1.70, 0.025), this.platinumPlastic);
+      rail.position.set(sx, 0.88, 0.312);
+      g.add(rail);
     }
 
-    // Twin RK05 removable disk pack drawers below console
-    for (const dy of [0.86, 0.56]) {
-      const rk = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.22, 0.025), this.platinumPlastic);
+    // Upper Rack Bay (y = 1.54): DEC TU56 Dual DECtape Transport with twin spinning 4-inch reels!
+    const tu56 = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.24, 0.028), this.beigePlastic);
+    tu56.position.set(0, 1.54, 0.312);
+    g.add(tu56);
+    const tuWin = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.16, 0.016), this.charcoalKey);
+    tuWin.position.set(0, 1.55, 0.322);
+    g.add(tuWin);
+    const tapeReels = [];
+    for (const rx of [-0.17, -0.05, 0.07, 0.19]) {
+      const reelGrp = new THREE.Group();
+      reelGrp.position.set(rx, 1.55, 0.332);
+      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.008, 14), this.platinumPlastic);
+      flange.rotation.x = Math.PI * 0.5;
+      reelGrp.add(flange);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.012, 10), rx < 0 ? this.pdpPurple : this.pdpOchre);
+      hub.rotation.x = Math.PI * 0.5;
+      reelGrp.add(hub);
+      // Radial spoke bar so rotation is clearly visible up close!
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.008, 0.013), this.charcoalKey);
+      reelGrp.add(spoke);
+      g.add(reelGrp);
+      tapeReels.push(reelGrp);
+    }
+
+    // Center Bay (y = 1.21): Signature PDP-11/45 KB11-A Programmer's Console
+    const panelBack = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.30, 0.035), this.beigePlastic);
+    panelBack.position.set(0, 1.21, 0.314);
+    g.add(panelBack);
+    const silkFace = new THREE.Mesh(new THREE.PlaneGeometry(0.57, 0.21), this.pdpSilkMat);
+    silkFace.position.set(0, 1.245, 0.333);
+    g.add(silkFace);
+
+    // 18-bit ADDRESS LEDs (top row) + 16-bit DATA LEDs (second row) + 4 CPU status LEDs
+    const addrLedMats = [];
+    const dataLedMats = [];
+    for (let b = 0; b < 18; b++) {
+      // b=0 is MSB (bit 17 on left), b=17 is LSB (bit 0 on right), grouped in 6 octal triads
+      const triad = Math.floor(b / 3);
+      const lx = -0.258 + b * 0.022 + triad * 0.005;
+      const am = new THREE.MeshBasicMaterial({ color: '#ff2b22' });
+      addrLedMats.push(am);
+      const aLed = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 6, 6), am);
+      aLed.position.set(lx, 1.278, 0.336);
+      g.add(aLed);
+
+      if (b >= 2) {
+        const dm = new THREE.MeshBasicMaterial({ color: '#ff2b22' });
+        dataLedMats.push(dm);
+        const dLed = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 6, 6), dm);
+        dLed.position.set(lx, 1.224, 0.336);
+        g.add(dLed);
+      }
+    }
+    const statusLedMats = [0, 1, 2, 3].map((k) => {
+      const sm = new THREE.MeshBasicMaterial({ color: k === 0 ? '#ff3428' : '#4a100c' });
+      const sLed = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 6, 6), sm);
+      sLed.position.set(0.185 + k * 0.022, 1.182, 0.336);
+      g.add(sLed);
+      return sm;
+    });
+
+    // 18 Switch-Register Paddles (SR17..SR00) + 4 Momentary Control Paddles (LOAD ADRS, EXAM, CONT, START)
+    const srPaddles = [];
+    for (let b = 0; b < 18; b++) {
+      const triad = Math.floor(b / 3);
+      const lx = -0.258 + b * 0.022 + triad * 0.005;
+      const pMat = triad % 2 === 0 ? this.pdpPurple : this.pdpOchre;
+      const pivot = new THREE.Group();
+      pivot.position.set(lx, 1.112, 0.332);
+      const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.028, 0.026), pMat);
+      paddle.position.set(0, -0.004, 0.012);
+      pivot.add(paddle);
+      g.add(pivot);
+      srPaddles.push(pivot);
+    }
+    const ctrlPaddles = [];
+    for (let c = 0; c < 4; c++) {
+      const cx = 0.180 + c * 0.024;
+      const pivot = new THREE.Group();
+      pivot.position.set(cx, 1.112, 0.332);
+      const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.028, 0.026), c % 2 === 0 ? this.pdpPurple : this.pdpOchre);
+      paddle.position.set(0, -0.004, 0.012);
+      pivot.add(paddle);
+      g.add(pivot);
+      ctrlPaddles.push(pivot);
+    }
+
+    // Rotary Address/Data Display Select Knobs on right side of console
+    const knobs = [];
+    for (const ky of [1.275, 1.222]) {
+      const kn = new THREE.Group();
+      kn.position.set(0.238, ky, 0.338);
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.018, 12), this.charcoalKey);
+      cyl.rotation.x = Math.PI * 0.5;
+      kn.add(cyl);
+      const ptr = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.015, 0.020), this.platinumPlastic);
+      ptr.position.y = 0.006;
+      kn.add(ptr);
+      g.add(kn);
+      knobs.push(kn);
+    }
+
+    // Lower Rack Bays (y = 0.80 & 0.48): Twin DEC RK05 Removable 14-Inch Disk Cartridge Drives!
+    const rkPlatters = [];
+    const rkLedMats = [];
+    for (const [idx, dy] of [[0, 0.80], [1, 0.48]]) {
+      const rk = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.25, 0.028), this.platinumPlastic);
       rk.position.set(0, dy, 0.312);
       g.add(rk);
-      const win = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.03), this.charcoalKey);
-      win.position.set(-0.06, dy + 0.02, 0.314);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.072, 0.018), this.charcoalKey);
+      win.position.set(-0.07, dy + 0.015, 0.324);
       g.add(win);
+      // Spinning bronze-oxide RK05 disk cartridge edge & hub visible inside smoked window!
+      const platter = new THREE.Group();
+      platter.position.set(-0.07, dy + 0.015, 0.326);
+      const hubBar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.016, 0.012), idx === 0 ? this.pdpOchre : this.beigePlastic);
+      const marker = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.022, 0.015), this.pdpPurple);
+      marker.position.x = 0.09;
+      platter.add(hubBar, marker);
+      g.add(platter);
+      rkPlatters.push(platter);
+
+      // RK05 illuminated white/amber rocker indicators (PWR, RDY, ON CYL, ACCESS)
+      const rMat = new THREE.MeshBasicMaterial({ color: idx === 0 ? '#ffd26a' : '#4a3814' });
+      rkLedMats.push(rMat);
+      const ind = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.026, 0.014), rMat);
+      ind.position.set(0.19, dy + 0.02, 0.328);
+      g.add(ind);
     }
 
-    let fastMode = 1;
-    animators.push((t, dt, boost) => {
-      const step = Math.floor(t * 9.0 * fastMode * boost);
-      for (let i = 0; i < leds.length; i++) {
-        const on = ((step + i * 3) ^ (step >> 2)) & 1;
-        leds[i].scale.setScalar(on ? 1.25 : 0.42);
+    // 4 Authentic PDP-11/45 Operating Modes with real 18-bit octal Switch Register values:
+    //  0: 0012700 — Bell Labs UNIX V7 m45.s idle WAIT rotating light-chaser
+    //  1: 0173000 — DEC M9301 RK05 Disk Bootstrap -> CMU C.mmp HYDRA Kernel
+    //  2: 0777570 — CMU C.mmp 16x16 Crossbar Interprocessor Bus Burst + TU56 DECtape shuttle
+    //  3: 0052700 — MAINDEC-11-D0AA CPU ALU Exerciser & Single-Step Inspection
+    const modeSpecs = [
+      { sr: 0o012700, knob: -0.55, summary: 'DEC PDP-11/45 (SR=012700 · UNIX V7 Idle Loop): classic m45.s dual-bar light chaser ping-ponging across the 16-bit DATA lights.' },
+      { sr: 0o173000, knob:  0.00, summary: 'DEC PDP-11/45 (SR=173000 · M9301 RK05 Boot): LOAD ADRS + START thrown — booting CMU C.mmp HYDRA kernel off RK05 Unit 0.' },
+      { sr: 0o777570, knob:  0.60, summary: 'DEC PDP-11/45 (SR=777570 · C.mmp Crossbar Burst): 18-bit KERNEL/SUPER/USER relocation lights racing while TU56 DECtape shuttles.' },
+      { sr: 0o052700, knob:  1.15, summary: 'DEC PDP-11/45 (SR=052700 · MAINDEC-11-D0AA): stepping Gray-code ALU diagnostics across KB11-A console registers.' },
+    ];
+    let mode = 0;
+    let actionTimer = 0;
+
+    // Initialize SR paddle angles for mode 0
+    const getTargetAngle = (bitIdx, srVal) => {
+      const bit = 17 - bitIdx;
+      return ((srVal >> bit) & 1) ? -0.42 : 0.38; // UP (-0.42) = 1, DOWN (+0.38) = 0
+    };
+    srPaddles.forEach((p, idx) => { p.rotation.x = getTargetAngle(idx, modeSpecs[0].sr); });
+
+    animators.push((t, dt = 0.016, boost = 1) => {
+      if (actionTimer > 0) actionTimer = Math.max(0, actionTimer - dt);
+      const spec = modeSpecs[mode];
+
+      // Smoothly snap all 18 Switch Register paddles & selector knobs to current octal pattern!
+      const lerp = Math.min(1, dt * 14.0);
+      for (let b = 0; b < 18; b++) {
+        const tgt = getTargetAngle(b, spec.sr);
+        srPaddles[b].rotation.x += (tgt - srPaddles[b].rotation.x) * lerp;
       }
+      knobs[0].rotation.z += (spec.knob - knobs[0].rotation.z) * lerp;
+      knobs[1].rotation.z += (-spec.knob * 0.7 - knobs[1].rotation.z) * lerp;
+
+      // Depress LOAD ADRS (0) & START (3) momentarily right after interaction
+      const dip = actionTimer > 0.65 ? Math.sin(((1.10 - actionTimer) / 0.45) * Math.PI) * 0.48 : 0;
+      ctrlPaddles[0].rotation.x = 0.25 + dip;
+      ctrlPaddles[3].rotation.x = 0.25 + (actionTimer > 0.35 && actionTimer <= 0.80 ? 0.46 : 0);
+      ctrlPaddles[2].rotation.x = mode === 3 ? 0.52 : 0.18;
+
+      // Compute authentic 18-bit ADDRESS & 16-bit DATA light patterns per mode!
+      let addrVal = 0;
+      let dataVal = 0;
+      if (mode === 0) {
+        // Classic Unix V7 idle ping-pong chaser in R0!
+        const pos = Math.floor(t * 10 * boost) % 28;
+        const shift = pos < 14 ? pos : 28 - pos;
+        dataVal = (0b11 << shift) & 0xffff;
+        addrVal = 0o001476 + ((pos & 1) << 1);
+      } else if (mode === 1) {
+        const step = Math.floor(t * 18 * boost);
+        addrVal = 0o173000 | ((step * 23) & 0o004777);
+        dataVal = ((step * 0x5bd1) ^ (step >> 2)) & 0xffff;
+      } else if (mode === 2) {
+        const step = Math.floor(t * 32 * boost);
+        addrVal = ((step * 0x13579) ^ (step << 5)) & 0x3ffff;
+        dataVal = ((1 << (step % 16)) | (0x8000 >> (step % 16))) & 0xffff;
+      } else {
+        const gStep = Math.floor(t * 6 * boost) & 0xffff;
+        dataVal = gStep ^ (gStep >> 1); // Gray code
+        addrVal = spec.sr | (gStep & 0o77);
+      }
+
+      for (let b = 0; b < 18; b++) {
+        const bit = 17 - b;
+        const onA = (addrVal >> bit) & 1;
+        addrLedMats[b].color.setHex(onA ? 0xff3828 : 0x3a0c09);
+        if (b >= 2) {
+          const dBit = 15 - (b - 2);
+          const onD = (dataVal >> dBit) & 1;
+          dataLedMats[b - 2].color.setHex(onD ? 0xff3828 : 0x3a0c09);
+        }
+      }
+      // Status LEDs: RUN, PAUSE, MASTER, KERNEL/USER
+      statusLedMats[0].color.setHex(mode !== 3 ? 0xff3828 : 0x3a0c09);
+      statusLedMats[1].color.setHex(mode === 3 ? 0xff3828 : 0x3a0c09);
+      statusLedMats[2].color.setHex(0xff3828);
+      statusLedMats[3].color.setHex(mode === 2 && (Math.floor(t * 16) & 1) ? 0xffa428 : 0xcc281e);
+
+      // Animate TU56 DECtape shuttle & RK05 disk pack oscillation/seek
+      const tapeVel = mode === 2 ? Math.sin(t * 4.8) * 9.5 : (actionTimer > 0 ? 4.5 : 0.35);
+      tapeReels[0].rotation.z += dt * tapeVel;
+      tapeReels[1].rotation.z += dt * tapeVel * 1.08;
+      tapeReels[2].rotation.z -= dt * tapeVel * 0.4;
+      tapeReels[3].rotation.z -= dt * tapeVel * 0.4;
+
+      const seekJit = (mode === 1 || actionTimer > 0) ? Math.sin(t * 38) * 0.025 : Math.sin(t * 6) * 0.004;
+      rkPlatters[0].position.x = -0.07 + seekJit;
+      rkPlatters[1].position.x = -0.07 - (mode === 2 ? seekJit * 0.8 : 0);
+      rkLedMats[0].color.setHex(mode === 1 && (Math.floor(t * 20) & 1) ? 0xffe885 : 0xffc648);
+      rkLedMats[1].color.setHex(mode === 2 ? 0xffc648 : 0x4a3814);
     });
 
     interactables.push({
       x, y: y + 1.25, z, radius: 2.6,
-      label: 'Toggle PDP-11/45 Front-Panel Switch Register',
+      label: 'Operate DEC PDP-11/45 Programmer\'s Console',
       action: (sound) => {
-        fastMode = fastMode === 1 ? 3.2 : 1;
-        sound.playLeverClunk();
-        return fastMode > 1
-          ? 'PDP-11/45 console: CONT switch lifted — Unix / C-mmp interrupt loop racing across 18-bit address lights.'
-          : 'PDP-11/45 console: single-stepped back to steady kernel idle loop.';
+        mode = (mode + 1) % modeSpecs.length;
+        actionTimer = 1.10;
+        if (sound && sound.playPDP11Action) sound.playPDP11Action(mode);
+        else if (sound) sound.playLeverClunk();
+        return modeSpecs[mode].summary;
       },
     });
     group.add(g);
