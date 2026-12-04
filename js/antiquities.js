@@ -2064,6 +2064,130 @@ function makeLispMachineScreenTexture(pane = 0) {
   return tex;
 }
 
+function makeHornbostelBlueprintTexture(variant = 0) {
+  const W = 512, H = 360;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Variant 0: Classic Prussian-blue Hornbostel cyanotype; Variant 1: Cream/sepia diazo blueline retrofit sheet
+  const isDiazo = variant === 1;
+  ctx.fillStyle = isDiazo ? '#efe8d5' : '#103862';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle paper/linen fiber & fold creases
+  ctx.strokeStyle = isDiazo ? 'rgba(42, 74, 128, 0.10)' : 'rgba(220, 238, 255, 0.08)';
+  ctx.lineWidth = 1;
+  for (let gx = 24; gx < W - 24; gx += 24) {
+    ctx.beginPath(); ctx.moveTo(gx, 18); ctx.lineTo(gx, H - 18); ctx.stroke();
+  }
+  for (let gy = 24; gy < H - 24; gy += 24) {
+    ctx.beginPath(); ctx.moveTo(18, gy); ctx.lineTo(W - 18, gy); ctx.stroke();
+  }
+
+  const ink = isDiazo ? '#234782' : '#e6f2ff';
+  const dimInk = isDiazo ? 'rgba(35, 71, 130, 0.65)' : 'rgba(230, 242, 255, 0.68)';
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = 2.2;
+  ctx.strokeRect(16, 16, W - 32, H - 32);
+  ctx.lineWidth = 1.0;
+  ctx.strokeRect(21, 21, W - 42, H - 42);
+
+  if (!isDiazo) {
+    // Longitudinal Elevation & Guastavino Rotunda Cross-Section (Hornbostel 1914)
+    // Sloped corridor datum line
+    ctx.strokeStyle = dimInk;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(42, 248);
+    ctx.lineTo(340, 224);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Beaux-Arts arched colonnade bays on left + domed Guastavino rotunda on right
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(44, 118, 290, 134);
+    for (let b = 0; b < 5; b++) {
+      const bx = 58 + b * 42;
+      ctx.strokeRect(bx, 146, 26, 82);
+      ctx.beginPath();
+      ctx.arc(bx + 13, 146, 13, Math.PI, 0);
+      ctx.stroke();
+    }
+    // Rotunda timbrel vault dome + lantern cupola
+    ctx.beginPath();
+    ctx.arc(286, 152, 44, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(286, 152, 38, Math.PI, 0);
+    ctx.stroke();
+    ctx.strokeRect(274, 92, 24, 16);
+    // Dimension ticks
+    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = dimInk;
+    ctx.beginPath();
+    ctx.moveTo(44, 272); ctx.lineTo(334, 272);
+    for (const tx of [44, 140, 238, 334]) {
+      ctx.moveTo(tx, 266); ctx.lineTo(tx, 278);
+    }
+    ctx.stroke();
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.fillText('CORRIDOR GRADE +1.80M EAST TO WEST', 62, 290);
+    ctx.fillText('GUASTAVINO TIMBREL VAULT · SECT. A-A', 46, 44);
+  } else {
+    // Diazo blueline plan of Suite 219 octagonal rotunda & corridor spine
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(44, 56, 292, 210);
+    ctx.strokeRect(44, 144, 292, 34);
+    // Concentric containment rings in Suite 219
+    for (const r of [18, 34, 52]) {
+      ctx.beginPath();
+      ctx.arc(132, 112, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let a = 0; a < 8; a++) {
+      const th = (a * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(132 + Math.cos(th) * 18, 112 + Math.sin(th) * 18);
+      ctx.lineTo(132 + Math.cos(th) * 56, 112 + Math.sin(th) * 56);
+      ctx.stroke();
+    }
+    // Office bays along corridor
+    for (let k = 0; k < 4; k++) {
+      ctx.strokeRect(198 + k * 32, 64, 32, 80);
+      ctx.strokeRect(56 + k * 64, 178, 64, 80);
+    }
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.fillText('SUITE 219 HARMONIC CONTAINMENT · REV. IV', 48, 44);
+  }
+
+  // Architectural Title Block in bottom-right corner
+  const tbX = 352, tbY = 238, tbW = 136, tbH = 98;
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = ink;
+  ctx.strokeRect(tbX, tbY, tbW, tbH);
+  ctx.beginPath();
+  ctx.moveTo(tbX, tbY + 28); ctx.lineTo(tbX + tbW, tbY + 28);
+  ctx.moveTo(tbX, tbY + 56); ctx.lineTo(tbX + tbW, tbY + 56);
+  ctx.moveTo(tbX, tbY + 78); ctx.lineTo(tbX + tbW, tbY + 78);
+  ctx.moveTo(tbX + 74, tbY + 78); ctx.lineTo(tbX + 74, tbY + tbH);
+  ctx.stroke();
+  ctx.font = 'bold 9px "Courier New", monospace';
+  ctx.fillText('BAKER–PORTER HALL', tbX + 8, tbY + 18);
+  ctx.font = '8px "Courier New", monospace';
+  ctx.fillText('H. HORNBOSTEL, ARCH.', tbX + 8, tbY + 45);
+  ctx.fillText(isDiazo ? 'DWG NO. BP-219-R4' : 'DWG NO. CTS-1914-06', tbX + 8, tbY + 70);
+  ctx.fillText('SCALE 1/8"', tbX + 6, tbY + 91);
+  ctx.fillText(isDiazo ? 'SH. 9/12' : 'SH. 6/12', tbX + 80, tbY + 91);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -2112,6 +2236,24 @@ export class AntiquitySystem {
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
+    });
+    this.cyanotypeSheetMat = new THREE.MeshStandardMaterial({
+      map: makeHornbostelBlueprintTexture(0),
+      roughness: 0.78,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    this.diazoSheetMat = new THREE.MeshStandardMaterial({
+      map: makeHornbostelBlueprintTexture(1),
+      roughness: 0.82,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
 
     this.portraitMats = {};
@@ -3494,58 +3636,240 @@ export class AntiquitySystem {
   // -------------------------------------------------------------------------
   // U. 10-DRAWER ARCHITECTURAL BLUEPRINT FLAT-FILE CHEST & CYANOTYPE ROLLS
   // -------------------------------------------------------------------------
-  buildBlueprintFlatFile(x, y, z, yaw, group, interactables) {
+  buildBlueprintFlatFile(x, y, z, yaw, group, interactables, animators = null) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Wide horizontal oak flat-file cabinet (two stacked 5-drawer map units)
-    const chest = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.88, 0.78), this.mats.oak);
-    chest.position.y = 0.44;
-    g.add(chest);
-    const topCap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.04, 0.82), this.mats.mahogany);
-    topCap.position.y = 0.90;
+    // 1. Recessed sanitary oak plinth base & corner legs with brass corner shoes
+    const toeKick = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.085, 0.72), this.charcoalKey);
+    toeKick.position.set(0, 0.0425, -0.01);
+    g.add(toeKick);
+    for (const [lx, lz] of [[-0.56, -0.36], [0.56, -0.36], [-0.56, 0.35], [0.56, 0.35]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.08), this.mats.mahogany);
+      leg.position.set(lx, 0.045, lz);
+      g.add(leg);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.024, 0.086), this.mats.brass);
+      shoe.position.set(lx, 0.012, lz);
+      g.add(shoe);
+    }
+
+    // 2. Two-tier 5-drawer quartersawn oak carcass with recessed dark drawer bay & molded belt rail
+    // Dark recessed interior box so open drawers reveal a realistic shadowed cabinet interior behind them!
+    const darkCavity = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.81, 0.74), this.charcoalKey);
+    darkCavity.position.set(0, 0.495, -0.01);
+    g.add(darkCavity);
+    // Left, right & back framed oak panels
+    for (const sx of [-0.575, 0.575]) {
+      const sidePanel = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.82, 0.78), this.mats.oak);
+      sidePanel.position.set(sx, 0.50, 0);
+      g.add(sidePanel);
+      // Recessed mahogany inset trim panels on cabinet sides
+      for (const sy of [0.29, 0.71]) {
+        const inset = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.31, 0.64), this.mats.mahogany);
+        inset.position.set(sx, sy, 0);
+        g.add(inset);
+      }
+    }
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.82, 0.04), this.mats.oak);
+    backWall.position.set(0, 0.50, -0.37);
+    g.add(backWall);
+
+    // Lower plinth molding, middle stack-divider belt rail (between drawers 5 & 6), and upper frieze
+    for (const ry of [0.095, 0.50, 0.905]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(1.21, 0.026, 0.80), this.mats.mahogany);
+      rail.position.set(0, ry, 0.005);
+      g.add(rail);
+    }
+
+    // 3. Ten shallow architectural map drawers (5 lower + 5 upper), with Drawers 3 & 6 built as full 3D sliding trays!
+    const slidingDrawers = [];
+    for (let row = 0; row < 10; row++) {
+      const tierOffset = row >= 5 ? 0.028 : 0.0;
+      const dy = 0.145 + row * 0.075 + tierOffset;
+      const isMainOpen = row === 6;
+      const isAjar = row === 2;
+      const initPull = isMainOpen ? 0.34 : (isAjar ? 0.09 : 0.0);
+
+      const dGrp = new THREE.Group();
+      dGrp.position.set(0, dy, initPull);
+
+      // Beveled mahogany drawer front
+      const face = new THREE.Mesh(new THREE.BoxGeometry(1.09, 0.064, 0.022), this.mats.mahogany);
+      face.position.set(0, 0, 0.388);
+      dGrp.add(face);
+      const faceLip = new THREE.Mesh(new THREE.BoxGeometry(1.07, 0.050, 0.008), this.mats.oak);
+      faceLip.position.set(0, 0, 0.400);
+      dGrp.add(faceLip);
+
+      // Center brass index-card holder frame + cream archive label slip
+      const tagFrame = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.034, 0.010), this.mats.brass);
+      tagFrame.position.set(0, 0, 0.405);
+      dGrp.add(tagFrame);
+      const tagCard = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.022, 0.012), this.manilaMat);
+      tagCard.position.set(0, 0, 0.406);
+      dGrp.add(tagCard);
+
+      // Twin cupped brass half-moon apothecary/drafting drawer pulls on left & right
+      for (const hx of [-0.34, 0.34]) {
+        const backPlate = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.032, 0.006), this.mats.brass);
+        backPlate.position.set(hx, 0.002, 0.404);
+        dGrp.add(backPlate);
+        const cup = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.020, 0.020, 0.082, 10, 1, false, 0, Math.PI),
+          this.mats.brass
+        );
+        cup.rotation.z = Math.PI / 2;
+        cup.rotation.x = -Math.PI * 0.15;
+        cup.position.set(hx, -0.002, 0.408);
+        dGrp.add(cup);
+      }
+
+      // Full 3D drawer tray box (dovetailed oak side rails, bottom board, brass sheet-depressor hood & blueprints!)
+      if (isMainOpen || isAjar) {
+        const trayDepth = 0.64;
+        const bottom = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.010, trayDepth), this.mats.oak);
+        bottom.position.set(0, -0.024, 0.388 - trayDepth * 0.5);
+        dGrp.add(bottom);
+        for (const rx of [-0.525, 0.525]) {
+          const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.056, trayDepth), this.mats.oak);
+          sideRail.position.set(rx, 0.0, 0.388 - trayDepth * 0.5);
+          dGrp.add(sideRail);
+        }
+        // Stack of archival linen sheets inside drawer
+        const underStack = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.014, trayDepth - 0.06), this.manilaMat);
+        underStack.position.set(0, -0.012, 0.37 - trayDepth * 0.5);
+        dGrp.add(underStack);
+
+        const topPrint = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.95, 0.52),
+          isMainOpen ? this.diazoSheetMat : this.cyanotypeSheetMat
+        );
+        topPrint.rotation.x = -Math.PI / 2;
+        topPrint.rotation.z = isMainOpen ? -0.018 : 0.01;
+        topPrint.position.set(0.01, -0.003, 0.36 - 0.27);
+        dGrp.add(topPrint);
+
+        // Classic hinged brass front sheet-depressor hood (prevents blueprints from curling into the upper track)
+        const hood = new THREE.Mesh(new THREE.BoxGeometry(1.03, 0.005, 0.085), this.mats.brass);
+        hood.position.set(0, 0.016, 0.338);
+        hood.rotation.x = 0.06;
+        dGrp.add(hood);
+
+        slidingDrawers.push({ grp: dGrp, curZ: initPull, targetZ: initPull, baseOpen: initPull });
+      }
+
+      g.add(dGrp);
+    }
+
+    // 4. Overhanging Drafting Worktop + Rear Pencil Stop Ledge
+    const topCap = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.034, 0.84), this.mats.oak);
+    topCap.position.set(0, 0.935, 0.005);
     g.add(topCap);
+    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.014, 0.85), this.mats.mahogany);
+    topTrim.position.set(0, 0.922, 0.005);
+    g.add(topTrim);
+    const backStop = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.028, 0.026), this.mats.mahogany);
+    backStop.position.set(0, 0.964, -0.398);
+    g.add(backStop);
 
-    for (let row = 0; row < 8; row++) {
-      const pulled = row === 5 ? 0.30 : 0;
-      const dy = 0.11 + row * 0.098;
-      const face = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.082, 0.024), this.mats.mahogany);
-      face.position.set(0, dy, 0.395 + pulled);
-      g.add(face);
-      for (const hx of [-0.32, 0.32]) {
-        const pull = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.020, 0.024), this.mats.brass);
-        pull.position.set(hx, dy, 0.414 + pulled);
-        g.add(pull);
-      }
-      if (pulled > 0) {
-        const sheet = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.015, 0.32), this.mats.blueprint);
-        sheet.position.set(0, dy + 0.025, 0.24 + pulled * 0.5);
-        g.add(sheet);
-      }
+    // 5. Detailed Hornbostel Cyanotype Blueprint on Top + Brass Paperweights + T-Square + Rolled Linen Tubes!
+    const underLinen = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.58), this.manilaMat);
+    underLinen.rotation.x = -Math.PI / 2;
+    underLinen.rotation.z = -0.03;
+    underLinen.position.set(-0.09, 0.953, 0.03);
+    g.add(underLinen);
+
+    const topBlueprint = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.56), this.cyanotypeSheetMat);
+    topBlueprint.rotation.x = -Math.PI / 2;
+    topBlueprint.rotation.z = 0.045;
+    topBlueprint.position.set(-0.07, 0.955, 0.04);
+    g.add(topBlueprint);
+
+    // Two knurled solid-brass cylindrical blueprint weights holding corners flat
+    for (const [wx, wz] of [[-0.44, 0.26], [0.28, -0.17]]) {
+      const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.022, 14), this.mats.brass);
+      puck.position.set(wx, 0.966, wz);
+      g.add(puck);
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.012, 0.018, 10), this.mats.brass);
+      knob.position.set(wx, 0.985, wz);
+      g.add(knob);
     }
 
-    // Open cyanotype blueprint spread across the top + rolled linen tubes
-    const topSheet = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.56), this.mats.blueprint);
-    topSheet.rotation.x = -Math.PI / 2;
-    topSheet.rotation.z = 0.06;
-    topSheet.position.set(-0.08, 0.924, 0.02);
-    g.add(topSheet);
+    // Architect's mahogany & brass T-square resting across the right side of the cabinet
+    const tSquare = new THREE.Group();
+    tSquare.position.set(0.36, 0.958, 0.425);
+    tSquare.rotation.y = -0.08;
+    const tsHead = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.042), this.mats.mahogany);
+    tsHead.position.set(0, -0.008, 0.018);
+    tSquare.add(tsHead);
+    const tsBlade = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.006, 0.72), this.mats.oak);
+    tsBlade.position.set(0, 0.004, -0.35);
+    tSquare.add(tsBlade);
+    const tsRivet = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.008, 8), this.mats.brass);
+    tsRivet.position.set(0, 0.006, -0.01);
+    tSquare.add(tsRivet);
+    g.add(tSquare);
 
-    for (let r = 0; r < 3; r++) {
-      const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.68, 10), r === 1 ? this.manilaMat : this.mats.blueprint);
-      roll.rotation.z = Math.PI / 2;
-      roll.rotation.y = 0.15 * (r - 1);
-      roll.position.set(0.14, 0.955 + (r === 2 ? 0.045 : 0), -0.24 + r * 0.055);
-      g.add(roll);
+    // Rolled cyanotype & vellum tubes at rear-right with dark hollow cores & red rubber bands
+    const rollSpecs = [
+      { z: -0.31, y: 0.984, rotY: 0.05, mat: this.cyanotypeSheetMat, r: 0.028, len: 0.66 },
+      { z: -0.245, y: 0.982, rotY: -0.04, mat: this.manilaMat, r: 0.026, len: 0.62 },
+      { z: -0.278, y: 1.026, rotY: 0.09, mat: this.hollingerTan, r: 0.030, len: 0.58, capped: true },
+    ];
+    for (const rs of rollSpecs) {
+      const rGrp = new THREE.Group();
+      rGrp.position.set(0.18, rs.y, rs.z);
+      rGrp.rotation.y = rs.rotY;
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(rs.r, rs.r, rs.len, 14), rs.mat);
+      tube.rotation.z = Math.PI / 2;
+      rGrp.add(tube);
+      if (rs.capped) {
+        // Kraft archival storage tube with brass end-caps
+        for (const s of [-1, 1]) {
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(rs.r * 1.04, rs.r * 1.04, 0.024, 14), this.mats.brass);
+          cap.rotation.z = Math.PI / 2;
+          cap.position.x = s * (rs.len * 0.5);
+          rGrp.add(cap);
+        }
+      } else {
+        // Dark hollow roll interior ends + crimson rubber band around middle
+        for (const s of [-1, 1]) {
+          const bore = new THREE.Mesh(new THREE.CylinderGeometry(rs.r * 0.62, rs.r * 0.62, 0.006, 12), this.charcoalKey);
+          bore.rotation.z = Math.PI / 2;
+          bore.position.x = s * (rs.len * 0.5 + 0.001);
+          rGrp.add(bore);
+        }
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(rs.r * 1.04, rs.r * 1.04, 0.014, 14), this.crimsonSeal);
+        band.rotation.z = Math.PI / 2;
+        rGrp.add(band);
+      }
+      g.add(rGrp);
     }
 
+    if (animators) {
+      animators.push((t, dt) => {
+        for (const sd of slidingDrawers) {
+          sd.curZ += (sd.targetZ - sd.curZ) * Math.min(1, dt * 6.5);
+          sd.grp.position.z = sd.curZ;
+        }
+      });
+    }
+
+    let state = 0;
     interactables.push({
       x, y: y + 0.96, z, radius: 2.5,
       label: 'Inspect Architectural Blueprint Flat-File',
       action: (sound) => {
+        state = (state + 1) % 2;
+        if (slidingDrawers.length >= 2) {
+          slidingDrawers[0].targetZ = state === 1 ? 0.36 : 0.09;
+          slidingDrawers[1].targetZ = state === 1 ? 0.14 : 0.34;
+        }
         sound.playPageTurn();
-        return 'Flat-file Drawer 6: Henry Hornbostel’s 1912–1914 cyanotype linen sheets for Academic Hall (Baker) & Industries Hall (Porter), plus Suite 219 retrofit overlays.';
+        return state === 1
+          ? 'Pulled out Lower Drawer 3: Henry Hornbostel’s 1912–1914 Prussian-blue cyanotype linen elevations for Baker’s sloped Guastavino spine & Porter Hall.'
+          : 'Pulled out Upper Drawer 7: Diazo blueline retrofit overlays for Suite 219’s octagonal containment rotunda & four harmonic conduit relays.';
       },
     });
     group.add(g);

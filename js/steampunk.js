@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=25';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=37';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=38';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -666,7 +666,7 @@ export class SteampunkPropSystem {
       return;
     }
     if (kind === 'flatFile') {
-      this.antiquities.buildBlueprintFlatFile(cx, cy, cz, yaw, group, interactables);
+      this.antiquities.buildBlueprintFlatFile(cx, cy, cz, yaw, group, interactables, animators);
       return;
     }
     if (kind === 'nextCube') {
@@ -3067,7 +3067,7 @@ export class SteampunkPropSystem {
           } else if (kind === 32) {
             this.antiquities.buildWheatstoneBridge(px, py, pz, faceYaw, group, animators, interactables);
           } else if (kind === 33) {
-            this.antiquities.buildBlueprintFlatFile(px, py, pz, faceYaw, group, interactables);
+            this.antiquities.buildBlueprintFlatFile(px, py, pz, faceYaw, group, interactables, animators);
           } else if (kind === 34) {
             this.antiquities.buildNeXTcube(px, py, pz, faceYaw, group, animators, interactables);
           } else if (kind === 35) {
