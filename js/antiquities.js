@@ -1698,54 +1698,135 @@ function makeVT100ScreenTexture(page = 0) {
   const W = 512, H = 384;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#140c03';
+  ctx.fillStyle = '#120a02';
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255, 178, 56, 0.05)';
-  for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
 
-  ctx.fillStyle = '#ffb83c';
-  ctx.font = 'bold 18px "Courier New", monospace';
-  const pages = [
-    [
-      'CMU-CS-A TOPS-20 Monitor 5.1(4421)',
+  const amber = '#ffb83c';
+  const dimAmber = '#c9851e';
+  const hiAmber = '#ffd97d';
+
+  if (page === 0) {
+    // Page 0: CMU-CS-A TOPS-20 Monitor + Common Lisp / GPS Means-Ends Solver
+    ctx.fillStyle = amber;
+    ctx.fillRect(18, 16, W - 36, 26);
+    ctx.fillStyle = '#120a02';
+    ctx.font = 'bold 15px "Courier New", monospace';
+    ctx.fillText(' CMU-CS-A TOPS-20 Monitor 5.1(4421) · TTY42 · 9600 ', 20, 34);
+
+    const lines = [
       '@LOGIN SIMON.NEWELL',
-      ' Job 14 on TTY42  03-Dec  Baker-339',
+      ' Job 14 on TTY42  04-Dec  Baker-339',
       '@LISP',
-      'CMU Common Lisp / Spice Kernel',
+      'CMU Common Lisp / Spice Kernel 15a',
       '* (load "gps-means-ends.fasl")',
       '; Loading #P"PS:<NEWELL>GPS.FASL"',
       '* (solve-goal \'STATE-219 \'QUIET-ORBIT)',
       '  [1] DIFFERENCE: HARMONIC-PHASE-DRIFT',
       '  [2] OPERATOR:   TUNE-FOUR-RELAYS',
       '  [3] SUBGOAL:    PHIL+STAT+CEE+LVLA',
-      '* _',
-    ],
-    [
-      '@FINGER @CMU-CS-A',
-      'Login    Name              TTY  Idle  Location',
+      '  => T (CONTAINMENT STABLE)',
+    ];
+    ctx.font = 'bold 16px "Courier New", monospace';
+    lines.forEach((ln, i) => {
+      ctx.fillStyle = ln.startsWith('*') || ln.startsWith('@') ? hiAmber : amber;
+      ctx.fillText(ln, 22, 68 + i * 24);
+    });
+    ctx.fillStyle = hiAmber;
+    ctx.fillText('* ', 22, 340);
+    ctx.fillRect(42, 325, 11, 18); // solid VT100 block cursor
+  } else if (page === 1) {
+    // Page 1: @FINGER @CMU-CS-A + VAX/VMS BBoard Mail Header (Fahlman :-))
+    ctx.strokeStyle = dimAmber;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 16, W - 36, 214);
+    ctx.fillStyle = hiAmber;
+    ctx.font = 'bold 15px "Courier New", monospace';
+    ctx.fillText('@FINGER @CMU-CS-A.ARPA', 28, 40);
+    ctx.fillStyle = dimAmber;
+    ctx.fillText('Login    Name              TTY  Idle  Location', 28, 64);
+    const who = [
       'PERLIS   Alan Perlis        04     -  Porter Mach',
       'SIMON    Herb Simon         42  10ky  Baker 339',
       'DEGROOT  Morrie DeGroot     19  10ky  Baker 232',
-      'RASHID   Rick Rashid        51  10ky  ITC / Andrew',
+      'FAHLMAN  Scott Fahlman      11  10ky  Spice BBoard',
       'NAPPING  Grad Student       07  0:00  Baker Lounge',
-      '',
-      '1 active user aboard Baker-Porter Station.',
-      '@_',
-    ],
-    [
-      'W3VC / SUITE-219 SPECTRUM MONITOR',
-      '----------------------------------------',
-      'BAND      FREQ (Hz)     ZETA IMAGINARY t',
-      'CH-01     14.134725     14.134725142  LOCK',
-      'CH-02     21.022040     21.022039639  LOCK',
-      'CH-03     25.010858     25.010857580  LOCK',
-      'CH-04     30.424876     30.424876126  DRIFT',
-      '',
-      'STATUS: MIAMI GAIASPHERE BEACON AT 14.2 AU',
-      '@_',
-    ],
-  ];
-  pages[page % pages.length].forEach((ln, i) => ctx.fillText(ln, 20, 38 + i * 26));
+    ];
+    ctx.fillStyle = amber;
+    who.forEach((w, i) => ctx.fillText(w, 28, 90 + i * 24));
+
+    ctx.fillStyle = amber;
+    ctx.fillRect(18, 244, W - 36, 22);
+    ctx.fillStyle = '#120a02';
+    ctx.fillText(' NEW MAIL ON NODE CMU-CS-A (MSG #1982-09-19) ', 22, 260);
+    ctx.fillStyle = hiAmber;
+    ctx.fillText('From: Scott.Fahlman@CMU-10A   Subj: :-) proposal', 22, 290);
+    ctx.fillStyle = amber;
+    ctx.fillText('"I propose the following character sequence for', 22, 316);
+    ctx.fillText(' joke markers: :-)  Read it sideways."   @_', 22, 342);
+  } else if (page === 2) {
+    // Page 2: Classic Berkeley/CMU UNIX ROGUE 5.3 on VT100!
+    ctx.font = 'bold 16px "Courier New", monospace';
+    ctx.fillStyle = dimAmber;
+    const map = [
+      '      +-----------+           +--------------+',
+      '      |...........|           |..............|',
+      '      |..%.....!..+###########+....*.....D...|',
+      '      |...........|         # |..............|',
+      '      +-----+-----+         # +------+-------+',
+      '            #               #        #        ',
+      '      +-----+--------+      ##########        ',
+      '      |..............|      #                 ',
+      '      |....@......?..+######+   +---------+   ',
+      '      |..............|          |....B....|   ',
+      '      +--------------+          +---------+   ',
+    ];
+    ctx.fillStyle = hiAmber;
+    ctx.fillText('The Baker Steam Tunnels: you hear distant gears whir.', 18, 32);
+    ctx.fillStyle = amber;
+    map.forEach((row, i) => ctx.fillText(row, 18, 64 + i * 23));
+    // Highlight @ adventurer & D dragon in bright phosphor!
+    ctx.fillStyle = '#fff0b8';
+    ctx.fillText('Level: 4  Gold: 219  Hp: 18(18)  Str: 16  Arm: 5', 18, 348);
+  } else {
+    // Page 3: VT100 Hardware SET-UP A + C-Kermit RS-232 Telemetry from Suite 219
+    ctx.fillStyle = hiAmber;
+    ctx.font = 'bold 22px "Courier New", monospace';
+    ctx.fillText('SET-UP A   TO EXIT PRESS "SET-UP"', 20, 38);
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.fillStyle = dimAmber;
+    ctx.fillText('        T       T       T       T       T       T', 20, 64);
+    ctx.fillStyle = amber;
+    ctx.fillRect(20, 72, W - 40, 22);
+    ctx.fillStyle = '#120a02';
+    ctx.fillText('12345678901234567890123456789012345678901234567890', 24, 88);
+
+    ctx.fillStyle = amber;
+    ctx.font = 'bold 15px "Courier New", monospace';
+    const kermit = [
+      'C-Kermit 4E(072), CMU Baker-Porter Telemetry Link',
+      'Line: /dev/ttyh2, Speed: 9600, Parity: none',
+      'Receiving: ZETA219.DAT  (Block Check: CRC-16)',
+      '  Packets: 1413   Retries: 0   State: DATA [D]',
+      '  CH-01  14.134725 Hz  LOCK   CH-02  21.022040 Hz',
+      '  CH-03  25.010858 Hz  LOCK   CH-04  30.424876 Hz',
+      'STATUS: MIAMI GAIASPHERE CARRIER NOMINAL @ 14.2 AU',
+    ];
+    kermit.forEach((ln, i) => ctx.fillText(ln, 22, 128 + i * 28));
+
+    // Bottom inverse-video LED indicator legend
+    ['ONLINE', 'LOCAL', 'L1:TX', 'L2:RX', 'L3:CD', 'L4:SYNC'].forEach((lbl, k) => {
+      ctx.fillStyle = k === 1 ? '#3a2408' : amber;
+      ctx.fillRect(20 + k * 79, 336, 73, 24);
+      ctx.fillStyle = k === 1 ? dimAmber : '#120a02';
+      ctx.font = 'bold 12px "Courier New", monospace';
+      ctx.fillText(lbl, 25 + k * 79, 353);
+    });
+  }
+
+  // Subtle curved CRT raster scanlines + phosphor vignette
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -2909,7 +2990,7 @@ export class AntiquitySystem {
     this.macScreenMat = this.macScreenMats[0];
     this.bbcScreenMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture(m) }));
     this.bbcScreenMat = this.bbcScreenMats[0];
-    this.vt100ScreenMats = [0, 1, 2].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
+    this.vt100ScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
     this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
     this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
@@ -3855,50 +3936,134 @@ export class AntiquitySystem {
       g.add(leg);
     }
 
-    // Sculpted DEC VT100 CRT cabinet on swivel pedestal
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.06, 12), this.charcoalKey);
-    ped.position.set(0, 0.805, -0.05);
+    // Stationary swivel pedestal + articulated swiveling DEC VT100 CRT cabinet
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.06, 14), this.charcoalKey);
+    ped.position.set(-0.07, 0.805, -0.06);
     g.add(ped);
 
+    const crtSwivel = new THREE.Group();
+    crtSwivel.position.set(-0.07, 1.00, -0.06);
+    g.add(crtSwivel);
+
     const crtCase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.35, 0.38), this.beigePlastic);
-    crtCase.position.set(0, 1.00, -0.05);
-    g.add(crtCase);
+    crtSwivel.add(crtCase);
+    const rearBell = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.22, 0.09), this.beigePlastic);
+    rearBell.position.set(0, -0.01, -0.225);
+    crtSwivel.add(rearBell);
 
     const darkMask = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.29, 0.02), this.charcoalKey);
-    darkMask.position.set(0, 1.00, 0.135);
-    g.add(darkMask);
+    darkMask.position.set(0, 0, 0.185);
+    crtSwivel.add(darkMask);
+    // DEC "digital · VT100" nameplate strip above left bezel
+    const decBadge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.018, 0.008), this.platinumPlastic);
+    decBadge.position.set(-0.145, 0.154, 0.192);
+    crtSwivel.add(decBadge);
 
     let page = 0;
-    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.245), this.vt100ScreenMats[0]);
-    crt.position.set(-0.015, 1.00, 0.148);
-    g.add(crt);
+    let animTimer = 0;
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.355, 0.248), this.vt100ScreenMats[0]);
+    crt.position.set(-0.01, 0, 0.198);
+    crtSwivel.add(crt);
 
-    // Detached sloped VT100 keyboard with coiled cord
-    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.038, 0.17), this.beigePlastic);
-    kb.position.set(0, 0.795, 0.20);
+    // Detached sloped VT100 keyboard with 7 red status LEDs (ONLINE, LOCAL, LOCKED, L1..L4) & PF1..PF4 keys!
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.038, 0.175), this.beigePlastic);
+    kb.position.set(-0.07, 0.795, 0.205);
     kb.rotation.x = 0.11;
     g.add(kb);
-    const mainKeys = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.016, 0.115), this.charcoalKey);
-    mainKeys.position.set(-0.055, 0.818, 0.20);
+    const mainKeys = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.016, 0.11), this.charcoalKey);
+    mainKeys.position.set(-0.125, 0.818, 0.212);
     mainKeys.rotation.x = 0.11;
     g.add(mainKeys);
-    const numPad = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.016, 0.115), this.charcoalKey);
-    numPad.position.set(0.155, 0.818, 0.20);
+    const numPad = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.015, 0.088), this.charcoalKey);
+    numPad.position.set(0.085, 0.817, 0.222);
     numPad.rotation.x = 0.11;
     g.add(numPad);
 
+    // 4 articulated top-row PF1..PF4 keys on the numeric keypad
+    const pfKeys = [];
+    for (let k = 0; k < 4; k++) {
+      const pf = new THREE.Mesh(new THREE.BoxGeometry(0.019, 0.018, 0.019), this.platinumPlastic);
+      pf.position.set(0.050 + k * 0.023, 0.824, 0.165);
+      pf.rotation.x = 0.11;
+      g.add(pf);
+      pfKeys.push(pf);
+    }
+
+    // 7 authentic VT100 red status LEDs recessed above main QWERTY bank
+    const kbLedMats = [];
+    for (let i = 0; i < 7; i++) {
+      const lm = new THREE.MeshBasicMaterial({ color: i === 0 ? '#ff2a1f' : '#3d0d0a' });
+      kbLedMats.push(lm);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.005, 0.008), lm);
+      led.position.set(-0.245 + i * 0.024, 0.822, 0.138);
+      led.rotation.x = 0.11;
+      g.add(led);
+    }
+
+    // Coiled black VT100 keyboard cord + Bell 212A 1200/9600 RS-232 dataset modem on right side of desk!
+    for (let cIdx = 0; cIdx < 6; cIdx++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 6, 10), this.charcoalKey);
+      ring.position.set(-0.26, 0.79, 0.10 - cIdx * 0.024);
+      g.add(ring);
+    }
+    const modem = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.058, 0.26), this.platinumPlastic);
+    modem.position.set(0.33, 0.804, 0.02);
+    g.add(modem);
+    const modemFace = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.044, 0.010), this.charcoalKey);
+    modemFace.position.set(0.33, 0.804, 0.148);
+    g.add(modemFace);
+    const modemLedMats = [0, 1, 2, 3].map((idx) => {
+      const ml = new THREE.MeshBasicMaterial({ color: idx === 0 ? '#ff3224' : '#3d0d0a' });
+      const d = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.006, 8), ml);
+      d.rotation.x = Math.PI * 0.5;
+      d.position.set(0.265 + idx * 0.024, 0.804, 0.154);
+      g.add(d);
+      return ml;
+    });
+
+    animators.push((dt, t) => {
+      if (animTimer > 0) {
+        animTimer = Math.max(0, animTimer - dt);
+        const p = 1.0 - animTimer / 1.10;
+        // Depress corresponding PF1..PF4 key & gently swivel CRT housing toward viewer
+        const dip = p < 0.26 ? Math.sin((p / 0.26) * Math.PI) * 0.008 : 0;
+        pfKeys.forEach((pk, idx) => {
+          pk.position.y = 0.824 - (idx === page ? dip : 0);
+        });
+        crtSwivel.rotation.y = Math.sin(p * Math.PI) * (page % 2 === 0 ? 0.065 : -0.065);
+        // Chase L1..L4 keyboard LEDs & RS-232 TX/RX modem LEDs at 9600-baud burst cadence
+        const step = Math.floor(t * 24) % 4;
+        for (let k = 0; k < 4; k++) {
+          kbLedMats[3 + k].color.setHex(k === step ? 0xff3426 : 0x420e0a);
+          modemLedMats[k].color.setHex(k === 0 || k === step ? 0xff3426 : 0x420e0a);
+        }
+      } else {
+        crtSwivel.rotation.y = 0;
+        kbLedMats[0].color.setHex(0xff2a1f); // ONLINE steady
+        for (let k = 0; k < 4; k++) {
+          kbLedMats[3 + k].color.setHex(k === page ? 0xcc2418 : 0x3d0d0a);
+        }
+        modemLedMats[0].color.setHex(0xff2a1f); // Carrier Detect steady
+        modemLedMats[1].color.setHex(0x3d0d0a);
+        modemLedMats[2].color.setHex(0x3d0d0a);
+      }
+    });
+
     const summaries = [
-      'VT100 Terminal (CMU-CS-A TOPS-20): Common Lisp / GPS Means–Ends solver paused awaiting all 4 station relays.',
-      'VT100 Terminal (@FINGER): 1 active user aboard — “NAPPING · Grad Student · Baker Lounge”.',
-      'VT100 Terminal (W3VC Monitor): tracking prime-harmonic zeta carrier locks across Suite 219.',
+      'DEC VT100 (CMU-CS-A TOPS-20 · PF1): Common Lisp / Newell–Simon GPS Means–Ends solver verifies 4-relay orbital stability.',
+      'DEC VT100 (@FINGER & VAX/VMS Mail · PF2): Scott Fahlman\'s 19-Sep-82 ":-)" bboard post & 1 grad student still napping in Baker Lounge.',
+      'DEC VT100 (Berkeley/CMU ROGUE 5.3 · PF3): ASCII dungeon crawler paused on Level 4 of the Baker Hall sub-basement tunnels (219 gold).',
+      'DEC VT100 (SET-UP A & C-Kermit 9600 baud · PF4): RS-232 telemetry link streaming CRC-16 prime-harmonic packets from Suite 219.',
     ];
     interactables.push({
       x, y: y + 1.05, z, radius: 2.5,
-      label: 'Cycle DEC VT100 Terminal Buffer',
+      label: 'Operate DEC VT100 Video Terminal (PF1–PF4)',
       action: (sound) => {
         page = (page + 1) % this.vt100ScreenMats.length;
         crt.material = this.vt100ScreenMats[page];
-        sound.playClockTick();
+        animTimer = 1.10;
+        if (sound && sound.playVT100Action) sound.playVT100Action(page);
+        else if (sound) sound.playClockTick();
         return summaries[page];
       },
     });

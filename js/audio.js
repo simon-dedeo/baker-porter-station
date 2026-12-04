@@ -963,6 +963,39 @@ export class SoundEngine {
     }
   }
 
+  playVT100Action(page = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    // 1. Authentic DEC VT100 keyboard solenoid keyclick burst (crisp 1.85 kHz short pulses)
+    const clicks = 6 + (page % 3);
+    for (let i = 0; i < clicks; i++) {
+      const ct = t + i * 0.026 + (i % 2) * 0.005;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(1850 - (i % 3) * 110, ct);
+      g.gain.setValueAtTime(0.032, ct);
+      g.gain.exponentialRampToValueAtTime(0.0005, ct + 0.009);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(ct);
+      osc.stop(ct + 0.012);
+    }
+    // 2. Classic DEC VT100 Ctrl-G (BEL) decaying ~800 Hz keyboard chime
+    const bellStart = t + clicks * 0.026 + 0.03;
+    const bell = this.ctx.createOscillator();
+    const bg = this.ctx.createGain();
+    bell.type = 'sine';
+    bell.frequency.setValueAtTime(page === 3 ? 880 : 792, bellStart);
+    bg.gain.setValueAtTime(0.001, bellStart);
+    bg.gain.linearRampToValueAtTime(0.075, bellStart + 0.005);
+    bg.gain.exponentialRampToValueAtTime(0.0004, bellStart + 0.36);
+    bell.connect(bg);
+    bg.connect(this.master);
+    bell.start(bellStart);
+    bell.stop(bellStart + 0.38);
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;
