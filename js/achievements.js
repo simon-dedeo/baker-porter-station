@@ -3,6 +3,56 @@
 // historical photographs, dropped correspondence, harmonic relays, and Linking Books.
 
 const STORAGE_KEY = 'bp_station_achievements_v1';
+const COOKIE_NAME = 'bp_traveler';
+const TRAVELER_FALLBACK_KEY = 'bp_traveler_cookie_v1';
+
+export function readTravelerCookie() {
+  try {
+    const cookies = typeof document !== 'undefined' && document.cookie ? document.cookie.split(';') : [];
+    for (const raw of cookies) {
+      const trimmed = raw.trim();
+      if (trimmed.startsWith(`${COOKIE_NAME}=`)) {
+        const val = decodeURIComponent(trimmed.slice(COOKIE_NAME.length + 1));
+        const parsed = JSON.parse(val);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    }
+  } catch (_) {}
+  try {
+    const fb = localStorage.getItem(TRAVELER_FALLBACK_KEY);
+    if (fb) {
+      const parsed = JSON.parse(fb);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
+
+export function writeTravelerCookie(payload) {
+  const json = JSON.stringify(payload);
+  try {
+    if (typeof document !== 'undefined') {
+      const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `${COOKIE_NAME}=${encodeURIComponent(json)}; Max-Age=31536000; Path=/; SameSite=Lax${secure}`;
+    }
+  } catch (_) {}
+  try {
+    localStorage.setItem(TRAVELER_FALLBACK_KEY, json);
+  } catch (_) {}
+}
+
+export function clearTravelerCookie() {
+  try {
+    if (typeof document !== 'undefined') {
+      const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `${COOKIE_NAME}=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; SameSite=Lax${secure}`;
+    }
+  } catch (_) {}
+  try {
+    localStorage.removeItem(TRAVELER_FALLBACK_KEY);
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (_) {}
+}
 
 // Crisp engraved brass & enamel medallion SVG icons (keyed by motif)
 function badgeSvg(motif, hue = '#e6bd68', bg = '#1c2838') {
@@ -107,9 +157,59 @@ export class AchievementSystem {
     // Toast popup queue (Steam-style one-at-a-time or twin-stacked slide-ins)
     this.queue = [];
     this.activeToasts = 0;
+    this.onStateChange = null;
 
     this._load();
+    const ck = readTravelerCookie();
+    if (ck?.a) this.mergeBitmaskHex(ck.a);
+    if (typeof ck?.fl === 'string') {
+      for (const ch of ck.fl) {
+        if (['B', 'A', '1', '2', '3', '4'].includes(ch)) this.visitedFloors.add(ch);
+      }
+    }
+    if (typeof ck?.sb === 'number') {
+      if (ck.sb & 1) this.sawEastBaker = true;
+      if (ck.sb & 2) this.sawWestPorter = true;
+    }
     this._syncHudButton();
+  }
+
+  toBitmaskHex() {
+    let mask = 0;
+    for (let i = 0; i < ACHIEVEMENTS.length; i++) {
+      if (this.unlocked.has(ACHIEVEMENTS[i].id)) {
+        mask = (mask | (1 << i)) >>> 0;
+      }
+    }
+    return mask.toString(16).padStart(8, '0');
+  }
+
+  mergeBitmaskHex(hex) {
+    const mask = Number.parseInt(String(hex || '0'), 16) >>> 0;
+    if (!Number.isFinite(mask) || mask === 0) return;
+    for (let i = 0; i < ACHIEVEMENTS.length; i++) {
+      if ((mask >>> i) & 1) {
+        this.unlocked.add(ACHIEVEMENTS[i].id);
+      }
+    }
+  }
+
+  resetAll() {
+    this.unlocked.clear();
+    this.unlockTimes = {};
+    this.visitedFloors = new Set(['1']);
+    this.sawEastBaker = false;
+    this.sawWestPorter = false;
+    this.computerKinds.clear();
+    this.labKinds.clear();
+    this.viewedPortraits.clear();
+    this.readScreens.clear();
+    this.queue = [];
+    clearTravelerCookie();
+    this._syncHudButton();
+    if (!document.getElementById('badges-modal')?.classList.contains('hidden')) {
+      this.renderModalGrid();
+    }
   }
 
   _load() {
@@ -182,6 +282,7 @@ export class AchievementSystem {
     this.unlockTimes[id] = Date.now();
     this._save();
     this._syncHudButton();
+    if (this.onStateChange) this.onStateChange();
 
     if (this.telemetry) {
       this.telemetry.send('achievement_unlock', {

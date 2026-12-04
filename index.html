@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=40" />
+  <link rel="stylesheet" href="style.css?v=43" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -19,6 +19,8 @@
   <!-- Top-Left Location Plaque -->
   <div id="location-plaque" class="hud-panel hidden">
     <div class="plaque-top">
+      <span id="hud-traveler" class="hud-traveler hidden"></span>
+      <span id="hud-traveler-sep" class="sep hidden">·</span>
       <span id="hud-floor">Floor 1</span>
       <span class="sep">·</span>
       <span id="hud-room">Baker Ground Entrance</span>
@@ -224,6 +226,24 @@
       </p>
       <div id="ghost-status" class="ghost-status">Checking station occupancy…</div>
       <div id="idle-notice" class="idle-notice hidden"></div>
+
+      <!-- Shown when a visitor returns on their 2nd+ visit via saved cookie -->
+      <div id="returning-panel" class="returning-panel hidden">
+        <div id="returning-summary" class="returning-summary">Welcome back to Baker–Porter Station</div>
+        <div class="returning-row">
+          <input
+            id="traveler-name-input"
+            type="text"
+            maxlength="28"
+            autocomplete="off"
+            placeholder="Assign yourself a name (optional)…"
+          />
+          <button id="clear-progress-btn" type="button" class="brass-btn clear-progress-btn" title="Clear saved location, name, and achievements">
+            Clear
+          </button>
+        </div>
+      </div>
+
       <div id="loading-status" class="loading-status">Loading station floor plans…</div>
       <button id="enter-btn" class="enter-btn" disabled>Wake Up at Baker Entrance</button>
       <div class="title-controls touch-only">
@@ -264,6 +284,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=42"></script>
+  <script type="module" src="js/main.js?v=43"></script>
 </body>
 </html>

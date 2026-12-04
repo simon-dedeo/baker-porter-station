@@ -7,7 +7,7 @@ import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=35';
 import { SteampunkPropSystem } from './steampunk.js?v=42';
 import { SoundEngine } from './audio.js?v=40';
-import { AchievementSystem } from './achievements.js?v=40';
+import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=43';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
@@ -72,8 +72,16 @@ class BakerPorterGame {
     this.textures = createTextures();
     this.solarSystem = createSolarSystem(this.scene, this.textures);
     this.sound = new SoundEngine();
+    this.savedTraveler = readTravelerCookie();
+    this.isReturningTraveler = Boolean(this.savedTraveler && Number(this.savedTraveler.n || 0) >= 1);
+    this.travelerVisits = Number(this.savedTraveler?.n || 0);
+    this.travelerName = String(this.savedTraveler?.nm || '').replace(/[\r\n\t]/g, ' ').trim().slice(0, 28);
+    this.peerNames = new Map();
+    this._lastCookieSaveAt = 0;
+
     this.achievements = new AchievementSystem(this.sound, this.telemetry);
     this.achievements.onOpenModalRequest = () => this.toggleBadgesModal();
+    this.achievements.onStateChange = () => this._saveTravelerCookie();
 
     this.world = null;
     this.building = null;
@@ -179,7 +187,102 @@ class BakerPorterGame {
       }
     }, 15000);
     this._startTitleStatusPolling();
+    this._syncReturningTravelerUI();
     this._loadWorld();
+  }
+
+  _getEnterButtonLabel() {
+    if (this.isReturningTraveler) {
+      const fid = this.savedTraveler?.f || this.activeFloorId || '1';
+      const rm = this.savedTraveler?.r ? ` · Room ${this.savedTraveler.r}` : '';
+      return `Resume on Floor ${fid}${rm}`;
+    }
+    return 'Wake Up at Baker Entrance';
+  }
+
+  _syncReturningTravelerUI() {
+    const panel = document.getElementById('returning-panel');
+    const sumEl = document.getElementById('returning-summary');
+    const nameIn = document.getElementById('traveler-name-input');
+    const enterBtn = document.getElementById('enter-btn');
+    const hudName = document.getElementById('hud-traveler');
+    const hudSep = document.getElementById('hud-traveler-sep');
+
+    if (hudName && hudSep) {
+      if (this.travelerName) {
+        hudName.textContent = this.travelerName;
+        hudName.classList.remove('hidden');
+        hudSep.classList.remove('hidden');
+      } else {
+        hudName.textContent = '';
+        hudName.classList.add('hidden');
+        hudSep.classList.add('hidden');
+      }
+    }
+
+    if (!panel) return;
+    if (this.isReturningTraveler) {
+      panel.classList.remove('hidden');
+      if (nameIn && document.activeElement !== nameIn) {
+        nameIn.value = this.travelerName;
+      }
+      const fid = this.savedTraveler?.f || this.activeFloorId || '1';
+      const rm = this.savedTraveler?.r ? ` (Room ${this.savedTraveler.r})` : '';
+      const badgeCnt = this.achievements ? this.achievements.unlocked.size : 0;
+      const greet = this.travelerName ? `Welcome back, ${this.travelerName}` : 'Welcome back';
+      if (sumEl) {
+        sumEl.textContent = `${greet} · Saved at Floor ${fid}${rm} · ${badgeCnt}/32 Badges`;
+      }
+    } else {
+      panel.classList.add('hidden');
+      if (nameIn) nameIn.value = '';
+    }
+
+    if (enterBtn && !this.stationFull) {
+      enterBtn.textContent = this._getEnterButtonLabel();
+    }
+  }
+
+  _saveTravelerCookie() {
+    if (this.travelerVisits < 1 && !this.started) return;
+    const roomId = this.currentRoom?.id || this.savedTraveler?.r || '';
+    const flStr = [...this.achievements.visitedFloors].join('');
+    const sb = (this.achievements.sawEastBaker ? 1 : 0) | (this.achievements.sawWestPorter ? 2 : 0);
+    const payload = {
+      v: 1,
+      n: Math.max(1, this.travelerVisits),
+      f: this.activeFloorId,
+      x: Math.round(this.pos.x * 100) / 100,
+      z: Math.round(this.pos.z * 100) / 100,
+      y: Math.round(this.yaw * 1000) / 1000,
+      r: String(roomId).slice(0, 12),
+      a: this.achievements.toBitmaskHex(),
+      fl: flStr,
+      sb,
+      nm: this.travelerName || '',
+    };
+    this.savedTraveler = payload;
+    writeTravelerCookie(payload);
+    this._lastCookieSaveAt = performance.now();
+  }
+
+  async resetAllProgress() {
+    clearTravelerCookie();
+    this.achievements.resetAll();
+    this.savedTraveler = null;
+    this.isReturningTraveler = false;
+    this.travelerVisits = 0;
+    this.travelerName = '';
+    this.foundJournals.clear();
+    this.foundLetters.clear();
+    this.activeRelays.clear();
+    this._visitedRooms.clear();
+    this.sound.setHarmonicCount(0);
+    this._syncReturningTravelerUI();
+    if (this.world?.spawn) {
+      await this.setFloor(this.world.spawn.floor, this.world.spawn.x, this.world.spawn.z, this.world.spawn.yaw, true, 'spawn');
+    }
+    this.showToast('Cleared saved location, name, and achievements.');
   }
 
   _initFloatingDust() {
@@ -238,7 +341,7 @@ class BakerPorterGame {
           if (n === 0) ghostEl.textContent = 'No other ghosts currently aboard the station';
           else if (n === 1) ghostEl.textContent = `1 ghost currently wandering the station${floorSummary}`;
           else ghostEl.textContent = `${n.toLocaleString()} ghosts currently wandering the station${floorSummary}`;
-          enterBtn.textContent = 'Wake Up at Baker Entrance';
+          enterBtn.textContent = this._getEnterButtonLabel();
           if (this.worldReady) enterBtn.disabled = false;
         }
       } catch (_) {
@@ -254,6 +357,10 @@ class BakerPorterGame {
   }
 
   _returnToMainScreen(reason) {
+    if (this.started) {
+      this._saveTravelerCookie();
+      this.isReturningTraveler = this.travelerVisits >= 1;
+    }
     this.started = false;
     this.touch?.setEnabled(false);
     this._closeModals();
@@ -272,6 +379,7 @@ class BakerPorterGame {
       notice.classList.remove('hidden');
     }
     document.getElementById('title-overlay').classList.remove('hidden');
+    this._syncReturningTravelerUI();
     this._startTitleStatusPolling();
   }
 
@@ -299,7 +407,32 @@ class BakerPorterGame {
       });
       this.telemetry.attachShadows(this.shadows);
 
-      await this.setFloor(this.world.spawn.floor, this.world.spawn.x, this.world.spawn.z, this.world.spawn.yaw, true, 'spawn');
+      let startFloor = this.world.spawn.floor;
+      let startX = this.world.spawn.x;
+      let startZ = this.world.spawn.z;
+      let startYaw = this.world.spawn.yaw;
+
+      const sv = this.savedTraveler;
+      const validFloors = new Set(['B', 'A', '1', '2', '3', '4']);
+      if (this.isReturningTraveler && sv && validFloors.has(sv.f) && Number.isFinite(sv.x) && Number.isFinite(sv.z)) {
+        statusEl.textContent = `Restoring Floor ${sv.f}…`;
+        await this.ensureFloorLoaded(sv.f);
+        const onRoom =
+          this.building.findRoomAt(sv.f, sv.x, sv.z) ||
+          this.building.findRoomAt(sv.f, sv.x + 0.26, sv.z) ||
+          this.building.findRoomAt(sv.f, sv.x - 0.26, sv.z) ||
+          this.building.findRoomAt(sv.f, sv.x, sv.z + 0.26) ||
+          this.building.findRoomAt(sv.f, sv.x, sv.z - 0.26);
+        if (onRoom) {
+          startFloor = sv.f;
+          startX = sv.x;
+          startZ = sv.z;
+          if (Number.isFinite(sv.y)) startYaw = sv.y;
+        }
+      }
+
+      await this.setFloor(startFloor, startX, startZ, startYaw, true, 'spawn');
+      this._syncReturningTravelerUI();
 
       this.worldReady = true;
       statusEl.textContent = '';
@@ -402,6 +535,7 @@ class BakerPorterGame {
 
       if (via !== 'spawn' && this.started) {
         this.achievements.onFloorArrival(floorId, via);
+        this._saveTravelerCookie();
         const rx = Math.round(x * 100) / 100;
         const rz = Math.round(z * 100) / 100;
         this.telemetry.send('floor_change', {
@@ -526,6 +660,7 @@ class BakerPorterGame {
 
     const emitPageExit = () => {
       if (!this.started) return;
+      this._saveTravelerCookie();
       const now = performance.now();
       if (now - this._lastExitBeaconAt < 5000) return;
       this._lastExitBeaconAt = now;
@@ -549,9 +684,41 @@ class BakerPorterGame {
       }
     });
 
+    // Returning traveler name input & Clear reset button
+    const nameInput = document.getElementById('traveler-name-input');
+    if (nameInput) {
+      const applyName = () => {
+        this.travelerName = nameInput.value.replace(/[\r\n\t]/g, ' ').trim().slice(0, 28);
+        this._syncReturningTravelerUI();
+        if (this.travelerVisits >= 1) this._saveTravelerCookie();
+      };
+      nameInput.addEventListener('input', applyName);
+      nameInput.addEventListener('change', applyName);
+      nameInput.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          applyName();
+          const enterBtn = document.getElementById('enter-btn');
+          if (enterBtn && !enterBtn.disabled) enterBtn.click();
+        }
+      });
+    }
+    const clearBtn = document.getElementById('clear-progress-btn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        this.sound.init();
+        this.resetAllProgress();
+      });
+    }
+
     // Enter button
     document.getElementById('enter-btn').addEventListener('click', () => {
       if (this.stationFull) return;
+      const wasReturning = this.isReturningTraveler;
+      if (nameInput && !nameInput.closest('.hidden')) {
+        this.travelerName = nameInput.value.replace(/[\r\n\t]/g, ' ').trim().slice(0, 28);
+      }
+      this.travelerVisits = Math.max(1, this.travelerVisits + 1);
       document.getElementById('title-overlay').classList.add('hidden');
       document.getElementById('idle-notice').classList.add('hidden');
       document.getElementById('crosshair').classList.remove('hidden');
@@ -569,10 +736,13 @@ class BakerPorterGame {
         touch: this.isTouch,
         floor: this.activeFloorId,
         room: this.currentRoom?.id || '',
+        visitNum: this.travelerVisits,
       });
       this._updateRoomHUD(true);
+      this._syncReturningTravelerUI();
       this.achievements.onEnterStation();
       this.achievements.onPositionSample(this.activeFloorId, this.pos.x, this.pos.z, this.currentRoom, this._visitedRooms.size);
+      this._saveTravelerCookie();
       if (this.isTouch) {
         this.touch.setEnabled(true);
         const el = document.documentElement;
@@ -585,7 +755,13 @@ class BakerPorterGame {
       } else {
         this._tryPointerLock();
       }
-      this.showToast('Baker Hall ground floor entrance. Walk west along the corridor, or climb the Room 188 ladder.');
+      if (wasReturning) {
+        const who = this.travelerName ? `, ${this.travelerName}` : '';
+        const rmTxt = this.currentRoom?.id ? ` · Room ${this.currentRoom.id}` : '';
+        this.showToast(`Welcome back${who} — resumed on Floor ${this.activeFloorId}${rmTxt}.`);
+      } else {
+        this.showToast('Baker Hall ground floor entrance. Walk west along the corridor, or climb the Room 188 ladder.');
+      }
     });
 
     // Pointer lock & drag-look fallback
@@ -1025,7 +1201,8 @@ class BakerPorterGame {
   }
 
   _ghostLabel(id) {
-    return `Ghost #${id}`;
+    const nm = this.peerNames.get(id);
+    return nm ? `${nm} (#${id})` : `Ghost #${id}`;
   }
 
   _getThread(peerId) {
@@ -1036,8 +1213,14 @@ class BakerPorterGame {
   }
 
   _handleIncomingChat(senderId, text) {
+    let cleanText = text;
+    const m = /^\[([^\[\]]{1,28})\]\s+([\s\S]+)$/.exec(text);
+    if (m) {
+      this.peerNames.set(senderId, m[1].trim());
+      cleanText = m[2];
+    }
     const thread = this._getThread(senderId);
-    thread.push({ fromMe: false, text });
+    thread.push({ fromMe: false, text: cleanText });
     if (thread.length > 80) thread.shift();
 
     this.sound.playShadowWhisper();
@@ -1115,7 +1298,8 @@ class BakerPorterGame {
       this._syncChatHeaderAndPeers();
       return;
     }
-    if (this.shadows.sendChat(this.activeChatPeerId, text)) {
+    const wireText = this.travelerName ? `[${this.travelerName}] ${text}` : text;
+    if (this.shadows.sendChat(this.activeChatPeerId, wireText)) {
       const thread = this._getThread(this.activeChatPeerId);
       thread.push({ fromMe: true, text });
       if (thread.length > 80) thread.shift();
@@ -1143,7 +1327,7 @@ class BakerPorterGame {
       row.className = 'chat-msg ' + (m.fromMe ? 'me' : 'them');
       const who = document.createElement('div');
       who.className = 'chat-msg-sender';
-      who.textContent = m.fromMe ? 'You' : this._ghostLabel(peerId);
+      who.textContent = m.fromMe ? (this.travelerName || 'You') : this._ghostLabel(peerId);
       const body = document.createElement('div');
       body.textContent = m.text;
       row.appendChild(who);
@@ -1161,7 +1345,8 @@ class BakerPorterGame {
 
     document.getElementById('chat-peer-title').textContent = this._ghostLabel(peerId);
     const statusEl = document.getElementById('chat-peer-status');
-    const selfTag = this.selfGhostId ? ` · You: Ghost #${this.selfGhostId}` : '';
+    const selfName = this.travelerName ? `${this.travelerName} (#${this.selfGhostId})` : `Ghost #${this.selfGhostId}`;
+    const selfTag = this.selfGhostId ? ` · You: ${selfName}` : '';
     if (inRange) {
       statusEl.textContent = `${dist.toFixed(1)}m away${selfTag}`;
       statusEl.classList.remove('out-of-range');
@@ -2133,6 +2318,9 @@ class BakerPorterGame {
       this._updateRoomHUD(false);
       this._drawMinimap();
       this._lastMinimapDraw = t;
+      if (performance.now() - this._lastCookieSaveAt > 2500) {
+        this._saveTravelerCookie();
+      }
     } else if (this.started && t - this._lastMinimapDraw > 0.5) {
       this._drawMinimap();
       this._lastMinimapDraw = t;

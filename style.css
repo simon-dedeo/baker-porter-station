@@ -1260,3 +1260,76 @@ body.touch #chat-input {
   margin-top: 3px;
   font-family: 'Trebuchet MS', sans-serif;
 }
+
+/* =========================================================================
+   RETURNING TRAVELER COOKIE PANEL (NAME ASSIGNMENT + CLEAR RESET)
+   ========================================================================= */
+.hud-traveler {
+  color: #ffd980;
+  font-weight: bold;
+}
+
+.returning-panel {
+  margin: 10px auto 12px;
+  max-width: 470px;
+  padding: 10px 13px;
+  border-radius: 8px;
+  background: rgba(18, 16, 12, 0.78);
+  border: 1px solid rgba(218, 176, 98, 0.52);
+  box-shadow: inset 0 0 14px rgba(218, 176, 98, 0.08);
+  text-align: left;
+}
+
+.returning-summary {
+  font-size: 12.5px;
+  color: #ebd6ab;
+  font-family: 'Trebuchet MS', sans-serif;
+  margin-bottom: 7px;
+  letter-spacing: 0.2px;
+}
+
+.returning-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#traveler-name-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(214, 172, 96, 0.52);
+  background: rgba(8, 9, 13, 0.90);
+  color: #f9eed4;
+  font-family: 'Trebuchet MS', sans-serif;
+  font-size: 14px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#traveler-name-input::placeholder {
+  color: rgba(214, 198, 168, 0.55);
+}
+
+#traveler-name-input:focus {
+  border-color: #f2ca78;
+  box-shadow: 0 0 8px rgba(242, 202, 120, 0.28);
+}
+
+.clear-progress-btn {
+  padding: 7px 13px;
+  border-color: rgba(218, 136, 118, 0.62);
+  color: #f5d4cb;
+  flex-shrink: 0;
+}
+
+.clear-progress-btn:hover {
+  border-color: #ffaba0;
+  color: #fff0ed;
+}
+
+body.touch #traveler-name-input {
+  font-size: 16px;
+}
