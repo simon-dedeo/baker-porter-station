@@ -2,11 +2,11 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=51';
+import { createTextures } from './textures.js?v=54';
 import { createSolarSystem } from './solarSystem.js?v=25';
-import { BuildingEngine } from './building.js?v=51';
-import { SteampunkPropSystem } from './steampunk.js?v=53';
-import { SoundEngine } from './audio.js?v=53';
+import { BuildingEngine } from './building.js?v=54';
+import { SteampunkPropSystem } from './steampunk.js?v=54';
+import { SoundEngine } from './audio.js?v=54';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
@@ -461,7 +461,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=51`)
+      const p = fetch(`data/floor_${floorId}.json?v=54`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();

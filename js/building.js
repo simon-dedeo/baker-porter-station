@@ -657,7 +657,13 @@ export class BuildingEngine {
             const mx2 = e2.x1 + dx2 * mid2;
             const mz2 = e2.z1 + dz2 * mid2;
             const perp = (mx2 - mx1) * e1.nx + (mz2 - mz1) * e1.nz;
-            if (perp < -0.20 || perp > 2.25) continue;
+            // Real CAD corridor-to-corridor butt joints sit <= 0.78m apart; wider cavities belong to shafts/rooms!
+            if (perp < -0.20 || perp > 0.78) continue;
+            // Skip if an explicit opening already connects r1 and r2 nearby
+            const alreadyLinked =
+              syncedEdgeOps[ri].some((ops, idx) => r1.edges[idx].neighbor === rj && ops.length > 0) ||
+              syncedEdgeOps[rj].some((ops, idx) => r2.edges[idx].neighbor === ri && ops.length > 0);
+            if (alreadyLinked) continue;
             const archW = Math.min(3.85, ovW - 0.04);
             syncedEdgeOps[ri][ei].push({ t: mid1 / L1, width: archW, kind: 'arch' });
             syncedEdgeOps[rj][ej].push({ t: mid2 / L2, width: archW, kind: 'arch' });
@@ -909,14 +915,14 @@ export class BuildingEngine {
           room.id === '176' &&
           x1 > 153.25 &&
           x2 > 153.25 &&
-          Math.min(z1, z2) > -5.68 &&
-          Math.max(z1, z2) < 1.82;
+          Math.min(z1, z2) > -5.18 &&
+          Math.max(z1, z2) < 0.25;
         const isBakerBalconyEdge2 =
           floorId === '2' &&
           room.id === '275' &&
-          x1 > 138.88 &&
-          x2 > 138.88 &&
-          Math.min(z1, z2) >= -5.78 &&
+          x1 > 139.60 &&
+          x2 > 139.60 &&
+          Math.min(z1, z2) >= -5.30 &&
           Math.max(z1, z2) <= 1.65;
         // Full-height dark-bronze mullioned glass storefronts for Philosophy (BH 161) & Dietrich Advising (BH 160)!
         const isStorefrontFoyerSide =
@@ -931,7 +937,7 @@ export class BuildingEngine {
            (room.id === '160' && eMidX > 144.40 && eMidX < 149.70 && eMidZ < 1.85));
 
         // Seal any missing short polygon jog (< 0.50m) dropped during CAD extraction so ZERO vertical wall slits exist!
-        if (nextEdge && !isBakerEastPortal1 && !isBakerBalconyEdge2 && !isStorefrontRoomSide) {
+        if (nextEdge && !isBakerEastPortal1 && !isBakerBalconyEdge2) {
           const gapDx = nextEdge.x1 - x2;
           const gapDz = nextEdge.z1 - z2;
           const gapLen = Math.hypot(gapDx, gapDz);
@@ -1437,16 +1443,16 @@ export class BuildingEngine {
                   const partnerRoom = sp.partnerRi != null ? flObj.rooms[sp.partnerRi] : null;
                   const signSpec = this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW);
                   if (signSpec && capH - (openH + 0.14) >= 0.34) {
-                    const plaqueW = Math.min(0.88, Math.max(0.66, ow * 0.62));
+                    const plaqueW = Math.min(0.86, Math.max(0.44, Math.min(ow - 0.16, ow * 0.62)));
                     const plaqueH = Math.min(capH - openH - 0.18, plaqueW * (224 / 512));
                     const signMat = this._getDoorSignMaterial(signSpec);
 
                     const aIsHall = room.spaceType === 'corridor' || room.spaceType === 'stairway';
                     const bIsHall = partnerRoom && (partnerRoom.spaceType === 'corridor' || partnerRoom.spaceType === 'stairway');
-                    // Place flush on the corridor-facing wall above the wooden lintel using that wall's exact surface & normal
+                    // Center strictly on the clipped doorway midpoint (mx, mz) so recessed pocket doors never clip into side jamb walls!
                     const onSideB = !aIsHall && bIsHall;
-                    const wallX = (onSideB && sp.partnerX != null) ? sp.partnerX : (onSideB ? mx + edge.nx * sp.perpDist : mx);
-                    const wallZ = (onSideB && sp.partnerZ != null) ? sp.partnerZ : (onSideB ? mz + edge.nz * sp.perpDist : mz);
+                    const wallX = onSideB ? mx + edge.nx * sp.perpDist : mx;
+                    const wallZ = onSideB ? mz + edge.nz * sp.perpDist : mz;
                     const outNx = (onSideB && sp.partnerNx != null) ? -sp.partnerNx : (onSideB ? edge.nx : inx);
                     const outNz = (onSideB && sp.partnerNz != null) ? -sp.partnerNz : (onSideB ? edge.nz : inz);
                     const plaqueY = baseY + this.getSlopeY(wallX) + openH + 0.16 + plaqueH * 0.5;
@@ -1702,23 +1708,28 @@ export class BuildingEngine {
     {
       const xb = X_BALCONY;
       const ySpring = y1(xb) + VAULT_SPRING_H;
-      const yCeil2 = y2(xb) + 4.20;
-      for (let it = 0; it < 20; it++) {
-        const t0 = (it / 20) * Math.PI;
-        const t1 = ((it + 1) / 20) * Math.PI;
+      const yCeil2 = y2(xb) + 4.24;
+      for (let it = 0; it < 24; it++) {
+        const t0 = (it / 24) * Math.PI;
+        const t1 = ((it + 1) / 24) * Math.PI;
         const z0 = Z_MID - Math.cos(t0) * R_VAULT;
         const z1 = Z_MID - Math.cos(t1) * R_VAULT;
-        const archY0 = ySpring + Math.sin(t0) * R_VAULT;
-        const archY1 = ySpring + Math.sin(t1) * R_VAULT;
+        const archY0 = ySpring + Math.sin(t0) * R_VAULT - 0.06;
+        const archY1 = ySpring + Math.sin(t1) * R_VAULT - 0.06;
+        // Exact X_BALCONY plane (both -X and +X faces) so ZERO seam exists against the barrel vault or Floor 2 ceiling!
         addGeo(
           'creamGlazedBrick',
-          makeSlopedQuad(xb - 0.02, z0, archY0, yCeil2, xb - 0.02, z1, archY1, yCeil2, -1, 0, 0.32, 0.32)
+          makeSlopedQuad(xb, z0, archY0, yCeil2, xb, z1, archY1, yCeil2, -1, 0, 0.32, 0.32)
+        );
+        addGeo(
+          'creamGlazedBrick',
+          makeSlopedQuad(xb + 0.008, z0, archY0, yCeil2, xb + 0.008, z1, archY1, yCeil2, 1, 0, 0.32, 0.32)
         );
       }
       // If on Floor 1, cap the Floor 2 Balcony ceiling (x = 135.33..139.672) at y2 + 4.19m so looking up over the
       // herringbone balcony parapet from Floor 1 shows the authentic second-floor Guastavino vault (Photos 1 & 2)!
       if (floorId === '1') {
-        const gBalCeil = new THREE.PlaneGeometry(X_BALCONY - X_BRIDGE_W, Z_SOUTH - Z_NORTH, 2, 1);
+        const gBalCeil = new THREE.PlaneGeometry(X_BALCONY - X_BRIDGE_W + 0.08, Z_SOUTH - Z_NORTH + 0.08, 2, 1);
         gBalCeil.rotateX(Math.PI * 0.5); // normal strictly (0, -1, 0)
         const pBC = gBalCeil.attributes.position;
         const midBX = (X_BRIDGE_W + X_BALCONY) * 0.5;
@@ -1730,8 +1741,8 @@ export class BuildingEngine {
         gBalCeil.computeVertexNormals();
         addGeo('guastavinoCeiling', gBalCeil);
         addGeo(
-          'creamGlazedBrick',
-          makeSlopedQuad(X_BRIDGE_W, Z_NORTH, y1(X_BRIDGE_W) + 4.20, y2(X_BRIDGE_W) + 4.19, X_BRIDGE_W, Z_SOUTH, y1(X_BRIDGE_W) + 4.20, y2(X_BRIDGE_W) + 4.19, 1, 0, 0.32, 0.32)
+          'guastavinoCeiling',
+          makeSlopedQuad(X_BRIDGE_W, Z_NORTH, y1(X_BRIDGE_W) + 4.18, y2(X_BRIDGE_W) + 4.20, X_BRIDGE_W, Z_SOUTH, y1(X_BRIDGE_W) + 4.18, y2(X_BRIDGE_W) + 4.20, 1, 0, 0.32, 0.32)
         );
         for (const [wzSide, inNz] of [[Z_NORTH, 1], [Z_SOUTH, -1]]) {
           addGeo(
@@ -1739,6 +1750,58 @@ export class BuildingEngine {
             makeSlopedQuad(X_BRIDGE_W, wzSide, y1(X_BRIDGE_W) + 4.20, y2(X_BRIDGE_W) + 4.19, X_BALCONY, wzSide, y1(X_BALCONY) + 4.20, y2(X_BALCONY) + 4.19, 0, inNz, 0.32, 0.32)
           );
         }
+        // Watertight horizontal soffit & floor sill shelves across the BH 161 & BH 160 clear-glass storefront cavities
+        // and East Airlock side recesses so ZERO oblique sky rays can ever escape!
+        for (const [zA, zB] of [[-7.25, -5.05], [1.30, 2.25]]) {
+          const gShelf = new THREE.PlaneGeometry(X_EAST - X_BRIDGE_W + 0.15, zB - zA, 4, 1);
+          gShelf.rotateX(Math.PI * 0.5); // downward normal (0, -1, 0)
+          const pSh = gShelf.attributes.position;
+          const mSX = (X_BRIDGE_W + X_EAST) * 0.5;
+          const mSZ = (zA + zB) * 0.5;
+          for (let i = 0; i < pSh.count; i++) {
+            const wx = pSh.getX(i) + mSX;
+            const wz = pSh.getZ(i) + mSZ;
+            pSh.setXYZ(i, wx, y1(wx) + 4.21, wz);
+          }
+          gShelf.computeVertexNormals();
+          addGeo('creamGlazedBrick', gShelf);
+
+          // Matching floor bridge across the entire foyer & storefront wall recesses (x = 139.5..154.9)
+          const gFloorBridge = new THREE.PlaneGeometry(X_EAST - 139.5, zB - zA + 0.30, 3, 1);
+          gFloorBridge.rotateX(-Math.PI * 0.5);
+          const pFB = gFloorBridge.attributes.position;
+          const fbMidX = (139.5 + X_EAST) * 0.5;
+          for (let i = 0; i < pFB.count; i++) {
+            const wx = pFB.getX(i) + fbMidX;
+            const wz = pFB.getZ(i) + mSZ;
+            pFB.setXYZ(i, wx, y1(wx) + 0.003, wz);
+          }
+          gFloorBridge.computeVertexNormals();
+          addGeo('bakerQuarryFloor', gFloorBridge);
+        }
+        // Seal North & South side walls at Z_NORTH / Z_SOUTH next to the East Airlock (x = 153.20..X_EAST)
+        for (const [wzSide, inNz] of [[Z_NORTH, 1], [Z_SOUTH, -1]]) {
+          addGeo(
+            'creamGlazedBrick',
+            makeSlopedQuad(153.20, wzSide, y1(153.20), y1(153.20) + 4.21, X_EAST, wzSide, y1(X_EAST), y1(X_EAST) + 4.21, 0, inNz, 0.32, 0.32)
+          );
+        }
+      } else if (floorId === '2') {
+        // Seal Floor 2 Balcony North/South corner pockets between 275 (z=-5.19..+1.59) and Triumphal Arch (z=-5.69..+1.77)!
+        for (const [zA, zB] of [[-5.78, -5.12], [1.52, 1.88]]) {
+          const gCap = new THREE.PlaneGeometry(1.05, zB - zA);
+          gCap.rotateX(Math.PI * 0.5);
+          const pC = gCap.attributes.position;
+          for (let i = 0; i < pC.count; i++) {
+            const wx = pC.getX(i) + (X_BALCONY - 0.42);
+            const wz = pC.getZ(i) + (zA + zB) * 0.5;
+            pC.setXYZ(i, wx, y2(wx) + 4.19, wz);
+          }
+          gCap.computeVertexNormals();
+          addGeo('guastavinoCeiling', gCap);
+        }
+        addGeo('creamGlazedBrick', makeSlopedQuad(X_BALCONY, -5.72, y2(X_BALCONY), y2(X_BALCONY) + 4.20, X_BALCONY, -5.15, y2(X_BALCONY), y2(X_BALCONY) + 4.20, -1, 0, 0.32, 0.32));
+        addGeo('creamGlazedBrick', makeSlopedQuad(X_BALCONY, 1.54, y2(X_BALCONY), y2(X_BALCONY) + 4.20, X_BALCONY, 1.80, y2(X_BALCONY), y2(X_BALCONY) + 4.20, -1, 0, 0.32, 0.32));
       }
     }
 
@@ -1856,13 +1919,21 @@ export class BuildingEngine {
       gSof.setIndex([0, 2, 1, 0, 3, 2]);
       addGeo('guastavinoCeiling', gSof);
 
-      // West arch spandrel at X_BRIDGE_W sealing soffit up to Floor 1's 4.20m ceiling (normal -X)
+      // West arch spandrel at X_BRIDGE_W sealing soffit up to Floor 1's 4.20m ceiling (BOTH -X and +X faces!)
       addGeo(
         'creamGlazedBrick',
         makeSlopedQuad(
-          X_BRIDGE_W, za, y1(X_BRIDGE_W) + ha, y1(X_BRIDGE_W) + 4.20,
-          X_BRIDGE_W, zb, y1(X_BRIDGE_W) + hb, y1(X_BRIDGE_W) + 4.20,
+          X_BRIDGE_W - 0.005, za, y1(X_BRIDGE_W) + ha - 0.02, y1(X_BRIDGE_W) + 4.24,
+          X_BRIDGE_W - 0.005, zb, y1(X_BRIDGE_W) + hb - 0.02, y1(X_BRIDGE_W) + 4.24,
           -1, 0, 0.35, 0.35
+        )
+      );
+      addGeo(
+        'creamGlazedBrick',
+        makeSlopedQuad(
+          X_BRIDGE_W + 0.005, za, y1(X_BRIDGE_W) + ha - 0.02, y1(X_BRIDGE_W) + 4.24,
+          X_BRIDGE_W + 0.005, zb, y1(X_BRIDGE_W) + hb - 0.02, y1(X_BRIDGE_W) + 4.24,
+          1, 0, 0.35, 0.35
         )
       );
 
@@ -1949,9 +2020,9 @@ export class BuildingEngine {
       // Transparent starship viewport fanlight wedge looking out toward Saturn!
       const gWin = new THREE.BufferGeometry();
       const pWin = new Float32Array([
-        xPortal + 0.03, yEast1 + pSpringH, pZMid,
-        xPortal + 0.03, winYa, za,
-        xPortal + 0.03, winYb, zb,
+        xPortal + 0.03, yEast1 + pSpringH - 0.04, pZMid,
+        xPortal + 0.03, yEast1 + pSpringH + Math.sin(th0) * (pHalfW + 0.08), pZMid - Math.cos(th0) * (pHalfW + 0.08),
+        xPortal + 0.03, yEast1 + pSpringH + Math.sin(th1) * (pHalfW + 0.08), pZMid - Math.cos(th1) * (pHalfW + 0.08),
       ]);
       const nWin = new Float32Array([-1, 0, 0, -1, 0, 0, -1, 0, 0]);
       const uvWin = new Float32Array([0.5, 0, 0, 1, 1, 1]);
@@ -2048,11 +2119,24 @@ export class BuildingEngine {
         const backZ = wz - inNz * 1.40;
         addGeo(
           'lunetteGlowGlass',
-          makeSlopedQuad(144.45, backZ, y1(144.45), y1(144.45) + 3.90, 149.65, backZ, y1(149.65), y1(149.65) + 3.90, 0, inNz, 1, 1)
+          makeSlopedQuad(144.40, backZ, y1(144.40), y1(144.40) + 4.05, 149.70, backZ, y1(149.70), y1(149.70) + 4.05, 0, inNz, 1, 1)
+        );
+        // Side & ceiling shadow-box returns on the Floor 1 storefront alcoves so diagonal Balcony sightlines are 100% enclosed!
+        addGeo(
+          'creamGlazedBrick',
+          makeSlopedQuad(144.42, wz, y1(144.42), y1(144.42) + 4.05, 144.42, backZ, y1(144.42), y1(144.42) + 4.05, 1, 0, 0.32, 0.32)
+        );
+        addGeo(
+          'creamGlazedBrick',
+          makeSlopedQuad(149.68, wz, y1(149.68), y1(149.68) + 4.05, 149.68, backZ, y1(149.68), y1(149.68) + 4.05, -1, 0, 0.32, 0.32)
+        );
+        addGeo(
+          'roomCeiling',
+          makeOrientedBox(147.05, y1(147.05) + 3.96, (wz + backZ) * 0.5, 5.36, 0.06, 1.48, 0)
         );
         addGeo(
           'parquetFloor',
-          makeOrientedBox(147.05, y1(147.05) + 0.01, (wz + backZ) * 0.5, 5.20, 0.02, 1.38, 0)
+          makeOrientedBox(147.05, y1(147.05) + 0.01, (wz + backZ) * 0.5, 5.36, 0.02, 1.48, 0)
         );
         const sfY = y1(147.05);
         addGeo('darkBronzeMullion', makeOrientedBox(147.05, sfY + 0.18, wz, 5.20, 0.36, 0.14, 0));
