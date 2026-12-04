@@ -3,7 +3,7 @@
 // Projector-less Standalone Screens, and Dropped Correspondence Letters.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { makeProjectionScreenTexture } from './media.js?v=25';
+import { makeProjectionScreenTexture } from './media.js?v=50';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');

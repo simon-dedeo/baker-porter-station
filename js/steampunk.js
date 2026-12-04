@@ -1,9 +1,9 @@
 // Procedural Instruments, Department-Specific Curiosities, Vertical Brass Ladders,
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
-import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=25';
+import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=50';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=49';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=50';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -379,29 +379,25 @@ export class SteampunkPropSystem {
     // 2b. Dropped correspondence letters to/from historical CMU figures across rooms & hallways
     this._placeFloorCorrespondence(flObj, floorId, reservedPts, group, interactables, yAt, rand);
 
-    // 2. Baker Ground Floor Entrance vestibule lanterns, regulator lever & evacuation tableau
+    // 2. Baker Ground Floor Entrance: keep the double-height Guastavino foyer & Philosophy/Advising glass storefronts clear!
     if (floorId === '1') {
-      // Twin entrance chronometer pedestals tucked near the north & south vestibule walls (wide center aisle!)
-      this._buildEntranceChronometer(150.4, yAt(150.4), -4.92, group, animators);
-      this._buildEntranceChronometer(149.8, yAt(149.8), 0.75, group, animators);
+      // Regulator lever mounted on the solid cream-brick balcony bridge pier
+      this._buildInteractiveLever(138.85, yAt(138.85), 1.66, Math.PI, 'Corridor Regulator Lever', group, animators, interactables);
 
-      // Regulator lever mounted cleanly beside the south vestibule wall
-      this._buildInteractiveLever(148.8, yAt(148.8), 1.05, Math.PI, 'Corridor Regulator Lever', group, animators, interactables);
+      // Evacuation clutter placed west of the balcony bridge along the main Baker corridor spine
+      this._buildAbandonedSpacesuit(134.8, yAt(134.8), -4.55, 0.12, group);
+      this._buildEvacuationLuggage(136.4, yAt(136.4), 1.05, Math.PI - 0.15, group, rand);
+      this._buildEvacuationBarrier(124.2, yAt(124.2), -0.35, Math.PI + 0.12, group, animators, soundBeacons, false);
+      this._buildSpilledBookCart(126.8, yAt(126.8), -5.35, 0.15, group, rand);
 
-      // Evacuation clutter tucked along solid lobby walls, strictly inside corridor & clear of every doorway
-      this._buildAbandonedSpacesuit(142.2, yAt(142.2), -5.02, 0.08, group);
-      this._buildEvacuationLuggage(142.5, yAt(142.5), 0.95, Math.PI - 0.15, group, rand);
-      this._buildEvacuationBarrier(136.0, yAt(136.0), -0.3, Math.PI + 0.12, group, animators, soundBeacons, false);
-      this._buildSpilledBookCart(132.4, yAt(132.4), 1.05, Math.PI - 0.1, group, rand);
-
-      // Abandoned Riemann zeta sculpture toppled across the lobby floor with carved stone plinth
-      this._buildZetaSculpture(143.0, yAt(143.0), -2.6, 0.35, group, animators, interactables);
-      // Abandoned revolving slate chalkboard & faculty tea samovar cart along the Baker spine
-      this._buildRollingChalkboard(147.6, yAt(147.6), -4.85, 0.18, 0, group, animators, interactables);
+      // Abandoned Riemann zeta sculpture, revolving chalkboard & samovar along the Baker spine west of the stairwell
+      this._buildZetaSculpture(122.6, yAt(122.6), -2.4, 0.35, group, animators, interactables);
+      this._buildRollingChalkboard(118.4, yAt(118.4), -4.85, 0.18, 0, group, animators, interactables);
       this._buildTeaSamovarCart(121.0, yAt(121.0), -3.35, 0.25, group, animators, interactables);
-      // Single framed "Making Math" course ad flush on the corridor wall about one door down from the entrance
-      this._buildMakingMathPoster(145.00, yAt(145.00), 1.405, Math.PI + 0.09, 0, false, group, interactables);
-      this._scatterMakingMathFlyers(145.0, yAt(145.0), 0.85, 3, group, rand);
+
+      // Single framed "Making Math" course ad flush on the solid south cream-brick pier just past the Advising storefront
+      this._buildMakingMathPoster(143.95, yAt(143.95), 1.72, Math.PI, 0, false, group, interactables);
+      this._scatterMakingMathFlyers(143.95, yAt(143.95), 1.08, 3, group, rand);
     }
 
     // 3. VERTICAL BRASS & IRON LADDERS WITH CEILING & FLOOR HATCHES
@@ -3020,6 +3016,7 @@ export class SteampunkPropSystem {
             if (!this._pointInPoly(cpx, cpz, room.polygon)) return false;
             if (!this._pointInPoly(cpx + inx * 1.40, cpz + inz * 1.40, room.polygon)) return false;
             if (floorId === '1' && cpx > 125.0) return false;
+            if (floorId === '2' && cpx > 135.2 && cpz > -6.2 && cpz < 2.4) return false;
             if (floorId === '1' && Math.hypot(cpx - spawnX, cpz - spawnZ) < 6.0) return false;
             if (reservedPts.some(([rx, rz]) => Math.hypot(cpx - rx, cpz - rz) < 3.2)) return false;
             if (placedPts.some(([qx, qz]) => Math.hypot(cpx - qx, cpz - qz) < 4.6)) return false;

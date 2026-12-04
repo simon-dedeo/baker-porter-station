@@ -275,6 +275,70 @@ export class BuildingEngine {
         roughness: 0.65,
         metalness: 0.68,
       }),
+      creamGlazedBrick: new THREE.MeshStandardMaterial({
+        map: tex.creamGlazedBrickMap,
+        roughness: 0.30,
+        metalness: 0.05,
+      }),
+      creamGlazedBrickDouble: new THREE.MeshStandardMaterial({
+        map: tex.creamGlazedBrickMap,
+        roughness: 0.30,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+      }),
+      bakerQuarryFloor: new THREE.MeshStandardMaterial({
+        map: tex.bakerQuarryTileMap,
+        roughness: 0.38,
+        metalness: 0.06,
+      }),
+      entranceMatRunner: new THREE.MeshStandardMaterial({
+        color: '#25282b',
+        roughness: 0.92,
+        metalness: 0.02,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
+      darkBronzeMullion: new THREE.MeshStandardMaterial({
+        color: '#262927',
+        roughness: 0.38,
+        metalness: 0.62,
+      }),
+      corniceStone: new THREE.MeshStandardMaterial({
+        map: tex.limestoneMap,
+        color: '#bdb5a3',
+        roughness: 0.72,
+        metalness: 0.04,
+        side: THREE.DoubleSide,
+      }),
+      guastavinoDouble: new THREE.MeshStandardMaterial({
+        map: tex.guastavinoMap,
+        roughness: 0.74,
+        metalness: 0.04,
+        side: THREE.DoubleSide,
+      }),
+      storefrontGlass: new THREE.MeshPhysicalMaterial({
+        color: '#dfeff4',
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.08,
+        metalness: 0.12,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+      lunetteGlowGlass: new THREE.MeshStandardMaterial({
+        color: '#ffebc2',
+        emissive: '#ffcf7c',
+        emissiveIntensity: 0.62,
+        roughness: 0.28,
+        side: THREE.DoubleSide,
+      }),
+      milkGlassGlobe: new THREE.MeshStandardMaterial({
+        color: '#fff5df',
+        emissive: '#ffd28a',
+        emissiveIntensity: 0.95,
+        roughness: 0.24,
+      }),
       corkBoard: new THREE.MeshStandardMaterial({
         map: tex.corkMap,
         roughness: 0.92,
@@ -647,7 +711,34 @@ export class BuildingEngine {
         fUv.setXY(i, vx * 0.34, vz * 0.34);
       }
       floorGeo.computeVertexNormals();
-      addGeo(this._pickFloorMat(room), floorGeo);
+      if (floorId === '1' && room.id === '176' && floorGeo.index) {
+        // Split Baker East Entrance Foyer (x >= 135.33) onto red terracotta quarry tiles, west spine onto terrazzo!
+        const fIdx = floorGeo.index.array;
+        const westIdx = [];
+        const eastIdx = [];
+        for (let i = 0; i < fIdx.length; i += 3) {
+          const i0 = fIdx[i], i1 = fIdx[i + 1], i2 = fIdx[i + 2];
+          const avgX = (fPos.getX(i0) + fPos.getX(i1) + fPos.getX(i2)) / 3;
+          const avgZ = (fPos.getZ(i0) + fPos.getZ(i1) + fPos.getZ(i2)) / 3;
+          if (avgX >= 135.33 && avgZ >= -6.8 && avgZ <= 2.5) {
+            eastIdx.push(i0, i1, i2);
+          } else {
+            westIdx.push(i0, i1, i2);
+          }
+        }
+        if (westIdx.length > 0) {
+          const wg = floorGeo.clone();
+          wg.setIndex(westIdx);
+          addGeo('terrazzoFloor', wg);
+        }
+        if (eastIdx.length > 0) {
+          const eg = floorGeo.clone();
+          eg.setIndex(eastIdx);
+          addGeo('bakerQuarryFloor', eg);
+        }
+      } else {
+        addGeo(this._pickFloorMat(room), floorGeo);
+      }
 
       // Ceiling slab (flipped downward normal)
       const ceilGeo = new THREE.ShapeGeometry(shape);
@@ -663,25 +754,68 @@ export class BuildingEngine {
       }
       // Flip triangle winding after Z negation so normal points downward (-Y)
       const cIdx = ceilGeo.index.array;
+      const keptCeilIdx = [];
+      const omitBakerVaultCeil =
+        (floorId === '1' && room.id === '176') ||
+        (floorId === '2' && room.id === '275');
       for (let i = 0; i < cIdx.length; i += 3) {
-        const tmp = cIdx[i + 1];
-        cIdx[i + 1] = cIdx[i + 2];
-        cIdx[i + 2] = tmp;
+        const i0 = cIdx[i], i1 = cIdx[i + 2], i2 = cIdx[i + 1];
+        if (omitBakerVaultCeil) {
+          const maxVx = Math.max(cPos.getX(i0), cPos.getX(i1), cPos.getX(i2));
+          const avgVz = (cPos.getZ(i0) + cPos.getZ(i1) + cPos.getZ(i2)) / 3;
+          // Open the Baker East Double-Height Guastavino Barrel Vault & Balcony Bridge (x > 135.25)!
+          if (maxVx > 135.30 && avgVz > -6.65 && avgVz < 2.35) continue;
+        }
+        keptCeilIdx.push(i0, i1, i2);
       }
-      ceilGeo.computeVertexNormals();
-      addGeo(this._pickCeilingMat(room), ceilGeo);
+      if (keptCeilIdx.length > 0) {
+        ceilGeo.setIndex(keptCeilIdx);
+        ceilGeo.computeVertexNormals();
+        addGeo(this._pickCeilingMat(room), ceilGeo);
+      }
 
       // 2. Walls (Exterior with tall Beaux-Arts Spaceship Windows, Interior with Doorways & Archways)
-      const wallMat = this._pickWallMat(room, false);
+      const baseWallMat = this._pickWallMat(room, false);
       const extWallMat = this._pickWallMat(room, true);
 
       for (let ei = 0; ei < room.edges.length; ei++) {
         const edge = room.edges[ei];
         const nextEdge = room.edges[(ei + 1) % room.edges.length];
         const { x1, z1, x2, z2, len, exterior, openings } = edge;
+        const eMidX = (x1 + x2) * 0.5;
+        const eMidZ = (z1 + z2) * 0.5;
+        const isBakerFoyer1 = floorId === '1' && room.id === '176' && eMidX > 135.25 && eMidZ > -6.8 && eMidZ < 2.5;
+        const wallMat = isBakerFoyer1 ? 'creamGlazedBrick' : baseWallMat;
+
+        // East Baker Entrance grand arched window/vestibule (Floor 1) & Balcony Overlook parapet (Floor 2)
+        const isBakerEastPortal1 =
+          floorId === '1' &&
+          room.id === '176' &&
+          x1 > 153.25 &&
+          x2 > 153.25 &&
+          Math.min(z1, z2) > -5.68 &&
+          Math.max(z1, z2) < 1.82;
+        const isBakerBalconyEdge2 =
+          floorId === '2' &&
+          room.id === '275' &&
+          x1 > 138.88 &&
+          x2 > 138.88 &&
+          Math.min(z1, z2) >= -5.78 &&
+          Math.max(z1, z2) <= 1.65;
+        // Full-height dark-bronze mullioned glass storefronts for Philosophy (BH 161) & Dietrich Advising (BH 160)!
+        const isStorefrontFoyerSide =
+          floorId === '1' &&
+          room.id === '176' &&
+          eMidX > 144.15 &&
+          eMidX < 149.90 &&
+          (eMidZ < -5.65 || eMidZ > 1.35);
+        const isStorefrontRoomSide =
+          floorId === '1' &&
+          ((room.id === '161' && eMidX > 144.40 && eMidX < 149.70 && eMidZ > -7.02) ||
+           (room.id === '160' && eMidX > 144.40 && eMidX < 149.70 && eMidZ < 1.85));
 
         // Seal any missing short polygon jog (< 0.50m) dropped during CAD extraction so ZERO vertical wall slits exist!
-        if (nextEdge) {
+        if (nextEdge && !isBakerEastPortal1 && !isBakerBalconyEdge2 && !isStorefrontRoomSide) {
           const gapDx = nextEdge.x1 - x2;
           const gapDz = nextEdge.z1 - z2;
           const gapLen = Math.hypot(gapDx, gapDz);
@@ -733,9 +867,23 @@ export class BuildingEngine {
 
         const yAt = (t) => baseY + this.getSlopeY(x1 + (x2 - x1) * t);
 
+        if (isBakerEastPortal1 || isBakerBalconyEdge2) {
+          // Keep solid 2D wall/parapet collision, while _buildBakerEastAtrium constructs the custom 2-story arched fanlight & Floor 2 balcony!
+          rawColliders.push({ x1, z1, x2, z2, nx: inx, nz: inz, isExt: true });
+          continue;
+        }
+
         if (exterior) {
           // EXTERIOR WALL — Always collides solid, and carves HUGE tall Beaux-Arts spaceship windows!
           rawColliders.push({ x1, z1, x2, z2, nx: inx, nz: inz, isExt: true });
+          if (isBakerFoyer1) {
+            // Side exterior returns in the Baker Entrance Foyer are solid cream glazed brick up to the stone cornice
+            addGeo(
+              'creamGlazedBrick',
+              makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.32, 0.32)
+            );
+            continue;
+          }
 
           const isBakerEntrancePortal =
             floorId === '1' &&
@@ -902,6 +1050,42 @@ export class BuildingEngine {
             const ex = x1 + dx * sp.e, ez = z1 + dz * sp.e;
 
             if (sp.solid) {
+              if (isStorefrontFoyerSide || isStorefrontRoomSide) {
+                // Dark-bronze & clear-glass storefront wall (kickplate 0..0.36m, clear mullioned glass 0.36..3.88m, top header 3.88..4.20m)
+                rawColliders.push({ x1: sx, z1: sz, x2: ex, z2: ez, nx: inx, nz: inz, isExt: false });
+                addGeo(
+                  'darkBronzeMullion',
+                  makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + 0.36, ex, ez, yAt(te), yAt(te) + 0.36, inx, inz, 0.25, 0.25)
+                );
+                addGeo(
+                  wallMat,
+                  makeSlopedQuad(sx, sz, yAt(ts) + 3.88, yAt(ts) + roomH, ex, ez, yAt(te) + 3.88, yAt(te) + roomH, inx, inz, 0.26, 0.26)
+                );
+                if (isStorefrontFoyerSide && (sp.e - sp.s) >= 0.25) {
+                  const sfLen = sp.e - sp.s;
+                  const sfMidX = (sx + ex) * 0.5;
+                  const sfMidZ = (sz + ez) * 0.5;
+                  const sfY = yAt((ts + te) * 0.5);
+                  addGeo(
+                    'storefrontGlass',
+                    makeSlopedQuad(sx, sz, yAt(ts) + 0.36, yAt(ts) + 3.88, ex, ez, yAt(te) + 0.36, yAt(te) + 3.88, inx, inz, 1, 1)
+                  );
+                  // Horizontal dark-bronze transom & muntin bars (matching Photos 1, 3, 4!)
+                  for (const barH of [0.38, 1.82, 2.58, 3.24, 3.86]) {
+                    addGeo('darkBronzeMullion', makeOrientedBox(sfMidX, sfY + barH, sfMidZ, sfLen + 0.04, 0.055, 0.14, angleY));
+                  }
+                  const vPosts = Math.max(1, Math.round(sfLen / 0.85));
+                  for (let vp = 0; vp <= vPosts; vp++) {
+                    const f = vp / vPosts;
+                    const vx = sx + (ex - sx) * f;
+                    const vz = sz + (ez - sz) * f;
+                    const vy = yAt(ts + (te - ts) * f);
+                    addGeo('darkBronzeMullion', makeOrientedBox(vx, vy + 2.12, vz, 0.055, 3.54, 0.14, angleY));
+                  }
+                }
+                continue;
+              }
+
               addGeo(
                 wallMat,
                 makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + roomH, ex, ez, yAt(te), yAt(te) + roomH, inx, inz, 0.26, 1.0 / roomH)
@@ -909,7 +1093,7 @@ export class BuildingEngine {
               rawColliders.push({ x1: sx, z1: sz, x2: ex, z2: ez, nx: inx, nz: inz, isExt: false });
 
               // Periodically anchor corridor sconces, structural pilasters, cork bulletin boards & CMU club posters
-              if (room.spaceType === 'corridor' && (sp.e - sp.s) >= 2.8) {
+              if (room.spaceType === 'corridor' && !isBakerFoyer1 && (sp.e - sp.s) >= 2.8) {
                 const segLen = sp.e - sp.s;
                 const count = Math.max(1, Math.floor(segLen / 10.5));
                 for (let k = 0; k < count; k++) {
@@ -969,10 +1153,36 @@ export class BuildingEngine {
               // Opening! Add transom header above opening + full-depth watertight doorway/archway casing tunnel
               const capH = sp.sharedRoomH || roomH;
               const openH = sp.kind === 'orb_arch' ? Math.min(capH - 0.35, 4.8) : (sp.kind === 'arch' ? Math.min(capH - 0.35, 3.35) : 2.58);
-              addGeo(
-                wallMat,
-                makeSlopedQuad(sx, sz, yAt(ts) + openH, yAt(ts) + roomH, ex, ez, yAt(te) + openH, yAt(te) + roomH, inx, inz, 0.26, 1.0 / roomH, 0, openH / roomH)
-              );
+              if (isStorefrontFoyerSide || isStorefrontRoomSide) {
+                addGeo(
+                  wallMat,
+                  makeSlopedQuad(sx, sz, yAt(ts) + 3.88, yAt(ts) + roomH, ex, ez, yAt(te) + 3.88, yAt(te) + roomH, inx, inz, 0.26, 0.26)
+                );
+                if (isStorefrontFoyerSide) {
+                  const sfLen = sp.e - sp.s;
+                  const sfMidX = (sx + ex) * 0.5;
+                  const sfMidZ = (sz + ez) * 0.5;
+                  const sfY = yAt((ts + te) * 0.5);
+                  addGeo(
+                    'storefrontGlass',
+                    makeSlopedQuad(sx, sz, yAt(ts) + openH, yAt(ts) + 3.88, ex, ez, yAt(te) + openH, yAt(te) + 3.88, inx, inz, 1, 1)
+                  );
+                  for (const barH of [3.24, 3.86]) {
+                    addGeo('darkBronzeMullion', makeOrientedBox(sfMidX, sfY + barH, sfMidZ, sfLen + 0.06, 0.055, 0.16, angleY));
+                  }
+                  for (const f of [0.33, 0.67]) {
+                    const vx = sx + (ex - sx) * f;
+                    const vz = sz + (ez - sz) * f;
+                    const vy = yAt(ts + (te - ts) * f);
+                    addGeo('darkBronzeMullion', makeOrientedBox(vx, vy + (openH + 3.88) * 0.5, vz, 0.05, 3.88 - openH, 0.15, angleY));
+                  }
+                }
+              } else {
+                addGeo(
+                  wallMat,
+                  makeSlopedQuad(sx, sz, yAt(ts) + openH, yAt(ts) + roomH, ex, ez, yAt(te) + openH, yAt(te) + roomH, inx, inz, 0.26, 1.0 / roomH, 0, openH / roomH)
+                );
+              }
 
               const mx = (sx + ex) * 0.5;
               const mz = (sz + ez) * 0.5;
@@ -1007,7 +1217,8 @@ export class BuildingEngine {
               const dKey = `${Math.round(tx * 1.1)}_${Math.round(tz * 1.1)}`;
               if (!doorDedup.has(dKey)) {
                 doorDedup.add(dKey);
-                const trimMat = sp.kind === 'orb_arch' ? 'brassTrim' : 'woodTrim';
+                const isStorefrontDoor = isStorefrontFoyerSide || isStorefrontRoomSide;
+                const trimMat = sp.kind === 'orb_arch' ? 'brassTrim' : (isStorefrontDoor ? 'darkBronzeMullion' : 'woodTrim');
                 // Full-depth top lintel soffit, left & right jambs, AND watertight floor bridge sealing the entire wall cavity!
                 addGeo(trimMat, makeOrientedBox(tx, my + openH + 0.04, tz, ow + 0.16, 0.16, tunnelD, angleY));
                 addGeo(trimMat, makeOrientedBox(sx + edge.nx * halfCav, my + openH * 0.5, sz + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
@@ -1128,17 +1339,27 @@ export class BuildingEngine {
         if (pz > maxZ) maxZ = pz;
       }
       if (maxX - minX > 14) {
-        const zCenter = (minZ + maxZ) * 0.5;
-        const pipeLen = Math.min(maxX - minX - 2, 195);
-        const mx = (minX + maxX) * 0.5;
-        const my = baseY + this.getSlopeY(mx) + defaultH - 0.28;
-        for (const zOff of [-0.75, 0.75]) {
-          const pipe = new THREE.CylinderGeometry(0.065, 0.065, pipeLen, 8);
-          pipe.rotateZ(Math.PI / 2);
-          pipe.translate(mx, my, zCenter + zOff);
-          addGeo('brassTrim', pipe);
+        const cappedMaxX = ((floorId === '1' && room.id === '176') || (floorId === '2' && room.id === '275'))
+          ? Math.min(maxX, 134.8)
+          : maxX;
+        if (cappedMaxX - minX > 14) {
+          const zCenter = (minZ + maxZ) * 0.5;
+          const pipeLen = Math.min(cappedMaxX - minX - 2, 195);
+          const mx = (minX + cappedMaxX) * 0.5;
+          const my = baseY + this.getSlopeY(mx) + defaultH - 0.28;
+          for (const zOff of [-0.75, 0.75]) {
+            const pipe = new THREE.CylinderGeometry(0.065, 0.065, pipeLen, 8);
+            pipe.rotateZ(Math.PI / 2);
+            pipe.translate(mx, my, zCenter + zOff);
+            addGeo('brassTrim', pipe);
+          }
         }
       }
+    }
+
+    // Baker Hall East Double-Height Guastavino Entrance Foyer & Floor 2 English Balcony Overlook!
+    if (floorId === '1' || floorId === '2') {
+      this._buildBakerEastAtrium(floorId, addGeo, group, lightAnchors);
     }
 
     // Merge every material bucket into a SINGLE draw call!
@@ -1183,6 +1404,562 @@ export class BuildingEngine {
     };
     this.builtFloors.set(floorId, built);
     return built;
+  }
+
+  // =========================================================================
+  // BAKER HALL EAST DOUBLE-HEIGHT GUASTAVINO ENTRANCE & FLOOR 2 BALCONY
+  // Faithfully models the real Baker Hall East Foyer:
+  //  - Double-height herringbone terracotta Guastavino barrel vault + transverse ribs
+  //  - Floor 2 arched balcony bridge overlooking Floor 1 (with herringbone brick parapet)
+  //  - Cream glazed subway-brick walls, limestone entablature cornice & semicircular lunette windows
+  //  - Full-height dark-bronze mullioned storefronts for Philosophy (BH 161) & Advising (BH 160)
+  //  - Monumental 2-story semicircular arched east fanlight window, glass airlock & radiators
+  // =========================================================================
+  _getMariannaPlaqueMat() {
+    if (this._mariannaPlaqueMat) return this._mariannaPlaqueMat;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 320;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#231b14';
+    ctx.fillRect(0, 0, 256, 320);
+    ctx.strokeStyle = '#cfa24e';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, 240, 304);
+    ctx.strokeStyle = '#9c7836';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 18, 220, 284);
+    ctx.fillStyle = '#e6c57a';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 11px Georgia, serif';
+    ctx.fillText('MARIANNA BROWN DIETRICH COLLEGE', 128, 36);
+    // Gold-framed oval/rect portrait silhouette in upper center
+    ctx.strokeStyle = '#d4aa56';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(88, 48, 80, 96);
+    ctx.fillStyle = '#6e532b';
+    ctx.beginPath(); ctx.arc(128, 82, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(128, 128, 28, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#f0d89c';
+    ctx.font = 'italic bold 13px Georgia, serif';
+    ctx.fillText('Marianna Brown Dietrich', 128, 164);
+    ctx.fillStyle = '#cbb68a';
+    ctx.font = '10px Georgia, serif';
+    for (let ln = 0; ln < 8; ln++) {
+      ctx.fillRect(34, 182 + ln * 13, ln === 7 ? 130 : 188, 3);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._mariannaPlaqueMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.45 });
+    return this._mariannaPlaqueMat;
+  }
+
+  _buildBakerEastAtrium(floorId, addGeo, group, lightAnchors) {
+    const X_BRIDGE_W = 135.33;
+    const X_BALCONY = 139.672;
+    const X_EAST = 154.85;
+    const Z_NORTH = -5.69;
+    const Z_SOUTH = 1.77;
+    const Z_MID = (Z_NORTH + Z_SOUTH) * 0.5; // -1.96
+    const R_VAULT = (Z_SOUTH - Z_NORTH) * 0.5; // 3.73m half-width
+
+    const y1 = (x) => this.getFloorY('1', x);
+    const y2 = (x) => this.getFloorY('2', x); // = y1(x) + 4.40
+
+    // -----------------------------------------------------------------------
+    // 1. Double-Height Herringbone Guastavino Barrel Vault (x = 135.25..154.88)
+    // -----------------------------------------------------------------------
+    const VAULT_SPRING_H = 4.56; // above y1(x); crown reaches y1 + 4.56 + 3.73 = y1 + 8.29m!
+    const xSegs = 8;
+    const thSegs = 24;
+    for (let ix = 0; ix < xSegs; ix++) {
+      const xa = 135.25 + ((X_EAST - 135.25) * ix) / xSegs;
+      const xb = 135.25 + ((X_EAST - 135.25) * (ix + 1)) / xSegs;
+      const yaBase = y1(xa) + VAULT_SPRING_H;
+      const ybBase = y1(xb) + VAULT_SPRING_H;
+
+      for (let it = 0; it < thSegs; it++) {
+        const t0 = (it / thSegs) * Math.PI;
+        const t1 = ((it + 1) / thSegs) * Math.PI;
+        const z0 = Z_MID - Math.cos(t0) * R_VAULT;
+        const z1 = Z_MID - Math.cos(t1) * R_VAULT;
+        const h0 = Math.sin(t0) * R_VAULT;
+        const h1 = Math.sin(t1) * R_VAULT;
+
+        const g = new THREE.BufferGeometry();
+        const pos = new Float32Array([
+          xa, yaBase + h0, z0,
+          xb, ybBase + h0, z0,
+          xb, ybBase + h1, z1,
+          xa, yaBase + h1, z1,
+        ]);
+        const tm = (t0 + t1) * 0.5;
+        const ny = -Math.sin(tm);
+        const nz = Math.cos(tm);
+        const nrm = new Float32Array([0, ny, nz, 0, ny, nz, 0, ny, nz, 0, ny, nz]);
+        const arc0 = it * (Math.PI * R_VAULT / thSegs) * 0.34;
+        const arc1 = (it + 1) * (Math.PI * R_VAULT / thSegs) * 0.34;
+        const uvs = new Float32Array([
+          xa * 0.34, arc0,
+          xb * 0.34, arc0,
+          xb * 0.34, arc1,
+          xa * 0.34, arc1,
+        ]);
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        g.setIndex([0, 1, 2, 0, 2, 3]);
+        addGeo('guastavinoDouble', g);
+      }
+    }
+
+    // Projecting transverse Guastavino arch ribs + the Cream Glazed-Brick Balcony Triumphal Arch!
+    const ribSpecs = [
+      { x: X_BRIDGE_W + 0.08, mat: 'creamGlazedBrickDouble', w: 0.34, thick: 0.16 },
+      { x: X_BALCONY,         mat: 'creamGlazedBrickDouble', w: 0.42, thick: 0.22 },
+      { x: 143.45,            mat: 'guastavinoDouble',       w: 0.28, thick: 0.10 },
+      { x: 147.10,            mat: 'guastavinoDouble',       w: 0.28, thick: 0.10 },
+      { x: 150.75,            mat: 'guastavinoDouble',       w: 0.28, thick: 0.10 },
+      { x: X_EAST - 0.18,     mat: 'creamGlazedBrickDouble', w: 0.36, thick: 0.20 },
+    ];
+    for (const rb of ribSpecs) {
+      const ry0 = y1(rb.x) + VAULT_SPRING_H;
+      for (let it = 0; it < 20; it++) {
+        const tm = ((it + 0.5) / 20) * Math.PI;
+        const segLen = (Math.PI * R_VAULT) / 20 + 0.03;
+        const rz = Z_MID - Math.cos(tm) * (R_VAULT - rb.thick * 0.45);
+        const ry = ry0 + Math.sin(tm) * (R_VAULT - rb.thick * 0.45);
+        const box = new THREE.BoxGeometry(rb.w, rb.thick, segLen);
+        box.rotateX(-tm + Math.PI * 0.5);
+        box.translate(rb.x, ry, rz);
+        addGeo(rb.mat, box);
+      }
+    }
+
+    // West gable closure above Floor 2 ceiling at x = 135.25 so the high barrel vault is watertight!
+    {
+      const xw = 135.25;
+      const ySpring = y1(xw) + VAULT_SPRING_H;
+      const yCeil2 = y2(xw) + 4.18; // ~y1 + 8.58 (above vault crown y1+8.29, seals between y2+4.18 & vault)
+      for (let it = 0; it < 18; it++) {
+        const t0 = (it / 18) * Math.PI;
+        const t1 = ((it + 1) / 18) * Math.PI;
+        const z0 = Z_MID - Math.cos(t0) * R_VAULT;
+        const z1 = Z_MID - Math.cos(t1) * R_VAULT;
+        const h0 = Math.max(4.18, VAULT_SPRING_H - 4.40 + Math.sin(t0) * R_VAULT);
+        const h1 = Math.max(4.18, VAULT_SPRING_H - 4.40 + Math.sin(t1) * R_VAULT);
+        if (ySpring + Math.sin(t0) * R_VAULT > y2(xw) + 4.15 || ySpring + Math.sin(t1) * R_VAULT > y2(xw) + 4.15) {
+          addGeo(
+            'creamGlazedBrickDouble',
+            makeSlopedQuad(
+              xw, z0, y2(xw) + 4.16, ySpring + Math.sin(t0) * R_VAULT,
+              xw, z1, y2(xw) + 4.16, ySpring + Math.sin(t1) * R_VAULT,
+              1, 0, 0.3, 0.3
+            )
+          );
+        }
+        void h0; void h1;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. Molded Limestone Cornices & Upper Semicircular Lunette Windows (Photos 1 & 4)
+    // -----------------------------------------------------------------------
+    for (const side of [-1, 1]) {
+      const wz = side < 0 ? Z_NORTH : Z_SOUTH;
+      const inNz = side < 0 ? 1 : -1; // pointing inward toward Z_MID
+      // Continuous upper cream-brick frieze (4.16..4.58m above y1) + projecting grey-buff limestone cornice!
+      addGeo(
+        'creamGlazedBrickDouble',
+        makeSlopedQuad(
+          X_BRIDGE_W, wz, y1(X_BRIDGE_W) + 4.08, y1(X_BRIDGE_W) + VAULT_SPRING_H + 0.06,
+          X_EAST,     wz, y1(X_EAST) + 4.08,     y1(X_EAST) + VAULT_SPRING_H + 0.06,
+          0, inNz, 0.32, 0.32
+        )
+      );
+      const cornLen = X_EAST - X_BRIDGE_W;
+      const cornMidX = (X_BRIDGE_W + X_EAST) * 0.5;
+      addGeo(
+        'corniceStone',
+        makeOrientedBox(cornMidX, y1(cornMidX) + 4.38, wz + inNz * 0.12, cornLen, 0.24, 0.28, 0)
+      );
+      addGeo(
+        'corniceStone',
+        makeOrientedBox(cornMidX, y1(cornMidX) + 4.02, wz + inNz * 0.07, cornLen, 0.14, 0.16, 0)
+      );
+
+      // Semicircular Lunette Clerestory Window centered at x = 147.05 (above BH 161 & BH 160 storefronts!)
+      const lxC = 147.05;
+      const lRad = 2.45;
+      const lyBase = y1(lxC) + VAULT_SPRING_H + 0.04;
+      const lzPane = wz + inNz * 0.08;
+
+      // Glowing semicircular fanlight lunette disc (16 radial segments)
+      const fanSegs = 16;
+      for (let f = 0; f < fanSegs; f++) {
+        const a0 = (f / fanSegs) * Math.PI;
+        const a1 = ((f + 1) / fanSegs) * Math.PI;
+        const gFan = new THREE.BufferGeometry();
+        const pFan = new Float32Array([
+          lxC, lyBase, lzPane,
+          lxC + Math.cos(a0) * lRad, lyBase + Math.sin(a0) * lRad * 0.88, lzPane,
+          lxC + Math.cos(a1) * lRad, lyBase + Math.sin(a1) * lRad * 0.88, lzPane,
+        ]);
+        const nFan = new Float32Array([0, 0, inNz, 0, 0, inNz, 0, 0, inNz]);
+        const uvFan = new Float32Array([0.5, 0, 0.5 + 0.5 * Math.cos(a0), Math.sin(a0), 0.5 + 0.5 * Math.cos(a1), Math.sin(a1)]);
+        gFan.setAttribute('position', new THREE.BufferAttribute(pFan, 3));
+        gFan.setAttribute('normal', new THREE.BufferAttribute(nFan, 3));
+        gFan.setAttribute('uv', new THREE.BufferAttribute(uvFan, 2));
+        gFan.setIndex(inNz > 0 ? [0, 2, 1] : [0, 1, 2]);
+        addGeo('lunetteGlowGlass', gFan);
+
+        // Cream-brick archivolt ring framing the lunette
+        const am = (a0 + a1) * 0.5;
+        const archBox = new THREE.BoxGeometry(0.36, 0.18, 0.18);
+        archBox.rotateZ(am - Math.PI * 0.5);
+        archBox.translate(
+          lxC + Math.cos(am) * (lRad + 0.08),
+          lyBase + Math.sin(am) * (lRad * 0.88 + 0.08),
+          lzPane + inNz * 0.04
+        );
+        addGeo('creamGlazedBrickDouble', archBox);
+      }
+      // Dark-bronze vertical & horizontal muntin bars across the lunette window (Photo 4!)
+      for (const mxOff of [-1.45, -0.52, 0.52, 1.45]) {
+        const mh = Math.sqrt(Math.max(0.05, 1 - (mxOff / lRad) ** 2)) * lRad * 0.88;
+        addGeo('darkBronzeMullion', makeOrientedBox(lxC + mxOff, lyBase + mh * 0.5, lzPane + inNz * 0.02, 0.065, mh, 0.08, 0));
+      }
+      addGeo('darkBronzeMullion', makeOrientedBox(lxC, lyBase + 0.92, lzPane + inNz * 0.02, lRad * 1.72, 0.06, 0.08, 0));
+      addGeo('darkBronzeMullion', makeOrientedBox(lxC, lyBase + 0.04, lzPane + inNz * 0.03, lRad * 2.04, 0.08, 0.12, 0));
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. The Floor 2 Balcony Bridge & Herringbone Parapet (x = 135.33..139.672)
+    // -----------------------------------------------------------------------
+    const archSpanHalf = R_VAULT - 0.42; // 3.31m clear arch span between cream-brick side piers
+    const archRise = 0.52;               // rises from y1 + 3.62m at springing to y1 + 4.14m at crown!
+    const archSpringH = 3.62;
+
+    // Cream glazed-brick side piers supporting the balcony bridge on North & South
+    for (const [pz0, pz1] of [[Z_NORTH, Z_MID - archSpanHalf], [Z_MID + archSpanHalf, Z_SOUTH]]) {
+      const pMidZ = (pz0 + pz1) * 0.5;
+      const pW = Math.abs(pz1 - pz0);
+      const pLen = X_BALCONY - X_BRIDGE_W;
+      const pMidX = (X_BRIDGE_W + X_BALCONY) * 0.5;
+      addGeo(
+        'creamGlazedBrickDouble',
+        makeOrientedBox(pMidX, y1(pMidX) + 2.75, pMidZ, pLen, 5.50, pW, 0)
+      );
+    }
+
+    // Curved segmental cream-brick soffit under the Floor 2 Balcony Bridge (Photos 1 & 2!)
+    const segN = 16;
+    for (let s = 0; s < segN; s++) {
+      const u0 = -1 + (2 * s) / segN;
+      const u1 = -1 + (2 * (s + 1)) / segN;
+      const za = Z_MID + u0 * archSpanHalf;
+      const zb = Z_MID + u1 * archSpanHalf;
+      const ha = archSpringH + (1 - u0 * u0) * archRise;
+      const hb = archSpringH + (1 - u1 * u1) * archRise;
+
+      // Underside soffit quad from X_BRIDGE_W to X_BALCONY
+      const gSof = new THREE.BufferGeometry();
+      const posS = new Float32Array([
+        X_BRIDGE_W, y1(X_BRIDGE_W) + ha, za,
+        X_BALCONY,  y1(X_BALCONY) + ha,  za,
+        X_BALCONY,  y1(X_BALCONY) + hb,  zb,
+        X_BRIDGE_W, y1(X_BRIDGE_W) + hb,  zb,
+      ]);
+      const nrmS = new Float32Array([0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0]);
+      const uvS = new Float32Array([0, s * 0.2, 1.4, s * 0.2, 1.4, (s + 1) * 0.2, 0, (s + 1) * 0.2]);
+      gSof.setAttribute('position', new THREE.BufferAttribute(posS, 3));
+      gSof.setAttribute('normal', new THREE.BufferAttribute(nrmS, 3));
+      gSof.setAttribute('uv', new THREE.BufferAttribute(uvS, 2));
+      gSof.setIndex([0, 2, 1, 0, 3, 2]);
+      addGeo('guastavinoDouble', gSof);
+
+      // East & West vertical cream-brick arch spandrel faces rising from ha/hb up to y2 + 0.16!
+      for (const [xFace, nxFace] of [[X_BALCONY, 1], [X_BRIDGE_W, -1]]) {
+        const yTop = y2(xFace) + 0.16;
+        addGeo(
+          'creamGlazedBrickDouble',
+          makeSlopedQuad(
+            xFace, za, y1(xFace) + ha, yTop,
+            xFace, zb, y1(xFace) + hb, yTop,
+            nxFace, 0, 0.35, 0.35
+          )
+        );
+      }
+    }
+
+    // Waist-high Balcony Parapet at x = X_BALCONY (y2 .. y2 + 1.06m) with Recessed Herringbone Terracotta Panel!
+    const yBal2 = y2(X_BALCONY);
+    const parSpan = archSpanHalf * 2 + 0.18;
+    // Solid cream-brick parapet core (waist-high, 1.02m tall so Floor 2 walker at eye=1.68m looks straight over it!)
+    addGeo(
+      'creamGlazedBrickDouble',
+      makeOrientedBox(X_BALCONY - 0.11, yBal2 + 0.51, Z_MID, 0.22, 1.02, parSpan, 0)
+    );
+    // Iconic recessed Herringbone Terracotta Guastavino Panel on the East face of the Balcony (Photos 1 & 2!)
+    addGeo(
+      'guastavinoDouble',
+      makeOrientedBox(X_BALCONY + 0.012, yBal2 + 0.56, Z_MID, 0.025, 0.70, parSpan - 0.88, 0)
+    );
+    // Dark limestone/bronze coping rail along the top of the parapet (y2 + 1.05m)
+    addGeo(
+      'darkBronzeMullion',
+      makeOrientedBox(X_BALCONY - 0.10, yBal2 + 1.05, Z_MID, 0.30, 0.07, parSpan + 0.30, 0)
+    );
+
+    if (floorId === '1') {
+      // Visible Floor 2 balcony deck & upper corridor arch backdrop when looking UP from Floor 1!
+      const bMidX = (X_BRIDGE_W + X_BALCONY) * 0.5;
+      addGeo(
+        'terrazzoFloor',
+        makeOrientedBox(bMidX, y2(bMidX), Z_MID, X_BALCONY - X_BRIDGE_W, 0.06, R_VAULT * 2, 0)
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. Monumental Two-Story Semicircular Arched East Entrance Window & Airlock (Photo 5)
+    // -----------------------------------------------------------------------
+    const xPortal = X_EAST;
+    const yEast1 = y1(xPortal);
+    const pZMid = -1.72;
+    const pHalfW = 3.22; // spans z = -4.94 .. +1.50
+    const pSpringH = 4.48;
+
+    // Cream-brick side piers & upper spandrel corners framing the 2-story semicircular arch
+    for (const [za, zb] of [[Z_NORTH, pZMid - pHalfW], [pZMid + pHalfW, Z_SOUTH]]) {
+      addGeo(
+        'creamGlazedBrickDouble',
+        makeSlopedQuad(xPortal, za, yEast1, yEast1 + VAULT_SPRING_H + R_VAULT, xPortal, zb, yEast1, yEast1 + VAULT_SPRING_H + R_VAULT, -1, 0, 0.32, 0.32)
+      );
+    }
+    // Semicircular arch spandrel between the 3.22m window arch and the 3.73m Guastavino vault above!
+    for (let a = 0; a < 18; a++) {
+      const th0 = (a / 18) * Math.PI;
+      const th1 = ((a + 1) / 18) * Math.PI;
+      const za = pZMid - Math.cos(th0) * pHalfW;
+      const zb = pZMid - Math.cos(th1) * pHalfW;
+      const winYa = yEast1 + pSpringH + Math.sin(th0) * pHalfW;
+      const winYb = yEast1 + pSpringH + Math.sin(th1) * pHalfW;
+      const vltYa = yEast1 + VAULT_SPRING_H + Math.sqrt(Math.max(0, R_VAULT * R_VAULT - (za - Z_MID) ** 2));
+      const vltYb = yEast1 + VAULT_SPRING_H + Math.sqrt(Math.max(0, R_VAULT * R_VAULT - (zb - Z_MID) ** 2));
+      addGeo(
+        'creamGlazedBrickDouble',
+        makeSlopedQuad(xPortal, za, winYa, Math.max(winYa + 0.15, vltYa + 0.08), xPortal, zb, winYb, Math.max(winYb + 0.15, vltYb + 0.08), -1, 0, 0.32, 0.32)
+      );
+
+      // Transparent starship viewport fanlight wedge looking out toward Saturn!
+      const gWin = new THREE.BufferGeometry();
+      const pWin = new Float32Array([
+        xPortal + 0.03, yEast1 + pSpringH, pZMid,
+        xPortal + 0.03, winYa, za,
+        xPortal + 0.03, winYb, zb,
+      ]);
+      const nWin = new Float32Array([-1, 0, 0, -1, 0, 0, -1, 0, 0]);
+      const uvWin = new Float32Array([0.5, 0, 0, 1, 1, 1]);
+      gWin.setAttribute('position', new THREE.BufferAttribute(pWin, 3));
+      gWin.setAttribute('normal', new THREE.BufferAttribute(nWin, 3));
+      gWin.setAttribute('uv', new THREE.BufferAttribute(uvWin, 2));
+      gWin.setIndex([0, 1, 2]);
+      addGeo('windowGlass', gWin);
+
+      // Outer & concentric inner dark-bronze fanlight arch rings (Photo 5!)
+      const tm = (th0 + th1) * 0.5;
+      for (const radMul of [1.0, 0.58]) {
+        const bar = new THREE.BoxGeometry(0.14, 0.075, (Math.PI * pHalfW * radMul) / 18 + 0.02);
+        bar.rotateX(-tm + Math.PI * 0.5);
+        bar.translate(xPortal - 0.02, yEast1 + pSpringH + Math.sin(tm) * pHalfW * radMul, pZMid - Math.cos(tm) * pHalfW * radMul);
+        addGeo('darkBronzeMullion', bar);
+      }
+    }
+    // Lower rectangular glass pane below fanlight springing (yEast1 .. yEast1 + pSpringH)
+    addGeo(
+      'windowGlass',
+      makeSlopedQuad(xPortal + 0.03, pZMid - pHalfW, yEast1, yEast1 + pSpringH, xPortal + 0.03, pZMid + pHalfW, yEast1, yEast1 + pSpringH, -1, 0, 1, 1)
+    );
+    // Vertical & horizontal dark-bronze curtain-wall mullions + radial fanlight spokes (Photo 5!)
+    for (const zOff of [-pHalfW, -1.82, 1.82, pHalfW]) {
+      const topH = pSpringH + Math.sqrt(Math.max(0, pHalfW * pHalfW - zOff * zOff));
+      addGeo('darkBronzeMullion', makeOrientedBox(xPortal - 0.02, yEast1 + topH * 0.5, pZMid + zOff, 0.14, topH, 0.09, 0));
+    }
+    for (const hBar of [2.98, pSpringH]) {
+      addGeo('darkBronzeMullion', makeOrientedBox(xPortal - 0.02, yEast1 + hBar, pZMid, 0.14, 0.09, pHalfW * 2, 0));
+    }
+    for (const ang of [0.22, 0.45, 0.70, 0.95, 2.19, 2.44, 2.69, 2.92]) {
+      const spoke = new THREE.BoxGeometry(0.10, 0.05, pHalfW * 0.42);
+      spoke.rotateX(-ang + Math.PI * 0.5);
+      spoke.translate(xPortal - 0.02, yEast1 + pSpringH + Math.sin(ang) * pHalfW * 0.79, pZMid - Math.cos(ang) * pHalfW * 0.79);
+      addGeo('darkBronzeMullion', spoke);
+    }
+
+    // Recessed Dark-Bronze & Glass Airlock Vestibule Box (x = 153.37..154.85, z = -3.51..0.12, H = 3.02m, Photo 5!)
+    const vX0 = 153.37, vX1 = xPortal;
+    const vZ0 = -3.51, vZ1 = 0.12, vZM = (vZ0 + vZ1) * 0.5, vW = vZ1 - vZ0;
+    const vH = 3.02;
+    // Vestibule roof cap & glazed front/sides
+    addGeo('darkBronzeMullion', makeOrientedBox((vX0 + vX1) * 0.5, yEast1 + vH, vZM, vX1 - vX0 + 0.12, 0.12, vW + 0.12, 0));
+    addGeo('storefrontGlass', makeSlopedQuad(vX0, vZ0, yEast1 + 0.25, yEast1 + vH, vX0, vZ1, yEast1 + 0.25, yEast1 + vH, -1, 0, 1, 1));
+    for (const vzSide of [vZ0, vZ1]) {
+      addGeo('storefrontGlass', makeSlopedQuad(vX0, vzSide, yEast1 + 0.25, yEast1 + vH, vX1, vzSide, yEast1 + 0.25, yEast1 + vH, 0, vzSide < vZM ? -1 : 1, 1, 1));
+      addGeo('darkBronzeMullion', makeOrientedBox((vX0 + vX1) * 0.5, yEast1 + vH * 0.5, vzSide, 0.08, vH, 0.08, 0));
+    }
+    // Double entrance doors + transom & brass push-bars on front of airlock (x = 153.37)
+    for (const dz of [vZ0, -2.55, -1.70, -0.84, vZ1]) {
+      addGeo('darkBronzeMullion', makeOrientedBox(vX0, yEast1 + vH * 0.5, dz, 0.10, vH, 0.085, 0));
+    }
+    addGeo('darkBronzeMullion', makeOrientedBox(vX0, yEast1 + 2.32, vZM, 0.11, 0.08, vW, 0));
+    addGeo('darkBronzeMullion', makeOrientedBox(vX0, yEast1 + 0.14, vZM, 0.10, 0.28, vW, 0));
+    addGeo('brassTrim', makeOrientedBox(vX0 - 0.05, yEast1 + 1.04, vZM, 0.04, 0.05, 1.65, 0));
+
+    // Twin dark cast-iron ribbed steam radiators flanking the airlock vestibule (Photo 5!)
+    for (const rz of [-4.22, 0.82]) {
+      addGeo('radiatorIron', makeOrientedBox(xPortal - 0.28, yEast1 + 0.44, rz, 0.28, 0.86, 1.05, 0));
+      addGeo('darkBronzeMullion', makeOrientedBox(xPortal - 0.28, yEast1 + 0.89, rz, 0.32, 0.04, 1.10, 0));
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. Shared Foyer Furnishings, Sconces, Plaques & Floor-2 Look-Down Shell
+    // -----------------------------------------------------------------------
+    if (floorId === '2') {
+      // Render the complete Floor 1 Baker Entrance Foyer below the balcony so looking down from Floor 2 English matches Photo 1!
+      const fMidX = (X_BRIDGE_W + X_EAST) * 0.5;
+      const gFl1 = new THREE.PlaneGeometry(X_EAST - X_BRIDGE_W, Z_SOUTH - Z_NORTH + 0.8, 6, 1);
+      gFl1.rotateX(-Math.PI * 0.5);
+      const pFl1 = gFl1.attributes.position;
+      for (let i = 0; i < pFl1.count; i++) {
+        const wx = pFl1.getX(i) + fMidX;
+        const wz = pFl1.getZ(i) + Z_MID;
+        pFl1.setXYZ(i, wx, y1(wx), wz);
+      }
+      gFl1.computeVertexNormals();
+      addGeo('bakerQuarryFloor', gFl1);
+
+      // Lower North & South glazed-brick piers + glowing BH 161 (Philosophy) & BH 160 (Advising) storefronts!
+      for (const side of [-1, 1]) {
+        const wz = side < 0 ? Z_NORTH : Z_SOUTH;
+        const inNz = side < 0 ? 1 : -1;
+        // West & East glazed-brick piers flanking the 5.1m storefront
+        for (const [xa, xb] of [[X_BRIDGE_W, 144.45], [149.65, X_EAST]]) {
+          addGeo(
+            'creamGlazedBrickDouble',
+            makeSlopedQuad(xa, wz, y1(xa), y1(xa) + 4.10, xb, wz, y1(xb), y1(xb) + 4.10, 0, inNz, 0.32, 0.32)
+          );
+        }
+        // Warm illuminated interior alcove backdrop behind the 5.1m storefront glass!
+        const backZ = wz - inNz * 1.45;
+        addGeo(
+          'lunetteGlowGlass',
+          makeSlopedQuad(144.45, backZ, y1(144.45), y1(144.45) + 3.95, 149.65, backZ, y1(149.65), y1(149.65) + 3.95, 0, inNz, 1, 1)
+        );
+        addGeo(
+          'parquetFloor',
+          makeOrientedBox(147.05, y1(147.05) + 0.01, (wz + backZ) * 0.5, 5.25, 0.03, 1.50, 0)
+        );
+        // Full-height dark-bronze 3-bay storefront mullion grid + clear glass
+        const sfY = y1(147.05);
+        addGeo('darkBronzeMullion', makeOrientedBox(147.05, sfY + 0.18, wz, 5.20, 0.36, 0.14, 0));
+        addGeo('storefrontGlass', makeSlopedQuad(144.45, wz, sfY + 0.36, sfY + 3.88, 149.65, wz, sfY + 0.36, sfY + 3.88, 0, inNz, 1, 1));
+        for (const bh of [1.82, 2.58, 3.24, 3.86]) {
+          addGeo('darkBronzeMullion', makeOrientedBox(147.05, sfY + bh, wz, 5.22, 0.055, 0.15, 0));
+        }
+        for (const vx of [144.45, 145.32, 146.18, 147.05, 147.92, 148.78, 149.65]) {
+          addGeo('darkBronzeMullion', makeOrientedBox(vx, sfY + 2.12, wz, 0.055, 3.54, 0.15, 0));
+        }
+      }
+    }
+
+    // Charcoal Entrance Carpet Runner down the center of the quarry-tile foyer + storefront mats (Photos 1, 2, 5!)
+    {
+      const rMidX = 145.4;
+      const rLen = 15.6;
+      const gRun = new THREE.PlaneGeometry(rLen, 1.88, 5, 1);
+      gRun.rotateX(-Math.PI * 0.5);
+      const pR = gRun.attributes.position;
+      for (let i = 0; i < pR.count; i++) {
+        const wx = pR.getX(i) + rMidX;
+        const wz = pR.getZ(i) + pZMid;
+        pR.setXYZ(i, wx, y1(wx) + 0.012, wz);
+      }
+      gRun.computeVertexNormals();
+      addGeo('entranceMatRunner', gRun);
+
+      for (const mz of [-4.72, 0.55]) {
+        const gMat = new THREE.PlaneGeometry(2.55, 1.15);
+        gMat.rotateX(-Math.PI * 0.5);
+        gMat.translate(147.05, y1(147.05) + 0.012, mz);
+        addGeo('entranceMatRunner', gMat);
+      }
+    }
+
+    // Upward Milk-Glass Brass Wall Sconces on the cream-brick piers (Photos 1–5!)
+    for (const sx of [142.3, 151.3]) {
+      for (const [sz, snz] of [[Z_NORTH + 0.06, 1], [Z_SOUTH - 0.06, -1]]) {
+        const sy = y1(sx) + 2.72;
+        addGeo('brassTrim', makeOrientedBox(sx, sy - 0.14, sz + snz * 0.05, 0.09, 0.24, 0.12, 0));
+        addGeo('brassTrim', makeOrientedBox(sx, sy - 0.04, sz + snz * 0.14, 0.06, 0.04, 0.20, 0));
+        const globe = new THREE.SphereGeometry(0.115, 12, 10);
+        globe.scale(0.88, 1.22, 0.88);
+        globe.translate(sx, sy + 0.11, sz + snz * 0.21);
+        addGeo('milkGlassGlobe', globe);
+        if (floorId === '1') {
+          lightAnchors.push({ x: sx, y: sy + 0.15, z: sz + snz * 0.35, nx: 0, nz: snz });
+        }
+      }
+    }
+    if (floorId === '2') {
+      lightAnchors.push({ x: 144.0, y: y2(144.0) + 2.2, z: Z_MID, nx: -1, nz: 0 });
+    }
+
+    // Marianna Brown Dietrich Gold/Bronze Plaque (north pier) & Bas-Relief Plaque (south pier, Photo 5!)
+    {
+      const mp = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.08), this._getMariannaPlaqueMat());
+      mp.position.set(151.85, y1(151.85) + 1.66, Z_NORTH + 0.035);
+      group.add(mp);
+
+      addGeo('darkBronzeMullion', makeOrientedBox(151.85, y1(151.85) + 1.66, Z_SOUTH - 0.03, 0.82, 1.04, 0.045, 0));
+      addGeo('brassTrim', makeOrientedBox(151.85, y1(151.85) + 1.72, Z_SOUTH - 0.058, 0.34, 0.42, 0.02, 0));
+    }
+
+    // Oak 3-Shelf "The Tartan" Newspaper Stand, Waiting Benches & Dark-Framed Glass Display Cases (Photos 1–5!)
+    {
+      // Wooden Tartan newspaper stand beside Advising (x = 150.35, z = +1.34)
+      const tx = 150.35, tz = 1.34, ty = y1(tx);
+      addGeo('woodTrim', makeOrientedBox(tx, ty + 0.52, tz, 0.52, 1.04, 0.36, 0));
+      for (const sh of [0.28, 0.58, 0.86]) {
+        addGeo('brassTrim', makeOrientedBox(tx, ty + sh, tz - 0.02, 0.46, 0.025, 0.30, 0));
+      }
+
+      // Waiting benches along east & west piers (north & south walls)
+      for (const [bx, bz] of [[151.85, Z_NORTH + 0.34], [151.95, Z_SOUTH - 0.34], [142.35, Z_NORTH + 0.34]]) {
+        const by = y1(bx);
+        addGeo('woodTrim', makeOrientedBox(bx, by + 0.44, bz, 1.48, 0.055, 0.46, 0));
+        for (const lxOff of [-0.58, 0.58]) {
+          addGeo('darkBronzeMullion', makeOrientedBox(bx + lxOff, by + 0.22, bz, 0.07, 0.42, 0.40, 0));
+        }
+      }
+
+      // Dark-framed wall display cases on the west glazed-brick piers (x = 142.35, north & south)
+      for (const [cx, cz, cnz] of [[142.35, Z_NORTH + 0.05, 1], [142.35, Z_SOUTH - 0.05, -1]]) {
+        const cy = y1(cx) + 1.62;
+        addGeo('darkBronzeMullion', makeOrientedBox(cx, cy, cz, 1.56, 1.08, 0.09, 0));
+        addGeo('corkBoard', makeOrientedBox(cx, cy, cz + cnz * 0.035, 1.42, 0.94, 0.03, 0));
+        addGeo('storefrontGlass', makeOrientedBox(cx, cy, cz + cnz * 0.055, 1.46, 0.98, 0.01, 0));
+      }
+
+      // Warm Tiffany-style amber desk lamp & crimson club armchairs visible inside BH 161 Philosophy (Photo 1 & 3!)
+      const px = 148.65, pz = -7.65, py = y1(px);
+      addGeo('woodTrim', makeOrientedBox(px, py + 0.38, pz, 0.86, 0.76, 0.56, 0));
+      addGeo('brassTrim', makeOrientedBox(px, py + 0.92, pz, 0.04, 0.32, 0.04, 0));
+      const shade = new THREE.ConeGeometry(0.22, 0.18, 12);
+      shade.translate(px, py + 1.10, pz);
+      addGeo('milkGlassGlobe', shade);
+      for (const [ax, az] of [[148.85, -6.98], [145.35, -7.15]]) {
+        addGeo('auditoriumWall', makeOrientedBox(ax, y1(ax) + 0.36, az, 0.74, 0.68, 0.72, 0));
+      }
+    }
   }
 
   _clipSegOutsideBox(c, p, hwOverride = null, hdOverride = null) {

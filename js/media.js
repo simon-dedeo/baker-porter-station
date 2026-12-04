@@ -482,753 +482,1043 @@ export function createCampusFlyerTextures() {
 // Rendered onto luminous magic-lantern projection screens & archival readers!
 // =========================================================================
 export const ARCHIVAL_TEXTS = {
-  philosophy: [
+  "philosophy": [
     {
-      author: 'René Descartes (1641)',
-      work: 'Meditations on First Philosophy',
-      excerpt: 'I will suppose then, not that Deity, who is sovereignly good and the fountain of truth, but that some malignant demon, who is at once exceedingly potent and deceitful, has employed all his artifice to deceive me; I will suppose that the sky, the air, the earth, colours, figures, sounds, and all external things, are nothing better than the illusions of dreams.',
+      "author": "René Descartes (1641)",
+      "work": "Meditations on First Philosophy, Meditation I",
+      "excerpt": "I will suppose, then, not that Deity… but that some malignant demon, who is at once exceedingly potent and deceitful, has employed all his artifice to deceive me; I will suppose that the sky, the air, the earth, colors, figures, sounds, and all external things, are nothing better than the illusions of dreams…",
+      "sourceNote": "Verbatim (trans. John Veitch, 1853, Meditation I, §12)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Meditations_on_First_Philosophy/Meditation_I"
     },
     {
-      author: 'Immanuel Kant (1781)',
-      work: 'Critique of Pure Reason',
-      excerpt: 'Two things fill the mind with ever new and increasing admiration and awe, the more often and steadily we reflect upon them: the starry heavens above me and the moral law within me. I do not seek or conjecture either of them as if they were veiled obscurities or extravagances beyond the horizon of my vision.',
+      "author": "Immanuel Kant (1788)",
+      "work": "Critique of Practical Reason, Conclusion",
+      "excerpt": "Two things fill the mind with ever new and increasing admiration and awe, the oftener and the more steadily we reflect on them: the starry heavens above and the moral law within.",
+      "sourceNote": "Verbatim (trans. Thomas Kingsmill Abbott, 1873, Conclusion)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/5683"
     },
     {
-      author: 'Baruch Spinoza (1677)',
-      work: 'Ethics, Demonstrated in Geometric Order',
-      excerpt: 'By substance I understand what is in itself and is conceived through itself, that is, that whose concept does not require the concept of another thing, from which it must be formed. All things that are, are in God, and must be conceived through God.',
+      "author": "Baruch Spinoza (1677)",
+      "work": "Ethics, Part I, Definition III",
+      "excerpt": "By substance, I mean that which is in itself, and is conceived through itself: in other words, that of which a conception can be formed independently of any other conception.",
+      "sourceNote": "Verbatim (trans. R. H. M. Elwes, 1883, Part I, Def. III)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Ethics_(Spinoza)/Part_1"
     },
     {
-      author: 'Gottfried Wilhelm Leibniz (1714)',
-      work: 'La Monadologie',
-      excerpt: 'Each simple substance is a perpetual living mirror of the universe: though windowless, it expresses the whole cosmos from its own point of view, clearer where things stand near and dimmer toward infinity.',
+      "author": "Gottfried Wilhelm Leibniz (1714)",
+      "work": "The Monadology, §56",
+      "excerpt": "Now this connexion or adaptation of all created things to each and of each to all, means that each simple substance has relations which express all the others, and, consequently, that it is a perpetual living mirror of the universe.",
+      "sourceNote": "Verbatim (trans. Robert Latta, 1898, §56)",
+      "sourceUrl": "https://archive.org/details/themonadology00leibuoft"
     },
     {
-      author: 'Gottlob Frege (1884)',
-      work: 'Die Grundlagen der Arithmetik',
-      excerpt: 'Never ask for the meaning of a symbol in isolation, but only within the context of a proposition; and separate sharply the psychological origin of an idea from the logical ground of its proof.',
+      "author": "Gottlob Frege (1884)",
+      "work": "Die Grundlagen der Arithmetik, Vorrede",
+      "excerpt": "In this inquiry I have adhered to the following fundamental principles: to separate sharply the psychological from the logical, the subjective from the objective; to ask for the meaning of words in the context of a proposition, not in isolation; to keep in view the distinction between concept and object.",
+      "sourceNote": "Translated from the verbatim German original (1884 ed., Vorrede, p. X)",
+      "sourceUrl": "https://archive.org/details/11650895"
     },
     {
-      author: 'George Boole (1854)',
-      work: 'An Investigation of the Laws of Thought',
-      excerpt: 'The operations of human reasoning may be represented by an algebra whose variables admit only two values, zero and unity, reducing the validity of complex inference to exact symbolic calculation.',
+      "author": "George Boole (1854)",
+      "work": "An Investigation of the Laws of Thought, Ch. I",
+      "excerpt": "The design of the following treatise is to investigate the fundamental laws of those operations of the mind by which reasoning is performed; to give expression to them in the symbolical language of a Calculus, and upon this foundation to establish the science of Logic and construct its method…",
+      "sourceNote": "Verbatim original English (1854 ed., Ch. I, §1)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/15114"
     },
     {
-      author: 'Charles Sanders Peirce (1878)',
-      work: 'Illustrations of the Logic of Science',
-      excerpt: 'Consider what conceivable bearings of a practical or observable kind the object of your conception may carry; then your whole conception of these bearings is the entirety of your conception of the object.',
+      "author": "Charles Sanders Peirce (1878)",
+      "work": "How to Make Our Ideas Clear (Illustrations of the Logic of Science II)",
+      "excerpt": "Consider what effects, which might conceivably have practical bearings, we conceive the object of our conception to have. Then, our conception of these effects is the whole of our conception of the object.",
+      "sourceNote": "Verbatim original English (Popular Science Monthly, Jan. 1878, §II)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Popular_Science_Monthly/Volume_12/January_1878/Illustrations_of_the_Logic_of_Science_II"
     },
     {
-      author: 'Plato (c. 360 BCE)',
-      work: 'Timaeus',
-      excerpt: 'Time was framed as a moving likeness of eternity, marching according to number along the revolutions of the celestial spheres so that the cosmos might resemble its intelligible pattern as closely as possible.',
+      "author": "Plato (c. 360 BCE)",
+      "work": "Timaeus (37d)",
+      "excerpt": "Wherefore he resolved to have a moving image of eternity, and when he set in order the heaven, he made this image eternal but moving according to number, while eternity itself rests in unity; and this image we call time.",
+      "sourceNote": "Verbatim (trans. Benjamin Jowett, 1892, 37d)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Timaeus_(Jowett)"
     },
     {
-      author: 'Aristotle (c. 340 BCE)',
-      work: 'Metaphysics, Book I',
-      excerpt: 'It was through wonder that human beings first began to philosophize: wondering first at perplexities close at hand, and advancing little by little to the phases of the Moon, the courses of the Sun, and the origin of the universe.',
+      "author": "Aristotle (c. 340 BCE)",
+      "work": "Metaphysics, Book I, Ch. II",
+      "excerpt": "For from wonder men, both now and at the first, began to philosophize, having felt astonishment originally at the things which were more obvious… then, by degrees, in this way having advanced onwards… respecting the passive conditions of the moon, and those brought to pass about the sun and stars, and respecting the generation of the universe.",
+      "sourceNote": "Verbatim (trans. John H. M'Mahon, 1857, Book I, Ch. II)",
+      "sourceUrl": "https://archive.org/details/metaphysicsaris00arisgoog"
     },
     {
-      author: 'Titus Lucretius Carus (c. 55 BCE)',
-      work: 'De Rerum Natura',
-      excerpt: 'Through the measureless void, primary bodies fall downward; yet at uncertain times and places they swerve ever so slightly from the plumb line, without which swerve nature would never have brought anything into collision or form.',
+      "author": "Titus Lucretius Carus (c. 55 BCE)",
+      "work": "De Rerum Natura, Book II",
+      "excerpt": "If they were not used to swerve, they all would fall down, like drops of rain, through the deep void, and no clashing would have been begotten, nor blow produced among the first-beginnings: thus nature never would have produced aught.",
+      "sourceNote": "Verbatim (trans. H. A. J. Munro, 1864, Book II)",
+      "sourceUrl": "https://en.wikisource.org/wiki/On_the_Nature_of_Things_(Munro)/Book_2"
     },
     {
-      author: 'Anicius Manlius Severinus Boethius (524)',
-      work: 'De Consolatione Philosophiae',
-      excerpt: 'Why do you seek outside yourselves for a felicity placed within? When the mind casts off earthly cloud and looks upward, it remembers the harmonic law by which the stars keep their ancient peace.',
+      "author": "Anicius Manlius Severinus Boethius (524)",
+      "work": "De Consolatione Philosophiae, Book II, Ch. IV",
+      "excerpt": "Why, then, ye children of mortality, seek ye from without that happiness whose seat is only within us? Error and ignorance bewilder you. I will show thee, in brief, the hinge on which perfect happiness turns.",
+      "sourceNote": "Verbatim (trans. H. R. James, 1897, Book II, Ch. IV)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/14328"
     },
     {
-      author: 'David Hume (1739)',
-      work: 'A Treatise of Human Nature',
-      excerpt: 'When we observe two species of objects constantly conjoined, custom leads the mind from the appearance of one to the expectation of the other; yet no sensory impression ever reveals a secret tie of necessity between them.',
+      "author": "David Hume (1739)",
+      "work": "A Treatise of Human Nature, Book I, Part III, Sect. XIV",
+      "excerpt": "When any object is presented to us, it immediately conveys to the mind a lively idea of that object, which is usually found to attend it; and this determination of the mind forms the necessary connexion of these objects.",
+      "sourceNote": "Verbatim original English (1739 ed., Book I, Part III, Sect. XIV)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Treatise_of_Human_Nature/Book_1:_Of_the_understanding/Part_3/Section_14"
     },
     {
-      author: 'Arthur Schopenhauer (1819)',
-      work: 'Die Welt als Wille und Vorstellung',
-      excerpt: 'Music differs from every other art in that it is not a copy of appearances, but an immediate likeness of the striving inner principle itself—would still subsist, in a sense, even if no world of bodies remained.',
-    },
+      "author": "Arthur Schopenhauer (1819)",
+      "work": "The World as Will and Idea, Book III, §52",
+      "excerpt": "Music is thus by no means like the other arts, the copy of the Ideas, but the copy of the will itself, whose objectivity the Ideas are. This is why the effect of music is so much more powerful and penetrating than that of the other arts, for they speak only of shadows, but it speaks of the thing itself.",
+      "sourceNote": "Verbatim (trans. R. B. Haldane & J. Kemp, 1883, Vol. I, §52)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/38427"
+    }
   ],
-  history: [
+  "history": [
     {
-      author: 'Edward Gibbon (1776)',
-      work: 'The Decline and Fall of the Roman Empire',
-      excerpt: 'History is indeed little more than the register of the crimes, follies, and misfortunes of mankind. Yet the ruins of great empires remain, standing as silent monuments to the ingenuity, ambition, and fragility of every age that imagined itself eternal.',
+      "author": "Edward Gibbon (1776)",
+      "work": "The History of the Decline and Fall of the Roman Empire, Ch. III",
+      "excerpt": "His reign is marked by the rare advantage of furnishing very few materials for history; which is, indeed, little more than the register of the crimes, follies, and misfortunes of mankind.",
+      "sourceNote": "Verbatim original English (1776 ed., Vol. I, Ch. III)",
+      "sourceUrl": "https://en.wikisource.org/wiki/The_History_of_the_Decline_and_Fall_of_the_Roman_Empire_(Bury)/III"
     },
     {
-      author: 'Thucydides (trans. Thomas Hobbes, 1629)',
-      work: 'History of the Peloponnesian War',
-      excerpt: 'I have written my work, not as an essay which is to win the applause of the moment, but as a possession for all time. For the events of the future, in the course of human things, will resemble if not reflect the events of the past.',
+      "author": "Thucydides (c. 411 BCE)",
+      "work": "History of the Peloponnesian War, Book I, Ch. 22",
+      "excerpt": "…if it be judged useful by those inquirers who desire an exact knowledge of the past as an aid to the interpretation of the future… I shall be content. In fine, I have written my work, not as an essay which is to win the applause of the moment, but as a possession for all time.",
+      "sourceNote": "Verbatim (trans. Richard Crawley, 1874, Book I, Ch. 22)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/7142"
     },
     {
-      author: 'Ibn Khaldun (1377)',
-      work: 'Al-Muqaddimah (Prolegomena)',
-      excerpt: 'Civilizations, like living organisms, possess natural spans of vigor, maturity, and senescence: solidarity builds the city out of austerity, and luxury quietly unravels the very cohesion that raised its walls.',
+      "author": "Ibn Khaldun (1377)",
+      "work": "Al-Muqaddimah (Prolegomena), Part I, Sect. III",
+      "excerpt": "Empires, like human beings, have a life of their own… The lifespan of an empire does not ordinarily exceed three generations: the first preserves the hardy austerity and tribal solidarity of the desert, whereas the third, plunged by luxury into all the delights of settled life, forgets that solidarity altogether.",
+      "sourceNote": "Translated from the verified French edition of W. MacGuckin de Slane (Les Prolégomènes, Vol. I, pp. 346–349, 1863)",
+      "sourceUrl": "https://archive.org/details/lesprolgomne01abdauoft"
     },
     {
-      author: 'Giambattista Vico (1725)',
-      work: 'Principi di Scienza Nuova',
-      excerpt: 'The civil world has certainly been made by human beings, and its principles are therefore to be recovered within the modifications of our own human mind—verum et factum convertuntur, the true and the made are convertible.',
+      "author": "Giambattista Vico (1744)",
+      "work": "Principi di Scienza Nuova, Book I, Sect. III",
+      "excerpt": "In that dense night of darkness enveloping earliest antiquity, so remote from ourselves, there shines the eternal and never-failing light of a truth beyond all question: that this world of civil society has certainly been made by men, and that its principles are therefore to be found within the modifications of our own human mind.",
+      "sourceNote": "Translated from the verbatim Italian original (La scienza nuova seconda, 1744, Libro I, Sez. III)",
+      "sourceUrl": "https://it.wikisource.org/wiki/La_scienza_nuova_seconda/Libro_primo/Sezione_terza"
     },
     {
-      author: 'Herodotus of Halicarnassus (c. 430 BCE)',
-      work: 'The Histories, Book I',
-      excerpt: 'These inquiries are set down so that the deeds of human beings may not be erased by time, and so that great and marvelous works—together with the causes that brought peoples into conflict—may not go unremembered.',
+      "author": "Herodotus of Halicarnassus (c. 430 BCE)",
+      "work": "The Histories, Book I (Clio)",
+      "excerpt": "These are the researches of Herodotus of Halicarnassus, which he publishes, in the hope of thereby preserving from decay the remembrance of what men have done, and of preventing the great and wonderful actions of the Greeks and the Barbarians from losing their due meed of glory; and withal to put on record what were their grounds of feud.",
+      "sourceNote": "Verbatim (trans. George Rawlinson, 1858, Book I, Proem)",
+      "sourceUrl": "https://en.wikisource.org/wiki/The_History_of_Herodotus_(Rawlinson)/Book_1"
     },
     {
-      author: 'Publius Cornelius Tacitus (c. 116)',
-      work: 'Annales',
-      excerpt: 'My purpose is to recount events without bitterness and without partiality, the motives for either lying far removed from me; for the chief duty of annals is to preserve virtue from oblivion and attach lasting shame to baseness.',
+      "author": "Publius Cornelius Tacitus (c. 116)",
+      "work": "The Annals, Book III, Ch. 65",
+      "excerpt": "My purpose is not to relate at length every motion, but only such as were conspicuous for excellence or notorious for infamy. This I regard as history's highest function, to let no worthy action be uncommemorated, and to hold out the reprobation of posterity as a terror to evil words and deeds.",
+      "sourceNote": "Verbatim (trans. Alfred John Church & William Jackson Brodribb, 1876, Book III, Ch. 65)",
+      "sourceUrl": "https://en.wikisource.org/wiki/The_Annals_(Tacitus)/Book_3"
     },
     {
-      author: 'Polybius of Megalopolis (c. 150 BCE)',
-      work: 'Histories, Book VI',
-      excerpt: 'Whoever removes from history the questions of why, how, and to what end an act was done, and whether the outcome answered calculation, leaves behind a prize composition for the moment rather than instruction for posterity.',
+      "author": "Polybius of Megalopolis (c. 150 BCE)",
+      "work": "The Histories, Book III, Ch. 31",
+      "excerpt": "For if you take from history all explanation of cause, principle, and motive, and of the adaptation of the means to the end, what is left is a mere panorama without being instructive; and, though it may please for the moment, has no abiding value.",
+      "sourceNote": "Verbatim (trans. Evelyn S. Shuckburgh, 1889, Book III, Ch. 31)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/44125"
     },
     {
-      author: 'Leopold von Ranke (1824)',
-      work: 'Geschichten der romanischen und germanischen Völker',
-      excerpt: 'History has often been assigned the office of judging the past in order to instruct the present for the benefit of future ages; this inquiry attempts something humbler—merely to show how things actually stood in the primary record.',
+      "author": "Leopold von Ranke (1824)",
+      "work": "Geschichten der romanischen und germanischen Völker, Vorrede",
+      "excerpt": "To history has been assigned the office of judging the past, of instructing the present for the benefit of future ages; to such high offices this present attempt does not aspire: it wants only to state how things actually were.",
+      "sourceNote": "Translated from the verbatim German original (1824 ed., Vorrede, p. VI)",
+      "sourceUrl": "https://archive.org/details/10716982bsb"
     },
     {
-      author: 'Alexis de Tocqueville (1835)',
-      work: 'De la démocratie en Amérique',
-      excerpt: 'Among democratic peoples, new associations are formed every day to pursue enterprises of science, commerce, and letters that elsewhere would wait upon the decree of a prince or an ancient aristocracy.',
+      "author": "Alexis de Tocqueville (1840)",
+      "work": "Democracy in America, Vol. II, Book II, Ch. V",
+      "excerpt": "Americans of all ages, all conditions, and all dispositions, constantly form associations. They have not only commercial and manufacturing companies, in which all take part, but associations of a thousand other kinds—religious, moral, serious, futile, extensive or restricted, enormous or diminutive.",
+      "sourceNote": "Verbatim (trans. Henry Reeve, 1840, Vol. II, Part II, Ch. V)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Democracy_in_America_(Reeve)/Part_2/Book_2/Chapter_05"
     },
     {
-      author: 'Jules Michelet (1833)',
-      work: 'Histoire de France',
-      excerpt: 'Walking through silent archives, one hears a faint murmur rising from the parchment: epochs long vanished ask not to be flattered, but to have their scattered fragments reassembled into living breath.',
+      "author": "Jules Michelet (1869)",
+      "work": "Histoire de France, Préface de 1869",
+      "excerpt": "There takes place something that has never been described and that we must reveal: history, in the progress of time, makes the historian far more than it is made by him. My book created me. It was I who was its work.",
+      "sourceNote": "Translated from the verbatim French original (Préface de 1869)",
+      "sourceUrl": "https://fr.wikisource.org/wiki/Histoire_de_France_(Jules_Michelet)/%C3%A9dition_1893/Pr%C3%A9face_de_1869"
     },
     {
-      author: 'Jacob Burckhardt (1860)',
-      work: 'Die Cultur der Renaissance in Italien',
-      excerpt: 'When the medieval veil of collective custom lifted, both the external state and the inward life of the scholar came to be treated as deliberate works of craft, calculation, and perspective.',
+      "author": "Jacob Burckhardt (1860)",
+      "work": "The Civilisation of the Renaissance in Italy, Part II, Ch. I",
+      "excerpt": "In the Middle Ages both sides of human consciousness—that which was turned within as that which was turned without—lay dreaming or half awake beneath a common veil. The veil was woven of faith, illusion, and childish prepossession, through which the world and history were seen clad in strange hues.",
+      "sourceNote": "Verbatim (trans. S. G. C. Middlemore, 1878, Part II, Ch. I)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/2074"
     },
     {
-      author: 'Venerable Bede (731)',
-      work: 'Historia Ecclesiastica Gentis Anglorum',
-      excerpt: 'Human life on Earth resembles the swift flight of a lone sparrow through a warm hall in winter: entering by one door out of the dark storm, lingering a moment by the hearth, and vanishing straightway into the winter night again.',
-    },
+      "author": "Venerable Bede (731)",
+      "work": "Ecclesiastical History of the English Nation, Book II, Ch. XIII",
+      "excerpt": "The present life of man, O king, seems to me, in comparison of that time which is unknown to us, like to the swift flight of a sparrow through the room wherein you sit at supper in winter… after a short space of fair weather, he immediately vanishes out of your sight, into the dark winter from which he had emerged.",
+      "sourceNote": "Verbatim (trans. John Stevens, 1723, rev. J. A. Giles, 1840, Book II, Ch. XIII)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Ecclesiastical_History_of_the_English_Nation_(Scudder)/Book_2"
+    }
   ],
-  english: [
+  "english": [
     {
-      author: 'Mary Shelley (1818)',
-      work: 'Frankenstein; or, The Modern Prometheus',
-      excerpt: 'It was on a dreary night of November that I beheld the accomplishment of my toils. With an anxiety that almost amounted to agony, I collected the instruments of life around me, that I might infuse a spark of being into the lifeless thing that lay at my feet.',
+      "author": "Mary Shelley (1818)",
+      "work": "Frankenstein; or, The Modern Prometheus, Vol. I, Ch. IV",
+      "excerpt": "It was on a dreary night of November, that I beheld the accomplishment of my toils. With an anxiety that almost amounted to agony, I collected the instruments of life around me, that I might infuse a spark of being into the lifeless thing that lay at my feet.",
+      "sourceNote": "Verbatim original English (1818 first ed., Vol. I, Ch. IV)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/41445"
     },
     {
-      author: 'John Milton (1667)',
-      work: 'Paradise Lost, Book II',
-      excerpt: 'Before their eyes in sudden view appear the secrets of the hoary deep, a dark illimitable ocean without bound, without dimension, where length, breadth, and highth, and time and place are lost.',
+      "author": "John Milton (1674)",
+      "work": "Paradise Lost, Book II, lines 890–894",
+      "excerpt": "Before their eyes in sudden view appear / The secrets of the hoary Deep—a dark / Illimitable ocean, without bound, / Without dimension; where length, breadth, and height, / And time, and place, are lost;",
+      "sourceNote": "Verbatim original English (1674 second ed., Book II, ll. 890–894)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Paradise_Lost_(1674)/Book_II"
     },
     {
-      author: 'William Blake (1790)',
-      work: 'The Marriage of Heaven and Hell',
-      excerpt: 'If the doors of perception were cleansed every thing would appear to man as it is, Infinite. For man has closed himself up, till he sees all things thro’ narrow chinks of his cavern.',
+      "author": "William Blake (1790)",
+      "work": "The Marriage of Heaven and Hell, Plate 14",
+      "excerpt": "If the doors of perception were cleansed every thing would appear to man as it is, infinite. For man has closed himself up, til he sees all things thro' narrow chinks of his cavern.",
+      "sourceNote": "Verbatim original English (c. 1790 illuminated printing, Plate 14)",
+      "sourceUrl": "https://en.wikisource.org/wiki/The_Marriage_of_Heaven_and_Hell"
     },
     {
-      author: 'Jonathan Swift (1726)',
-      work: 'Travels into Several Remote Nations (Voyage to Laputa)',
-      excerpt: 'On the flying island of Laputa, the astronomers kept one eye turned inward and the other fixed toward the zenith, forever anxious lest some tail of a comet or secular drift of the Sun disturb their precarious equilibrium.',
+      "author": "Jonathan Swift (1726)",
+      "work": "Travels into Several Remote Nations of the World, Part III, Ch. II",
+      "excerpt": "They beheld me with all the marks and circumstances of wonder; neither indeed was I much in their debt, having never till then seen a race of mortals so singular in their shapes, habits, and countenances. Their heads were all reclined, either to the right, or the left; one of their eyes turned inward, and the other directly up to the zenith.",
+      "sourceNote": "Verbatim original English (Gulliver's Travels, Part III, Ch. II)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/829"
     },
     {
-      author: 'Edgar Allan Poe (1848)',
-      work: 'Eureka: A Prose Poem',
-      excerpt: 'So intimate is the reciprocity of adaptation throughout the stellar universe that we cannot displace a single grain of dust upon a distant world without altering, in some measure, the balance of every nebula in space.',
+      "author": "Edgar Allan Poe (1848)",
+      "work": "Eureka: A Prose Poem",
+      "excerpt": "If I venture to displace… the microscopical speck of dust which lies now upon the point of my finger… I have done a deed which shakes the Moon in her path, which causes the Sun to be no longer the Sun, and which alters forever the destiny of the multitudinous myriads of stars that roll and glow in the majestic presence of their Creator.",
+      "sourceNote": "Verbatim original English (1848 ed.)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/32037"
     },
     {
-      author: 'Sir Thomas Browne (1658)',
-      work: 'Hydriotaphia, Urne-Buriall',
-      excerpt: 'Time, which antiquates antiquities and hath an art to make dust of all things, hath yet spared minor monuments—fragile vessels outlasting brass pyramids while the names of their builders are clean forgotten.',
+      "author": "Sir Thomas Browne (1658)",
+      "work": "Hydriotaphia, Urne-Buriall, Ch. V",
+      "excerpt": "Time, which antiquates antiquities, and hath an art to make dust of all things, hath yet spared these minor monuments. In vain we hope to be known by open and visible conservatories, when to be unknown was the means of their continuation, and obscurity their protection.",
+      "sourceNote": "Verbatim original English (Wilkin ed., 1835, Ch. V)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Sir_Thomas_Browne%27s_works,_volume_3_(1835)/Hydriotaphia"
     },
     {
-      author: 'Robert Burton (1621)',
-      work: 'The Anatomy of Melancholy',
-      excerpt: 'Why do scholars sit poring night and day among dusty folios, astrolabes, and retorts? Because in a solitary study the mind ranges freely beyond Saturn, measuring worlds it shall never tread.',
+      "author": "Robert Burton (1621)",
+      "work": "The Anatomy of Melancholy, Part II, Sect. 2, Memb. 4",
+      "excerpt": "But in all nature what is there so stupendous as to examine and calculate the motion of the planets, their magnitudes, apogees, perigees, eccentricities, how far distant from the earth, the bigness, thickness, compass of the firmament, each star… by those curious helps of glasses, astrolabes, sextants, quadrants…",
+      "sourceNote": "Verbatim original English (Part II, Sect. 2, Memb. 4: Exercise Rectified)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/10800"
     },
     {
-      author: 'Margaret Cavendish (1666)',
-      work: 'The Description of a New World, Called The Blazing-World',
-      excerpt: 'Though a single frame of matter encloses all things, yet may there hang innumerable worlds joined pole to pole like links of a celestial chain, each lit by suns whose rays our glasses barely discern.',
-    },
+      "author": "Margaret Cavendish (1666)",
+      "work": "The Description of a New World, Called The Blazing-World, To the Reader",
+      "excerpt": "…though I cannot be Henry the Fifth, or Charles the Second; yet, I will endeavour to be, Margaret the First: and, though I have neither Power, Time nor Occasion, to be a great Conqueror, like Alexander, or Cesar; yet, rather than not be Mistress of a World, since Fortune and the Fates would give me none, I have made One of my own.",
+      "sourceNote": "Verbatim original English (1668 ed., To the Reader)",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/51783"
+    }
   ],
-  languages: [
+  "languages": [
     {
-      author: 'Jean-François Champollion (1822)',
-      work: 'Lettre à M. Dacier (On the Rosetta Stone)',
-      excerpt: 'It is a complex system, writing figurative, symbolic, and phonetic all at once, in the same text, the same phrase, I would almost say in the same word. Thus the silent inscriptions of antiquity yield their voices to patient comparison.',
+      "author": "Jean-François Champollion (1824)",
+      "work": "Précis du système hiéroglyphique des anciens Égyptiens",
+      "excerpt": "Hieroglyphic writing is a complex system, a script at once figurative, symbolic, and phonetic, in one and the same text, one and the same phrase, I would almost say in the same word.",
+      "sourceNote": "Direct translation of verified French original (Précis du système hiéroglyphique, 1824, Conclusions générales, § 9)",
+      "sourceUrl": "https://archive.org/details/b29348754_0001"
     },
     {
-      author: 'Wilhelm von Humboldt (1836)',
-      work: 'On the Diversity of Human Language Construction',
-      excerpt: 'Language is the formative organ of thought. Intellectual activity, entirely mental, entirely internal, and to some extent passing without trace, becomes through sound externalized in speech and perceptible to the senses.',
+      "author": "Wilhelm von Humboldt (1836)",
+      "work": "Über die Verschiedenheit des menschlichen Sprachbaues",
+      "excerpt": "Language is the formative organ of thought. Intellectual activity, entirely mental, entirely internal, and to some extent passing without trace, becomes through sound in speech external and perceptible to the senses.",
+      "sourceNote": "Direct translation of verified German original (Einleitung über die Verschiedenheit des menschlichen Sprachbaues, 1836)",
+      "sourceUrl": "https://archive.org/details/berdiekawisprac00buscgoog"
     },
     {
-      author: 'Sir William Jones (1786)',
-      work: 'Third Anniversary Discourse to the Asiatick Society',
-      excerpt: 'Comparing the verbal roots and grammatical inflections of Sanskrit, Greek, and Latin reveals affinities far too regular to have arisen by accident—pointing back to some common ancestral tongue that may itself no longer survive.',
+      "author": "Sir William Jones (1786)",
+      "work": "Third Anniversary Discourse, on the Hindus",
+      "excerpt": "The Sanscrit language … is of a wonderful structure; more perfect than the Greek, more copious than the Latin, … yet bearing to both of them a stronger affinity … than could possibly have been produced by accident; so strong indeed, that no philologer could examine them all three, without believing them to have sprung from some common source…",
+      "sourceNote": "Verbatim original English, long-s modernized (Third Anniversary Discourse, 1786; Works of Sir William Jones, Vol. 3, p. 34)",
+      "sourceUrl": "https://archive.org/details/b33486967_0003"
     },
     {
-      author: 'Ferdinand de Saussure (1879)',
-      work: 'Mémoire sur le système primitif des voyelles',
-      excerpt: 'Even before a lost phoneme is attested on stone, its former presence can be deduced algebraically from the systematic alternations it left behind in every daughter vowel system.',
+      "author": "Ferdinand de Saussure (1879)",
+      "work": "Mémoire sur le système primitif des voyelles dans les langues indo-européennes",
+      "excerpt": "But if, on reaching the end of the field thus circumscribed, the picture of Indo-European vocalism has been modified little by little before our eyes and we see it group itself entirely around a, … it is clear that in fact it is the vowel system as a whole that will have entered the radius of our observation…",
+      "sourceNote": "Direct translation of verified French original (Mémoire sur le système primitif des voyelles, 1879, Ch. I, p. 1)",
+      "sourceUrl": "https://archive.org/details/memoiresurlesyst00saus"
     },
     {
-      author: 'Gottfried Wilhelm Leibniz (1677)',
-      work: 'Dialogus de Connexione inter Res et Verba',
-      excerpt: 'Although characters are chosen arbitrarily, their use and connection carry something non-arbitrary: a steady proportion between relations among signs and relations among the things signified.',
+      "author": "Gottfried Wilhelm Leibniz (1677)",
+      "work": "Dialogus de connexione inter res et verba",
+      "excerpt": "For although characters are arbitrary, their use and connection nevertheless have something that is not arbitrary, namely a certain proportion between characters and things, and the relations among different characters expressing the same things. And this proportion or relation is the foundation of truth.",
+      "sourceNote": "Direct translation of verified Latin original (Dialogus, Aug. 1677; Die philosophischen Schriften, Vol. 7, 1890, p. 192)",
+      "sourceUrl": "https://archive.org/details/11172348bsb"
     },
     {
-      author: 'Jacob Grimm (1822)',
-      work: 'Deutsche Grammatik (Second Edition)',
-      excerpt: 'Consonants do not drift at random across the centuries; they rotate in concerted cycles—voiceless stops yielding to aspirates, aspirates to voiced stops—like wheels geared to a single hidden axle.',
+      "author": "Jacob Grimm (1848)",
+      "work": "Geschichte der deutschen Sprache",
+      "excerpt": "The law runs simply thus: the media of each of the three organs passes into tenuis, the tenuis into aspirata, and the aspirata back again into media. With that the cycle is completed, and would have to begin anew in the same manner.",
+      "sourceNote": "Direct translation of verified German original (Geschichte der deutschen Sprache, Vol. 1, Ch. XVI: Die Lautverschiebung)",
+      "sourceUrl": "https://archive.org/details/10703843bsb"
     },
     {
-      author: 'John Wilkins (1668)',
-      work: 'An Essay towards a Real Character, and a Philosophical Language',
-      excerpt: 'If concepts themselves were arranged by genus and difference and assigned systematic marks, travelers of wholly different nations—or worlds—might read one another’s treatises without sharing a single spoken word.',
-    },
+      "author": "John Wilkins (1668)",
+      "work": "An Essay towards a Real Character, and a Philosophical Language",
+      "excerpt": "The reducing of all things and notions, to such kind of Tables, as are here proposed (were it as compleatly done as it might be) would prove the shortest and plainest way for the attainment of real Knowledge, that hath been yet offered to the World.",
+      "sourceNote": "Verbatim original English (Epistle Dedicatory to the Royal Society, 1668)",
+      "sourceUrl": "https://en.wikisource.org/wiki/An_Essay_towards_a_Real_Character,_and_a_Philosophical_Language/Epistle"
+    }
   ],
-  statistics: [
+  "statistics": [
     {
-      author: 'Pierre-Simon Laplace (1814)',
-      work: 'A Philosophical Essay on Probabilities',
-      excerpt: 'We may regard the present state of the universe as the effect of its past and the cause of its future. An intellect which at a certain moment would know all forces that set nature in motion would embrace in a single formula the movements of the greatest bodies and those of the lightest atom.',
+      "author": "Pierre-Simon Laplace (1814)",
+      "work": "A Philosophical Essay on Probabilities",
+      "excerpt": "Given for one instant an intelligence which could comprehend all the forces by which nature is animated … it would embrace in the same formula the movements of the greatest bodies of the universe and those of the lightest atom; for it, nothing would be uncertain and the future, as the past, would be present to its eyes.",
+      "sourceNote": "Verbatim public-domain translation by F. W. Truscott & F. L. Emory (1902), verified against 1814 French original",
+      "sourceUrl": "https://archive.org/details/philosophicaless00lapluoft"
     },
     {
-      author: 'Thomas Bayes (1763)',
-      work: 'An Essay towards solving a Problem in the Doctrine of Chances',
-      excerpt: 'Given the number of times in which an unknown event has happened and failed: Required the chance that the probability of its happening in a single trial lies somewhere between any two degrees of probability that can be named.',
+      "author": "Thomas Bayes (1763)",
+      "work": "An Essay towards solving a Problem in the Doctrine of Chances",
+      "excerpt": "Given the number of times in which an unknown event has happened and failed: Required the chance that the probability of its happening in a single trial lies somewhere between any two degrees of probability that can be named.",
+      "sourceNote": "Verbatim original English, long-s modernized (Philosophical Transactions of the Royal Society, Vol. 53, 1763, p. 376)",
+      "sourceUrl": "https://archive.org/details/philtrans09948070"
     },
     {
-      author: 'Francis Galton (1889)',
-      work: 'Natural Inheritance',
-      excerpt: 'I know of scarcely anything so apt to impress the imagination as the wonderful form of cosmic order expressed by the Law of Frequency of Error. Whenever a large sample of chaotic elements are taken in hand and marshalled in order of magnitude, an unsuspected regularity emerges.',
+      "author": "Francis Galton (1889)",
+      "work": "Natural Inheritance",
+      "excerpt": "I know of scarcely anything so apt to impress the imagination as the wonderful form of cosmic order expressed by the “Law of Frequency of Error.” The law would have been personified by the Greeks and deified, if they had known of it. It reigns with serenity and in complete self-effacement amidst the wildest confusion.",
+      "sourceNote": "Verbatim original English (Natural Inheritance, 1889, Ch. V, p. 66)",
+      "sourceUrl": "https://archive.org/details/naturalinherita00galtgoog"
     },
     {
-      author: 'Bernhard Riemann (1859)',
-      work: 'Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse',
-      excerpt: 'One finds it very probable that all complex roots of the function ξ(t) are real—that is, that every non-trivial zero of ζ(s) lies upon the critical line where the real part equals one half; though after fleeting attempts I have set aside the strict proof for now.',
+      "author": "Bernhard Riemann (1859)",
+      "work": "Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse",
+      "excerpt": "It is very probable that all the roots are real. One would of course wish for a rigorous proof of this; I have, however, after some fleeting futile attempts, provisionally put aside the search for such a proof, since it appeared unnecessary for the immediate objective of my investigation.",
+      "sourceNote": "Direct translation of verified German original (Monatsberichte der Königlich Preußischen Akademie zu Berlin, Nov. 1859)",
+      "sourceUrl": "https://de.wikisource.org/wiki/%C3%9Cber_die_Anzahl_der_Primzahlen_unter_einer_gegebenen_Gr%C3%B6%C3%9Fe"
     },
     {
-      author: 'Bernhard Riemann (1854)',
-      work: 'Ueber die Hypothesen, welche der Geometrie zu Grunde liegen',
-      excerpt: 'In a continuous manifold, the metric relations of space are not given a priori by flatness alone, but must be sought in the binding forces that act upon matter—allowing curvature to vary from place to place.',
+      "author": "Bernhard Riemann (1854)",
+      "work": "Ueber die Hypothesen, welche der Geometrie zu Grunde liegen",
+      "excerpt": "Now it seems that the empirical notions on which the metrical determinations of space are founded … cease to be valid for the infinitely small. We are therefore quite at liberty to suppose that the metric relations of space in the infinitely small do not conform to the hypotheses of geometry…",
+      "sourceNote": "Verbatim translation by William Kingdon Clifford (Nature, Vol. 8, 1873; Mathematical Papers, 1882)",
+      "sourceUrl": "https://archive.org/details/mathematicalpap00clifgoog"
     },
     {
-      author: 'Leonhard Euler (1748)',
-      work: 'Introductio in Analysin Infinitorum',
-      excerpt: 'When the sum of the reciprocals of all natural powers n⁻ˢ is transformed into an infinite product taken solely over the prime numbers, the irregular distribution of primes is bound directly to continuous analysis.',
+      "author": "Leonhard Euler (1748)",
+      "work": "Introductio in Analysin Infinitorum",
+      "excerpt": "A variable quantity therefore encompasses within itself absolutely all numbers, both affirmative and negative, both integers and fractions, both rational and irrational and transcendental. Nay, even zero and imaginary numbers are not excluded from the meaning of a variable quantity.",
+      "sourceNote": "Direct translation of verified Latin original (Introductio in Analysin Infinitorum, Vol. 1, 1748, Ch. I, § 2)",
+      "sourceUrl": "https://archive.org/details/bub_gb_jQ1bAAAAQAAJ"
     },
     {
-      author: 'Carl Friedrich Gauss (1809)',
-      work: 'Theoria Motus Corporum Coelestium',
-      excerpt: 'From a handful of imperfect telescopic sightings of a newly glimpsed body, the method of least squares extracts the single Keplerian orbit in which discordant errors of observation neutralize one another most plausibly.',
+      "author": "Carl Friedrich Gauss (1809)",
+      "work": "Theoria Motus Corporum Coelestium",
+      "excerpt": "Wherefore, the most probable system of values of the quantities … will be that in which … the sum of the squares of the differences between the actually observed and computed values multiplied by numbers that measure the degree of precision, is a minimum.",
+      "sourceNote": "Verbatim translation by Charles Henry Davis (Theory of the Motion of the Heavenly Bodies, 1857, Book II, § 3, Art. 179)",
+      "sourceUrl": "https://archive.org/details/theoryofmotionof00gaus"
     },
     {
-      author: 'Jakob Bernoulli (1713)',
-      work: 'Ars Conjectandi, Part IV',
-      excerpt: 'Even the simplest observer learns that the more observations are gathered, the less danger remains of straying from the true ratio—until by multiplying trials sufficiently we approach moral certainty.',
+      "author": "Jakob Bernoulli (1713)",
+      "work": "Ars Conjectandi, Part IV",
+      "excerpt": "That is morally certain whose probability nearly equals complete certainty, so that the deficiency cannot be perceived; conversely, that is morally impossible which has only so much probability as the morally certain lacks for absolute certainty.",
+      "sourceNote": "Direct translation of verified Latin original (Ars Conjectandi, 1713, Pars Quarta, Ch. I)",
+      "sourceUrl": "https://archive.org/details/jacobibernoulli00bern"
     },
     {
-      author: 'Abraham de Moivre (1733)',
-      work: 'Approximatio ad Summam Terminorum Binomii',
-      excerpt: 'As the exponent of repeated independent trials grows very large, the jagged steps of binomial terms smooth out around their mean according to the exponential of the negative squared deviation.',
+      "author": "Abraham de Moivre (1733)",
+      "work": "Approximatio ad Summam Terminorum Binomii (The Doctrine of Chances)",
+      "excerpt": "Altho’ the Solution of Problems of Chance often require that several Terms of the Binomial … be added together, nevertheless in very high Powers the thing appears so laborious, and of so great difficulty, that few people have undertaken that Task…",
+      "sourceNote": "Verbatim authorial English translation of 1733 Latin tract (The Doctrine of Chances, 3rd ed., 1756, p. 243)",
+      "sourceUrl": "https://archive.org/details/bim_eighteenth-century_the-doctrine-of-chances_moivre-abraham-de_1756"
     },
     {
-      author: 'Siméon Denis Poisson (1837)',
-      work: 'Recherches sur la probabilité des jugements',
-      excerpt: 'When an event has an exceedingly small chance at each separate instant, yet trials are repeated a vast number of times, the count of rare arrivals follows its own distinct exponential law.',
+      "author": "Siméon Denis Poisson (1837)",
+      "work": "Recherches sur la probabilité des jugements",
+      "excerpt": "Things of every kind are subject to a universal law that we may call the law of large numbers. It consists in this: if one observes very considerable numbers of events of the same nature, depending on constant causes and on causes that vary irregularly, … one will find between these numbers ratios that are very nearly constant.",
+      "sourceNote": "Direct translation of verified French original (Recherches sur la probabilité des jugements, 1837, Préambule, p. 7)",
+      "sourceUrl": "https://archive.org/details/recherchessurlap00pois"
     },
     {
-      author: 'Adolphe Quetelet (1835)',
-      work: 'Sur l’homme et le développement de ses facultés',
-      excerpt: 'What appears capricious and unpredictable in the single individual becomes remarkably steady in the aggregate, clustering year after year around average quantities as though governed by physical law.',
+      "author": "Adolphe Quetelet (1835)",
+      "work": "A Treatise on Man and the Development of his Faculties",
+      "excerpt": "The social man, whom I here consider, resembles the centre of gravity in bodies: he is the centre around which oscillate the social elements—in fact, so to speak, he is a fictitious being, for whom every thing proceeds conformably to the medium results obtained for society in general.",
+      "sourceNote": "Verbatim translation by Robert Knox (1842) of Sur l’homme et le développement de ses facultés (1835)",
+      "sourceUrl": "https://archive.org/details/treatiseonmandev00quet"
     },
     {
-      author: 'Georg Cantor (1883)',
-      work: 'Grundlagen einer allgemeinen Mannigfaltigkeitslehre',
-      excerpt: 'The infinite is not merely an indefinite growing beyond bounds, but admits determinate transfinite cardinalities whose arithmetic is rigorous—and the very essence of mathematics lies in its freedom.',
+      "author": "Georg Cantor (1883)",
+      "work": "Grundlagen einer allgemeinen Mannigfaltigkeitslehre",
+      "excerpt": "Every superfluous restriction of the impulse toward mathematical inquiry seems to me to bring with it a far greater danger, all the greater inasmuch as no justification whatever can be drawn for it from the nature of the science; for the very essence of mathematics lies precisely in its freedom.",
+      "sourceNote": "Direct translation of verified German original (Mathematische Annalen, Vol. 21, 1883, § 8, p. 564)",
+      "sourceUrl": "https://doi.org/10.1007/BF01446819"
     },
     {
-      author: 'Richard Dedekind (1888)',
-      work: 'Was sind und was sollen die Zahlen?',
-      excerpt: 'Numbers are free creations of the human mind; they serve as a sharper instrument for apprehending the diversity of things, and a set is infinite precisely when it maps bijectively onto a proper part of itself.',
+      "author": "Richard Dedekind (1888)",
+      "work": "Was sind und was sollen die Zahlen?",
+      "excerpt": "My principal answer to the question posed in the title of this work reads: numbers are free creations of the human mind; they serve as a means of apprehending more easily and more sharply the diversity of things.",
+      "sourceNote": "Direct translation of verified German original (Was sind und was sollen die Zahlen?, Vorwort, 1888)",
+      "sourceUrl": "https://archive.org/details/wassindundwasso00dedegoog"
     },
     {
-      author: 'Henri Poincaré (1890)',
-      work: 'Sur le problème des trois corps et les équations de la dynamique',
-      excerpt: 'Even under completely deterministic equations of celestial motion, homoclinic intersections weave an intricate trellis in phase space such that minute differences in initial state diverge beyond calculation.',
+      "author": "Henri Poincaré (1899)",
+      "work": "Les méthodes nouvelles de la mécanique céleste, Vol. III",
+      "excerpt": "One may try to picture the figure formed by these two curves and their infinitely many intersections, each corresponding to a doubly asymptotic solution; these intersections form a kind of trellis, tissue, or mesh with infinitely tight loops; neither curve may ever intersect itself, yet it must fold back upon itself in a very complex manner…",
+      "sourceNote": "Direct translation of verified French original (Les méthodes nouvelles de la mécanique céleste, Vol. 3, 1899, § 397)",
+      "sourceUrl": "https://archive.org/details/lesmthodesnouv03poin"
     },
     {
-      author: 'Augusta Ada King, Countess of Lovelace (1843)',
-      work: 'Notes on Sketch of the Analytical Engine',
-      excerpt: 'The Analytical Engine weaves algebraic patterns just as the Jacquard loom weaves flowers and leaves; its province extends beyond mere arithmetic to any symbolic relation whose mutual laws can be expressed.',
+      "author": "Augusta Ada King, Countess of Lovelace (1843)",
+      "work": "Notes on Sketch of the Analytical Engine",
+      "excerpt": "Nothing of the sort exists in the Difference Engine. We may say most aptly that the Analytical Engine weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves. Here, it seems to us, resides much more of originality than the Difference Engine can be fairly entitled to claim.",
+      "sourceNote": "Verbatim original English (Note A to Menabrea’s Sketch of the Analytical Engine, Scientific Memoirs, Vol. 3, 1843)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Scientific_Memoirs/3/Sketch_of_the_Analytical_Engine_invented_by_Charles_Babbage,_Esq./Notes_by_the_Translator"
     },
     {
-      author: 'Sofía Kovalevskaya (1889)',
-      work: 'Sur le problème de la rotation d’un corps solide autour d’un point fixe',
-      excerpt: 'When symmetry seems lost in the differential equations of a spinning asymmetrical body, extending time into the complex plane reveals movable poles whose Laurent series unlock a hidden fourth algebraic integral.',
-    },
+      "author": "Sofía Kovalevskaya (1889)",
+      "work": "Sur le problème de la rotation d’un corps solide autour d’un point fixe",
+      "excerpt": "Hitherto one had succeeded in integrating these equations in only two special cases: … the case of Poisson (or Euler) … and the case of Lagrange… The six quantities … are in these two cases single-valued functions of time, having no singularities other than poles for all finite values of the variable.",
+      "sourceNote": "Direct translation of verified French original (Acta Mathematica, Vol. 12, 1889, pp. 177–178)",
+      "sourceUrl": "https://archive.org/details/actamathematica14lefgoog"
+    }
   ],
-  civil: [
+  "civil": [
     {
-      author: 'Galileo Galilei (1638)',
-      work: 'Dialogues Concerning Two New Sciences',
-      excerpt: 'You can plainly see the impossibility of increasing the size of structures to vast dimensions either in art or in nature; likewise the impossibility of building ships, palaces, or temples of enormous size in such a way that their oars, yards, beams, and iron bolts hold together.',
+      "author": "Galileo Galilei (1638)",
+      "work": "Dialogues Concerning Two New Sciences",
+      "excerpt": "From what has already been demonstrated, you can plainly see the impossibility of increasing the size of structures to vast dimensions either in art or in nature; likewise the impossibility of building ships, palaces, or temples of enormous size in such a way that their oars, yards, beams, iron-bolts, … will hold together…",
+      "sourceNote": "Verbatim public-domain translation by Henry Crew & Alfonso de Salvio (1914) of Discorsi (1638), First Day",
+      "sourceUrl": "https://archive.org/details/dialoguesconcern00galiuoft"
     },
     {
-      author: 'Vitruvius (trans. Joseph Gwilt, 1826)',
-      work: 'De Architectura, Book I',
-      excerpt: 'All buildings must be executed in such a manner as to take account of durability, convenience, and beauty. Durability will be assured when foundations are carried down to solid ground and materials are wisely selected without parsimony.',
+      "author": "Vitruvius (trans. Joseph Gwilt, 1826)",
+      "work": "De Architectura, Book I",
+      "excerpt": "All these should possess strength, utility, and beauty. Strength arises from carrying down the foundations to a good solid bottom, and from making a proper choice of materials without parsimony. Utility arises from a judicious distribution of the parts, so that their purposes be duly answered…",
+      "sourceNote": "Verbatim translation by Joseph Gwilt (The Architecture of Marcus Vitruvius Pollio, 1826, Book I, Ch. III)",
+      "sourceUrl": "https://archive.org/details/architectureofma00vitruoft"
     },
     {
-      author: 'Sextus Julius Frontinus (c. 97)',
-      work: 'De Aquaeductu Urbis Romae',
-      excerpt: 'To maintain the steady flow of nine aqueducts across valleys and tunnels requires unceasing inspection of gradients, settling basins, and bronze gauges—useful infrastructure outshining idle monuments.',
+      "author": "Sextus Julius Frontinus (c. 97)",
+      "work": "De Aquaeductu Urbis Romae",
+      "excerpt": "Will anybody compare the idle Pyramids, or those other useless though much renowned works of the Greeks with these aqueducts, with these many indispensable structures?",
+      "sourceNote": "Verbatim translation by Clemens Herschel (The Two Books on the Water Supply of the City of Rome, 1899, Book I, § 16)",
+      "sourceUrl": "https://archive.org/details/twobooksonwater00frongoog"
     },
     {
-      author: 'Leonardo da Vinci (c. 1508)',
-      work: 'Codex Leicester (On the Nature of Water)',
-      excerpt: 'Observe the motion of the surface of water, how it resembles curl upon curl of hair: one part follows the principal current while another turns back upon itself in sustained spiral eddies.',
+      "author": "Leonardo da Vinci (c. 1508)",
+      "work": "The Literary Works of Leonardo da Vinci (On Water)",
+      "excerpt": "Observe the motion of the surface of the water which resembles that of hair, … of which one goes on with the flow of the surface, the other forms the lines of the eddies; thus the water forms eddying whirlpools one part of which are due to the impetus of the principal current and the other to the incidental motion and return flow.",
+      "sourceNote": "Verbatim translation by Jean Paul Richter (The Literary Works of Leonardo da Vinci, Vol. 1, 1883, No. 389)",
+      "sourceUrl": "https://archive.org/details/literaryworksofl01leonuoft"
     },
     {
-      author: 'Daniel Bernoulli (1738)',
-      work: 'Hydrodynamica',
-      excerpt: 'Wherever an incompressible fluid accelerates through a constricted conduit, the lateral pressure it exerts against the pipe walls diminishes in exact proportion to the gain in vis viva.',
+      "author": "Daniel Bernoulli (1738)",
+      "work": "Hydrodynamica",
+      "excerpt": "As I was the first to reflect upon these matters, so with the most wished-for success I added a new branch to the theory of waters, which, because it considers at once both the motion and the pressure of fluids, seemed most aptly to be called hydraulico-statics.",
+      "sourceNote": "Direct translation of verified Latin original (Hydrodynamica, 1738, Sectio I, § 14)",
+      "sourceUrl": "https://archive.org/details/bub_gb_VP5xrx373N4C"
     },
     {
-      author: 'Leonhard Euler (1757)',
-      work: 'Sur la force des colonnes',
-      excerpt: 'A slender elastic column loaded axially remains straight up to a critical threshold inverse to the square of its length, beyond which the slightest perturbation bends it into a sinusoidal curve.',
+      "author": "Leonhard Euler (1757)",
+      "work": "Sur la force des colonnes",
+      "excerpt": "The question is to determine the weight that a column can support without being subject to bending. The rule I have found concerns columns that are equally strong throughout their length; … whence one sees that this weight follows the inverse ratio of the square of the height of the column.",
+      "sourceNote": "Direct translation of verified French original (Sur la force des colonnes, Berlin Academy Memoirs, E238, § I)",
+      "sourceUrl": "https://archive.org/details/euler-e238"
     },
     {
-      author: 'Charles-Augustin de Coulomb (1773)',
-      work: 'Essai sur une application des règles de maximis et minimis',
-      excerpt: 'Retaining walls, masonry vaults, and earthworks fail along determinate slip planes where shear overcomes both internal cohesion and friction proportional to normal pressure.',
+      "author": "Charles-Augustin de Coulomb (1773)",
+      "work": "Essai sur une application des règles de maximis et minimis",
+      "excerpt": "Finally, this Essay concludes by seeking the dimensions of vaults, their points of rupture, and the limits that circumscribe their state of rest, when cohesion and friction contribute to their stability.",
+      "sourceNote": "Direct translation of verified French original (Essai sur une application des règles de maximis et minimis, 1773/1821)",
+      "sourceUrl": "https://archive.org/details/thoriedesmachin00coulgoog"
     },
     {
-      author: 'Claude-Louis Navier (1822)',
-      work: 'Mémoire sur les lois du mouvement des fluides',
-      excerpt: 'Adding internal viscous resistance between neighboring layers of a moving fluid yields a single set of partial differential equations governing both tranquil laminar flow and incipient eddying.',
+      "author": "Claude-Louis Navier (1822)",
+      "work": "Mémoire sur les lois du mouvement des fluides",
+      "excerpt": "According to the notions set forth above, it is necessary to admit the existence of new molecular forces, which are developed by the state of motion of the fluid. The search for the analytical expressions of these forces is the principal object proposed in the composition of this memoir.",
+      "sourceNote": "Direct translation of verified French original (Mémoire sur les lois du mouvement des fluides, read 1822, pub. 1827, § III)",
+      "sourceUrl": "https://fr.wikisource.org/wiki/M%C3%A9moire_sur_les_lois_du_mouvement_des_fluides/III"
     },
     {
-      author: 'John Smeaton (1791)',
-      work: 'A Narrative of the Building of the Eddystone Lighthouse',
-      excerpt: 'On a wave-swept reef, courses of granite cut with dovetailed joints and set in hydraulic lime interlock into a single curved trunk modeled on the bole of an oak tree.',
+      "author": "John Smeaton (1791)",
+      "work": "A Narrative of the Building of the Edystone Lighthouse",
+      "excerpt": "On this occasion, the natural figure of the waist or bole of a large spreading Oak, presented itself to my imagination. … Connected with its roots, which lie hid below ground, it rises from the surface thereof with a large swelling base, which at the height of one diameter is generally reduced by an elegant curve, concave to the eye…",
+      "sourceNote": "Verbatim original English, long-s modernized (Narrative of the Building of the Edystone Lighthouse, 1791, Book I, § 65, p. 42)",
+      "sourceUrl": "https://archive.org/details/narrativeofbuild0000smea"
     },
     {
-      author: 'John Augustus Roebling (1869)',
-      work: 'Long and Short Span Railway Bridges',
-      excerpt: 'When parallel wire cables are spun high across a river gorge and stiffened by diagonal stays and trusses, tension and triangulation achieve clear spans unreachable by solid masonry arches.',
+      "author": "John Augustus Roebling (1855)",
+      "work": "Final Report on the Niagara Railway Suspension Bridge",
+      "excerpt": "The means employed are: Weight, girders, trusses, and stays. With these any degree of stiffness can be insured, to resist either the action of trains or the violence of storms, or even hurricanes; … And I will here observe, that no suspension bridge is safe without some of these appliances.",
+      "sourceNote": "Verbatim original English (Final Report on the Niagara Bridge, 1855; Papers and Practical Illustrations, 1856)",
+      "sourceUrl": "https://archive.org/details/paperspracticali00roeb"
     },
     {
-      author: 'Alexander von Humboldt (1845)',
-      work: 'Kosmos — Entwurf einer physischen Weltbeschreibung',
-      excerpt: 'In contemplating nature at large, no phenomenon stands isolated: winds, ocean currents, magnetic declinations, and living habitats form one interconnected web of reciprocal forces.',
+      "author": "Alexander von Humboldt (1845)",
+      "work": "Cosmos: A Sketch of a Physical Description of the Universe",
+      "excerpt": "In considering the study of physical phenomena, … we find its noblest and most important result to be a knowledge of the chain of connection, by which all natural forces are linked together, and made mutually dependent upon each other; and it is the perception of these relations that exalts our views and ennobles our enjoyments.",
+      "sourceNote": "Verbatim translation by E. C. Otté (1849) of Kosmos, Vol. 1 (1845), Introduction",
+      "sourceUrl": "https://archive.org/details/b29328895_0001"
     },
     {
-      author: 'George Perkins Marsh (1864)',
-      work: 'Man and Nature; or, Physical Geography as Modified by Human Action',
-      excerpt: 'Clearing a mountain watershed alters springs, siltation, and microclimate miles downstream; human engineering reshapes the terrestrial household on a geological scale and bears responsibility for its balance.',
+      "author": "George Perkins Marsh (1864)",
+      "work": "Man and Nature; or, Physical Geography as Modified by Human Action",
+      "excerpt": "Man is everywhere a disturbing agent. Wherever he plants his foot, the harmonies of nature are turned to discords. The proportions and accommodations which insured the stability of existing arrangements are overthrown.",
+      "sourceNote": "Verbatim original English (Man and Nature, 1864, Ch. I, p. 36)",
+      "sourceUrl": "https://archive.org/details/manandnatureorp01marsgoog"
     },
     {
-      author: 'Gustave Eiffel (1887)',
-      work: 'Lettre sur la Tour de trois cents mètres',
-      excerpt: 'Why should curves traced strictly to resist wind shear not possess their own severe beauty? When iron latticework aligns directly with lines of force, structure and form become indistinguishable.',
-    },
+      "author": "Gustave Eiffel (1887)",
+      "work": "Réponse à la protestation des artistes (Le Temps, 14 février 1887)",
+      "excerpt": "Are not the true conditions of strength always in conformity with the secret conditions of harmony? The first principle of architectural aesthetics is that the essential lines of a monument be determined by its perfect adaptation to its purpose.",
+      "sourceNote": "Direct translation of verified French original (Le Temps, 14 February 1887)",
+      "sourceUrl": "https://fr.wikisource.org/wiki/R%C3%A9ponse_de_Gustave_Eiffel_%C3%A0_la_protestation_des_artistes_du_14_f%C3%A9vrier_1887"
+    }
   ],
-  psychology: [
+  "psychology": [
     {
-      author: 'William James (1890)',
-      work: 'The Principles of Psychology',
-      excerpt: 'Consciousness, then, does not appear to itself chopped up in bits. A "river" or a "stream" are the metaphors by which it is most naturally described. In talking of it hereafter, let us call it the stream of thought, of consciousness, or of subjective life.',
+      "author": "William James (1890)",
+      "work": "The Principles of Psychology",
+      "excerpt": "Consciousness, then, does not appear to itself chopped up in bits. Such words as 'chain' or 'train' do not describe it fitly as it presents itself in the first instance. It is nothing jointed; it flows. A 'river' or a 'stream' are the metaphors by which it is most naturally described.",
+      "sourceNote": "The Principles of Psychology, Vol. I, Ch. IX ('The Stream of Thought'), p. 239 (New York: Henry Holt and Co., 1890)",
+      "sourceUrl": "https://en.wikisource.org/wiki/The_Principles_of_Psychology_(James)/Chapter_9"
     },
     {
-      author: 'Hermann von Helmholtz (1867)',
-      work: 'Treatise on Physiological Optics',
-      excerpt: 'Our sensations are simply signs of external objects, and not copies of them. A sign need have no kind of similarity with what it signifies; the only requirement is that the same object acting under the same conditions produce the same sign.',
+      "author": "Hermann von Helmholtz (1857)",
+      "work": "On the Physiological Causes of Harmony in Music",
+      "excerpt": "The sensations of our nerves of sense are mere symbols indicating certain external objects, and it is usually only after considerable practice that we acquire the power of drawing correct conclusions from our sensations respecting the corresponding objects.",
+      "sourceNote": "Popular Lectures on Scientific Subjects, Lecture III (delivered 1857), trans. E. Atkinson (London: Longmans, Green, and Co., 1873), p. 81",
+      "sourceUrl": "https://archive.org/details/popularlectureso00helm"
     },
     {
-      author: 'Gustav Theodor Fechner (1860)',
-      work: 'Elemente der Psychophysik',
-      excerpt: 'While an external physical stimulus grows in geometric progression, the intensity of inward sensation rises only in arithmetic steps—binding outer energy to inner awareness by a logarithmic law.',
+      "author": "Gustav Theodor Fechner (1860)",
+      "work": "Elemente der Psychophysik",
+      "excerpt": "This result—the belonging together of the arithmetical series of sensations and the geometrical series of stimuli—is not bound to the particular units chosen here; rather, in general, to every arithmetical series of sensations, even with other units and another difference, there corresponds a geometrical series of stimulus values.",
+      "sourceNote": "Translated from the verbatim German original (Elemente der Psychophysik, Vol. II, Ch. XVII, p. 57, Leipzig: Breitkopf und Härtel, 1860)",
+      "sourceUrl": "https://archive.org/details/10255089"
     },
     {
-      author: 'Ernst Heinrich Weber (1834)',
-      work: 'De Pulsu, Resorptione, Auditu et Tactu',
-      excerpt: 'In comparing two weights or two tones, we perceive not the absolute difference between them, but the ratio that the increment bears to the magnitude already present.',
+      "author": "Ernst Heinrich Weber (1846)",
+      "work": "Der Tastsinn und das Gemeingefühl",
+      "excerpt": "The apprehension of the ratios of whole magnitudes, without having measured the magnitudes by a smaller scale and learned the absolute difference between the two, is an exceedingly interesting psychological phenomenon. In music we apprehend tone ratios… and just so do we apprehend magnitudes of sensation or force in comparing weights.",
+      "sourceNote": "Translated from the verbatim German original (Der Tastsinn und das Gemeingefühl, 1846; Ostwald’s Klassiker ed., Leipzig: Wilhelm Engelmann, p. 147)",
+      "sourceUrl": "https://archive.org/details/tastsinnundgemei00webe"
     },
     {
-      author: 'Wilhelm Wundt (1874)',
-      work: 'Grundzüge der physiologischen Psychologie',
-      excerpt: 'By timing the fraction of a second between the flash of an instrument and the press of a telegraph key, mental apperception itself submits to chronometric measurement.',
+      "author": "Wilhelm Wundt (1874)",
+      "work": "Grundzüge der physiologischen Psychologie",
+      "excerpt": "In traversing the paths between inner and outer life, physiological psychology takes first of all those that lead from without inward. It begins with physiological processes and seeks to demonstrate how these influence the domain of inner observation; only in the second place stand for it the reactions which outer being receives from inner being.",
+      "sourceNote": "Translated from the verbatim German original (Grundzüge der physiologischen Psychologie, Einleitung, p. 2, Leipzig: Wilhelm Engelmann, 1874)",
+      "sourceUrl": "https://archive.org/details/grundzgederphy00wund"
     },
     {
-      author: 'Hermann Ebbinghaus (1885)',
-      work: 'Über das Gedächtnis',
-      excerpt: 'Forgotten syllables leave behind an invisible trace in the nervous system, measurable by the exact saving of repetitions required to relearn them days or months afterward.',
+      "author": "Hermann Ebbinghaus (1885)",
+      "work": "Über das Gedächtnis (Memory: A Contribution to Experimental Psychology)",
+      "excerpt": "Mental states of every kind,—sensations, feelings, ideas,—which were at one time present in consciousness and then have disappeared from it, have not with their disappearance absolutely ceased to exist. … in a certain manner they continue to exist, stored up, so to speak, in the memory.",
+      "sourceNote": "Memory: A Contribution to Experimental Psychology, Ch. I, §1, trans. Henry A. Ruger and Clara E. Bussenius (New York: Teachers College, Columbia University, 1913; German original 1885)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Memory:_A_Contribution_to_Experimental_Psychology/Chapter_1"
     },
     {
-      author: 'Santiago Ramón y Cajal (1894)',
-      work: 'Croonian Lecture on the Fine Structure of the Nervous System',
-      excerpt: 'Nerve cells are not fused into a continuous syncytial net, but stand as distinct arborized units touching across minute clefts, directing currents from dendrites to axonal terminals.',
+      "author": "Santiago Ramón y Cajal (1894)",
+      "work": "The Croonian Lecture: La fine structure des centres nerveux",
+      "excerpt": "The nerve cells constitute units, the neurons of Waldeyer, whose reciprocal relations consist in true articulations. … The cells are polarized, that is to say, the nervous current always enters through the protoplasmic apparatus or the cell body, and exits through the axis-cylinder, which transmits it to a new protoplasmic apparatus.",
+      "sourceNote": "Translated from the verbatim French original (Proceedings of the Royal Society of London, Vol. 55, March 8, 1894, p. 465)",
+      "sourceUrl": "https://archive.org/details/per_proceedings-of-the-royal-society-of-london_proceedings-of-the-_january-18-april-26-1894_55"
     },
     {
-      author: 'Philippe Pinel (1801)',
-      work: 'Traité médico-philosophique sur l’aliénation mentale',
-      excerpt: 'Those whom the world calls alienated have rarely lost all reason; strike off the iron chains of the asylum and converse with them patiently, and lucid intervals emerge from the storm.',
+      "author": "Philippe Pinel (1801)",
+      "work": "Traité médico-philosophique sur l’aliénation mentale (A Treatise on Insanity)",
+      "excerpt": "…men of little knowledge and less humanity… have been permitted to exercise towards their innocent prisoners a most arbitrary system of cruelty and violence; while experience affords ample and daily proofs of the happier effects of a mild, conciliating treatment, rendered effective by steady and dispassionate firmness.",
+      "sourceNote": "A Treatise on Insanity, Section II, trans. D. D. Davis, M.D. (Sheffield/London: Cadell and Davies, 1806, p. 66; French original 1801)",
+      "sourceUrl": "https://archive.org/details/treatiseoninsani00pine"
     },
     {
-      author: 'Pierre Janet (1889)',
-      work: 'L’Automatisme psychologique',
-      excerpt: 'Beneath the narrow beam of waking attention, whole constellations of memory and habit continue to calculate, write, and answer signals without the conscious self knowing their source.',
+      "author": "Pierre Janet (1893)",
+      "work": "État mental des hystériques",
+      "excerpt": "They were for us simply the manifestation of a great distraction, of a narrowing of the field of consciousness incapable of containing all psychological phenomena. … It is quite evident, even in the normal man, that a mind absorbed by an obsessive thought is less able to perceive new sensations and images.",
+      "sourceNote": "Translated from the verbatim French original (État mental des hystériques: les stigmates mentaux, Part II, Ch. I, Paris: Rueff et Cie, 1893–1894)",
+      "sourceUrl": "https://archive.org/details/etatmentaldeshy00janegoog"
     },
     {
-      author: 'Franz Brentano (1874)',
-      work: 'Psychologie vom empirischen Standpunkte',
-      excerpt: 'Every mental phenomenon is distinguished by intentionality—its directedness toward an object within itself: in presentation something is presented, in judgment something is affirmed or denied.',
+      "author": "Franz Brentano (1874)",
+      "work": "Psychologie vom empirischen Standpunkte",
+      "excerpt": "Every mental phenomenon is characterized by what the Scholastics of the Middle Ages called the intentional (or mental) inexistence of an object… In presentation something is presented, in judgment something is affirmed or denied, in love loved, in hate hated, in desire desired.",
+      "sourceNote": "Translated from the verbatim German original (Psychologie vom empirischen Standpunkte, Vol. I, Book II, Ch. 1, §5, p. 115, Leipzig: Duncker & Humblot, 1874)",
+      "sourceUrl": "https://archive.org/details/11170901"
     },
     {
-      author: 'Thomas Willis (1664)',
-      work: 'Cerebri Anatome',
-      excerpt: 'Within the convoluted vaults and arterial ring at the base of the brain, subtle animal spirits are distilled and distributed along the nerves like light reflected through chambered lenses.',
+      "author": "Thomas Willis (1664)",
+      "work": "Cerebri Anatome (The Anatomy of the Brain)",
+      "excerpt": "The reason of this difference seems to be; because placed in a more perfect brain, such as is in Man and four-footed Beasts, the animal Spirits have both their birth and exercise; viz. they are procreated in its Cortical or shelly part, and in its medullary… they are circulated and variously expanded for the acting of their faculties.",
+      "sourceNote": "Dr. Willis’s Practice of Physick, Treatise VI: Of the Anatomy of the Brain, trans. Samuel Pordage (London: T. Dring, C. Harper, and J. Leigh, 1684; Latin original 1664)",
+      "sourceUrl": "https://archive.org/details/b30324105_0003"
     },
     {
-      author: 'Johannes Peter Müller (1838)',
-      work: 'Handbuch der Physiologie des Menschen',
-      excerpt: 'Whether the optic nerve is stirred by starlight, mechanical pressure, or galvanic current, it answers solely with sensations of light; each sensory pathway speaks its own native modality.',
+      "author": "Johannes Peter Müller (1838)",
+      "work": "Handbuch der Physiologie des Menschen (Elements of Physiology)",
+      "excerpt": "The same external cause also gives rise to different sensations in each sense, according to the special endowments of its nerve. The mechanical influence of a blow, concussion, or pressure excites, for example, in the eye the sensation of light and colours.",
+      "sourceNote": "Elements of Physiology, Vol. II, Book V ('Of the Senses', Preliminary Considerations, Law III), trans. William Baly (London: Taylor and Walton, 1838–1842)",
+      "sourceUrl": "https://archive.org/details/b21307039_0002"
     },
     {
-      author: 'Franciscus Cornelis Donders (1868)',
-      work: 'Over de snelheid van psychische processen',
-      excerpt: 'Subtracting the simple reaction time from the time needed to discriminate between two signals isolates the pure duration required by the mind to make a single choice.',
+      "author": "Franciscus Cornelis Donders (1868)",
+      "work": "Die Schnelligkeit psychischer Processe",
+      "excerpt": "Here the physiological time was determined for simple reaction to light and for differential reaction to red and to white light. … The decision of a dilemma and of the corresponding signal required more time here than in the preceding experiments: on average for five persons it amounted to 0.154 seconds.",
+      "sourceNote": "Translated from the verbatim German original (Archiv für Anatomie, Physiologie und wissenschaftliche Medicin, 1868, p. 666)",
+      "sourceUrl": "https://archive.org/details/archivfranatom1868leip"
     },
     {
-      author: 'Emil Kraepelin (1883)',
-      work: 'Compendium der Psychiatrie',
-      excerpt: 'Only by following the long-term course and outcome of mental disturbances across years—rather than cataloging isolated moments of delirium—do true clinical natural kinds come into focus.',
+      "author": "Emil Kraepelin (1899)",
+      "work": "Psychiatrie: Ein Lehrbuch für Studirende und Aerzte",
+      "excerpt": "Today, indeed, the example of dementia paralytica alone should teach that there are simply no isolated infallible signs in the domain of insanity, but that only the total clinical picture of a case in its development from beginning to end can justify uniting it with other observations of the same kind.",
+      "sourceNote": "Translated from the verbatim German original (Psychiatrie: Ein Lehrbuch für Studirende und Aerzte, 6th ed., Vol. II, 'Die Eintheilung der Seelenstörungen', p. 4, Leipzig: J. A. Barth, 1899)",
+      "sourceUrl": "https://archive.org/details/psychiatrieeinle02krae"
     },
     {
-      author: 'Hippocrates of Kos (c. 400 BCE)',
-      work: 'De Morbo Sacro (On the Sacred Disease)',
-      excerpt: 'From the brain, and from the brain alone, arise our pleasures, joys, laughter, and jests, as well as our sorrows, pains, griefs, and tears; through it we think, see, hear, and judge.',
+      "author": "Hippocrates of Kos (c. 400 BCE)",
+      "work": "De Morbo Sacro (On the Sacred Disease)",
+      "excerpt": "And men ought to know that from nothing else but thence… come joys, delights, laughter and sports, and sorrows, griefs, despondency, and lamentations. And by this, in an especial manner, we acquire wisdom and knowledge, and see and hear, and know what are foul and what are fair, what are bad and what are good…",
+      "sourceNote": "The Genuine Works of Hippocrates, Vol. II, On the Sacred Disease, trans. Francis Adams (London: Sydenham Society, 1849), p. 853 ('thence' referring to the brain)",
+      "sourceUrl": "https://archive.org/details/b33291408_0004"
     },
     {
-      author: 'Julien Offray de La Mettrie (1747)',
-      work: 'L’Homme Machine',
-      excerpt: 'The human body is a timepiece wound by its own vital springs; if the balance wheel of the brain is quickened or slowed by a grain of fever, the whole dial of thought shifts pace.',
+      "author": "Julien Offray de La Mettrie (1747)",
+      "work": "L’Homme Machine",
+      "excerpt": "The human body is a machine which winds its own springs: the living image of perpetual motion. Nourishment keeps up what fever excites. Without it, the soul languishes, falls into fury, and dies dejected. It is a taper whose light flares up at the very moment it goes out.",
+      "sourceNote": "Translated from the verbatim French original (L’Homme Machine, Leyde: Élie Luzac, 1748 [composed 1747])",
+      "sourceUrl": "https://fr.wikisource.org/wiki/L%E2%80%99Homme_machine_(1748)/L%E2%80%99Homme_machine"
     },
     {
-      author: 'Alexander Bain (1855)',
-      work: 'The Senses and the Intellect',
-      excerpt: 'Memory and habit depend upon shifting the relative strengths of junctions where nervous currents divide—anticipating in living tissue a calculus of weighted connections.',
-    },
+      "author": "Alexander Bain (1873)",
+      "work": "Mind and Body: The Theories of Their Relation",
+      "excerpt": "For every act of memory, every exercise of bodily aptitude, every habit, recollection, train of ideas, there is a specific grouping, or co-ordination, of sensations and movements, by virtue of specific growths in the cell junctions.",
+      "sourceNote": "Mind and Body: The Theories of Their Relation, Ch. V ('The Intellect'), p. 91 (New York: D. Appleton and Co., 1873)",
+      "sourceUrl": "https://archive.org/details/bub_gb_gzGisoh8KRoC"
+    }
   ],
-  sds: [
+  "sds": [
     {
-      author: 'Marquis de Condorcet (1785)',
-      work: 'Essay on the Application of Analysis to Majority Decisions',
-      excerpt: 'One may observe that the majority preference among three alternatives can form a cycle, wherein A is preferred to B, B to C, and C to A; thus collective judgment obeys laws stranger than individual reason.',
+      "author": "Marquis de Condorcet (1785)",
+      "work": "Essai sur l’application de l’analyse à la probabilité des décisions rendues à la pluralité des voix",
+      "excerpt": "It remains for us to give one final example: the case of an election among three candidates, whom we shall call A, B, C. … The third, formed of the three propositions A is better than B, C is better than A, B is better than C, is evidently such that from any two of the three propositions… results a conclusion contrary to the third.",
+      "sourceNote": "Translated from the verbatim French original (Essai sur l’application de l’analyse…, Discours préliminaire, pp. lvi–lvii, Paris: Imprimerie Royale, 1785)",
+      "sourceUrl": "https://archive.org/details/essaisurlapplica00cond"
     },
     {
-      author: 'Adam Smith (1759)',
-      work: 'The Theory of Moral Sentiments',
-      excerpt: 'How selfish soever man may be supposed, there are evidently some principles in his nature, which interest him in the fortune of others, and render their happiness necessary to him, though he derives nothing from it except the pleasure of seeing it.',
+      "author": "Adam Smith (1759)",
+      "work": "The Theory of Moral Sentiments",
+      "excerpt": "How selfish soever man may be supposed, there are evidently some principles in his nature, which interest him in the fortune of others, and render their happiness necessary to him, though he derives nothing from it except the pleasure of seeing it.",
+      "sourceNote": "The Theory of Moral Sentiments, Part I, Section I, Ch. I ('Of Sympathy'), §1 (London: A. Millar, 1759)",
+      "sourceUrl": "https://en.wikisource.org/wiki/The_Theory_of_Moral_Sentiments/Part_I"
     },
     {
-      author: 'Daniel Bernoulli (1738)',
-      work: 'Specimen Theoriae Novae de Mensura Sortis',
-      excerpt: 'The moral value of a small gain in wealth is inversely proportional to the fortune one already holds; rational choice weighs expected utility rather than raw mathematical expectation.',
+      "author": "Daniel Bernoulli (1738)",
+      "work": "Specimen Theoriae Novae de Mensura Sortis",
+      "excerpt": "Value must not be estimated from the price of a thing, but from the utility that each person derives from it. Price is estimated from the thing itself and is the same for all, utility from each one's condition. Thus without doubt a gain of a thousand ducats matters more to a poor man than to a rich one, though the price is the same for both.",
+      "sourceNote": "Translated from the verbatim Latin original (Commentarii Academiae Scientiarum Imperialis Petropolitanae, Tomus V, §3, p. 176, St. Petersburg, 1738)",
+      "sourceUrl": "https://archive.org/details/SpecimenTheoriaeNovaeDeMensuraSortis"
     },
     {
-      author: 'Charles-Louis de Secondat, Baron de Montesquieu (1748)',
-      work: 'De l’esprit des lois',
-      excerpt: 'Laws are the necessary relations arising from the nature of things; to prevent the abuse of authority, institutional design must arrange matters so that power checks power.',
+      "author": "Charles-Louis de Secondat, Baron de Montesquieu (1748)",
+      "work": "De l’esprit des lois (The Spirit of Laws)",
+      "excerpt": "It is there only when there is no abuse of power: but constant experience shews us, that every man invested with power is apt to abuse it; he pushes on till he comes to the utmost limit. … To prevent the abuse of power, it is necessary that by the very disposition of things power should be a check to power.",
+      "sourceNote": "The Spirit of Laws, Vol. I, Book XI, Ch. IV, trans. Thomas Nugent (London: J. Nourse and P. Vaillant, 1758; French original 1748)",
+      "sourceUrl": "https://en.wikisource.org/wiki/The_Spirit_of_Laws_(1758)/Book_XI"
     },
     {
-      author: 'Antoine Augustin Cournot (1838)',
-      work: 'Recherches sur les principes mathématiques de la théorie des richesses',
-      excerpt: 'When two independent producers supply the same market, each adjusts output to the anticipated response of the other until both settle at a determinate equilibrium neither wishes unilaterally to leave.',
+      "author": "Antoine Augustin Cournot (1838)",
+      "work": "Recherches sur les principes mathématiques de la théorie des richesses",
+      "excerpt": "But these successive reactions, far from bringing both producers nearer to the original condition [of monopoly], will separate them further and further from it. In other words, this condition is not one of stable equilibrium; and, although the most favourable for both producers, it can only be maintained by means of a formal engagement…",
+      "sourceNote": "Researches into the Mathematical Principles of the Theory of Wealth, Ch. VII ('Of the Competition of Producers'), §44, p. 83, trans. Nathaniel T. Bacon (New York: Macmillan, 1897; French original 1838)",
+      "sourceUrl": "https://archive.org/details/bub_gb_AGoGpyJY_SAC"
     },
     {
-      author: 'Francis Ysidro Edgeworth (1881)',
-      work: 'Mathematical Psychics',
-      excerpt: 'Between two isolated bargainers lies a contract curve of allocations where neither can be made better off without diminishing the satisfaction of the other; as traders multiply, indeterminacy narrows.',
+      "author": "Francis Ysidro Edgeworth (1881)",
+      "work": "Mathematical Psychics",
+      "excerpt": "Contract without competition is indeterminate… Contract with perfect competition is perfectly determinate… Contract with more or less perfect competition is less or more indeterminate. … Exchange of two commodities is a particular case of this kind of contract.",
+      "sourceNote": "Mathematical Psychics: An Essay on the Application of Mathematics to the Moral Sciences, Part II ('Economical Calculus'), p. 20 (London: C. Kegan Paul & Co., 1881)",
+      "sourceUrl": "https://archive.org/details/mathematicalpsyc00edgeuoft"
     },
     {
-      author: 'William Stanley Jevons (1871)',
-      work: 'The Theory of Political Economy',
-      excerpt: 'Value depends entirely upon final degree of utility: not the total usefulness of water or iron in the abstract, but the marginal increment added or lost at the boundary of choice.',
+      "author": "William Stanley Jevons (1871)",
+      "work": "The Theory of Political Economy",
+      "excerpt": "The keystone of the whole Theory of Exchange, and of the principal problems in Political Economy, lies in this proposition — The ratio of exchange of any two commodities will be inversely as the final degrees of utility of the quantities of commodity available for consumption after the exchange is effected.",
+      "sourceNote": "The Theory of Political Economy, Ch. IV ('Theory of Exchange'), pp. 95–96 (London: Macmillan and Co., 1871)",
+      "sourceUrl": "https://archive.org/details/theoryofpolitica00jevouoft"
     },
     {
-      author: 'John Stuart Mill (1843)',
-      work: 'A System of Logic, Ratiocinative and Inductive',
-      excerpt: 'Where controlled experiment is impracticable in human affairs, the joint methods of agreement, difference, and concomitant variations must untangle compound social causes.',
+      "author": "John Stuart Mill (1843)",
+      "work": "A System of Logic, Ratiocinative and Inductive",
+      "excerpt": "If an instance in which the phenomenon under investigation occurs, and an instance in which it does not occur, have every circumstance in common save one, that one occurring only in the former; the circumstance in which alone the two instances differ, is the effect, or the cause, or an indispensable part of the cause, of the phenomenon.",
+      "sourceNote": "A System of Logic, Ratiocinative and Inductive, Book III, Ch. VIII ('Of the Four Methods of Experimental Inquiry'), §2, Second Canon (London, 1843)",
+      "sourceUrl": "https://en.wikisource.org/wiki/A_System_of_Logic,_Ratiocinative_and_Inductive/Chapter_23"
     },
     {
-      author: 'Émile Durkheim (1895)',
-      work: 'Les Règles de la méthode sociologique',
-      excerpt: 'Whenever individuals combine into a society, shared norms, languages, and obligations crystallize that exist outside any single consciousness and must be studied as objective social facts.',
+      "author": "Émile Durkheim (1895)",
+      "work": "Les Règles de la méthode sociologique",
+      "excerpt": "A social fact is every way of acting, fixed or not, capable of exercising on the individual an external constraint; or again, every way of acting which is general throughout a given society, while at the same time existing in its own right independent of its individual manifestations.",
+      "sourceNote": "Translated from the verbatim French original (Les Règles de la méthode sociologique, Ch. I, 'Qu’est-ce qu’un fait social?', p. 19, Paris: Félix Alcan, 1895)",
+      "sourceUrl": "https://archive.org/details/lesrglesdelam00durkuoft"
     },
     {
-      author: 'Vilfredo Pareto (1896)',
-      work: 'Cours d’économie politique',
-      excerpt: 'Across diverse eras and nations, distributions of resources and influence rarely follow a symmetric bell curve, exhibiting instead a persistent power-law tail stretching across scales.',
+      "author": "Vilfredo Pareto (1897)",
+      "work": "Cours d’économie politique",
+      "excerpt": "In what follows, we denote by x a certain income, and by N the number of taxpayers having an income above x. … On AB let us plot the logarithms of x, on AC the logarithms of N. We are at once struck by the fact that the points thus determined have a very marked tendency to arrange themselves in a straight line.",
+      "sourceNote": "Translated from the verbatim French original (Cours d’économie politique, Tome II, Book III, Ch. I, 'La courbe des revenus', §958, pp. 304–305, Lausanne: F. Rouge, 1897)",
+      "sourceUrl": "https://archive.org/details/fp-0148-2"
     },
     {
-      author: 'Jean-Jacques Rousseau (1762)',
-      work: 'Du contrat social',
-      excerpt: 'Suppose a band of hunters must encircle a stag together while a hare darts past within reach of one: collective coordination falters the instant short-sighted certainty tempts defection.',
-    },
+      "author": "Jean-Jacques Rousseau (1755)",
+      "work": "Discours sur l’origine et les fondements de l’inégalité parmi les hommes",
+      "excerpt": "If a deer was to be taken, every one saw that, in order to succeed, he must abide faithfully by his post: but if a hare happened to come within the reach of any one of them, it is not to be doubted that he pursued it without scruple, and, having seized his prey, cared very little, if by so doing he caused his companions to miss theirs.",
+      "sourceNote": "Discourse on the Origin of Inequality Among Men, Part II, trans. G. D. H. Cole (London: J. M. Dent, Everyman’s Library, 1913; French original 1755)",
+      "sourceUrl": "https://en.wikisource.org/wiki/Discourse_on_the_Origin_of_Inequality_Among_Men/Part_II"
+    }
   ],
-  architecture: [
+  "architecture": [
     {
-      author: 'Leon Battista Alberti (1452)',
-      work: 'De Re Aedificatoria',
-      excerpt: 'Beauty is a form of sympathy and consonance of the parts within a body, according to definite number, outline, and position, as dictated by concinnitas, the absolute and fundamental rule in Nature.',
+      "author": "Leon Battista Alberti (1452)",
+      "work": "De Re Aedificatoria",
+      "excerpt": "Yet for brevity's sake we shall define it thus: that beauty is a certain reasoned harmony of all the parts within that to which they belong, such that nothing could be added, diminished, or altered without rendering it less worthy of approval.",
+      "sourceNote": "Translated from the verbatim Latin original defining concinnitas (De Re Aedificatoria Libri Decem, Book VI, Ch. 2, composed c. 1452, first printed 1485; Strasbourg ed., 1541)",
+      "sourceUrl": "https://archive.org/details/dereaedificatori00albe"
     },
     {
-      author: 'John Ruskin (1849)',
-      work: 'The Seven Lamps of Architecture',
-      excerpt: 'When we build, let us think that we build for ever. Let it not be for present delight, nor for present use alone; let it be such work as our descendants will thank us for, and let us think, as we lay stone on stone, that a time is to come when those stones will be held sacred.',
+      "author": "John Ruskin (1849)",
+      "work": "The Seven Lamps of Architecture",
+      "excerpt": "Therefore, when we build, let us think that we build for ever. Let it not be for present delight, nor for present use alone; let it be such work as our descendants will thank us for, and let us think, as we lay stone on stone, that a time is to come when those stones will be held sacred because our hands have touched them…",
+      "sourceNote": "The Seven Lamps of Architecture, Ch. VI ('The Lamp of Memory'), §X, pp. 171–172 (London: Smith, Elder, and Co., 1849)",
+      "sourceUrl": "https://archive.org/details/sevenlampsofarch00ruskrich"
     },
     {
-      author: 'Étienne-Louis Boullée (c. 1793)',
-      work: 'Architecture, essai sur l’art (Cenotaph for Newton)',
-      excerpt: 'Imagine a vast hollow sphere pierced by slender apertures through which exterior daylight pricks out the exact constellations—immersing the visitor inside the geometry of the heavens.',
+      "author": "Étienne-Louis Boullée (1784)",
+      "work": "Architecture, essai sur l’art (Cénotaphe à Newton)",
+      "excerpt": "O Newton! If by the extent of your enlightenment and the sublimity of your genius you have determined the figure of the earth, I have conceived the project of enveloping you in your discovery. It is, in a way, to have enveloped you in yourself. … Following these views, I wished by the figure of the earth to characterize your sepulchre.",
+      "sourceNote": "Translated from the verbatim French original (Architecture, essai sur l’art, 'À Newton', MS Français 9153, Bibliothèque nationale de France; project 1784, treatise c. 1793)",
+      "sourceUrl": "https://archive.org/details/boulleestreatise0000hele"
     },
     {
-      author: 'Andrea Palladio (1570)',
-      work: 'I Quattro Libri dell’Architettura',
-      excerpt: 'Just as musical intervals of the diapason, diapente, and diatessaron delight the ear by simple integer ratios, so rooms proportioned in length, breadth, and height bring quiet harmony to the eye.',
+      "author": "Andrea Palladio (1570)",
+      "work": "I Quattro Libri dell’Architettura",
+      "excerpt": "As for the beauty of an Edifice, it consists in an exact Proportion of the parts within themselves, and of each part with the whole: for a fine Building ought to appear as an entire and perfect body, wherein every member agrees with its fellow, and each so well with the whole, that it may seem absolutely necessary to the being of the same.",
+      "sourceNote": "The Architecture of A. Palladio, in Four Books, Book I, Ch. I, p. 1, trans. Nicholas Du Bois / ed. Giacomo Leoni (London, 1721; Italian original 1570)",
+      "sourceUrl": "https://archive.org/details/architectureofap0001pall"
     },
     {
-      author: 'Eugène Viollet-le-Duc (1863)',
-      work: 'Entretiens sur l’architecture',
-      excerpt: 'Every architectural member should declare honestly the load it carries and the material from which it is wrought—iron ribs and masonry vaults working together without disguise.',
+      "author": "Eugène Viollet-le-Duc (1863)",
+      "work": "Entretiens sur l’architecture (Discourses on Architecture)",
+      "excerpt": "There are two ways of expressing truth in architecture: it must be true according to the programme of requirements, and true according to the methods and means of construction. … To be true according to the methods and means of construction, is to employ materials with a due regard for their qualities and capacities.",
+      "sourceNote": "Discourses on Architecture, Lecture X, pp. 474–475, trans. Henry Van Brunt (Boston: James R. Osgood and Co., 1875; French original Tome I, 1863)",
+      "sourceUrl": "https://archive.org/details/discoursesonarch00violuoft"
     },
     {
-      author: 'Gottfried Semper (1851)',
-      work: 'Die vier Elemente der Baukunst',
-      excerpt: 'Around the central hearth gather mounded foundation, timber roof-frame, and woven enclosure: even stone walls retain in their polychrome ornament the memory of knotted textiles.',
+      "author": "Gottfried Semper (1851)",
+      "work": "Die vier Elemente der Baukunst",
+      "excerpt": "Around the hearth the first groups assembled… It is the first and most important, the moral element of architecture. Around it group three other elements, as it were the protective negations, the defenders against the three elements of nature hostile to the fire of the hearth: namely, the roof, the enclosure, and the mound.",
+      "sourceNote": "Translated from the verbatim German original (Die vier Elemente der Baukunst, Section V, p. 55, Braunschweig: Friedrich Vieweg und Sohn, 1851)",
+      "sourceUrl": "https://archive.org/details/dievierelemente00sempgoog"
     },
     {
-      author: 'Rafael Guastavino (1893)',
-      work: 'Essay on the Theory and History of Cohesive Construction',
-      excerpt: 'Thin terracotta tiles laid flat in overlapping herringbone courses with quick-setting mortar bind into a monolithic shell—light, fireproof, and self-supporting across wide halls.',
-    },
+      "author": "Rafael Guastavino (1893)",
+      "work": "Essay on the Theory and History of Cohesive Construction",
+      "excerpt": "…the first, or mechanical, system is that where all the pieces can be separated one by one and then rebuilt in the same or similar manner. To this class belong the pyramids of Egypt and the Greek temples, etc. In \"Cohesive Construction,\" on the contrary, the components cannot be separated without destroying the integral mass.",
+      "sourceNote": "Essay on the Theory and History of Cohesive Construction, Applied Especially to the Timbrel Vault, Part II, §39, p. 46 (Boston: Ticknor and Co., 1893)",
+      "sourceUrl": "https://archive.org/details/cu31924022866440"
+    }
   ],
-  dietrich: [
+  "dietrich": [
     {
-      author: 'Francis Bacon (1627)',
-      work: 'New Atlantis — Salomon’s House',
-      excerpt: 'The End of our Foundation is the knowledge of Causes, and secret motions of things; and the enlarging of the bounds of Human Empire, to the effecting of all things possible. We have also sound-houses, perspective-houses, and engines of swift motion.',
+      "author": "Francis Bacon (1627)",
+      "work": "New Atlantis — Salomon’s House",
+      "excerpt": "The end of our foundation is the knowledge of causes, and secret motions of things; and the enlarging of the bounds of human empire, to the effecting of all things possible.",
+      "sourceNote": "Verbatim from Francis Bacon, The New Atlantis (1627), speech of the Father of Salomon's House.",
+      "sourceUrl": "https://en.wikisource.org/wiki/The_New_Atlantis"
     },
     {
-      author: 'Paracelsus (1569)',
-      work: 'Archidoxis of Alchemy',
-      excerpt: 'Nature brings nothing to light that is at once completed in itself; rather, man must bring it to perfection. This perfection is called Alchemy: separating the pure quintessence from the coarse husk of matter.',
+      "author": "Paracelsus (1543)",
+      "work": "Coelum Philosophorum, or Book of Vexations",
+      "excerpt": "Destruction perfects that which is good; for the good cannot appear on account of that which conceals it. The good is least good whilst it is thus concealed. The concealment must be removed that so the good may be able freely to appear in its own brightness.",
+      "sourceNote": "Verbatim from Arthur Edward Waite's public-domain translation in The Hermetic and Alchemical Writings of Paracelsus, Vol. I (1894), p. 5.",
+      "sourceUrl": "https://archive.org/details/cu31924092287121"
     },
     {
-      author: 'Helena Blavatsky (1888)',
-      work: 'The Secret Doctrine',
-      excerpt: 'An Omnipresent, Eternal, Boundless, and Immutable Principle on which all speculation is impossible, since it transcends the power of human conception and could only be dwarfed by any human expression or similitude.',
+      "author": "Helena Blavatsky (1888)",
+      "work": "The Secret Doctrine, Vol. I — Proem",
+      "excerpt": "An Omnipresent, Eternal, Boundless and Immutable Principle, on which all speculation is impossible, since it transcends the power of human conception and can only be dwarfed by any human expression or similitude.",
+      "sourceNote": "Verbatim from Helena Petrovna Blavatsky, The Secret Doctrine, Vol. I (1888; 1893 ed.), Proem, First Fundamental Proposition.",
+      "sourceUrl": "https://archive.org/details/in.ernet.dli.2015.47965"
     },
     {
-      author: 'Christiaan Huygens (1698)',
-      work: 'Cosmotheoros (Conjectures Concerning the Planetary Worlds)',
-      excerpt: 'Who that beholds the vast globes of Jupiter and Saturn, attended by their retinues of moons, can persuade himself that all those worlds were hung in space merely to twinkle faintly for Earth?',
+      "author": "Christiaan Huygens (1698)",
+      "work": "Cosmotheoros (The Celestial Worlds Discover’d)",
+      "excerpt": "A Man that is of Copernicus’s Opinion, that this Earth of ours is a Planet, carry’d round and enlighten’d by the Sun, like the rest of the Planets, cannot but sometimes think, that it’s not improbable that the rest of the Planets have their Dress and Furniture, and perhaps their Inhabitants too as well as this Earth of ours…",
+      "sourceNote": "Verbatim from the anonymous public-domain English translation, The Celestial Worlds Discover'd (London, 1698; 2nd ed. 1722), Book I, pp. 1–2.",
+      "sourceUrl": "https://archive.org/details/b30537009_0001"
     },
     {
-      author: 'Giordano Bruno (1584)',
-      work: 'De l’infinito, universo et mondi',
-      excerpt: 'There is no outer crystal rim to the cosmos, nor any privileged center: innumerable suns burn across boundless ether, and around them circle earths inhabited according to their own natures.',
+      "author": "Giordano Bruno (1584)",
+      "work": "De l’infinito, universo et mondi",
+      "excerpt": "One, therefore, is the sky, the immense space, the bosom, the universal container, the ethereal region through which the whole courses and moves. There innumerable stars, constellations, globes, suns, and earths are sensibly seen, and infinite ones are reasonably inferred.",
+      "sourceNote": "Translated from the verbatim Italian original (De l'infinito, universo e mondi, 1584, Dialogo terzo: 'Uno dunque è il cielo, il spacio immenso…').",
+      "sourceUrl": "https://it.wikisource.org/wiki/De_l%27infinito,_universo_e_mondi/Dialogo_terzo"
     },
     {
-      author: 'Johannes Kepler (1619)',
-      work: 'Harmonices Mundi, Book V',
-      excerpt: 'Comparing the extreme angular velocities of the planets at perihelion and aphelion reveals a silent polyphony—Saturn, Jupiter, and Mars tracing intervals perceptible not to the ear, but to intellect.',
+      "author": "Johannes Kepler (1619)",
+      "work": "Harmonices Mundi, Book V, Chapter VII",
+      "excerpt": "The movements of the heavens, therefore, are nothing else than a certain perennial polyphony (intelligible, not vocal), tending through dissonant tensions toward certain and prescribed cadences, each of six terms like voices, and by those notes marking out and distinguishing the immensity of time.",
+      "sourceNote": "Translated from the verbatim Latin original (Harmonices Mundi, 1619, Liber V, Cap. VII; Opera Omnia, Vol. V, 1864: 'nihil aliud sunt motus coelorum, quam perennis quidam concentus…').",
+      "sourceUrl": "https://archive.org/details/operaomniaedidit05kepluoft"
     },
     {
-      author: 'Athanasius Kircher (1665)',
-      work: 'Mundus Subterraneus',
-      excerpt: 'Deep beneath mountain chains run branching galleries of fire and water, linked like alchemical retorts and siphons in a single planetary laboratory that never ceases distilling.',
+      "author": "Athanasius Kircher (1665)",
+      "work": "Mundus Subterraneus",
+      "excerpt": "For the Subterranean World is like a certain distilling furnace, in which fire and water conjoined—by means of spirits, vapors, and exhalations through innumerable channels into the hidden receptacles of diverse mountains and subterranean caverns, which are like so many alembics—contrive all the works of mineral nature.",
+      "sourceNote": "Translated from the verbatim Latin original (Mundus Subterraneus, Tomus I, 1665: 'Est enim Subterraneus Mundus instar distillatoriae cujusdam fornacis…').",
+      "sourceUrl": "https://archive.org/details/chepfl-lipr-AXC15_01"
     },
     {
-      author: 'Robert Fludd (1617)',
-      work: 'Utriusque Cosmi Maioris Scilicet et Minoris Metaphysica',
-      excerpt: 'Stretch a single celestial monochord from the dense earth up through the spheres of water, air, and empyrean light, and every octave divides matter and spirit in harmonic proportion.',
+      "author": "Robert Fludd (1617)",
+      "work": "Utriusque Cosmi Maioris Scilicet et Minoris Metaphysica",
+      "excerpt": "For the instrument of this melody, namely the machine of the world, is like a monochord, whose string, through which the concord of the parts is introduced, is the intermediate matter of the whole world. And the author in this music is the soul of the world, or essential light.",
+      "sourceNote": "Translated from the verbatim Latin original (Utriusque Cosmi… Historia, Tomus I, 1617: 'Hujus namque melodiae instrumentum, machina scilicet mundi, est quasi monochordum…').",
+      "sourceUrl": "https://archive.org/details/utriusquecosmima01flud"
     },
     {
-      author: 'Isaac Newton (1704)',
-      work: 'Opticks, Book III, Query 31',
-      excerpt: 'Have not the small Particles of Bodies certain Powers, Virtues, or Forces, by which they act at a distance—producing not only the attractions of gravity and magnetism, but all chymical operations?',
+      "author": "Isaac Newton (1704)",
+      "work": "Opticks, Book III, Query 31",
+      "excerpt": "Have not the small Particles of Bodies certain Powers, Virtues, or Forces, by which they act at a distance, not only upon the Rays of Light for reflecting, refracting, and inflecting them, but also upon one another for producing a great Part of the Phænomena of Nature?",
+      "sourceNote": "Verbatim from Isaac Newton, Opticks (1704; 4th ed. 1730), Book III, Part I, Query 31.",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/33504"
     },
     {
-      author: 'Robert Boyle (1661)',
-      work: 'The Sceptical Chymist',
-      excerpt: 'Let us not take the three principles of salt, sulphur, and mercury upon trust from smoky furnaces, until balance and air-pump resolve mixed bodies into truly simple corpuscles.',
+      "author": "Robert Boyle (1661)",
+      "work": "The Sceptical Chymist",
+      "excerpt": "I now mean by Elements, as those Chymists that speak plainest do by their Principles, certain Primitive and Simple, or perfectly unmingled bodies; which not being made of any other bodies, or of one another, are the Ingredients of which all those call'd perfectly mixt Bodies are immediately compounded, and into which they are ultimately resolved…",
+      "sourceNote": "Verbatim from Robert Boyle, The Sceptical Chymist (London, 1661), Part VI.",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/22914"
     },
     {
-      author: 'Antoine-Laurent de Lavoisier (1789)',
-      work: 'Traité élémentaire de chimie',
-      excerpt: 'In every artificial or natural transmutation nothing is created and nothing lost: an exact equation always subsists between the weights of the elements before and after the reaction.',
+      "author": "Antoine-Laurent de Lavoisier (1789)",
+      "work": "Traité élémentaire de chimie",
+      "excerpt": "For nothing is created, either in the operations of art or in those of nature, and it may be laid down as a principle that in every operation there is an equal quantity of matter before and after the operation; that the quality and quantity of the principles remain the same, and that there are only changes and modifications.",
+      "sourceNote": "Translated from the verbatim French original (Traité élémentaire de chimie, 1789, Partie I, Chapitre XIII: 'car rien ne se crée, ni dans les opérations de l’art, ni dans celles de la nature…').",
+      "sourceUrl": "https://fr.wikisource.org/wiki/Trait%C3%A9_%C3%A9l%C3%A9mentaire_de_chimie/Partie_1/Chapitre_13"
     },
     {
-      author: 'Dmitri Ivanovich Mendeleev (1869)',
-      work: 'On the Correlation of the Properties and Atomic Weights of the Elements',
-      excerpt: 'Arranged in order of increasing atomic weight, the elements display an unmistakable periodicity of chemical character—leaving vacant cells whose undiscovered occupants can be predicted beforehand.',
+      "author": "Dmitri Ivanovich Mendeleev (1869)",
+      "work": "On the Correlation of the Properties and Atomic Weights of the Elements",
+      "excerpt": "1. The elements, if arranged according to their atomic weights, exhibit an evident periodicity of properties. … 6. We must expect the discovery of many yet unknown elements, for example, elements analogous to aluminium and silicon, whose atomic weight would be between 65 and 75.",
+      "sourceNote": "Verbatim from Mendeleev's English rendering of his 1869 conclusions in his Faraday Lecture, 'The Periodic Law of the Chemical Elements,' Journal of the Chemical Society, Vol. 55 (1889), pp. 635–636.",
+      "sourceUrl": "https://archive.org/details/sim_journal-of-the-chemical-society-transactions_1889_55"
     },
     {
-      author: 'Bernard le Bovier de Fontenelle (1686)',
-      work: 'Entretiens sur la pluralité des mondes',
-      excerpt: 'All philosophy rests on two things only—curious minds and nearsighted eyes: we wish to know more than we see, and behind the painted curtain of the night sky turn pulleys and counterweights.',
+      "author": "Bernard le Bovier de Fontenelle (1686)",
+      "work": "Entretiens sur la pluralité des mondes",
+      "excerpt": "All philosophy, I told her, is founded upon two things only: that we have a curious mind and poor eyes; for if you had better eyes than you have, you would see plainly whether the stars are suns that light so many worlds or whether they are not…; but we wish to know more than we see: there lies the difficulty.",
+      "sourceNote": "Translated from the verbatim French original (Entretiens sur la pluralité des mondes, 1686, Premier soir: 'Toute la philosophie, lui dis-je, n’est fondée que sur deux choses…').",
+      "sourceUrl": "https://fr.wikisource.org/wiki/Entretiens_sur_la_pluralit%C3%A9_des_mondes/Premier_soir"
     },
     {
-      author: 'Camille Flammarion (1862)',
-      work: 'La Pluralité des mondes habités',
-      excerpt: 'Across the gulfs separating star from star, light and electromagnetic undulations travel as patient messengers, carrying the history of worlds long after their oceans have cooled.',
+      "author": "Camille Flammarion (1862)",
+      "work": "La Pluralité des mondes habités",
+      "excerpt": "The time has come when man may cast off that mantle of purple in which he had hitherto proudly clothed himself, when, examining his true condition and his true grandeur, he perceives the absurdity of his former notions and no longer regards his small personality as the goal of the divine work.",
+      "sourceNote": "Translated from the verbatim French original (La Pluralité des mondes habités, 1862 [2nd ed. 1864], Préface: 'L’époque est venue où l’homme peut dépouiller ce manteau de pourpre…').",
+      "sourceUrl": "https://fr.wikisource.org/wiki/La_Pluralit%C3%A9_des_mondes_habit%C3%A9s/Pr%C3%A9face"
     },
     {
-      author: 'Lucius Annaeus Seneca (c. 65)',
-      work: 'Naturales Quaestiones, Book VII',
-      excerpt: 'A day will come when things now hidden will be brought forth by the long diligence of centuries, and our descendants will marvel that truths so plain escaped us.',
+      "author": "Lucius Annaeus Seneca (c. 65)",
+      "work": "Naturales Quaestiones, Book VII",
+      "excerpt": "A time will come when day and the diligence of a longer age will draw forth into the light those things that now lie hidden; a single lifetime does not suffice for the investigation of matters so great… A time will come when our descendants will marvel that we did not know things so plain.",
+      "sourceNote": "Translated from the verbatim Latin original (Quaestiones Naturales, Liber VII, 25.4–5: 'Veniet tempus quo ista quae nunc latent in lucem dies extrahat…').",
+      "sourceUrl": "https://la.wikisource.org/wiki/Quaestiones_Naturales/Liber_VII"
     },
     {
-      author: 'Galileo Galilei (1610)',
-      work: 'Sidereus Nuncius (The Starry Messenger)',
-      excerpt: 'Directing the perspicillum toward Jupiter on the seventh of January, I perceived three little stars beside him aligned parallel to the ecliptic, shifting night by night in unmistakable orbits.',
+      "author": "Galileo Galilei (1610)",
+      "work": "Sidereus Nuncius (The Starry Messenger)",
+      "excerpt": "On the seventh day of January in the present year 1610, at the first hour of the following night, while I was viewing the heavenly stars through a spyglass, Jupiter presented himself; and having prepared for myself a most excellent instrument…, I perceived three little stars standing beside him, small indeed, yet very bright.",
+      "sourceNote": "Translated from the verbatim Latin original (Sidereus Nuncius, Venice, 1610: 'Die itaque septima Ianuarii, instantis anni millesimi sexcentesimi decimi…').",
+      "sourceUrl": "https://la.wikisource.org/wiki/Sidereus_Nuncius"
     },
     {
-      author: 'Nicolaus Copernicus (1543)',
-      work: 'De Revolutionibus Orbium Coelestium',
-      excerpt: 'Seated as upon a royal throne at the center of the temple, the Sun governs the family of planets wheeling around it, each completing its circuit in a period proportioned to its distance.',
+      "author": "Nicolaus Copernicus (1543)",
+      "work": "De Revolutionibus Orbium Coelestium, Book I, Chapter X",
+      "excerpt": "In the middle of all things, however, resides the Sun. For who, in this most beautiful temple, would place this lamp in another or better site than that from which it can illuminate the whole at once? … Thus indeed, as if seated upon a royal throne, the Sun governs the family of stars wheeling around it.",
+      "sourceNote": "Translated from the verbatim Latin original (De revolutionibus orbium coelestium, 1543, Liber I, Cap. X: 'In medio vero omnium residet Sol…').",
+      "sourceUrl": "https://la.wikisource.org/wiki/De_revolutionibus_orbium_coelestium/05"
     },
     {
-      author: 'Emanuel Swedenborg (1734)',
-      work: 'Principia Rerum Naturalium',
-      excerpt: 'From a first mathematical point of pure motion arise spiral vortices, magnetic filaments, and planetary shells—each smaller tourbillon mirroring the geometry of the starry heaven.',
+      "author": "Emanuel Swedenborg (1734)",
+      "work": "Principia Rerum Naturalium",
+      "excerpt": "We observe then, that in a Simple there is an internal state tending to a spiral motion, and consequently that there is in it a like conatus or endeavour to produce it. That in the first Finite thence resulting, there is a spiral motion of the parts. The same obtains in the other elementary Finites, in all which there is thus a like principle.",
+      "sourceNote": "Verbatim from Augustus Clissold's public-domain translation, The Principia; or, The First Principles of Natural Things, Vol. I (1845), Preface, p. xv.",
+      "sourceUrl": "https://archive.org/details/principiaorfirs00swedgoog"
     },
     {
-      author: 'Jakob Böhme (1612)',
-      work: 'Aurora, oder Morgenröte im Aufgang',
-      excerpt: 'Without contrast and resistance nothing could become manifest to itself; light knows its own clarity only by kindling through dark astringency and rotary fire.',
+      "author": "Jakob Böhme (1612)",
+      "work": "Aurora, oder Morgenröte im Aufgang",
+      "excerpt": "But the Spirit of Man is descended, not only from the Stars and Elements, but there is hid therein a Spark of the Light and Power of God. … And as the Eye of Man sees even unto the Stars, from whence it has a finite Original and Beginning; so the Soul also sees even into the Divine Being, wherein it lives.",
+      "sourceNote": "Verbatim from John Sparrow and William Law's public-domain translation in The Works of Jacob Behmen, Vol. I: The Aurora (London, 1764), Author's Preface, §§18, 25.",
+      "sourceUrl": "https://archive.org/details/worksofjacobbehm01beohuoft"
     },
     {
-      author: 'Heinrich Cornelius Agrippa (1531)',
-      work: 'De Occulta Philosophia Libri Tres',
-      excerpt: 'Threefold is the fabric of the world—elemental, celestial, and intellectual—and every inferior figure resonates like a sympathetic string when its superior number is sounded.',
+      "author": "Heinrich Cornelius Agrippa (1531)",
+      "work": "De Occulta Philosophia Libri Tres",
+      "excerpt": "Seeing there is a Three-fold World — Elementary, Celestial and Intellectual — and every inferior is governed by its superior, and receiveth the influence of the virtues thereof…: Wise men conceive it no way irrational that it should be possible for us to ascend by the same degrees through each World, to the same very original World itself…",
+      "sourceNote": "Verbatim from John French's public-domain translation, Three Books of Occult Philosophy (1651; ed. W. F. Whitehead, 1898), Book I, Ch. I, pp. 33–34.",
+      "sourceUrl": "https://archive.org/details/cu31924028928236"
     },
     {
-      author: 'Giovanni Pico della Mirandola (1486)',
-      work: 'Oratio de Hominis Dignitate',
-      excerpt: 'Assigned no fixed seat at the margin or center, the human inquirer was placed midmost in the world to survey whatever it contains and fashion a nature by free inquiry.',
+      "author": "Giovanni Pico della Mirandola (1486)",
+      "work": "Oratio de Hominis Dignitate",
+      "excerpt": "Restricted by no narrow bounds, according to your own free will, in whose power I have placed you, you shall define your nature for yourself. I have placed you at the center of the world, that from there you may more easily survey whatever is in the world.",
+      "sourceNote": "Translated from the verbatim Latin original (Oratio de hominis dignitate, 1486, §§20–21: 'Tu, nullis angustiis cohercitus… Medium te mundi posui, ut circumspiceres inde comodius quicquid est in mundo.').",
+      "sourceUrl": "https://la.wikisource.org/wiki/Oratio_de_hominis_dignitate"
     },
     {
-      author: 'Plotinus (c. 270)',
-      work: 'The Enneads, Tractate V.8 (On Intelligible Beauty)',
-      excerpt: 'In the intelligible sphere each part is transparent to every other: light meets light, and every star holds within itself the reflection of the entire firmament.',
+      "author": "Plotinus (c. 270)",
+      "work": "The Enneads, Tractate V.8 (On Intelligible Beauty)",
+      "excerpt": "For all things there are transparent, and nothing is dark or resistant, but every being is manifest to every other right to its core; for light meets light. Each holds all things within itself, and again sees all things in every other…; there the sun is all the stars, and each again is the sun and all things.",
+      "sourceNote": "Translated from the verbatim Greek original (Enneades V.8.4, in Plotini Opera Omnia, Vol. II, ed. F. Creuzer, 1835: 'διαφανῆ γὰρ πάντα καὶ σκοτεινὸν οὐδὲ ἀντίτυπον οὐδέν… φῶς γὰρ φωτί…').",
+      "sourceUrl": "https://archive.org/details/plotinioperaomni02plotuoft"
     },
     {
-      author: 'Pliny the Elder (c. 77)',
-      work: 'Naturalis Historia, Book II',
-      excerpt: 'Even amidst tempests and eclipses, nature rewards those who prefer measuring the shadow of the gnomon to trembling before portents.',
+      "author": "Pliny the Elder (c. 77)",
+      "work": "Naturalis Historia, Book II",
+      "excerpt": "Mighty men, elevated above ordinary mortals, having discovered the law of such great luminaries and freed the wretched mind of humanity, which in eclipses trembled as before crimes or some death of the stars!",
+      "sourceNote": "Translated from the verbatim Latin original (Naturalis Historia, Liber II, §54: 'viri ingentes supraque mortalia, tantorum numinum lege deprehensa et misera hominum mente iam soluta…').",
+      "sourceUrl": "https://la.wikisource.org/wiki/Naturalis_Historia/Liber_II"
     },
     {
-      author: 'Marsilio Ficino (1489)',
-      work: 'De Vita Libri Tres',
-      excerpt: 'Whoever tempers brass instruments, musical proportions, and nocturnal study must guard the subtle spirit of the scholar lest solitary contemplation consume its own lamp.',
+      "author": "Marsilio Ficino (1489)",
+      "work": "De Vita Libri Tres",
+      "excerpt": "Whoever at nightfall begins long and difficult contemplations strives to draw the spirits themselves back up to the head; yet thus divided, they suffice neither for the stomach nor for the head. Most harmful of all is when, studying by lamplight after supper, we bend too intently and too long over such pursuits.",
+      "sourceNote": "Translated from the verbatim Latin original (De Vita Libri Tres, Liber I, De studiosorum sanitate tuenda, 1489 [1532 ed.]: 'Quapropter quicunque eo tempore contemplationes longas & difficiles inchoat…').",
+      "sourceUrl": "https://archive.org/details/hin-wel-all-00000632-001"
     },
     {
-      author: 'Johannes Trithemius (1499)',
-      work: 'Steganographia',
-      excerpt: 'Beneath an ordinary epistle of numbers or planetary hours may lie a second message wholly invisible to the uninitiated reader, unlocked only by the proper key of transposition.',
-    },
+      "author": "Johannes Trithemius (1499)",
+      "work": "Steganographia",
+      "excerpt": "Yet I have found certain methods, many and varied, by no means (as it seems to me) to be despised, whereby I can convey the most secret intention of my mind to another who knows this art, as widely as I wish, securely and without illusion, suspicion, or detection by anyone, through open messengers or letters.",
+      "sourceNote": "Translated from the verbatim Latin original (Steganographia, written c. 1499, Praefatio [1621 ed.]: 'modos tamen quosdam, multos & varios… reperi, quibus mentis meae secretissimam intentionem…').",
+      "sourceUrl": "https://archive.org/details/ita-bnc-mag-00000601-001"
+    }
   ],
-  engineering: [
+  "engineering": [
     {
-      author: 'Michael Faraday (1839)',
-      work: 'Experimental Researches in Electricity',
-      excerpt: 'Nothing is too wonderful to be true, if it be consistent with the laws of nature; and in such things as these, experiment is the best test of such consistency. Lines of magnetic force permeate the seemingly empty space around every conductor.',
+      "author": "Michael Faraday (1839)",
+      "work": "Experimental Researches in Electricity, First Series",
+      "excerpt": "By magnetic curves, I mean the lines of magnetic forces, however modified by the juxtaposition of poles, which would be depicted by iron filings; or those to which a very small magnetic needle would form a tangent.",
+      "sourceNote": "Verbatim from Michael Faraday, Experimental Researches in Electricity, Vol. I (1839; First Series read November 1831), §114 footnote.",
+      "sourceUrl": "https://en.wikisource.org/wiki/Experimental_researches_in_electricity/Explication_of_Arago%27s_magnetic_phenomena"
     },
     {
-      author: 'Sadi Carnot (1824)',
-      work: 'Reflections on the Motive Power of Fire',
-      excerpt: 'Wherever there exists a difference of temperature, motive power can be produced. The production of motive power is then due in steam-engines not to an actual consumption of caloric, but to its transportation from a warm body to a cold body.',
+      "author": "Sadi Carnot (1824)",
+      "work": "Réflexions sur la puissance motrice du feu",
+      "excerpt": "Wherever there exists a difference of temperature, wherever there can be a restoration of equilibrium of the caloric, there can also be production of motive power. Water vapor is a means of realizing this power, but it is not the only one: all bodies in nature can be employed for this purpose…",
+      "sourceNote": "Translated from the verbatim French original (Réflexions sur la puissance motrice du feu, 1824: 'Partout où il existe une différence de température…').",
+      "sourceUrl": "https://fr.wikisource.org/wiki/R%C3%A9flexions_sur_la_puissance_motrice_du_feu"
     },
     {
-      author: 'Charles Babbage (1832)',
-      work: 'On the Economy of Machinery and Manufactures',
-      excerpt: 'The whole of arithmetic now appeared within the grasp of mechanism. A table of logarithms or planetary positions might be computed and stereotyped directly by brass wheels, free from human fatigue or transcription error.',
+      "author": "Charles Babbage (1832)",
+      "work": "On the Economy of Machinery and Manufactures",
+      "excerpt": "…when the completion of a calculating engine shall have produced a substitute for the whole of the third section of computers, the attention of analysts will naturally be directed to simplifying its application, by a new discussion of the methods of converting analytical formulae into numbers.",
+      "sourceNote": "Verbatim from Charles Babbage, On the Economy of Machinery and Manufactures (London, 1832), Ch. XX, 'On the Division of Mental Labour,' §245.",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/4238"
     },
     {
-      author: 'James Clerk Maxwell (1873)',
-      work: 'A Treatise on Electricity and Magnetism',
-      excerpt: 'The velocity of transverse electromagnetic disturbances calculated purely from electrical and magnetic measurements agrees so closely with the speed of light that light itself must be an electromagnetic wave.',
+      "author": "James Clerk Maxwell (1873)",
+      "work": "A Treatise on Electricity and Magnetism, Vol. II",
+      "excerpt": "On the theory that light is an electromagnetic disturbance, propagated in the same medium through which other electromagnetic actions are transmitted, V must be the velocity of light… Hence the agreement or disagreement of the values of V and of v furnishes a test of the electromagnetic theory of light.",
+      "sourceNote": "Verbatim from James Clerk Maxwell, A Treatise on Electricity and Magnetism, Vol. II (Oxford, 1873), Part IV, Ch. XX, §786, p. 387.",
+      "sourceUrl": "https://archive.org/details/electricandmagne02maxwrich"
     },
     {
-      author: 'James Clerk Maxwell (1871)',
-      work: 'Theory of Heat (Limitation of the Second Law)',
-      excerpt: 'Conceive a minute being stationed at a frictionless shutter between two vessels of gas, admitting swift molecules to one side and slow ones to the other—sorting thermal chaos by sheer information.',
+      "author": "James Clerk Maxwell (1871)",
+      "work": "Theory of Heat (Limitation of the Second Law)",
+      "excerpt": "Now let us suppose that such a vessel is divided into two portions, A and B, by a division in which there is a small hole, and that a being, who can see the individual molecules, opens and closes this hole, so as to allow only the swifter molecules to pass from A to B, and only the slower ones to pass from B to A.",
+      "sourceNote": "Verbatim from James Clerk Maxwell, Theory of Heat (1871; 4th ed. 1875), Ch. XXII, 'Limitation of the Second Law of Thermodynamics,' p. 328.",
+      "sourceUrl": "https://archive.org/details/theory-of-heat"
     },
     {
-      author: 'Rudolf Clausius (1865)',
-      work: 'Über verschiedene für die Anwendung bequeme Formen der Hauptgleichungen',
-      excerpt: 'Two fundamental principles govern the cosmos in concise form: the total energy of the universe remains constant, while its total entropy strives continually toward a maximum.',
+      "author": "Rudolf Clausius (1865)",
+      "work": "Über verschiedene für die Anwendung bequeme Formen der Hauptgleichungen",
+      "excerpt": "…one can express the fundamental laws of the universe corresponding to the two main principles of the mechanical theory of heat in the following simple form: 1) The energy of the universe is constant. 2) The entropy of the universe tends toward a maximum.",
+      "sourceNote": "Translated from the verbatim German original (Annalen der Physik und Chemie, Bd. 125, 1865, p. 400: '1) Die Energie der Welt ist constant. 2) Die Entropie der Welt strebt einem Maximum zu.').",
+      "sourceUrl": "https://doi.org/10.1002/andp.18652010702"
     },
     {
-      author: 'Ludwig Boltzmann (1877)',
-      work: 'Über die Beziehung zwischen dem zweiten Hauptsatze und der Wahrscheinlichkeitsrechnung',
-      excerpt: 'Irreversible thermal equilibration is no mysterious decree, but the passage of countless molecules from improbable ordered arrangements toward overwhelmingly more numerous macrostates.',
+      "author": "Ludwig Boltzmann (1877)",
+      "work": "Über die Beziehung zwischen dem zweiten Hauptsatze und der Wahrscheinlichkeitsrechnung",
+      "excerpt": "The initial state will in most cases be a very improbable one; from it the system will ever hasten toward more probable states, until it has finally reached the most probable one, that is, thermal equilibrium. Applying this to the second law, we may identify that quantity commonly called entropy with the probability of the state in question.",
+      "sourceNote": "Translated from the verbatim German original (Sitzungsberichte der Kaiserlichen Akademie der Wissenschaften in Wien, Bd. 76, Abt. II, 1877: 'Der Anfangszustand wird in den meisten Fällen ein sehr unwahrscheinlicher sein…').",
+      "sourceUrl": "https://archive.org/details/vorlesungenber01bolt"
     },
     {
-      author: 'Heinrich Rudolf Hertz (1888)',
-      work: 'Über Strahlen elektrischer Kraft',
-      excerpt: 'Sparks leaping across a brass oscillator launch invisible waves across the dark lecture hall—reflecting from zinc mirrors, refracting through pitch prisms, and forming standing nodes along the walls.',
+      "author": "Heinrich Rudolf Hertz (1888)",
+      "work": "Über Strahlen elektrischer Kraft (On Electric Radiation)",
+      "excerpt": "I have succeeded in producing distinct rays of electric force, and in carrying out with them the elementary experiments which are commonly performed with light and radiant heat.",
+      "sourceNote": "Verbatim from D. E. Jones's public-domain translation of Hertz's December 1888 Berlin Academy paper in Electric Waves (London: Macmillan, 1893), Ch. XI, p. 172.",
+      "sourceUrl": "https://archive.org/details/electricwavesbe00hertgoog"
     },
     {
-      author: 'Nikola Tesla (1892)',
-      work: 'Experiments with Alternate Currents of High Potential and High Frequency',
-      excerpt: 'At rapid oscillations, evacuated glass bulbs held free in the hand burst into cool luminescence without a single connecting wire, fed solely by the alternating electrostatic field filling the room.',
+      "author": "Nikola Tesla (1892)",
+      "work": "Experiments with Alternate Currents of High Potential and High Frequency",
+      "excerpt": "The experimenter’s body is more than sufficient. If he touches the free terminal with an object held in the hand, a current passes through the coil and the copper disc is set in rotation. If an exhausted tube is put in series with the coil, the tube lights brilliantly, showing the passage of a strong current.",
+      "sourceNote": "Verbatim from Nikola Tesla, Experiments with Alternate Currents of High Potential and High Frequency (1892 lecture before the Institution of Electrical Engineers, London).",
+      "sourceUrl": "https://archive.org/details/nikola-tesla-experiments-with-alternate-currents-of-high-potential-and-high-frequency-1892"
     },
     {
-      author: 'Jean-Baptiste Joseph Fourier (1822)',
-      work: 'Théorie analytique de la chaleur',
-      excerpt: 'Any arbitrary temperature profile or periodic signal, however jagged in outline, resolves into an infinite sum of simple harmonic sines and cosines.',
+      "author": "Jean-Baptiste Joseph Fourier (1822)",
+      "work": "Théorie analytique de la chaleur",
+      "excerpt": "Primary causes are unknown to us; but they are subject to simple and constant laws, which may be discovered by observation, the study of which is the object of natural philosophy. Heat, like gravity, penetrates every substance of the universe, its rays occupy all parts of space.",
+      "sourceNote": "Translated from the verbatim French original (Théorie analytique de la chaleur, 1822, Discours préliminaire, p. i: 'Les causes primordiales ne nous sont point connues…').",
+      "sourceUrl": "https://fr.wikisource.org/wiki/Th%C3%A9orie_analytique_de_la_chaleur/Discours_pr%C3%A9liminaire"
     },
     {
-      author: 'Joseph-Louis Lagrange (1788)',
-      work: 'Mécanique analytique',
-      excerpt: 'No diagrams will be found in this treatise: all problems of statics and dynamics are reduced to general algebraic formulas whose variational unfolding yields every equation of motion.',
+      "author": "Joseph-Louis Lagrange (1788)",
+      "work": "Mécanique analytique",
+      "excerpt": "No diagrams will be found in this work. The methods that I expound in it require neither constructions nor geometrical or mechanical reasonings, but only algebraic operations, subject to a regular and uniform course.",
+      "sourceNote": "Translated from the verbatim French original (Mécanique analytique, 1788, Avertissement: 'On ne trouvera point de Figures dans cet Ouvrage…').",
+      "sourceUrl": "https://fr.wikisource.org/wiki/M%C3%A9canique_analytique/Avertissement_de_la_premi%C3%A8re_%C3%A9dition"
     },
     {
-      author: 'Josiah Willard Gibbs (1876)',
-      work: 'On the Equilibrium of Heterogeneous Substances',
-      excerpt: 'Where solid, liquid, and vapor phases meet across a boundary, equilibrium requires equality not only of temperature and pressure, but of the chemical potential of every constituent.',
+      "author": "Josiah Willard Gibbs (1876)",
+      "work": "On the Equilibrium of Heterogeneous Substances",
+      "excerpt": "The comprehension of the laws which govern any material system is greatly facilitated by considering the energy and entropy of the system in the various states of which it is capable.",
+      "sourceNote": "Verbatim opening sentence from J. Willard Gibbs, 'On the Equilibrium of Heterogeneous Substances,' Transactions of the Connecticut Academy of Arts and Sciences, Vol. III (1875–1878), p. 108.",
+      "sourceUrl": "https://archive.org/details/Onequilibriumhe00Gibb"
     },
     {
-      author: 'William Thomson, Lord Kelvin (1852)',
-      work: 'On a Universal Tendency in Nature to the Dissipation of Mechanical Energy',
-      excerpt: 'Though mechanical energy is never destroyed, friction and conduction continually degrade directed motion into uniform warmth unavailable to drive any engine without a colder sink.',
+      "author": "William Thomson, Lord Kelvin (1852)",
+      "work": "On a Universal Tendency in Nature to the Dissipation of Mechanical Energy",
+      "excerpt": "1. There is at present in the material world a universal tendency to the dissipation of mechanical energy. 2. Any restoration of mechanical energy, without more than an equivalent of dissipation, is impossible in inanimate material processes…",
+      "sourceNote": "Verbatim from William Thomson (Lord Kelvin), 'On a Universal Tendency in Nature to the Dissipation of Mechanical Energy' (1852), in Mathematical and Physical Papers, Vol. I (1882), p. 514.",
+      "sourceUrl": "https://archive.org/details/india.history.resource.92752"
     },
     {
-      author: 'Otto von Guericke (1672)',
-      work: 'Experimenta Nova (ut vocantur) Magdeburgica de Vacuo Spatio',
-      excerpt: 'Once the air is pumped out from between two fitted copper hemispheres, sixteen horses pulling in opposite teams cannot wrench apart a seal held solely by the weight of the surrounding atmosphere.',
+      "author": "Otto von Guericke (1672)",
+      "work": "Experimenta Nova (ut vocantur) Magdeburgica de Vacuo Spatio",
+      "excerpt": "I had two copper hemispheres… made; … and thus compressed by the weight of the outer air, they held themselves united so fast that sixteen horses could not pull them apart, or only with the utmost difficulty. … As soon as access is given to the air through the opened stopcock, anyone can separate them with bare hands.",
+      "sourceNote": "Translated from the verbatim Latin original (Experimenta Nova Magdeburgica de Vacuo Spatio, 1672, Liber III, Cap. XXIII: 'Curavi duo Hemisphaeria… confici cupreas… ut 16 equi eas divellere non possent…').",
+      "sourceUrl": "https://archive.org/details/bub_gb_i9TNo9XIqSMC"
     },
     {
-      author: 'Hero of Alexandria (c. 60)',
-      work: 'Pneumatica',
-      excerpt: 'By combining heated cauldrons, siphons, and balanced vessels, invisible steam and compressed air turn spheres upon trunnions and open temple doors silently before the observer.',
+      "author": "Hero of Alexandria (c. 60)",
+      "work": "Pneumatica, Section 50 (The Steam-Engine)",
+      "excerpt": "Place a cauldron over a fire: a ball shall revolve on a pivot. … As the cauldron gets hot it will be found that the steam, entering the ball through E F G, passes out through the bent tubes towards the lid, and causes the ball to revolve, as in the case of the dancing figures.",
+      "sourceNote": "Verbatim from Bennet Woodcroft (ed.) and J. G. Greenwood (trans.), The Pneumatics of Hero of Alexandria (London, 1851), §50.",
+      "sourceUrl": "https://www.gutenberg.org/ebooks/77400"
     },
     {
-      author: 'Archimedes of Syracuse (c. 240 BCE)',
-      work: 'Arenarius (The Sand Reckoner)',
-      excerpt: 'Even if the entire sphere of the fixed stars were packed solid with fine grains of sand, a systematic notation of myriad-myriads of higher orders names a number far exceeding their count.',
-    },
-  ],
+      "author": "Archimedes of Syracuse (c. 240 BCE)",
+      "work": "Arenarius (The Sand-Reckoner)",
+      "excerpt": "But I will try to show you by means of geometrical proofs, which you will be able to follow, that, of the numbers named by me…, some exceed not only the number of the mass of sand equal in magnitude to the earth filled up in the way described, but also that of a mass equal in magnitude to the universe.",
+      "sourceNote": "Verbatim from T. L. Heath's public-domain translation in The Works of Archimedes (Cambridge University Press, 1897), The Sand-Reckoner, p. 221.",
+      "sourceUrl": "https://archive.org/details/in.ernet.dli.2015.214638"
+    }
+  ]
 };
 
 export function makeProjectionScreenTexture(entry, deptLabel, theme = 'amber') {

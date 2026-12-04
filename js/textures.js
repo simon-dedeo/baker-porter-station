@@ -2,7 +2,7 @@
 // (Henry Hornbostel buff/red Kittanning brick, Guastavino herringbone terracotta vaults,
 // speckled institutional terrazzo, aged plaster, reclaimed oak, and riveted brass)
 import * as THREE from '../vendor/three.module.min.js';
-import { createCampusFlyerTextures } from './media.js?v=25';
+import { createCampusFlyerTextures } from './media.js?v=50';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -409,6 +409,53 @@ export function createTextures() {
   }
   const limestoneMap = finishTex(stoneC, 2, 2);
 
+  // 13. Baker Entrance Cream/Ivory Glazed Subway Brick & Red Terracotta Quarry-Tile Floor
+  const glazedC = makeCanvas(256, 256);
+  const gbctx = glazedC.getContext('2d');
+  gbctx.fillStyle = '#8b8577'; // crisp warm-grey mortar bed
+  gbctx.fillRect(0, 0, 256, 256);
+  const gRows = 12;
+  const gCols = 4;
+  const gbh = 256 / gRows;
+  const gbw = 256 / gCols;
+  for (let r = 0; r < gRows; r++) {
+    const xOff = (r % 2) * (gbw * 0.5);
+    for (let c = -1; c <= gCols; c++) {
+      const bx = c * gbw + xOff;
+      const by = r * gbh;
+      const tone = Math.floor((rand() - 0.5) * 14);
+      gbctx.fillStyle = `rgb(${228 + tone}, ${223 + tone}, ${205 + tone})`;
+      gbctx.fillRect(bx + 1.5, by + 1.5, gbw - 3, gbh - 3);
+      // Subtle ceramic glaze highlight along upper edge of each brick
+      gbctx.fillStyle = 'rgba(255,253,245,0.22)';
+      gbctx.fillRect(bx + 2, by + 2, gbw - 4, 2.5);
+    }
+  }
+  const creamGlazedBrickMap = finishTex(glazedC, 1, 1);
+
+  const quarryC = makeCanvas(256, 256);
+  const qrctx = quarryC.getContext('2d');
+  qrctx.fillStyle = '#4e352c'; // dark quarry grout
+  qrctx.fillRect(0, 0, 256, 256);
+  const qN = 6;
+  const qs = 256 / qN;
+  for (let qr = 0; qr < qN; qr++) {
+    for (let qc = 0; qc < qN; qc++) {
+      const v = (rand() - 0.5) * 18;
+      // Occasional warm buff/olive accent tile recalling the Baker foyer border pattern
+      const isAccent = ((qr + qc * 3) % 19 === 0);
+      if (isAccent) {
+        qrctx.fillStyle = `rgb(${156 + v}, ${136 + v}, ${96 + v})`;
+      } else {
+        qrctx.fillStyle = `rgb(${164 + v}, ${71 + v * 0.6}, ${52 + v * 0.5})`;
+      }
+      qrctx.fillRect(qc * qs + 1.8, qr * qs + 1.8, qs - 3.6, qs - 3.6);
+      qrctx.fillStyle = 'rgba(255,220,195,0.08)';
+      qrctx.fillRect(qc * qs + 3, qr * qs + 3, qs - 6, 3);
+    }
+  }
+  const bakerQuarryTileMap = finishTex(quarryC, 1, 1);
+
   return {
     brickMap,
     guastavinoMap,
@@ -420,6 +467,8 @@ export function createTextures() {
     labFloorMap,
     corkMap,
     limestoneMap,
+    creamGlazedBrickMap,
+    bakerQuarryTileMap,
     crateWoodMap,
     antiqueGlobeMap,
     archivalPlates,
