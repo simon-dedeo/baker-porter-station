@@ -360,6 +360,68 @@ html, body {
   color: #5c261c;
 }
 
+.letter-source-bar {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 5px;
+  background: rgba(18, 15, 11, 0.78);
+  border: 1px solid rgba(207, 156, 76, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.letter-source-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.letter-source-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-family: 'Trebuchet MS', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgba(72, 184, 126, 0.18);
+  border: 1px solid rgba(94, 218, 150, 0.55);
+  color: #9bf0be;
+}
+
+.letter-source-badge.vignette {
+  background: rgba(212, 166, 74, 0.16);
+  border-color: rgba(212, 166, 74, 0.55);
+  color: #f3d48c;
+}
+
+.letter-source-badge.lore {
+  background: rgba(124, 182, 224, 0.15);
+  border-color: rgba(124, 182, 224, 0.45);
+  color: #b4def8;
+}
+
+.letter-source-note {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #dfd0b0;
+  font-family: 'Trebuchet MS', sans-serif;
+}
+
+.letter-source-link {
+  text-decoration: none;
+  font-size: 12.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .modal-header {
   display: flex;
   justify-content: space-between;

@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=25';
 import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=35';
-import { SteampunkPropSystem } from './steampunk.js?v=47';
+import { SteampunkPropSystem } from './steampunk.js?v=48';
 import { SoundEngine } from './audio.js?v=47';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
@@ -1524,6 +1524,37 @@ class BakerPorterGame {
     } else {
       psEl.classList.add('hidden');
     }
+
+    const srcBar = document.getElementById('letter-source-bar');
+    const srcBadge = document.getElementById('letter-source-badge');
+    const srcNote = document.getElementById('letter-source-note');
+    const srcLink = document.getElementById('letter-source-link');
+    if (srcBar && srcBadge && srcNote && srcLink) {
+      srcBadge.classList.remove('vignette', 'lore');
+      if (letter.verbatim && letter.sourceUrl) {
+        srcBadge.textContent = 'VERBATIM ARCHIVAL TEXT';
+        srcNote.textContent = `Direct verbatim text — ${letter.sourceTitle || 'Primary Archival Document'}`;
+        srcLink.href = letter.sourceUrl;
+        srcLink.textContent = 'View Original Source ↗';
+        srcLink.classList.remove('hidden');
+        srcBar.classList.remove('hidden');
+      } else if (letter.sourceUrl) {
+        srcBadge.textContent = 'HISTORICAL VIGNETTE';
+        srcBadge.classList.add('vignette');
+        srcNote.textContent = `Dramatized vignette (not a verbatim quote) · Historical inspiration: ${letter.sourceTitle || 'Original Source'}`;
+        srcLink.href = letter.sourceUrl;
+        srcLink.textContent = 'Historical Inspiration / Original Source ↗';
+        srcLink.classList.remove('hidden');
+        srcBar.classList.remove('hidden');
+      } else {
+        srcBadge.textContent = 'STATION LOG · 10,000 AD';
+        srcBadge.classList.add('lore');
+        srcNote.textContent = letter.sourceTitle || 'In-universe Baker–Porter Station evacuation log.';
+        srcLink.classList.add('hidden');
+        srcBar.classList.remove('hidden');
+      }
+    }
+
     document.getElementById('letter-modal').classList.remove('hidden');
     this.achievements.onLetterRead(letter.id, this.foundLetters.size);
     this.telemetry.send('letter_open', {
