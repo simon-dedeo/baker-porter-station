@@ -3582,6 +3582,174 @@ function makePaperTapeStripTexture(tapeIdx = 0) {
   return tex;
 }
 
+function makeCurtaBarrelTexture() {
+  const W = 512, H = 256;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Curta Type II grey-black crinkled anodized aluminum body
+  ctx.fillStyle = '#25292c';
+  ctx.fillRect(0, 0, W, H);
+  // Upper & lower knurled grip bands
+  ctx.fillStyle = '#141618';
+  ctx.fillRect(0, 0, W, 28);
+  ctx.fillRect(0, H - 42, W, 42);
+  ctx.strokeStyle = '#3d4348';
+  ctx.lineWidth = 1.5;
+  for (let kx = 0; kx < W; kx += 6) {
+    ctx.beginPath();
+    ctx.moveTo(kx, H - 40); ctx.lineTo(kx, H - 4);
+    ctx.stroke();
+  }
+
+  // 11 vertical setting-slider tracks across front 240° arc + engraved white 0..9 scales!
+  ctx.font = 'bold 10px "Courier New", monospace';
+  for (let s = 0; s < 11; s++) {
+    const sx = 34 + s * 29;
+    // Vertical milled slot
+    ctx.fillStyle = '#090a0c';
+    ctx.fillRect(sx, 36, 7, 162);
+    ctx.strokeStyle = '#6d747b';
+    ctx.strokeRect(sx, 36, 7, 162);
+    // Engraved 0..9 scale ticks next to slot
+    ctx.fillStyle = '#e8ecf0';
+    for (let d = 0; d <= 9; d += 2) {
+      const dy = 48 + d * 15.5;
+      ctx.fillText(String(d), sx + 10, dy);
+    }
+  }
+
+  // Rear Contina AG Mauren Liechtenstein nameplate
+  ctx.fillStyle = '#d8dde2';
+  ctx.font = 'bold 11px "Helvetica Neue", sans-serif';
+  ctx.fillText('CURTA  TYPE II', 376, 98);
+  ctx.font = '9.5px "Helvetica Neue", sans-serif';
+  ctx.fillText('CONTINA AG MAUREN', 366, 118);
+  ctx.fillText('LIECHTENSTEIN · Nr. 541219', 356, 136);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeCurtaCarriageTexture(opIdx = 0) {
+  const W = 512, H = 96;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Top stepped carriage collar: black 15-digit Result sector + white 8-digit Counter sector!
+  ctx.fillStyle = '#181a1d';
+  ctx.fillRect(0, 0, W, H);
+  // White anodized 8-digit Revolution Counter sector
+  ctx.fillStyle = '#e5e7eb';
+  ctx.fillRect(332, 8, 168, 52);
+
+  const regs = [
+    { res: '000000296829225', cnt: '00000021' }, // 14,134,725 × 21
+    { res: '000000000000113', cnt: '03141593' }, // 355 ÷ 113 => pi = 3.141593
+    { res: '000000000000000', cnt: '14142136' }, // sqrt(2) odd-number method => 1.4142136
+    { res: '000000000000000', cnt: '00000000' }, // Cleared!
+  ][opIdx % 4];
+
+  // 15 Result Register windows
+  ctx.font = 'bold 15px "Courier New", monospace';
+  for (let i = 0; i < 15; i++) {
+    const wx = 12 + i * 21;
+    ctx.fillStyle = '#0b0c0e';
+    ctx.fillRect(wx, 16, 16, 28);
+    ctx.strokeStyle = '#7e858d';
+    ctx.strokeRect(wx, 16, 16, 28);
+    ctx.fillStyle = '#f6f8fa';
+    ctx.fillText(regs.res[i], wx + 3, 36);
+  }
+  // 8 Revolution Counter windows
+  for (let j = 0; j < 8; j++) {
+    const wx = 338 + j * 20;
+    ctx.fillStyle = '#141619';
+    ctx.fillRect(wx, 16, 15, 28);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(regs.cnt[j], wx + 3, 36);
+  }
+
+  // Sliding silver/brass decimal-point pips along lower carriage bezel
+  ctx.fillStyle = '#e8c468';
+  for (const dx of [136, 262, 376]) {
+    ctx.beginPath(); ctx.arc(dx, 56, 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  // Decade position numbers 1..8 along bottom skirt
+  ctx.fillStyle = '#cfd5dc';
+  ctx.font = 'bold 11px "Courier New", monospace';
+  for (let k = 1; k <= 8; k++) {
+    ctx.fillText(String(k), 28 + k * 54, 82);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeSlideRuleScaleTexture() {
+  const W = 512, H = 96;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Ivory-white celluloid over seasoned mahogany (K&E 4081-3 Log-Log Duplex Decitrig)
+  ctx.fillStyle = '#f5eed8';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#eadec0';
+  ctx.fillRect(0, 30, W, 36);
+  ctx.strokeStyle = '#5c4a2c';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, 30); ctx.lineTo(W, 30);
+  ctx.moveTo(0, 66); ctx.lineTo(W, 66);
+  ctx.stroke();
+
+  // Scale labels (LL2, A [ B, CI, C ] D, LL3)
+  ctx.fillStyle = '#1b1e24';
+  ctx.font = 'bold 9px "Times New Roman", serif';
+  ['LL2', 'A', 'B', 'C', 'D', 'LL3'].forEach((sc, idx) => {
+    const sy = [12, 26, 41, 62, 78, 92][idx];
+    ctx.fillText(sc, 8, sy);
+  });
+  ctx.fillStyle = '#a8221c';
+  ctx.font = 'bold 8px sans-serif';
+  ctx.fillText('K&E 4081-3 LOG-LOG DUPLEX DECITRIG', 326, 11);
+
+  // Authentic logarithmic C / D / A scale graduations!
+  ctx.strokeStyle = '#1b1e24';
+  ctx.fillStyle = '#1b1e24';
+  ctx.font = 'bold 9px "Times New Roman", serif';
+  for (let n = 10; n <= 100; n++) {
+    const logPos = Math.log10(n / 10); // 0..1
+    const x = 34 + logPos * 456;
+    const isMajor = n % 10 === 0;
+    const isMid = n % 5 === 0;
+    const tickH = isMajor ? 10 : isMid ? 7 : 4;
+    ctx.beginPath();
+    // C scale (bottom of slide) & D scale (top of lower stator)
+    ctx.moveTo(x, 66); ctx.lineTo(x, 66 - tickH);
+    ctx.moveTo(x, 66); ctx.lineTo(x, 66 + tickH);
+    // B / A two-decade scales along upper seam
+    const xHalf = 34 + logPos * 228;
+    ctx.moveTo(xHalf, 30); ctx.lineTo(xHalf, 30 - tickH * 0.7);
+    ctx.moveTo(xHalf + 228, 30); ctx.lineTo(xHalf + 228, 30 + tickH * 0.7);
+    ctx.stroke();
+    if (isMajor && n < 100) {
+      ctx.fillText(String(n / 10), x - 2, 54);
+      ctx.fillText(String(n / 10), x - 2, 85);
+    }
+  }
+  // Crimson pi (3.1416) & e (2.718) gauge marks
+  ctx.fillStyle = '#b42018';
+  const piX = 34 + Math.log10(Math.PI) * 456;
+  ctx.fillText('π', piX - 3, 53);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function makeHornbostelBlueprintTexture(variant = 0) {
   const W = 512, H = 360;
   const c = makeCanvas(W, H);
@@ -3926,6 +4094,9 @@ export class AntiquitySystem {
     this.lispScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
     this.ibm029CardMats = [0, 1, 2, 3].map((c) => new THREE.MeshStandardMaterial({ map: makeIBM029CardTexture(c), roughness: 0.78, metalness: 0.02 }));
     this.paperTapeTexs = [0, 1, 2, 3].map((t) => makePaperTapeStripTexture(t));
+    this.curtaBarrelMat = new THREE.MeshStandardMaterial({ map: makeCurtaBarrelTexture(), roughness: 0.46, metalness: 0.36 });
+    this.curtaCarriageMats = [0, 1, 2, 3].map((o) => new THREE.MeshStandardMaterial({ map: makeCurtaCarriageTexture(o), roughness: 0.38, metalness: 0.44 }));
+    this.slideRuleMat = new THREE.MeshStandardMaterial({ map: makeSlideRuleScaleTexture(), roughness: 0.52, metalness: 0.04 });
     this.nextMagnesium = new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.38, metalness: 0.42 });
     this.ibmBlueSteel = new THREE.MeshStandardMaterial({ color: '#38587a', roughness: 0.48, metalness: 0.34 });
     this.petWhiteSteel = new THREE.MeshStandardMaterial({ color: '#e6e4dc', roughness: 0.42, metalness: 0.22 });
@@ -7138,58 +7309,274 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.84, 0.62), this.mats.mahogany);
+    // 1. Mahogany Museum Display Pedestal + Crimson Velvet Cushion + Open Brass-Framed Vitrine!
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.84, 0.62), this.mats.mahogany);
     ped.position.y = 0.42;
     g.add(ped);
-    const velvet = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.025, 0.54), this.crimsonSeal);
+    const velvet = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.024, 0.54), this.crimsonSeal);
     velvet.position.y = 0.852;
     g.add(velvet);
 
-    // Upright black-anodized cylindrical "pepper-mill" Curta Type II calculator + top crank!
-    const curta = new THREE.Group();
-    curta.position.set(-0.22, 0.94, 0);
-    g.add(curta);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.15, 16), this.nextMagnesium);
-    curta.add(body);
-    const dialCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.03, 16), this.mats.brass);
-    dialCollar.position.y = 0.06;
-    curta.add(dialCollar);
-    const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.012, 0.018), this.mats.brass);
-    crankArm.position.set(0.028, 0.095, 0);
-    curta.add(crankArm);
-    const crankKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.035, 8), this.nextMagnesium);
-    crankKnob.position.set(0.058, 0.115, 0);
-    curta.add(crankKnob);
+    // Thin museum brass vitrine corner posts & top frame (clear unobstructed view of the Curta!)
+    for (const [vx, vz] of [[-0.44, -0.26], [0.44, -0.26], [-0.44, 0.26], [0.44, 0.26]]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.30, 0.012), this.mats.brass);
+      post.position.set(vx, 1.01, vz);
+      g.add(post);
+    }
+    const topGlass = new THREE.Mesh(new THREE.BoxGeometry(0.89, 0.008, 0.53), this.glassSplitter);
+    topGlass.position.y = 1.16;
+    g.add(topGlass);
 
-    // Pair of ivory-and-boxwood K&E Log-Log Duplex Decitrig slide rules beside the Curta
-    for (let s = 0; s < 2; s++) {
-      const rule = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.010, 0.052), this.manilaMat);
-      rule.position.set(0.14, 0.87, -0.10 + s * 0.18);
-      rule.rotation.y = s === 0 ? 0.06 : -0.09;
-      g.add(rule);
-      const cursor = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.018, 0.062), this.mats.brass);
-      cursor.position.set(0.10 + s * 0.09, 0.874, -0.10 + s * 0.18);
-      cursor.rotation.y = rule.rotation.y;
-      g.add(cursor);
+    // Original black metal cylindrical Curta travel canister + lid resting at back-left
+    const canister = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.13, 18), this.nextMagnesium);
+    canister.position.set(-0.35, 0.928, -0.14);
+    g.add(canister);
+    const canLid = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.032, 18), this.charcoalKey);
+    canLid.position.set(-0.22, 0.880, -0.17);
+    g.add(canLid);
+
+    // 2. Upright Curta Type II "Pepper-Mill" Mechanical Calculator (Fixed Body + Moving Sliders, Carriage, Clearing Ring & Crank!)
+    const curta = new THREE.Group();
+    curta.position.set(-0.18, 0.864, 0.04);
+    g.add(curta);
+
+    const cradle = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.072, 0.018, 22), this.mats.brass);
+    cradle.position.y = 0.009;
+    curta.add(cradle);
+
+    // Fluted grey-black anodized barrel with 11 vertical setting grooves
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.145, 24), this.curtaBarrelMat);
+    body.position.y = 0.090;
+    body.rotation.y = -Math.PI * 0.35;
+    curta.add(body);
+
+    // 11 Individual Radial Setting Thumbsliders (`sliders[0..10]`) riding in vertical barrel slots!
+    const sliders = [];
+    for (let s = 0; s < 11; s++) {
+      const ang = 0.52 - (s / 10) * 1.95; // fanned across front-facing arc
+      const knob = new THREE.Mesh(
+        new THREE.BoxGeometry(0.008, 0.009, 0.016),
+        s % 3 === 0 ? this.petWhiteSteel : this.mats.mercury
+      );
+      const r = 0.062;
+      const initDigit = [1, 4, 1, 3, 4, 7, 2, 5, 0, 0, 0][s];
+      const initY = 0.138 - (initDigit / 9) * 0.072;
+      knob.position.set(Math.sin(ang) * r, initY, Math.cos(ang) * r);
+      knob.rotation.y = ang;
+      curta.add(knob);
+      sliders.push({ mesh: knob, targetY: initY });
     }
 
-    // Glass museum vitrine hood framed in brass
-    const vitrine = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.28, 0.56), this.glassSplitter);
-    vitrine.position.y = 1.00;
-    g.add(vitrine);
+    // Upper Stepping Carriage Group (15-digit Result + 8-digit Counter Collar + Clearing Ring!)
+    const carriageGrp = new THREE.Group();
+    carriageGrp.position.y = 0.178;
+    curta.add(carriageGrp);
 
-    let turnUntil = 0;
-    animators.push((t, dt) => {
-      if (t < turnUntil) curta.rotation.y += dt * 7.5;
+    const dialCollar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.062, 0.061, 0.036, 24),
+      this.curtaCarriageMats[0]
+    );
+    dialCollar.rotation.y = -Math.PI * 0.45;
+    carriageGrp.add(dialCollar);
+
+    const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.062, 0.010, 24), this.nextMagnesium);
+    topCap.position.y = 0.022;
+    carriageGrp.add(topCap);
+
+    // Fold-out Brass Clearing Lever & Ring (`clearingPivot`) that sweeps 360° around the carriage!
+    const clearingPivot = new THREE.Group();
+    clearingPivot.position.y = 0.021;
+    const clearRing = new THREE.Mesh(new THREE.TorusGeometry(0.061, 0.003, 8, 24), this.mats.mercury);
+    clearRing.rotation.x = Math.PI / 2;
+    clearingPivot.add(clearRing);
+    const clearTab = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.005, 0.012), this.mats.brass);
+    clearTab.position.set(0.070, 0.002, 0);
+    clearingPivot.add(clearTab);
+    const clearRingPull = new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0028, 8, 14), this.mats.brass);
+    clearRingPull.rotation.x = Math.PI / 2;
+    clearRingPull.position.set(0.084, 0.002, 0);
+    clearingPivot.add(clearRingPull);
+    carriageGrp.add(clearingPivot);
+
+    // Top Operating Crank (`crankPivot`): Lifts +14mm for subtraction/division & turns crisp 360° revolutions!
+    const crankPivot = new THREE.Group();
+    crankPivot.position.y = 0.205;
+    curta.add(crankPivot);
+
+    const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.024, 14), this.mats.mercury);
+    crankPivot.add(spindle);
+    const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.009, 0.016), this.mats.mercury);
+    crankArm.position.set(0.028, 0.012, 0);
+    crankPivot.add(crankArm);
+    const crankKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.010, 0.038, 12), this.nextMagnesium);
+    crankKnob.position.set(0.058, 0.034, 0);
+    crankPivot.add(crankKnob);
+
+    // 3. Pair of K&E 4081-3 Log-Log Duplex Decitrig Slide Rules with Sliding C-Scale Stators & Glass Hairline Cursors!
+    const stators = [];
+    const cursors = [];
+    for (let s = 0; s < 2; s++) {
+      const ruleGrp = new THREE.Group();
+      ruleGrp.position.set(0.16, 0.870, -0.09 + s * 0.19);
+      ruleGrp.rotation.y = s === 0 ? 0.05 : -0.08;
+      g.add(ruleGrp);
+
+      // Outer upper & lower stator rails
+      const bodySlab = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.010, 0.058), this.slideRuleMat);
+      ruleGrp.add(bodySlab);
+      for (const bz of [-0.027, 0.027]) {
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.013, 0.008), this.mats.brass);
+        bracket.position.set(-0.218, 0.001, bz);
+        ruleGrp.add(bracket);
+        const bracketR = bracket.clone();
+        bracketR.position.x = 0.218;
+        ruleGrp.add(bracketR);
+      }
+
+      // Sliding center C/CI bamboo-celluloid tongue (`stator`) extending out the right/left end!
+      const stator = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.0112, 0.022), this.slideRuleMat);
+      stator.position.set(s === 0 ? 0.035 : -0.025, 0.0005, 0);
+      ruleGrp.add(stator);
+      stators.push({ mesh: stator, targetX: stator.position.x });
+
+      // Framed glass cursor ("runner") with etched crimson hairline!
+      const curGrp = new THREE.Group();
+      curGrp.position.set(-0.04 + s * 0.09, 0.006, 0);
+      const curGlass = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.008, 0.064), this.glassSplitter);
+      curGrp.add(curGlass);
+      for (const cz of [-0.031, 0.031]) {
+        const curRim = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.012, 0.006), this.mats.brass);
+        curRim.position.z = cz;
+        curGrp.add(curRim);
+      }
+      const hairline = new THREE.Mesh(new THREE.BoxGeometry(0.0018, 0.010, 0.060), this.crimsonSeal);
+      curGrp.add(hairline);
+      ruleGrp.add(curGrp);
+      cursors.push({ grp: curGrp, targetX: curGrp.position.x });
+    }
+
+    const operations = [
+      {
+        digits: [1, 4, 1, 3, 4, 7, 2, 5, 0, 0, 0],
+        carriageStep: 1,
+        liftCrank: false,
+        turns: 2,
+        clearSweep: false,
+        slideX: [0.055, -0.040],
+        cursorX: [0.072, -0.035],
+        msg: 'Curta Type II [Contina AG Mauren · Multiplication]: Sliders set to `14,134,725`, carriage shifted to Decade 2 — crank spins `× 21` => Result `296,829,225`!',
+      },
+      {
+        digits: [0, 0, 0, 0, 0, 1, 1, 3, 0, 0, 0],
+        carriageStep: 3,
+        liftCrank: true,
+        turns: 2,
+        clearSweep: false,
+        slideX: [-0.048, 0.062],
+        cursorX: [0.098, 0.082],
+        msg: 'Curta Type II [Subtractive Crank-Lift Division `355 ÷ 113`]: Crank lifts into upper subtraction detent — counter registers Zu Chongzhi’s `π ≈ 3.1415929` beside the K&E hairline!',
+      },
+      {
+        digits: [0, 0, 0, 1, 4, 1, 4, 2, 1, 3, 6],
+        carriageStep: 5,
+        liftCrank: false,
+        turns: 3,
+        clearSweep: false,
+        slideX: [0.032, 0.018],
+        cursorX: [-0.065, 0.025],
+        msg: 'Curta Type II [Odd-Number Square Root Method]: Stepped Leibniz drum extracts `√2 = 1.41421356` across 8 counter wheels with zero electronic power!',
+      },
+      {
+        digits: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        carriageStep: 0,
+        liftCrank: false,
+        turns: 0,
+        clearSweep: true,
+        slideX: [0.0, 0.0],
+        cursorX: [-0.11, -0.11],
+        msg: 'Curta Type II [360° Clearing-Ring Sweep]: Brass clearing lever sweeps around the stepped carriage, zeroing all 15 result & 8 counter wheels with a silky Swiss cascade!',
+      },
+    ];
+
+    let opIdx = 0;
+    let animTimer = 0;
+    const ANIM_DUR = 1.15;
+    let baseCrankAngle = 0;
+    let targetCarriageRot = 0;
+
+    animators.push((t, dt = 0.016) => {
+      const op = operations[opIdx];
+      if (animTimer > 0) {
+        animTimer = Math.max(0, animTimer - dt);
+        const p = 1.0 - animTimer / ANIM_DUR;
+
+        // Axial crank lift for subtractive division + crisp clockwise crank revolutions!
+        const liftH = op.liftCrank ? Math.sin(Math.min(1, p * 4.0) * Math.PI * 0.5) * 0.014 : 0;
+        crankPivot.position.y = 0.205 + liftH;
+        if (op.turns > 0) {
+          const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          crankPivot.rotation.y = baseCrankAngle - ease * Math.PI * 2 * op.turns;
+        }
+
+        // Carriage lifts slightly when shifting decades, or clearing ring sweeps 360°!
+        carriageGrp.position.y = 0.178 + (p < 0.25 && !op.clearSweep ? Math.sin((p / 0.25) * Math.PI) * 0.008 : 0);
+        if (op.clearSweep) {
+          clearingPivot.rotation.y = -p * Math.PI * 2;
+        } else {
+          clearingPivot.rotation.y = 0;
+        }
+      } else {
+        crankPivot.position.y += (0.205 - crankPivot.position.y) * Math.min(1, dt * 10);
+        carriageGrp.position.y = 0.178;
+        clearingPivot.rotation.y = 0;
+      }
+
+      // Smoothly interpolate 11 setting sliders, carriage decade angle, and K&E slide-rule tongues & cursors!
+      carriageGrp.rotation.y += (targetCarriageRot - carriageGrp.rotation.y) * Math.min(1, dt * 9.0);
+      for (const sl of sliders) {
+        sl.mesh.position.y += (sl.targetY - sl.mesh.position.y) * Math.min(1, dt * 11.0);
+      }
+      for (const st of stators) {
+        st.mesh.position.x += (st.targetX - st.mesh.position.x) * Math.min(1, dt * 8.5);
+      }
+      for (const cu of cursors) {
+        cu.grp.position.x += (cu.targetX - cu.grp.position.x) * Math.min(1, dt * 8.5);
+      }
     });
 
     interactables.push({
       x, y: y + 1.0, z, radius: 2.4,
+      inspectObj: g,
       label: 'Turn Curta Type II Mechanical Calculator Crank',
+      customInspect: {
+        fyOffset: 0.96,
+        pitch: -0.22,
+        dist: 0.72,
+        kicker: 'CONTINA AG MAUREN · 15-DIGIT STEPPED-DRUM POCKET CALCULATOR (1954)',
+        title: 'Curta Type II & K&E Log-Log Duplex Slide Rules',
+        operateLabel: 'Crank / Clear Curta Register [Space]',
+      },
       action: (sound) => {
-        turnUntil = performance.now() * 0.001 + 1.1;
-        sound.playClockTick();
-        return 'Curta Type II 15-digit stepped-drum calculator clicks smoothly — beside two K&E Log-Log Duplex slide rules from Porter Hall.';
+        opIdx = (opIdx + 1) % operations.length;
+        const op = operations[opIdx];
+        dialCollar.material = this.curtaCarriageMats[opIdx];
+        targetCarriageRot = -op.carriageStep * 0.28;
+        baseCrankAngle = crankPivot.rotation.y;
+        for (let s = 0; s < 11; s++) {
+          sliders[s].targetY = 0.138 - (op.digits[s] / 9) * 0.072;
+        }
+        stators[0].targetX = op.slideX[0];
+        stators[1].targetX = op.slideX[1];
+        cursors[0].targetX = op.cursorX[0];
+        cursors[1].targetX = op.cursorX[1];
+        animTimer = ANIM_DUR;
+
+        if (sound && typeof sound.playCurtaAction === 'function') {
+          sound.playCurtaAction(opIdx);
+        } else if (sound) {
+          sound.playClockTick();
+        }
+        return op.msg;
       },
     });
     group.add(g);

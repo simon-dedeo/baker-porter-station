@@ -1427,7 +1427,72 @@ export class SoundEngine {
     lp.connect(wg);
     wg.connect(this.master);
     wh.start(t + 0.04);
-    wh.stop(t + dur + 0.05);
+    wh.stop(t + 0.05 + dur);
+  }
+
+  playCurtaAction(opIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Setting-slider ball-detent clicks (or axial crank-lift snap on subtractive mode 1)
+    const preClicks = opIdx === 1 ? 2 : 4;
+    for (let c = 0; c < preClicks; c++) {
+      const st = t + c * 0.028;
+      const det = this.ctx.createOscillator();
+      const dg = this.ctx.createGain();
+      det.type = 'triangle';
+      det.frequency.setValueAtTime(opIdx === 1 ? 1950 + c * 420 : 2850 + (c % 2) * 380, st);
+      det.frequency.exponentialRampToValueAtTime(620, st + 0.012);
+      dg.gain.setValueAtTime(0.036, st);
+      dg.gain.exponentialRampToValueAtTime(0.0005, st + 0.015);
+      det.connect(dg);
+      dg.connect(this.master);
+      det.start(st);
+      det.stop(st + 0.017);
+    }
+
+    if (opIdx === 3) {
+      // Mode 3: Silky 360-degree brass clearing-ring sweep zeroing all 23 register wheels!
+      for (let w = 0; w < 16; w++) {
+        const st = t + 0.09 + w * 0.019;
+        const rk = this.ctx.createOscillator();
+        const rg = this.ctx.createGain();
+        rk.type = 'sine';
+        rk.frequency.setValueAtTime(2400 + w * 115, st);
+        rk.frequency.exponentialRampToValueAtTime(1100, st + 0.014);
+        rg.gain.setValueAtTime(0.030, st);
+        rg.gain.exponentialRampToValueAtTime(0.0005, st + 0.016);
+        rk.connect(rg);
+        rg.connect(this.master);
+        rk.start(st);
+        rk.stop(st + 0.018);
+      }
+      return;
+    }
+
+    // Modes 0..2: Precision Swiss stepped-drum crank revolutions (silky 15-tooth pinwheel purr + tens-carry bell snick!)
+    const turns = opIdx === 2 ? 3 : 2;
+    for (let rev = 0; rev < turns; rev++) {
+      const revStart = t + 0.12 + rev * 0.34;
+      for (let tooth = 0; tooth < 11; tooth++) {
+        const st = revStart + tooth * 0.021;
+        const pin = this.ctx.createOscillator();
+        const pg = this.ctx.createGain();
+        pin.type = 'triangle';
+        pin.frequency.setValueAtTime(3200 + (tooth % 4) * 260, st);
+        pin.frequency.exponentialRampToValueAtTime(980, st + 0.011);
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 1400;
+        pg.gain.setValueAtTime(tooth === 10 ? 0.048 : 0.024, st);
+        pg.gain.exponentialRampToValueAtTime(0.0005, st + 0.013);
+        pin.connect(hp);
+        hp.connect(pg);
+        pg.connect(this.master);
+        pin.start(st);
+        pin.stop(st + 0.015);
+      }
+    }
   }
 
   playAchievementChime() {
