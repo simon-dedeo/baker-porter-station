@@ -4301,6 +4301,195 @@ function makeHydraulicPlaqueTexture(title, subtitle) {
   return tex;
 }
 
+function makeTachistoscopeStimulusTexture(trialIdx = 0) {
+  const W = 320, H = 240;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Heavy ivory Gerbrands tachistoscope stimulus card stock
+  ctx.fillStyle = '#f6f2e6';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#26282c';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(6, 6, W - 12, H - 12);
+
+  ctx.fillStyle = '#3a3f46';
+  ctx.font = 'bold 9.5px "Courier New", monospace';
+  const headers = [
+    'BAKER 335G · CHASE & SIMON (1973) CHESS CHUNKING',
+    'BAKER 335G · STERNBERG (1966) MEMORY SCAN s=5',
+    'BAKER 335G · STROOP (1935) COLOR-WORD CONFLICT',
+    'BAKER 335G · MENTAL ROTATION (Δθ = 120° · SAME)',
+  ];
+  ctx.fillText(headers[trialIdx % 4], 14, 23);
+
+  if (trialIdx % 4 === 0) {
+    // TRIAL 0: 8×8 Master Middlegame Chess Diagram (6 perceptual chunks)
+    const bx = 84, by = 36, sq = 21;
+    for (let r = 0; r < 8; r++) {
+      for (let col = 0; col < 8; col++) {
+        ctx.fillStyle = (r + col) % 2 === 0 ? '#f0e6ce' : '#8e6844';
+        ctx.fillRect(bx + col * sq, by + r * sq, sq, sq);
+      }
+    }
+    ctx.strokeStyle = '#1b1815';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, sq * 8, sq * 8);
+    // Castled Kingside + Fianchetto + Queenside Pawn Chain chunks!
+    const pieces = [
+      [6, 7, 'k', '#111'], [5, 7, 'r', '#111'], [6, 6, 'b', '#111'], [5, 6, 'p', '#111'], [6, 5, 'p', '#111'], [7, 6, 'p', '#111'],
+      [6, 0, 'K', '#fff'], [5, 0, 'R', '#fff'], [6, 1, 'P', '#fff'], [7, 1, 'P', '#fff'], [5, 2, 'N', '#fff'], [3, 3, 'Q', '#fff'],
+      [2, 4, 'B', '#fff'], [3, 5, 'n', '#111'], [2, 5, 'q', '#111'],
+    ];
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    for (const [pc, pr, sym, col] of pieces) {
+      const px = bx + pc * sq + sq * 0.5, py = by + (7 - pr) * sq + 15;
+      ctx.fillStyle = col === '#fff' ? '#141414' : '#f8f4ea';
+      ctx.beginPath(); ctx.arc(px, py - 4, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(px, py - 4, 6.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col === '#fff' ? '#111' : '#fff';
+      ctx.fillText(sym.toUpperCase(), px, py);
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1d2024';
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.fillText('5,000 ms EXPOSURE · 6 CHUNKS', 78, 224);
+  } else if (trialIdx % 4 === 1) {
+    // TRIAL 1: Saul Sternberg High-Speed Serial Exhaustive Scan (Set s=5 + Probe)
+    ctx.strokeStyle = '#777';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(152, 62); ctx.lineTo(168, 62);
+    ctx.moveTo(160, 54); ctx.lineTo(160, 70);
+    ctx.stroke();
+
+    ctx.fillStyle = '#14171c';
+    ctx.font = 'bold 30px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('7 · 2 · 9 · 4 · 6', 160, 118);
+    ctx.strokeStyle = '#981e1e';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(112, 142, 96, 52);
+    ctx.fillStyle = '#981e1e';
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.fillText('PROBE', 160, 159);
+    ctx.font = 'bold 28px "Courier New", monospace';
+    ctx.fillText('9 ?', 160, 186);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#222';
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.fillText('RT = 397 + 37.9(s) ms · [KEY 2 = YES]', 46, 222);
+  } else if (trialIdx % 4 === 2) {
+    // TRIAL 2: Stroop Incongruent Color-Word Interference Card!
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 44px "Helvetica Neue", sans-serif';
+    ctx.fillStyle = '#cc221c'; // Word "BLUE" printed in vivid RED ink!
+    ctx.fillText('BLUE', 160, 106);
+    ctx.font = 'bold 36px "Helvetica Neue", sans-serif';
+    ctx.fillStyle = '#1c6ab8'; // Word "AMBER" printed in vivid BLUE ink!
+    ctx.fillText('AMBER', 160, 164);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1d2024';
+    ctx.font = 'bold 10.5px "Courier New", monospace';
+    ctx.fillText('NAME INK HUE (IGNORE WORD) · +188 ms', 40, 220);
+  } else {
+    // TRIAL 3: Shepard-Metzler / Just & Carpenter 3D Isometric Block Rotation Pair
+    const drawBlockArm = (ox, oy, rot) => {
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.rotate(rot);
+      const cubes = [[-18, -36], [-18, -18], [-18, 0], [-18, 18], [0, 18], [18, 18]];
+      for (const [cx, cy] of cubes) {
+        ctx.fillStyle = '#d4dbe4';
+        ctx.fillRect(cx, cy, 18, 18);
+        ctx.strokeStyle = '#161a20';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(cx, cy, 18, 18);
+        ctx.fillStyle = '#8d98a6';
+        ctx.beginPath();
+        ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 24, cy - 6);
+        ctx.lineTo(cx + 24, cy + 12); ctx.lineTo(cx + 18, cy + 18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+    drawBlockArm(92, 124, -0.18);
+    drawBlockArm(228, 124, 1.91); // rotated +120 degrees!
+    ctx.strokeStyle = '#888';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(160, 40); ctx.lineTo(160, 200); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#1d2024';
+    ctx.font = 'bold 10.5px "Courier New", monospace';
+    ctx.fillText('ANGULAR DISPARITY 120° · [SAME = CYAN]', 38, 222);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeNixieChronoscopeTexture(trialIdx = 0) {
+  const W = 384, H = 144;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Dark ruby-amber Burroughs Nixie filter window
+  ctx.fillStyle = '#160804';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#8c6e46';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+
+  const readouts = [
+    { digits: '01940', tag: 'LATENCY (ms) · CHESS CHUNK' },
+    { digits: '00384', tag: 'LATENCY (ms) · SCAN HIT [9]' },
+    { digits: '00612', tag: 'LATENCY (ms) · STROOP HUE' },
+    { digits: '02480', tag: 'LATENCY (ms) · 3D ROT 120°' },
+    { digits: '88888', tag: 'GATE OPEN · COUNTING 1 kHz' },
+  ][trialIdx % 5];
+
+  ctx.fillStyle = '#e8b878';
+  ctx.font = 'bold 11px "Courier New", monospace';
+  ctx.fillText('GERBRANDS MILLISECOND CHRONOSCOPE', 18, 24);
+  ctx.fillText(readouts.tag, 18, H - 12);
+
+  // 5 Glowing Burroughs B-5853 Orange-Neon Nixie Tubes with wire anode mesh!
+  for (let i = 0; i < 5; i++) {
+    const tx = 22 + i * 68;
+    ctx.fillStyle = '#0c0402';
+    ctx.beginPath();
+    ctx.arc(tx + 26, 62, 24, Math.PI, 0);
+    ctx.lineTo(tx + 50, 110);
+    ctx.lineTo(tx + 2, 110);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 160, 90, 0.32)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Unlit ghost cathode stack + blazing neon orange active cathode!
+    ctx.fillStyle = 'rgba(140, 58, 24, 0.28)';
+    ctx.font = 'bold 42px "Courier New", monospace';
+    ctx.fillText('0', tx + 13, 98);
+
+    ctx.save();
+    ctx.shadowColor = '#ff6a18';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#ffb85c';
+    ctx.fillText(readouts.digits[i], tx + 13, 98);
+    ctx.restore();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -4332,6 +4521,8 @@ export class AntiquitySystem {
     this.scopePanelMat = new THREE.MeshStandardMaterial({ map: makeScopeFrontPanelTexture(), roughness: 0.46, metalness: 0.24 });
     this.fringeMats = [0, 1, 2, 3].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
     this.opticalBreadboardMat = new THREE.MeshStandardMaterial({ map: makeOpticalBreadboardTexture(), roughness: 0.44, metalness: 0.56 });
+    this.tachiStimMats = [0, 1, 2, 3].map((t) => new THREE.MeshStandardMaterial({ map: makeTachistoscopeStimulusTexture(t), roughness: 0.55, side: THREE.DoubleSide }));
+    this.tachiNixieMats = [0, 1, 2, 3, 4].map((t) => new THREE.MeshBasicMaterial({ map: makeNixieChronoscopeTexture(t) }));
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
     this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
@@ -6426,70 +6617,187 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.78, 0.74), this.mats.oak);
+    // 1. Quartersawn Oak Laboratory Bench + Experimenter Card Box
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.78, 0.76), this.mats.oak);
     bench.position.y = 0.39;
     g.add(bench);
 
-    // Long black-enameled optical viewing tunnel (2-field mirror tachistoscope)
-    const tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.26, 0.30), this.mats.darkIron);
-    tunnel.position.set(-0.14, 0.96, -0.04);
+    // 2. Gerbrands T-2B Multi-Field Mirror Tachistoscope Optical Tunnel + Cutaway 45° Beam Splitter!
+    const tunnel = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.25, 0.28), this.mats.darkIron);
+    tunnel.position.set(-0.12, 0.94, -0.05);
     g.add(tunnel);
-    const crossArm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.44), this.mats.darkIron);
-    crossArm.position.set(-0.34, 0.96, -0.22);
+    const crossArm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.42), this.mats.darkIron);
+    crossArm.position.set(-0.32, 0.94, -0.22);
     g.add(crossArm);
 
-    // Subject viewing hood & brass chin-rest assembly on right (+X)
-    const chinPost = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.32, 8), this.mats.brass);
-    chinPost.position.set(0.36, 0.94, -0.04);
-    g.add(chinPost);
-    const chinCup = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.025, 0.12), this.mats.mahogany);
-    chinCup.position.set(0.36, 0.90, -0.04);
+    // Top Xenon Cold-Cathode Exposure Flashlamp Housing + Translucent Diffuser Window!
+    const lampBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.065, 0.20), this.charcoalKey);
+    lampBox.position.set(-0.32, 1.095, -0.05);
+    g.add(lampBox);
+    const flashWindowMat = new THREE.MeshBasicMaterial({ color: '#4a463a' });
+    const flashWindow = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.038), flashWindowMat);
+    flashWindow.position.set(-0.32, 1.095, 0.052);
+    g.add(flashWindow);
+
+    // Cutaway Half-Silvered 45° Beam-Splitter Inspection Window on Front of Tunnel
+    const pellicle = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), this.glassSplitter);
+    pellicle.position.set(-0.32, 0.94, 0.092);
+    g.add(pellicle);
+
+    // Solenoid-Indexed Stimulus Card Slide Carrier (`cardShuttle`) on Left Stimulus Stage (-0.52)
+    const stageTrack = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.30), this.mats.brass);
+    stageTrack.position.set(-0.51, 0.94, -0.05);
+    g.add(stageTrack);
+
+    let tIdx = 0;
+    const cardShuttle = new THREE.Group();
+    cardShuttle.position.set(-0.535, 0.96, -0.05);
+    const cardFrame = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.19, 0.25), this.charcoalKey);
+    cardShuttle.add(cardFrame);
+    const stimCard = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.172), this.tachiStimMats[0]);
+    stimCard.rotation.y = Math.PI * 0.5;
+    stimCard.position.x = 0.009;
+    cardShuttle.add(stimCard);
+    // Second front-facing experimenter monitor duplicate card on top rack so viewer sees stimulus clearly from front!
+    const previewStand = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.19, 0.016), this.mats.brass);
+    previewStand.position.set(-0.08, 1.155, -0.05);
+    previewStand.rotation.x = -0.14;
+    g.add(previewStand);
+    const previewCard = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.172), this.tachiStimMats[0]);
+    previewCard.position.set(-0.08, 1.155, -0.040);
+    previewCard.rotation.x = -0.14;
+    g.add(previewCard);
+    g.add(cardShuttle);
+
+    // 3. Subject Binocular Viewing Hood, Brass Chin-Rest & Forehead Bar (+X)
+    const eyeHood = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.11, 14), this.charcoalKey);
+    eyeHood.rotation.z = Math.PI * 0.5;
+    eyeHood.position.set(0.29, 0.96, -0.05);
+    g.add(eyeHood);
+    for (const pz of [-0.12, 0.02]) {
+      const chinPost = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.34, 10), this.mats.brass);
+      chinPost.position.set(0.38, 0.95, pz);
+      g.add(chinPost);
+    }
+    const chinCup = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.024, 0.14), this.mats.mahogany);
+    chinCup.position.set(0.38, 0.89, -0.05);
     g.add(chinCup);
-    const foreheadBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.16), this.mats.brass);
-    foreheadBar.position.set(0.34, 1.08, -0.04);
+    const foreheadBar = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.026, 0.16), this.mats.brass);
+    foreheadBar.position.set(0.36, 1.09, -0.05);
     g.add(foreheadBar);
 
-    // Wooden 4-button subject reaction-time box + glowing stimulus indicator lamp
-    const respBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.065, 0.20), this.mats.mahogany);
-    respBox.position.set(0.36, 0.81, 0.20);
-    respBox.rotation.z = 0.12;
+    // 4. Sloped Mahogany 4-Choice Subject Reaction-Time Keybox (`respBtns[0..3]`)!
+    const respBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.062, 0.22), this.mats.mahogany);
+    respBox.position.set(0.35, 0.81, 0.20);
+    respBox.rotation.z = 0.10;
     g.add(respBox);
     const btnMats = [this.crimsonSeal, this.mats.plasmaAmber, this.mats.plasmaCyan, this.pdpOchre];
+    const respBtns = [];
     for (let b = 0; b < 4; b++) {
-      const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.022, 8), btnMats[b]);
-      btn.position.set(0.36, 0.85, 0.12 + b * 0.048);
+      const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.024, 12), btnMats[b]);
+      btn.position.set(0.35, 0.848, 0.12 + b * 0.052);
       g.add(btn);
+      respBtns.push(btn);
     }
 
-    // Millisecond digital chronoscope box
-    const chrono = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.16, 0.22), this.beigePlastic);
-    chrono.position.set(-0.22, 0.86, 0.22);
+    // 5. Gerbrands 5-Digit Burroughs Nixie Millisecond Chronoscope (`nixieFace`)!
+    const chrono = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.22), this.beigePlastic);
+    chrono.position.set(-0.20, 0.86, 0.22);
     g.add(chrono);
-    const nixie = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.015), this.mats.plasmaAmber);
-    nixie.position.set(-0.22, 0.87, 0.332);
-    g.add(nixie);
-
-    let flashAt = -10;
-    animators.push((t) => {
-      const boost = (t - flashAt < 0.35) ? 1.55 : 0.92;
-      nixie.scale.set(1, boost, 1);
-    });
+    const nixieBezel = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.115, 0.016), this.charcoalKey);
+    nixieBezel.position.set(-0.20, 0.868, 0.332);
+    g.add(nixieBezel);
+    const nixieFace = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.102), this.tachiNixieMats[0]);
+    nixieFace.position.set(-0.20, 0.868, 0.342);
+    g.add(nixieFace);
 
     const trials = [
-      'Tachistoscope 50ms exposure flashed — Sternberg memory-scan RT logged at 384 ms (slope: 38 ms/item).',
-      'Tachistoscope 5000ms chess position flashed — chunk boundary pause recorded at 1,940 ms.',
-      'Tachistoscope Stroop trial triggered — vocal onset chronoscope latched at 612 ms.',
+      {
+        btnIdx: 3,
+        rtSec: 0.42,
+        msg: 'Gerbrands Tachistoscope [Chase & Simon 1973 Chess Chunking · `5,000 ms`]: Master middlegame board flashed — first inter-chunk boundary pause latched at `1,940 ms` (6 perceptual chunks)!',
+      },
+      {
+        btnIdx: 1,
+        rtSec: 0.32,
+        msg: 'Gerbrands Tachistoscope [Sternberg Memory Scan `s = 5` · `50 ms`]: Set `{7, 2, 9, 4, 6}` + Probe `9?` flashed — serial exhaustive RT latched at `00384 ms` (`37.9 ms/item` slope)!',
+      },
+      {
+        btnIdx: 0,
+        rtSec: 0.38,
+        msg: 'Gerbrands Tachistoscope [Stroop Color-Word Interference · `100 ms`]: Word `BLUE` in crimson ink flashed — executive response competition delays ink-hue keypress to `00612 ms`!',
+      },
+      {
+        btnIdx: 2,
+        rtSec: 0.46,
+        msg: 'Gerbrands Tachistoscope [3D Mental Rotation `Δθ = 120°`]: Isometric chiral block pair flashed — linear angular rotation locks `SAME` keypress at `02480 ms`!',
+      },
     ];
-    let tIdx = 0;
+
+    let cycleTimer = 0;
+    const TOTAL_DUR = 1.05;
+
+    animators.push((t, dt = 0.016) => {
+      const tr = trials[tIdx];
+      if (cycleTimer > 0) {
+        cycleTimer = Math.max(0, cycleTimer - dt);
+        const elapsed = TOTAL_DUR - cycleTimer;
+
+        // 0.00..0.09s: Solenoid slides stimulus card into focal gate
+        const slideOffset = elapsed < 0.12 ? (1.0 - elapsed / 0.12) * 0.075 : 0;
+        cardShuttle.position.z = -0.05 + slideOffset;
+
+        // 0.09..0.24s: Blazing cold-cathode Xenon tachistoscopic exposure flash!
+        if (elapsed >= 0.09 && elapsed < 0.24) {
+          flashWindowMat.color.setHex(0xfffbe6);
+        } else {
+          flashWindowMat.color.setHex(0x4a463a);
+        }
+
+        // During reaction flight (0.09 .. 0.09 + rtSec), Nixie counter blurs `88888`, then latches exact RT!
+        const latchTime = 0.09 + tr.rtSec;
+        if (elapsed >= 0.09 && elapsed < latchTime) {
+          nixieFace.material = this.tachiNixieMats[4];
+        } else if (elapsed >= latchTime) {
+          nixieFace.material = this.tachiNixieMats[tIdx];
+        }
+
+        // Subject response button depresses sharply at `latchTime`!
+        respBtns.forEach((btn, idx) => {
+          const pressed = idx === tr.btnIdx && elapsed >= latchTime && elapsed < latchTime + 0.24;
+          btn.position.y = 0.848 - (pressed ? 0.009 : 0);
+        });
+      } else {
+        cardShuttle.position.z = -0.05;
+        flashWindowMat.color.setHex(0x4a463a);
+        nixieFace.material = this.tachiNixieMats[tIdx];
+        for (const btn of respBtns) btn.position.y = 0.848;
+      }
+    });
+
     interactables.push({
       x, y: y + 0.98, z, radius: 2.5,
+      inspectObj: g,
       label: 'Trigger Tachistoscope Stimulus Flash',
+      customInspect: {
+        fyOffset: 0.96,
+        pitch: -0.14,
+        dist: 0.96,
+        kicker: 'BAKER HALL COGNITIVE LAB · MULTI-FIELD MIRROR TACHISTOSCOPE & NIXIE TIMER',
+        title: 'Gerbrands Tachistoscope & Millisecond Chronoscope',
+        operateLabel: 'Flash Next Cognitive Trial [Space]',
+      },
       action: (sound) => {
-        flashAt = performance.now() * 0.001;
-        const msg = trials[tIdx % trials.length];
-        tIdx++;
-        sound.playClockTick();
-        return msg;
+        tIdx = (tIdx + 1) % trials.length;
+        stimCard.material = this.tachiStimMats[tIdx];
+        previewCard.material = this.tachiStimMats[tIdx];
+        cycleTimer = TOTAL_DUR;
+        if (sound && typeof sound.playTachistoscopeAction === 'function') {
+          sound.playTachistoscopeAction(tIdx);
+        } else if (sound) {
+          sound.playClockTick();
+        }
+        return trials[tIdx].msg;
       },
     });
     group.add(g);

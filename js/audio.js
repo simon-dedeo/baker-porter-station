@@ -1718,6 +1718,65 @@ export class SoundEngine {
     });
   }
 
+  playTachistoscopeAction(trialIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Pre-trial fixation cross warning tone (880 Hz pure sine pip)
+    const warn = this.ctx.createOscillator();
+    const wg = this.ctx.createGain();
+    warn.type = 'sine';
+    warn.frequency.setValueAtTime(880, t);
+    wg.gain.setValueAtTime(0.0008, t);
+    wg.gain.linearRampToValueAtTime(0.036, t + 0.008);
+    wg.gain.exponentialRampToValueAtTime(0.0005, t + 0.065);
+    warn.connect(wg);
+    wg.connect(this.master);
+    warn.start(t);
+    warn.stop(t + 0.07);
+
+    // 2. Gerbrands solenoid leaf-shutter & cold-cathode tachistoscope flash discharge (+0.09s)
+    const stFlash = t + 0.09;
+    const shut = this.ctx.createOscillator();
+    const sg = this.ctx.createGain();
+    shut.type = 'sawtooth';
+    shut.frequency.setValueAtTime(1950, stFlash);
+    shut.frequency.exponentialRampToValueAtTime(180, stFlash + 0.032);
+    sg.gain.setValueAtTime(0.068, stFlash);
+    sg.gain.exponentialRampToValueAtTime(0.0006, stFlash + 0.036);
+    shut.connect(sg);
+    sg.connect(this.master);
+    shut.start(stFlash);
+    shut.stop(stFlash + 0.04);
+
+    // 3. Subject reaction-time microswitch button press + Nixie chronoscope relay latch!
+    const rtDelay = [0.34, 0.24, 0.30, 0.38][trialIdx % 4];
+    const stResp = stFlash + rtDelay;
+    const btn = this.ctx.createOscillator();
+    const bg = this.ctx.createGain();
+    btn.type = 'triangle';
+    btn.frequency.setValueAtTime(1420, stResp);
+    btn.frequency.exponentialRampToValueAtTime(320, stResp + 0.022);
+    bg.gain.setValueAtTime(0.055, stResp);
+    bg.gain.exponentialRampToValueAtTime(0.0006, stResp + 0.026);
+    btn.connect(bg);
+    bg.connect(this.master);
+    btn.start(stResp);
+    btn.stop(stResp + 0.028);
+
+    // Nixie counter stop-gate crystal chime
+    const latch = this.ctx.createOscillator();
+    const lg = this.ctx.createGain();
+    latch.type = 'sine';
+    latch.frequency.setValueAtTime(1318.51, stResp + 0.015);
+    lg.gain.setValueAtTime(0.028, stResp + 0.015);
+    lg.gain.exponentialRampToValueAtTime(0.0004, stResp + 0.16);
+    latch.connect(lg);
+    lg.connect(this.master);
+    latch.start(stResp + 0.015);
+    latch.stop(stResp + 0.17);
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;
