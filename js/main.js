@@ -5,8 +5,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=54';
 import { createSolarSystem } from './solarSystem.js?v=25';
 import { BuildingEngine } from './building.js?v=77';
-import { SteampunkPropSystem } from './steampunk.js?v=77';
-import { SoundEngine } from './audio.js?v=76';
+import { SteampunkPropSystem } from './steampunk.js?v=78';
+import { SoundEngine } from './audio.js?v=78';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
@@ -2102,14 +2102,21 @@ class BakerPorterGame {
       promptEl.classList.add('hidden');
     }
 
-    // Audio, 219 Suite Orb harmonic swell, and spatialized radio/lecture/warning/Riemannian signals!
+    return isMoving;
+  }
+
+  _updateSpatialAudio(dt, isMoving) {
+    if (!this.started) return;
+    // Runs continuously EVERY frame (both during Close-Up Inspection AND while walking unfocused!),
+    // so switching a radio's station immediately updates the room/hallway audio and keeps playing as you walk away!
     let orbProx = 0;
     if (this.activeFloorId === '2' && this.world.orb219) {
       const dOrb = Math.hypot(this.pos.x - this.world.orb219.x, this.pos.z - this.world.orb219.z);
       orbProx = Math.max(0, 1 - dOrb / 42.0);
     }
     const signalProx = {
-      radio: 0, lecture: 0, warning: 0, riemann: 0,
+      radio: 0, radio_bach: 0, radio_ebs: 0,
+      lecture: 0, warning: 0, riemann: 0,
       organ: 0, telegraph: 0, harmonica: 0, hydraulic: 0,
     };
     if (this.activeProps && this.activeProps.soundBeacons) {
@@ -2127,9 +2134,7 @@ class BakerPorterGame {
       signalProx.riemann = Math.max(signalProx.riemann, Math.min(0.65, (Math.abs(this.pos.z) - 20) / 32));
     }
     const surf = this.currentRoom?.spaceType === 'corridor' ? 'terrazzo' : (this.currentRoom?.spaceType === 'mechanical' ? 'metal' : 'wood');
-    this.sound.update(dt, isMoving, isSprinting, surf, orbProx, signalProx);
-
-    return isMoving;
+    this.sound.update(dt, isMoving, Boolean(this._sprinting), surf, orbProx, signalProx);
   }
 
   _drawFloorCanvas(canvas, floorId, showFull = false) {
@@ -2280,6 +2285,7 @@ class BakerPorterGame {
     const t = this.clock.elapsedTime;
 
     const moved = this._movePlayer(dt);
+    this._updateSpatialAudio(dt, moved);
 
     // Camera transform with subtle gentle walking head-bob, or smooth Close-Up 3D Object Inspection!
     if (!this.started) {

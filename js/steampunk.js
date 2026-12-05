@@ -332,24 +332,25 @@ function makeShortwaveDialTexture(bandIdx = 0) {
   c.height = 192;
   const ctx = c.getContext('2d');
 
-  const active = bandIdx !== 3;
-  ctx.fillStyle = active ? '#132229' : '#0d1114';
+  const active = bandIdx !== 4;
+  ctx.fillStyle = active ? (bandIdx === 2 ? '#291414' : '#132229') : '#0d1114';
   ctx.fillRect(0, 0, 640, 192);
   ctx.strokeStyle = '#c9a050';
   ctx.lineWidth = 4;
   ctx.strokeRect(4, 4, 632, 184);
 
   const bands = [
-    { name: 'BAND A · AMATEUR CW/SSB', scale: ['3.5', '7.0', '14.0', '14.205 W3VC', '21.0', '28.5 MHz'], color: '#5eead4' },
-    { name: 'BAND B · CAMPUS CARRIER', scale: ['87.9', '88.1', '88.3 WRCT', '89.3', '90.5', '91.5 MHz'], color: '#fcd34d' },
-    { name: 'BAND C · DEEP-SPACE H-I', scale: ['1418', '1419', '1420.405 ζ', '1421', '1422', '1424 MHz'], color: '#67e8f9' },
+    { scale: ['3.5', '7.0', '14.205 W3VC', '21.0', '28.5 MHz'], color: '#5eead4' },
+    { scale: ['87.9', '88.3 WRCT BACH', '89.7', '90.5', '91.5 MHz'], color: '#fcd34d' },
+    { scale: ['530', '640 EBS ALERT', '830', '1240 CONELRAD', '1600 kHz'], color: '#fca5a5' },
+    { scale: ['1418', '1420.405 ζ', '1421', '1423', '1425 MHz'], color: '#67e8f9' },
   ];
 
   bands.forEach((b, row) => {
-    const ry = 42 + row * 42;
+    const ry = 34 + row * 33;
     const isSel = bandIdx === row;
-    ctx.strokeStyle = isSel ? b.color : 'rgba(148, 163, 184, 0.35)';
-    ctx.lineWidth = isSel ? 2.5 : 1.2;
+    ctx.strokeStyle = isSel ? b.color : 'rgba(148, 163, 184, 0.32)';
+    ctx.lineWidth = isSel ? 2.4 : 1.1;
     ctx.beginPath();
     ctx.moveTo(26, ry);
     ctx.lineTo(614, ry);
@@ -358,31 +359,32 @@ function makeShortwaveDialTexture(bandIdx = 0) {
     for (let t = 0; t <= 24; t++) {
       const tx = 26 + (t / 24) * 588;
       ctx.beginPath();
-      ctx.moveTo(tx, ry - (t % 4 === 0 ? 7 : 3.5));
-      ctx.lineTo(tx, ry + (t % 4 === 0 ? 7 : 3.5));
+      ctx.moveTo(tx, ry - (t % 4 === 0 ? 6 : 3));
+      ctx.lineTo(tx, ry + (t % 4 === 0 ? 6 : 3));
       ctx.stroke();
     }
 
-    ctx.fillStyle = isSel ? b.color : 'rgba(203, 213, 225, 0.45)';
-    ctx.font = isSel ? 'bold 12px "Courier New", monospace' : '11px "Courier New", monospace';
+    ctx.fillStyle = isSel ? b.color : 'rgba(203, 213, 225, 0.42)';
+    ctx.font = isSel ? 'bold 11px "Courier New", monospace' : '10px "Courier New", monospace';
     ctx.textAlign = 'center';
     b.scale.forEach((lbl, k) => {
-      const lx = 48 + (k / (b.scale.length - 1)) * 544;
-      ctx.fillText(lbl, lx, ry - 10);
+      const lx = 54 + (k / (b.scale.length - 1)) * 532;
+      ctx.fillText(lbl, lx, ry - 8);
     });
   });
 
   const statusTxt = [
-    'LOCKED: 14.205 MHz USB · W3VC CARNEGIE TECH RADIO CLUB (EST. 1913)',
-    'LOCKED: 88.3 MHz FM · WRCT PITTSBURGH ORBITAL RELAY TRANSPONDER',
-    'INTERCEPT: 1420.405 MHz · RIEMANNIAN PRIME-HARMONIC TELEMETRY',
+    '14.205 MHz · W3VC CARNEGIE TECH RADIO CLUB (CW/SSB)',
+    '88.3 MHz · WRCT PDP-10 SYNTHESIZER: J. S. BACH BWV 578 FUGUE',
+    '640 kHz · EMERGENCY BROADCAST SYSTEM: AUTOMATED SPEECH LOOP',
+    '1420.405 MHz · RIEMANNIAN 21-CM PRIME-HARMONIC INTERCEPT',
     'RECEIVER MUTED · B+ PLATE STANDBY · SQUELCH CLOSED',
-  ][bandIdx % 4];
+  ][bandIdx % 5];
 
-  ctx.fillStyle = active ? '#fef08a' : '#64748b';
+  ctx.fillStyle = active ? (bandIdx === 2 ? '#fecaca' : '#fef08a') : '#64748b';
   ctx.font = 'bold 12px "Courier New", monospace';
   ctx.textAlign = 'left';
-  ctx.fillText(statusTxt, 24, 170);
+  ctx.fillText(statusTxt, 24, 173);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -3071,16 +3073,17 @@ export class SteampunkPropSystem {
     g.rotation.y = yaw;
 
     if (!this._swDialMats) {
-      this._swDialMats = [0, 1, 2, 3].map(
-        (b) => new THREE.MeshStandardMaterial({
-          map: makeShortwaveDialTexture(b),
-          emissive: b === 3 ? '#0a1216' : '#7dd3fc',
-          emissiveMap: makeShortwaveDialTexture(b),
-          emissiveIntensity: b === 3 ? 0.06 : 0.58,
+      this._swDialMats = [0, 1, 2, 3, 4].map((b) => {
+        const tex = makeShortwaveDialTexture(b);
+        return new THREE.MeshStandardMaterial({
+          map: tex,
+          emissive: b === 4 ? '#0a1216' : (b === 2 ? '#fca5a5' : '#7dd3fc'),
+          emissiveMap: tex,
+          emissiveIntensity: b === 4 ? 0.06 : 0.60,
           roughness: 0.25,
           metalness: 0.14,
-        })
-      );
+        });
+      });
     }
 
     // Steel operator desk + receiver cabinet
@@ -3151,31 +3154,43 @@ export class SteampunkPropSystem {
     const bands = [
       {
         on: true,
-        ptrX: -0.11,
+        beaconKind: 'radio',
+        ptrX: -0.14,
         sAngle: -0.32,
         eyeColor: '#4ade80',
-        desc: '14.205 MHz (20m Amateur Band) — Locked onto W3VC Carnegie Tech Radio Club beacon (founded 1913): CW carrier “CQ DE W3VC PGH/ORBITAL K” at S8.',
+        desc: '14.205 MHz (W3VC Amateur CW/SSB) — Carnegie Tech Radio Club carrier (est. 1913) broadcasting CW Morse & single-sideband telemetry down the hall.',
       },
       {
         on: true,
-        ptrX: -0.18,
-        sAngle: -0.45,
+        beaconKind: 'radio_bach',
+        ptrX: -0.22,
+        sAngle: -0.48,
         eyeColor: '#fde047',
-        desc: '88.3 MHz (Campus Relay Band) — WRCT Pittsburgh automated orbital transponder rebroadcasting archival campus music & station weather telemetry.',
+        desc: '88.3 MHz (WRCT Computer Music Hour) — Three-voice vintage mainframe square-wave performance of J. S. Bach’s “Little” Fugue in G Minor (BWV 578). Continues playing down the corridor!',
       },
       {
         on: true,
-        ptrX: -0.03,
-        sAngle: -0.62,
+        beaconKind: 'radio_ebs',
+        ptrX: -0.20,
+        sAngle: -0.58,
+        eyeColor: '#ef4444',
+        desc: '640 kHz (Federation Emergency Broadcast) — Dual-tone 853/960 Hz EBS alert + automated formant-synthesized voice loop: “Attention. This is an Emergency Broadcast. Dietrich College: Evacuate to Miami Gaiasphere.”',
+      },
+      {
+        on: true,
+        beaconKind: 'riemann',
+        ptrX: -0.24,
+        sAngle: -0.64,
         eyeColor: '#38bdf8',
-        desc: '1420.405 MHz (21 cm Hydrogen Line) — Intercepting Riemannian prime-harmonic phase bursts! S-Meter pinned at S9+20 dB.',
+        desc: '1420.405 MHz (21 cm Hydrogen Line) — Intercepting Riemannian prime-harmonic telemetry bursts! S-Meter pinned at S9+20 dB.',
       },
       {
         on: false,
-        ptrX: -0.36,
+        beaconKind: 'radio',
+        ptrX: -0.38,
         sAngle: 0.48,
         eyeColor: '#1e293b',
-        desc: 'STANDBY / SQUELCH CLOSED — B+ plate supply muted and RF front-end grounded.',
+        desc: 'STANDBY / SQUELCH CLOSED — Receiver muted and RF front-end grounded.',
       },
     ];
 
@@ -3183,25 +3198,26 @@ export class SteampunkPropSystem {
     animators.push((t, dt = 0.016) => {
       const b = bands[bandIdx];
       dialPointer.position.x += (b.ptrX - dialPointer.position.x) * Math.min(1, dt * 7.5);
-      const flutter = b.on ? Math.sin(t * (bandIdx === 2 ? 19.0 : 8.5) + x) * 0.08 : 0;
+      const flutter = b.on ? Math.sin(t * (bandIdx >= 2 ? 17.0 : 8.5) + x) * 0.08 : 0;
       sNeedle.rotation.z += ((b.sAngle + flutter) - sNeedle.rotation.z) * Math.min(1, dt * 8.0);
       magicEye.scale.setScalar(b.on ? 0.88 + 0.14 * Math.sin(t * 11.0) : 0.65);
     });
 
-    const beacon = { x, z, kind: 'radio', radius: 26, active: true };
+    const beacon = { x, z, kind: 'radio', radius: 28, active: true };
     soundBeacons.push(beacon);
 
     interactables.push({
       x, y: y + 1.1, z, radius: 2.6,
-      label: 'Tune Shortwave Receiver (W3VC / WRCT)',
+      label: 'Tune Shortwave Receiver (W3VC / Bach / EBS)',
       customInspect: {
-        kicker: 'W3VC & WRCT COMMUNICATIONS · SUPERHETERODYNE RECEIVER',
-        title: 'Multi-Band Shortwave & Deep-Space Receiver',
-        operateLabel: 'Tune Next Band [Space]',
+        kicker: 'W3VC & WRCT COMMUNICATIONS · 5-STATION RECEIVER',
+        title: 'Multi-Band Shortwave & Campus Broadcast Receiver',
+        operateLabel: 'Tune Next Station [Space]',
       },
       action: (sound) => {
         bandIdx = (bandIdx + 1) % bands.length;
         const b = bands[bandIdx];
+        beacon.kind = b.beaconKind;
         beacon.active = b.on;
         dial.material = this._swDialMats[bandIdx];
         magicEye.material.color.set(b.eyeColor);

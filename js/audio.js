@@ -21,6 +21,8 @@ export class SoundEngine {
     this.buses = {};
     this.signalTimers = {
       radio: 0.3,
+      radio_bach: 0.05,
+      radio_ebs: 0.05,
       lecture: 0.25,
       warning: 1.8,
       riemann: 1.4,
@@ -30,6 +32,8 @@ export class SoundEngine {
       hydraulic: 1.0,
     };
     this.morseIdx = 0;
+    this.bachStep = 0;
+    this.ebsStep = 0;
     this.harmonicBoost = 0; // increases as visitor activates Station Harmonic Relays!
     this.sharedNoiseBuf = null;
   }
@@ -214,6 +218,28 @@ export class SoundEngine {
     rCarrier.start();
     rLfo.start();
 
+    // 1b. WRCT Early-Computer J. S. Bach Fugue Channel (warm vintage cabinet lowpass + faint tube hiss)
+    makeChannel('radio_bach', 'lowpass', 2650, 0.9);
+    const bStatic = ctx.createBufferSource();
+    bStatic.buffer = noiseBuf;
+    bStatic.loop = true;
+    const bStaticG = ctx.createGain();
+    bStaticG.gain.value = 0.022;
+    bStatic.connect(bStaticG);
+    bStaticG.connect(this.buses.radio_bach);
+    bStatic.start();
+
+    // 1c. Synthesized Emergency Broadcast System (AM broadcast 300–3200 Hz speaker bandpass + carrier static)
+    makeChannel('radio_ebs', 'bandpass', 1180, 0.85);
+    const eStatic = ctx.createBufferSource();
+    eStatic.buffer = noiseBuf;
+    eStatic.loop = true;
+    const eStaticG = ctx.createGain();
+    eStaticG.gain.value = 0.055;
+    eStatic.connect(eStaticG);
+    eStaticG.connect(this.buses.radio_ebs);
+    eStatic.start();
+
     // 2. Reel-to-Reel Tape-Recorded Lectures (warm hiss + formant vocal cadence)
     makeChannel('lecture', 'bandpass', 820, 1.4);
     const lHiss = ctx.createBufferSource();
@@ -265,6 +291,264 @@ export class SoundEngine {
 
     src.start(t);
     src.stop(t + duration + 0.02);
+  }
+
+  _midiFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  _initBachScore() {
+    if (this._bachScore) return;
+    // Authentic 3-voice exposition of J. S. Bach's "Little" Fugue in G Minor, BWV 578
+    // Encoded as [midiNote (0 = rest), durationInSixteenths] per voice!
+    const v1Seq = [
+      // m.1–2: Subject in G minor (Soprano)
+      [67, 4], [74, 4], [70, 6], [69, 2],
+      [67, 2], [70, 2], [69, 2], [67, 2], [66, 2], [69, 2], [62, 4],
+      // m.3–4: Running 16th-note continuation
+      [67, 2], [62, 2], [69, 2], [62, 2], [70, 2], [69, 1], [67, 1], [69, 2], [62, 2],
+      [67, 2], [62, 1], [67, 1], [69, 2], [62, 1], [69, 1], [70, 1], [69, 1], [67, 1], [69, 1], [66, 1], [67, 1], [69, 1], [66, 1],
+      // m.5: Link into Countersubject
+      [67, 2], [69, 1], [70, 1], [72, 2], [74, 2], [72, 2], [70, 2], [69, 2], [67, 2],
+      // m.6–9: Countersubject over Alto Answer in D minor!
+      [66, 2], [67, 2], [69, 2], [73, 2], [74, 4], [67, 4],
+      [69, 4], [70, 4], [64, 2], [67, 2], [65, 2], [64, 2],
+      [65, 4], [73, 4], [74, 4], [67, 4],
+      [65, 2], [64, 2], [65, 2], [67, 2], [69, 4], [67, 4],
+      // m.10–13: Free upper counterpoint over Bass Subject entry + Picardy G-major cadence!
+      [70, 2], [69, 2], [70, 2], [74, 2], [74, 4], [72, 2], [70, 2],
+      [69, 2], [70, 2], [72, 2], [70, 2], [69, 2], [66, 2], [67, 4],
+      [70, 2], [67, 2], [72, 2], [69, 2], [74, 2], [72, 1], [70, 1], [72, 2], [69, 2],
+      [70, 4], [69, 4], [71, 8],
+    ];
+
+    const v2Seq = [
+      // m.1–5: Tacet during Soprano solo subject (80 sixteenths)
+      [0, 16], [0, 16], [0, 16], [0, 16], [0, 16],
+      // m.6–9: Tonal Answer in D minor (Alto)
+      [62, 4], [67, 4], [65, 6], [64, 2],
+      [62, 2], [65, 2], [64, 2], [62, 2], [61, 2], [64, 2], [57, 4],
+      [62, 2], [57, 2], [64, 2], [57, 2], [65, 2], [64, 1], [62, 1], [64, 2], [57, 2],
+      [62, 2], [57, 1], [62, 1], [64, 2], [57, 1], [64, 1], [65, 1], [64, 1], [62, 1], [64, 1], [61, 1], [62, 1], [64, 1], [61, 1],
+      // m.10–13: Countersubject over Bass Subject entry
+      [62, 2], [60, 2], [58, 2], [62, 2], [67, 4], [65, 2], [63, 2],
+      [62, 2], [63, 2], [65, 2], [62, 2], [60, 2], [62, 2], [58, 4],
+      [62, 4], [66, 4], [67, 4], [62, 4],
+      [63, 4], [62, 4], [62, 8],
+    ];
+
+    const v3Seq = [
+      // m.1–9: Tacet during Soprano & Alto entries (144 sixteenths)
+      [0, 16], [0, 16], [0, 16], [0, 16], [0, 16],
+      [0, 16], [0, 16], [0, 16], [0, 16],
+      // m.10–13: Pedal Bass Subject entry in G minor -> G2 cadence!
+      [55, 4], [62, 4], [58, 6], [57, 2],
+      [55, 2], [58, 2], [57, 2], [55, 2], [54, 2], [57, 2], [50, 4],
+      [55, 2], [50, 2], [57, 2], [50, 2], [58, 2], [57, 1], [55, 1], [57, 2], [50, 2],
+      [51, 4], [50, 4], [43, 8],
+    ];
+
+    const expand = (seq, totalSteps) => {
+      const grid = new Array(totalSteps).fill(null);
+      let pos = 0;
+      for (const [m, dur] of seq) {
+        if (pos >= totalSteps) break;
+        if (m > 0) grid[pos] = { midi: m, dur };
+        pos += dur;
+      }
+      return grid;
+    };
+
+    const TOTAL = 208;
+    this._bachTotal = TOTAL;
+    this._bachScore = [
+      expand(v1Seq, TOTAL),
+      expand(v2Seq, TOTAL),
+      expand(v3Seq, TOTAL),
+    ];
+  }
+
+  _stepBachFugue() {
+    this._initBachScore();
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const stepDur = 0.158; // crisp ~95 BPM Baroque allegro moderato
+    const idx = this.bachStep % this._bachTotal;
+    this.bachStep = (this.bachStep + 1) % this._bachTotal;
+
+    const voiceSpecs = [
+      { type: 'square',   gain: 0.085, detune: 0 },    // Voice 1: 1-bit PDP/IBM square wave
+      { type: 'sawtooth', gain: 0.068, detune: -3.5 }, // Voice 2: reedy pulse/saw counterpoint
+      { type: 'square',   gain: 0.095, detune: 2.5 },  // Voice 3: deep mainframe pedal register
+    ];
+
+    for (let v = 0; v < 3; v++) {
+      const ev = this._bachScore[v][idx];
+      if (!ev) continue;
+      const noteDur = Math.max(0.08, ev.dur * stepDur * 0.84); // Baroque harpsichord-like detached gate!
+      const osc = ctx.createOscillator();
+      osc.type = voiceSpecs[v].type;
+      osc.frequency.setValueAtTime(this._midiFreq(ev.midi), t);
+      osc.detune.value = voiceSpecs[v].detune;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0008, t);
+      g.gain.linearRampToValueAtTime(voiceSpecs[v].gain, t + 0.008);
+      g.gain.setValueAtTime(voiceSpecs[v].gain * 0.78, t + noteDur * 0.72);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + noteDur);
+
+      osc.connect(g);
+      g.connect(this.buses.radio_bach);
+      osc.start(t);
+      osc.stop(t + noteDur + 0.015);
+    }
+
+    return stepDur;
+  }
+
+  _stepEmergencyBroadcast() {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const bus = this.buses.radio_ebs;
+
+    // 32-step broadcast loop:
+    //  0..2  : Three SAME digital FSK header bursts (1562.5 / 2083.3 Hz)
+    //  3     : Classic dual-tone EBS Attention Signal (853 Hz + 960 Hz, 1.55s)
+    //  4..30 : Quantized Votrax / DECtalk speech-synthesizer evacuation message
+    //  31    : End-of-message EOM tail + carrier pause
+    const step = this.ebsStep % 32;
+    this.ebsStep = (this.ebsStep + 1) % 32;
+
+    if (step <= 2) {
+      // Digital SAME AFSK preamble burst ("brrrt!")
+      const osc = ctx.createOscillator();
+      osc.type = 'square';
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.095, t);
+      for (let b = 0; b < 22; b++) {
+        osc.frequency.setValueAtTime((b * 7 + step * 3) % 2 === 0 ? 2083.3 : 1562.5, t + b * 0.011);
+      }
+      g.gain.setValueAtTime(0.095, t + 0.23);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.255);
+      osc.connect(g);
+      g.connect(bus);
+      osc.start(t);
+      osc.stop(t + 0.27);
+      return 0.42;
+    }
+
+    if (step === 3) {
+      // Authentic US Emergency Broadcast System dual-tone alert: 853 Hz + 960 Hz!
+      for (const f of [853, 960]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = f;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.115, t + 0.03);
+        g.gain.setValueAtTime(0.115, t + 1.42);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 1.52);
+        osc.connect(g);
+        g.connect(bus);
+        osc.start(t);
+        osc.stop(t + 1.55);
+      }
+      return 1.75;
+    }
+
+    if (step === 31) {
+      return 0.85;
+    }
+
+    // Phonetic speech-chip table: [f0Hz, F1, F2, durSec, sibilantBool, postPauseSec]
+    // Phrase cadence: "AT-TEN-TION. THIS IS AN E-MER-GEN-CY BROAD-CAST. DIET-RICH COL-LEGE: EVAC-U-ATE TO MI-A-MI GAI-A-SPHERE."
+    const phonemes = [
+      [116, 660, 1200, 0.14, false, 0.02], // AT-
+      [122, 530, 1840, 0.19, true,  0.02], // TEN-
+      [110, 440, 1650, 0.24, true,  0.22], // TION.
+      [118, 390, 1990, 0.16, true,  0.02], // THIS
+      [118, 390, 2050, 0.14, true,  0.02], // IS
+      [116, 660, 1720, 0.13, false, 0.02], // AN
+      [120, 290, 2260, 0.13, false, 0.01], // E-
+      [124, 490, 1380, 0.20, false, 0.01], // MER-
+      [118, 440, 1850, 0.15, true,  0.01], // GEN-
+      [116, 280, 2290, 0.19, true,  0.05], // CY
+      [120, 570,  880, 0.21, false, 0.02], // BROAD-
+      [104, 680, 1680, 0.26, true,  0.30], // CAST.
+      [122, 280, 2250, 0.18, false, 0.02], // DIET-
+      [116, 400, 1920, 0.18, true,  0.03], // RICH
+      [120, 620, 1050, 0.18, false, 0.02], // COL-
+      [108, 430, 1950, 0.22, true,  0.26], // LEGE:
+      [120, 300, 2200, 0.13, false, 0.01], // E-
+      [124, 690, 1660, 0.18, false, 0.01], // VAC-
+      [118, 310, 1980, 0.14, false, 0.01], // U-
+      [116, 460, 2080, 0.21, true,  0.04], // ATE
+      [114, 320,  920, 0.13, true,  0.03], // TO
+      [122, 680, 1320, 0.17, false, 0.01], // MI-
+      [124, 710, 1680, 0.18, false, 0.01], // A-
+      [116, 290, 2240, 0.18, false, 0.05], // MI
+      [122, 700, 1380, 0.19, false, 0.01], // GAI-
+      [116, 520, 1500, 0.14, false, 0.01], // A-
+      [102, 310, 2180, 0.28, true,  0.35], // SPHERE.
+    ];
+    const ph = phonemes[(step - 4) % phonemes.length];
+    const [f0, f1Hz, f2Hz, dur, sib, pause] = ph;
+
+    // Monotone quantized glottal buzz (classic 1980s speech synthesizer)
+    const glot = ctx.createOscillator();
+    glot.type = 'sawtooth';
+    glot.frequency.setValueAtTime(f0, t);
+    glot.frequency.setValueAtTime(f0 * 0.97, t + dur * 0.7);
+
+    const f1 = ctx.createBiquadFilter();
+    f1.type = 'bandpass';
+    f1.frequency.value = f1Hz;
+    f1.Q.value = 7.5;
+
+    const f2 = ctx.createBiquadFilter();
+    f2.type = 'bandpass';
+    f2.frequency.value = f2Hz;
+    f2.Q.value = 9.0;
+
+    const f3 = ctx.createBiquadFilter();
+    f3.type = 'bandpass';
+    f3.frequency.value = 2650;
+    f3.Q.value = 8.0;
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.001, t);
+    env.gain.linearRampToValueAtTime(0.42, t + 0.015);
+    env.gain.setValueAtTime(0.38, t + dur - 0.025);
+    env.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    glot.connect(f1);
+    glot.connect(f2);
+    glot.connect(f3);
+    f1.connect(env);
+    f2.connect(env);
+    f3.connect(env);
+    env.connect(bus);
+    glot.start(t);
+    glot.stop(t + dur + 0.02);
+
+    // Unvoiced consonant / sibilant burst (s / sh / t / ch)
+    if (sib && this.sharedNoiseBuf) {
+      const ns = ctx.createBufferSource();
+      ns.buffer = this.sharedNoiseBuf;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2900;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.085, t);
+      ng.gain.exponentialRampToValueAtTime(0.0008, t + 0.045);
+      ns.connect(hp);
+      hp.connect(ng);
+      ng.connect(bus);
+      ns.start(t);
+      ns.stop(t + 0.05);
+    }
+
+    return dur + pause;
   }
 
   _playMorsePulse(bus) {
@@ -442,6 +726,8 @@ export class SoundEngine {
       const prox = (k) => Math.max(0, Math.min(1, signalProx[k] || 0));
 
       const rP = prox('radio');
+      const rbP = prox('radio_bach');
+      const reP = prox('radio_ebs');
       const lP = prox('lecture');
       const wP = prox('warning');
       const riP = prox('riemann');
@@ -450,10 +736,12 @@ export class SoundEngine {
       const hP = prox('harmonica');
       const hyP = prox('hydraulic');
 
-      this.gains.radio.gain.setTargetAtTime(rP * 0.72, now, 0.16);
+      this.gains.radio.gain.setTargetAtTime(rP * 0.72, now, rP > 0.01 ? 0.14 : 0.06);
+      this.gains.radio_bach.gain.setTargetAtTime(rbP * 0.78, now, rbP > 0.01 ? 0.12 : 0.06);
+      this.gains.radio_ebs.gain.setTargetAtTime(reP * 0.80, now, reP > 0.01 ? 0.12 : 0.06);
       this.gains.lecture.gain.setTargetAtTime(lP * 0.78, now, 0.16);
       this.gains.warning.gain.setTargetAtTime(wP * 0.62, now, 0.18);
-      this.gains.riemann.gain.setTargetAtTime(riP * 0.58, now, 0.18);
+      this.gains.riemann.gain.setTargetAtTime(riP * 0.58, now, riP > 0.01 ? 0.16 : 0.06);
       this.gains.organ.gain.setTargetAtTime(oP * 0.65, now, 0.22);
       this.gains.telegraph.gain.setTargetAtTime(tP * 0.60, now, 0.14);
       this.gains.harmonica.gain.setTargetAtTime(hP * 0.62, now, 0.20);
@@ -465,6 +753,18 @@ export class SoundEngine {
           this.signalTimers.radio = 0.12 + Math.random() * 0.24;
           if (Math.random() < 0.34) this._playMorsePulse(this.buses.radio);
           else this._playFormantSyllable(this.buses.radio, 140 + Math.random() * 65, 0.11 + Math.random() * 0.17, 0.34);
+        }
+      }
+      if (rbP > 0.03) {
+        this.signalTimers.radio_bach -= dt;
+        if (this.signalTimers.radio_bach <= 0) {
+          this.signalTimers.radio_bach = this._stepBachFugue();
+        }
+      }
+      if (reP > 0.03) {
+        this.signalTimers.radio_ebs -= dt;
+        if (this.signalTimers.radio_ebs <= 0) {
+          this.signalTimers.radio_ebs = this._stepEmergencyBroadcast();
         }
       }
       if (lP > 0.03) {
@@ -2221,49 +2521,49 @@ export class SoundEngine {
     clk.start(t);
     clk.stop(t + 0.035);
 
-    if (bandIdx === 3) return; // Standby squelch closed
+    if (bandIdx === 4) return; // Standby squelch closed
 
-    // Superheterodyne whistle sweep + CW / carrier lock
+    // Cue the continuous spatial channel immediately so the new station starts right after the tuning whistle!
+    if (bandIdx === 1) {
+      this.signalTimers.radio_bach = 0.18;
+    } else if (bandIdx === 2) {
+      this.ebsStep = 0; // start right at the AFSK + 853/960 Hz EBS alert!
+      this.signalTimers.radio_ebs = 0.16;
+    } else if (bandIdx === 3) {
+      this.signalTimers.riemann = 0.22;
+    } else {
+      this.signalTimers.radio = 0.20;
+    }
+
+    // Brief analog tuning heterodyne sweep across the dial
     const het = this.ctx.createOscillator();
     const hg = this.ctx.createGain();
     het.type = 'sine';
     if (bandIdx === 0) {
-      // W3VC 14.205 MHz heterodyne zero-beat + CW "V" (...-)
       het.frequency.setValueAtTime(1680, t + 0.03);
-      het.frequency.exponentialRampToValueAtTime(680, t + 0.22);
+      het.frequency.exponentialRampToValueAtTime(680, t + 0.18);
+      hg.gain.setValueAtTime(0.038, t + 0.03);
+      hg.gain.exponentialRampToValueAtTime(0.0005, t + 0.20);
+    } else if (bandIdx === 1) {
+      het.frequency.setValueAtTime(1180, t + 0.03);
+      het.frequency.exponentialRampToValueAtTime(392, t + 0.16);
+      hg.gain.setValueAtTime(0.035, t + 0.03);
+      hg.gain.exponentialRampToValueAtTime(0.0005, t + 0.18);
+    } else if (bandIdx === 2) {
+      het.frequency.setValueAtTime(1440, t + 0.03);
+      het.frequency.exponentialRampToValueAtTime(853, t + 0.14);
+      hg.gain.setValueAtTime(0.038, t + 0.03);
+      hg.gain.exponentialRampToValueAtTime(0.0005, t + 0.16);
+    } else {
+      het.frequency.setValueAtTime(1420, t + 0.03);
+      het.frequency.setValueAtTime(1890, t + 0.14);
       hg.gain.setValueAtTime(0.042, t + 0.03);
       hg.gain.exponentialRampToValueAtTime(0.0005, t + 0.24);
-      const cwTimes = [[0.26, 0.045], [0.33, 0.045], [0.40, 0.045], [0.47, 0.13]];
-      for (const [st, d] of cwTimes) {
-        const cw = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        cw.type = 'sine';
-        cw.frequency.value = 680;
-        g.gain.setValueAtTime(0.048, t + st);
-        g.gain.exponentialRampToValueAtTime(0.0006, t + st + d);
-        cw.connect(g);
-        g.connect(this.master);
-        cw.start(t + st);
-        cw.stop(t + st + d + 0.01);
-      }
-    } else if (bandIdx === 1) {
-      // WRCT 88.3 FM stereo pilot lock chord
-      het.frequency.setValueAtTime(980, t + 0.03);
-      het.frequency.linearRampToValueAtTime(440, t + 0.20);
-      hg.gain.setValueAtTime(0.04, t + 0.03);
-      hg.gain.exponentialRampToValueAtTime(0.0005, t + 0.36);
-    } else {
-      // 1420.405 MHz Riemannian prime-harmonic triplet
-      het.frequency.setValueAtTime(1420, t + 0.03);
-      het.frequency.setValueAtTime(1760, t + 0.16);
-      het.frequency.setValueAtTime(2130, t + 0.29);
-      hg.gain.setValueAtTime(0.048, t + 0.03);
-      hg.gain.exponentialRampToValueAtTime(0.0005, t + 0.45);
     }
     het.connect(hg);
     hg.connect(this.master);
     het.start(t + 0.03);
-    het.stop(t + 0.48);
+    het.stop(t + 0.26);
   }
 
   playAchievementChime() {
