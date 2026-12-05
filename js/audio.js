@@ -1675,6 +1675,49 @@ export class SoundEngine {
     });
   }
 
+  playInterferometerAction(mode = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Fine-pitch Gaertner vernier micrometer thimble ratchet ticks
+    for (let i = 0; i < 8; i++) {
+      const st = t + i * 0.032;
+      const tick = this.ctx.createOscillator();
+      const tg = this.ctx.createGain();
+      tick.type = 'triangle';
+      tick.frequency.setValueAtTime(2650 + (i % 3) * 240, st);
+      tick.frequency.exponentialRampToValueAtTime(780, st + 0.012);
+      tg.gain.setValueAtTime(0.028, st);
+      tg.gain.exponentialRampToValueAtTime(0.0005, st + 0.015);
+      tick.connect(tg);
+      tg.connect(this.master);
+      tick.start(st);
+      tick.stop(st + 0.016);
+    }
+
+    // 2. Piezoelectric PZT mirror-stage fringe-crossing heterodyne beat tone!
+    const freqs = [
+      [523.25, 529.5], // Mode 0: He-Ne 632.8 nm steady fringe count beat
+      [587.33, 591.0], // Mode 1: Sodium D1/D2 doublet visibility beat
+      [659.25, 988.88],// Mode 2: Hg-198 546.1 nm Fizeau wedge tilt lock
+      [440.0, 880.0],  // Mode 3: Zero-OPD white-light central fringe lock!
+    ][mode % 4];
+    freqs.forEach((f, idx) => {
+      const st = t + 0.14;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, st);
+      g.gain.setValueAtTime(0.0008, st);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.034 : 0.026, st + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0004, st + 0.48);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(st);
+      osc.stop(st + 0.50);
+    });
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

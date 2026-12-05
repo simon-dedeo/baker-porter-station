@@ -2007,27 +2007,142 @@ function makePDP11ConsoleSilkscreenTexture() {
   return tex;
 }
 
-function makeInterferometerFringeTexture(shift = 0) {
-  const S = 256;
+function makeInterferometerFringeTexture(mode = 0) {
+  const S = 384;
   const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#120406';
-  ctx.fillRect(0, 0, S, S);
-  for (let r = 118; r >= 4; r -= 2) {
-    const phase = Math.cos((r * 0.24) - shift * 1.6);
-    const bright = Math.max(0, phase);
-    ctx.strokeStyle = `rgba(255, ${Math.round(50 + bright * 90)}, ${Math.round(65 + bright * 80)}, ${(0.12 + bright * 0.82).toFixed(2)})`;
-    ctx.lineWidth = 2.4;
+  const cx = S * 0.5, cy = S * 0.5;
+
+  if (mode % 4 === 0) {
+    // MODE 0: 632.8 nm He-Ne Laser Circular Haidinger Bullseye Fringes
+    ctx.fillStyle = '#100305';
+    ctx.fillRect(0, 0, S, S);
+    for (let r = 176; r >= 3; r -= 2) {
+      const k = Math.pow(r / 176, 1.55) * 34.0;
+      const inten = Math.pow(0.5 + 0.5 * Math.cos(k), 1.6);
+      ctx.strokeStyle = `rgba(255, ${Math.round(28 + inten * 95)}, ${Math.round(36 + inten * 80)}, ${(0.08 + inten * 0.90).toFixed(2)})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (mode % 4 === 1) {
+    // MODE 1: 589.0 / 589.6 nm Sodium-D Doublet Beat Visibility Washout!
+    ctx.fillStyle = '#120b02';
+    ctx.fillRect(0, 0, S, S);
+    for (let r = 176; r >= 3; r -= 2) {
+      const u = r / 176;
+      const carrier = Math.cos(Math.pow(u, 1.5) * 38.0);
+      const beatVis = Math.cos(u * Math.PI * 2.1); // contrast vanishes at mid-radius beat node!
+      const inten = Math.max(0, Math.min(1, 0.46 + 0.52 * carrier * beatVis));
+      ctx.strokeStyle = `rgba(255, ${Math.round(145 + inten * 80)}, ${Math.round(18 + inten * 55)}, ${(0.12 + inten * 0.85).toFixed(2)})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (mode % 4 === 2) {
+    // MODE 2: 546.1 nm Mercury-198 Tilted-Mirror Fizeau Wedge Fringes!
+    ctx.fillStyle = '#031208';
+    ctx.fillRect(0, 0, S, S);
+    ctx.save();
     ctx.beginPath();
-    ctx.arc(128, 128, r, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(cx, cy, 176, 0, Math.PI * 2);
+    ctx.clip();
+    for (let x = -180; x <= 180; x += 2) {
+      const px = cx + x;
+      const inten = Math.pow(0.5 + 0.5 * Math.cos(x * 0.145), 1.5);
+      ctx.strokeStyle = `rgba(${Math.round(28 + inten * 90)}, 255, ${Math.round(92 + inten * 95)}, ${(0.08 + inten * 0.88).toFixed(2)})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(px, cy - 180);
+      ctx.quadraticCurveTo(px + 18, cy, px, cy + 180);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else {
+    // MODE 3: Zero-Path-Difference (Δd = 0.00 µm) White-Light Central Achromatic Fringe!
+    ctx.fillStyle = '#0d0d10';
+    ctx.fillRect(0, 0, S, S);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 176, 0, Math.PI * 2);
+    ctx.clip();
+    for (let y = -180; y <= 180; y += 2) {
+      const opd = y * 0.085; // path difference in microns
+      const env = Math.exp(-opd * opd * 0.038);
+      // Superpose R (650nm), G (540nm), B (460nm) cosine interference!
+      const rI = 0.5 + 0.5 * env * Math.cos(opd * 2.15);
+      const gI = 0.5 + 0.5 * env * Math.cos(opd * 2.58);
+      const bI = 0.5 + 0.5 * env * Math.cos(opd * 3.04);
+      ctx.strokeStyle = `rgb(${Math.round(rI * 255)}, ${Math.round(gI * 250)}, ${Math.round(bI * 245)})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 180, cy + y);
+      ctx.lineTo(cx + 180, cy + y);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
-  ctx.strokeStyle = 'rgba(255,220,180,0.35)';
-  ctx.lineWidth = 1;
+
+  // Brass viewing-aperture mask + fine vernier reticle & wavelength legend
+  ctx.strokeStyle = '#c89e4e';
+  ctx.lineWidth = 8;
   ctx.beginPath();
-  ctx.moveTo(128, 12); ctx.lineTo(128, 244);
-  ctx.moveTo(12, 128); ctx.lineTo(244, 128);
+  ctx.arc(cx, cy, 180, 0, Math.PI * 2);
   ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(245, 238, 215, 0.42)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(cx, 16); ctx.lineTo(cx, S - 16);
+  ctx.moveTo(16, cy); ctx.lineTo(S - 16, cy);
+  for (let tk = -140; tk <= 140; tk += 28) {
+    ctx.moveTo(cx + tk, cy - 5); ctx.lineTo(cx + tk, cy + 5);
+    ctx.moveTo(cx - 5, cy + tk); ctx.lineTo(cx + 5, cy + tk);
+  }
+  ctx.stroke();
+
+  const captions = [
+    'He-Ne 632.8 nm · ΔN = +40.0',
+    'Na-D 589.0/589.6 nm BEAT',
+    'Hg-198 546.1 nm FIZEAU WEDGE',
+    'WHITE LIGHT · Δd = 0.00 µm',
+  ];
+  ctx.fillStyle = 'rgba(10, 12, 16, 0.78)';
+  ctx.fillRect(68, S - 42, S - 136, 24);
+  ctx.fillStyle = '#f8eed0';
+  ctx.font = 'bold 13px "Courier New", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(captions[mode % 4], cx, S - 25);
+  ctx.textAlign = 'left';
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeOpticalBreadboardTexture() {
+  const W = 512, H = 340;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1e2227';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#363c44';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+  // 25 mm grid of tapped M6 stainless mounting holes
+  ctx.fillStyle = '#0d0f12';
+  ctx.strokeStyle = '#48505a';
+  ctx.lineWidth = 1;
+  for (let gx = 20; gx <= W - 20; gx += 20) {
+    for (let gy = 20; gy <= H - 20; gy += 20) {
+      ctx.beginPath();
+      ctx.arc(gx, gy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -4215,7 +4330,8 @@ export class AntiquitySystem {
     this.vt100ScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
     this.scopeMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
     this.scopePanelMat = new THREE.MeshStandardMaterial({ map: makeScopeFrontPanelTexture(), roughness: 0.46, metalness: 0.24 });
-    this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
+    this.fringeMats = [0, 1, 2, 3].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
+    this.opticalBreadboardMat = new THREE.MeshStandardMaterial({ map: makeOpticalBreadboardTexture(), roughness: 0.44, metalness: 0.56 });
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
     this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
@@ -5684,70 +5800,232 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Heavy cast-iron & slate vibration-isolated optical table
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 0.88), this.charcoalKey);
+    // 1. Tapped Newport / Gaertner Vibration-Isolated Optical Breadboard + Pneumatic Air-Spring Legs!
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.08, 0.90), this.opticalBreadboardMat);
     slab.position.y = 0.84;
     g.add(slab);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.04, 0.92), this.mats.brass);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.036, 0.94), this.mats.brass);
     trim.position.y = 0.79;
     g.add(trim);
     for (const [lx, lz] of [[-0.58, -0.36], [0.58, -0.36], [-0.58, 0.36], [0.58, 0.36]]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.78, 10), this.mats.darkIron);
-      leg.position.set(lx, 0.39, lz);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.056, 0.76, 12), this.mats.darkIron);
+      leg.position.set(lx, 0.38, lz);
       g.add(leg);
+      const isoCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.065, 14), this.mats.brass);
+      isoCollar.position.set(lx, 0.70, lz);
+      g.add(isoCollar);
     }
 
-    // Coherent ruby source tube on left (-X)
-    const laser = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.38, 12), this.mats.brass);
-    laser.rotation.z = Math.PI / 2;
-    laser.position.set(-0.44, 0.98, 0);
-    g.add(laser);
+    // 2. Multi-Line Coherent / Spectral Light Source (-X) + HV Power Ballast + Iris Pinhole Collimator!
+    const ballast = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.18), this.tekBlue);
+    ballast.position.set(-0.50, 0.93, -0.26);
+    g.add(ballast);
 
-    // Central 45° half-silvered beam-splitter cube
-    const splitter = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), this.glassSplitter);
-    splitter.position.set(0, 0.98, 0);
-    splitter.rotation.y = Math.PI / 4;
-    g.add(splitter);
+    const beamMat = new THREE.MeshBasicMaterial({ color: '#ff2f38', transparent: true, opacity: 0.90 });
 
-    // Far mirror (+X) with micrometer screw & North mirror (-Z)
-    for (const [mx, mz, ry] of [[0.48, 0, Math.PI / 2], [0, -0.32, 0]]) {
-      const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.03, 14), this.mats.brass);
-      holder.rotation.x = Math.PI / 2;
-      holder.rotation.z = ry;
-      holder.position.set(mx, 0.98, mz);
-      g.add(holder);
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.12, 8), this.mats.darkIron);
-      post.position.set(mx, 0.91, mz);
+    const laserTube = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.38, 16), this.mats.brass);
+    laserTube.rotation.z = Math.PI * 0.5;
+    laserTube.position.set(-0.46, 0.985, 0);
+    g.add(laserTube);
+    const plasmaPort = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.016, 0.090), beamMat);
+    plasmaPort.position.set(-0.46, 0.985, 0);
+    g.add(plasmaPort);
+    for (const px of [-0.58, -0.34]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.020, 0.10, 8), this.mats.darkIron);
+      post.position.set(px, 0.92, 0);
       g.add(post);
     }
+    const iris = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.014, 16), this.charcoalKey);
+    iris.rotation.z = Math.PI * 0.5;
+    iris.position.set(-0.22, 0.985, 0);
+    g.add(iris);
 
-    // Thin ruby optical beam paths
-    const beamX = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.92, 6), this.mats.plasmaRuby);
-    beamX.rotation.z = Math.PI / 2;
-    beamX.position.set(0.02, 0.98, 0);
-    g.add(beamX);
-    const beamZ = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.64, 6), this.mats.plasmaRuby);
-    beamZ.rotation.x = Math.PI / 2;
-    beamZ.position.set(0, 0.98, 0);
-    g.add(beamZ);
+    // 3. Central 45° Half-Silvered Beam-Splitter Plate + Matched Parallel Compensator Plate!
+    const splitterBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.024, 18), this.mats.brass);
+    splitterBase.position.set(0, 0.892, 0);
+    g.add(splitterBase);
 
-    // Viewing fringe screen (+Z) showing concentric interference rings!
-    let shiftIdx = 0;
-    const screenFrame = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.02), this.mats.brass);
-    screenFrame.position.set(0, 1.01, 0.34);
-    g.add(screenFrame);
-    const fringeDisc = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.22), this.fringeMats[0]);
-    fringeDisc.position.set(0, 1.01, 0.353);
+    const splitter = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.105, 0.014), this.glassSplitter);
+    splitter.position.set(-0.015, 0.985, -0.015);
+    splitter.rotation.y = Math.PI * 0.25;
+    g.add(splitter);
+
+    // Michelson's parallel glass compensator plate (equalizes glass path length in both arms for white-light fringes!)
+    const compensator = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.014), this.glassSplitter);
+    compensator.position.set(0.045, 0.985, 0.025);
+    compensator.rotation.y = Math.PI * 0.25;
+    g.add(compensator);
+
+    // 4. North Reference Mirror M2 (-Z) in 3-Screw Kinematic Brass Gimbal!
+    const m2Gimbal = new THREE.Group();
+    m2Gimbal.position.set(0, 0.985, -0.33);
+    const m2Ring = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.026, 18), this.mats.brass);
+    m2Ring.rotation.x = Math.PI * 0.5;
+    m2Gimbal.add(m2Ring);
+    const m2Face = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.008, 18), this.mats.mercury);
+    m2Face.rotation.x = Math.PI * 0.5;
+    m2Face.position.z = 0.012;
+    m2Gimbal.add(m2Face);
+    for (const [sx, sy] of [[-0.045, 0.045], [0.045, 0.045], [0, -0.050]]) {
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.036, 8), this.mats.brass);
+      screw.rotation.x = Math.PI * 0.5;
+      screw.position.set(sx, sy, -0.018);
+      m2Gimbal.add(screw);
+    }
+    g.add(m2Gimbal);
+    const m2Post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.11, 10), this.mats.darkIron);
+    m2Post.position.set(0, 0.91, -0.33);
+    g.add(m2Post);
+
+    // 5. East Translating Dovetail Stage & Movable Mirror M1 (+X) + 100-Division Vernier Micrometer Drum!
+    const dovetailTrack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.022, 0.10), this.mats.darkIron);
+    dovetailTrack.position.set(0.44, 0.891, 0);
+    g.add(dovetailTrack);
+
+    const m1Stage = new THREE.Group();
+    m1Stage.position.set(0.41, 0.985, 0);
+    const m1Sled = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.055, 0.085), this.mats.brass);
+    m1Sled.position.y = -0.058;
+    m1Stage.add(m1Sled);
+    const m1Ring = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.026, 18), this.mats.brass);
+    m1Ring.rotation.z = Math.PI * 0.5;
+    m1Stage.add(m1Ring);
+    const m1Face = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.008, 18), this.mats.mercury);
+    m1Face.rotation.z = Math.PI * 0.5;
+    m1Face.position.x = -0.012;
+    m1Stage.add(m1Face);
+    g.add(m1Stage);
+
+    // Precision Differential Micrometer Screw & Knurled Brass Thimble on far right (+0.58)
+    const microBracket = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.075, 0.070), this.mats.darkIron);
+    microBracket.position.set(0.555, 0.918, 0);
+    g.add(microBracket);
+    const microDrum = new THREE.Group();
+    microDrum.position.set(0.60, 0.928, 0);
+    const thimble = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.078, 16), this.mats.brass);
+    thimble.rotation.z = Math.PI * 0.5;
+    microDrum.add(thimble);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.048, 0.005), this.charcoalKey);
+    microDrum.add(fin);
+    const ratchetTip = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.032, 10), this.mats.mercury);
+    ratchetTip.rotation.z = Math.PI * 0.5;
+    ratchetTip.position.x = 0.052;
+    microDrum.add(ratchetTip);
+    g.add(microDrum);
+
+    // 6. Coherent Optical Beam Segments (Source -> Splitter -> M1 / M2 -> Fringe Screen!)
+    const beamIn = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.27, 8), beamMat);
+    beamIn.rotation.z = Math.PI * 0.5;
+    beamIn.position.set(-0.135, 0.985, 0);
+    g.add(beamIn);
+
+    const beamEast = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.41, 8), beamMat);
+    beamEast.rotation.z = Math.PI * 0.5;
+    beamEast.position.set(0.205, 0.985, 0);
+    g.add(beamEast);
+
+    const beamNorth = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.33, 8), beamMat);
+    beamNorth.rotation.x = Math.PI * 0.5;
+    beamNorth.position.set(0, 0.985, -0.165);
+    g.add(beamNorth);
+
+    const beamSouth = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.34, 8), beamMat);
+    beamSouth.rotation.x = Math.PI * 0.5;
+    beamSouth.position.set(0, 0.985, 0.17);
+    g.add(beamSouth);
+
+    // 7. Viewing Ground-Glass Fringe Screen (+Z) + Fringe-Counting Photodiode Readout Box!
+    let mode = 0;
+    const screenHood = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.036), this.charcoalKey);
+    screenHood.position.set(0, 1.01, 0.345);
+    g.add(screenHood);
+    const brassRing = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.008, 8, 24), this.mats.brass);
+    brassRing.position.set(0, 1.01, 0.365);
+    g.add(brassRing);
+    const fringeDisc = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), this.fringeMats[0]);
+    fringeDisc.position.set(0, 1.01, 0.364);
     g.add(fringeDisc);
+
+    const counterBox = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.08, 0.13), this.beigePlastic);
+    counterBox.position.set(0.28, 0.92, 0.30);
+    g.add(counterBox);
+    const counterGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.038), this.mats.plasmaAmber);
+    counterGlow.position.set(0.28, 0.928, 0.367);
+    g.add(counterGlow);
+
+    const modes = [
+      {
+        color: '#ff2f38',
+        m1X: 0.415,
+        m2Tilt: 0.0,
+        msg: 'Michelson Interferometer [`632.8 nm` He–Ne Laser]: Differential micrometer advances M1 by `+12.66 µm` — 40 concentric Haidinger rings expand past the crosshair!',
+      },
+      {
+        color: '#ffb424',
+        m1X: 0.452,
+        m2Tilt: 0.0,
+        msg: 'Michelson Interferometer [`589.0 / 589.6 nm` Sodium-D Doublet]: Path difference hits the `Δλ = 0.60 nm` beat node where D₁ and D₂ fringes wash each other out!',
+      },
+      {
+        color: '#30f27c',
+        m1X: 0.430,
+        m2Tilt: 0.055,
+        msg: 'Michelson Interferometer [`546.1 nm` Mercury-198 · Fizeau Wedge]: Kinematic gimbal screw tilts reference mirror M2, resolving straight localized Fizeau wedge fringes!',
+      },
+      {
+        color: '#fff4df',
+        m1X: 0.388,
+        m2Tilt: 0.0,
+        msg: 'Michelson Interferometer [Zero-OPD `Δd = 0.00 µm` White-Light Lock]: Compensator plate equalizes dispersion — locking the central achromatic fringe flanked by Newton rainbows!',
+      },
+    ];
+
+    let turnTimer = 0;
+    let targetM1X = 0.415;
+    let targetM2Tilt = 0.0;
+
+    animators.push((t, dt = 0.016) => {
+      if (turnTimer > 0) {
+        turnTimer = Math.max(0, turnTimer - dt);
+        microDrum.rotation.x += dt * 11.0;
+      }
+      m1Stage.position.x += (targetM1X - m1Stage.position.x) * Math.min(1, dt * 7.5);
+      // Adjust East beam length to meet M1's mirror surface cleanly!
+      const lenE = Math.max(0.1, m1Stage.position.x - 0.01);
+      beamEast.scale.y = lenE / 0.41;
+      beamEast.position.x = lenE * 0.5;
+
+      m2Gimbal.rotation.y += (targetM2Tilt - m2Gimbal.rotation.y) * Math.min(1, dt * 8.0);
+      beamMat.opacity = 0.84 + 0.12 * Math.sin(t * 7.5 + x);
+    });
 
     interactables.push({
       x, y: y + 1.02, z, radius: 2.5,
+      inspectObj: g,
       label: 'Turn Interferometer Micrometer Screw',
+      customInspect: {
+        fyOffset: 0.99,
+        pitch: -0.22,
+        dist: 0.98,
+        kicker: 'PRECISION INTERFEROMETRY · HALF-SILVERED SPLITTER & COMPENSATOR BENCH',
+        title: 'Michelson Optical Interferometer Bench',
+        operateLabel: 'Turn Vernier Micrometer / Swap Source [Space]',
+      },
       action: (sound) => {
-        shiftIdx = (shiftIdx + 1) % this.fringeMats.length;
-        fringeDisc.material = this.fringeMats[shiftIdx];
-        sound.playClockTick();
-        return `Interferometer path-length shifted by λ/2 — concentric Haidinger fringes step inward (order m+${shiftIdx}).`;
+        mode = (mode + 1) % this.fringeMats.length;
+        const m = modes[mode];
+        fringeDisc.material = this.fringeMats[mode];
+        beamMat.color.set(m.color);
+        targetM1X = m.m1X;
+        targetM2Tilt = m.m2Tilt;
+        turnTimer = 0.85;
+
+        if (sound && typeof sound.playInterferometerAction === 'function') {
+          sound.playInterferometerAction(mode);
+        } else if (sound) {
+          sound.playClockTick();
+        }
+        return m.msg;
       },
     });
     group.add(g);
