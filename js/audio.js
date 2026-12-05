@@ -1082,6 +1082,52 @@ export class SoundEngine {
     });
   }
 
+  playTek4014Action(plotIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    // 1. High-voltage flood-gun storage-mesh erase capacitor THUMP + 3.6 kHz HV discharge ring
+    const thump = this.ctx.createOscillator();
+    const tg = this.ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(118, t);
+    thump.frequency.exponentialRampToValueAtTime(46, t + 0.18);
+    tg.gain.setValueAtTime(0.085, t);
+    tg.gain.exponentialRampToValueAtTime(0.0005, t + 0.21);
+    thump.connect(tg);
+    tg.connect(this.master);
+    thump.start(t);
+    thump.stop(t + 0.23);
+
+    const hv = this.ctx.createOscillator();
+    const hvg = this.ctx.createGain();
+    hv.type = 'triangle';
+    hv.frequency.setValueAtTime(3650, t);
+    hv.frequency.exponentialRampToValueAtTime(2400, t + 0.22);
+    hvg.gain.setValueAtTime(0.024, t);
+    hvg.gain.exponentialRampToValueAtTime(0.0004, t + 0.23);
+    hv.connect(hvg);
+    hvg.connect(this.master);
+    hv.start(t);
+    hv.stop(t + 0.24);
+
+    // 2. Delicate magnetic deflection-yoke vector sweep chirps (0.25s .. 0.95s)
+    for (let s = 0; s < 8; s++) {
+      const st = t + 0.25 + s * 0.075;
+      const yoke = this.ctx.createOscillator();
+      const yg = this.ctx.createGain();
+      yoke.type = 'sine';
+      const f0 = 1480 + ((s * 317 + plotIdx * 211) % 1350);
+      yoke.frequency.setValueAtTime(f0, st);
+      yoke.frequency.linearRampToValueAtTime(f0 * (s % 2 === 0 ? 1.28 : 0.76), st + 0.065);
+      yg.gain.setValueAtTime(0.018, st);
+      yg.gain.exponentialRampToValueAtTime(0.0004, st + 0.07);
+      yoke.connect(yg);
+      yg.connect(this.master);
+      yoke.start(st);
+      yoke.stop(st + 0.074);
+    }
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

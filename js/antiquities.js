@@ -2495,22 +2495,37 @@ function makeTek4014VectorTexture(plotIdx = 0) {
   const W = 512, H = 384;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
-  // Deep storage-tube phosphor olive-emerald background
+  // Deep storage-tube P1 phosphor olive-emerald background
   ctx.fillStyle = '#04190e';
   ctx.fillRect(0, 0, W, H);
+
+  // Subtle 4096x3120 Tektronix border & calibration ticks
+  ctx.strokeStyle = 'rgba(90, 255, 168, 0.28)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(12, 12, W - 24, H - 24);
+  for (let tx = 32; tx < W - 20; tx += 48) {
+    ctx.beginPath();
+    ctx.moveTo(tx, 12); ctx.lineTo(tx, 18);
+    ctx.moveTo(tx, H - 12); ctx.lineTo(tx, H - 18);
+    ctx.stroke();
+  }
+
   ctx.strokeStyle = '#6dffb3';
   ctx.shadowColor = '#3cff96';
-  ctx.shadowBlur = 6;
-  ctx.lineWidth = 1.4;
+  ctx.shadowBlur = 5;
+  ctx.lineWidth = 1.35;
+  ctx.fillStyle = '#9effcf';
+  ctx.font = 'bold 13px "Courier New", monospace';
 
-  if (plotIdx % 2 === 0) {
-    // Crisp 3D isometric wireframe surface z = sin(r)/r
-    const cx = W * 0.5, cy = H * 0.56;
+  if (plotIdx === 0) {
+    // Plot 0: 3D Isometric Wireframe Surface z = sin(r)/r (Riemann Harmonic Well)
+    ctx.fillText('TEK 4014-1 · RIEMANN HARMONIC POTENTIAL  [4096x3120]', 20, 32);
+    const cx = W * 0.5, cy = H * 0.58;
     const N = 18;
     const proj = (gx, gy) => {
       const r = Math.hypot(gx, gy) * 1.15 + 1e-4;
-      const gz = (Math.sin(r * 2.4) / (r * 1.4)) * 58;
-      return [cx + (gx - gy) * 15.5, cy + (gx + gy) * 7.5 - gz];
+      const gz = (Math.sin(r * 2.4) / (r * 1.35)) * 64;
+      return [cx + (gx - gy) * 15.2, cy + (gx + gy) * 7.4 - gz];
     };
     for (let i = -N / 2; i <= N / 2; i++) {
       ctx.beginPath();
@@ -2526,25 +2541,87 @@ function makeTek4014VectorTexture(plotIdx = 0) {
       }
       ctx.stroke();
     }
-    ctx.fillStyle = '#8effc6';
-    ctx.font = 'bold 14px "Courier New", monospace';
-    ctx.fillText('TEKTRONIX 4014 · RIEMANN HARMONIC WELL', 18, 28);
-  } else {
-    // Perspective wireframe vaulting arch & trusses
-    for (let k = 0; k < 9; k++) {
-      const s = 1 - k * 0.095;
-      const rw = 420 * s, rh = 270 * s;
-      ctx.strokeRect((W - rw) * 0.5, (H - rh) * 0.5 + 14, rw, rh);
+    ctx.fillText('SIGMA=0.5000   T1=14.134725   ENERGY MINIMA LOCKED', 20, 360);
+  } else if (plotIdx === 1) {
+    // Plot 1: 3D Perspective Finite-Element Shell Mesh of Hornbostel's Baker Barrel Vault!
+    ctx.fillText('TEK 4014-1 · HORNBOSTEL GUASTAVINO VAULT FEM MESH', 20, 32);
+    const vx = 256, vy = 228;
+    const rings = 9, segs = 18;
+    const ringPts = [];
+    for (let r = 0; r <= rings; r++) {
+      const depth = 1.0 + r * 0.26;
+      const radX = 212 / depth;
+      const radY = 148 / depth;
+      const pts = [];
+      ctx.beginPath();
+      for (let s = 0; s <= segs; s++) {
+        const th = (s / segs) * Math.PI;
+        const px = vx - Math.cos(th) * radX;
+        const py = vy - Math.sin(th) * radY + r * 4.5;
+        pts.push([px, py]);
+        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      // Side walls down to floor sill
+      const [rx, ry] = pts[segs];
+      const [lx, ly] = pts[0];
+      const floorDrop = 96 / depth;
+      ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + floorDrop);
+      ctx.lineTo(rx, ry + floorDrop); ctx.lineTo(rx, ry);
+      ctx.stroke();
+      ringPts.push(pts);
     }
+    for (let s = 0; s <= segs; s += 2) {
+      ctx.beginPath();
+      for (let r = 0; r <= rings; r++) {
+        const [px, py] = ringPts[r][s];
+        if (r === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.fillText('THRUST LINE: 18.4 kN/m   BALCONY ARCH SAFETY = 4.2x', 20, 360);
+  } else if (plotIdx === 2) {
+    // Plot 2: Deterministic Lorenz Strange Attractor (RK4) + GIN Crosshair Cursor!
+    ctx.fillText('TEK 4014-1 · LORENZ CHAOTIC ATTRACTOR  (SIG=10 RHO=28)', 20, 32);
+    let lx = 0.1, ly = 0.0, lz = 0.0;
+    const dt = 0.0085;
     ctx.beginPath();
-    ctx.moveTo(46, 71); ctx.lineTo(256, 206);
-    ctx.moveTo(466, 71); ctx.lineTo(256, 206);
-    ctx.moveTo(46, 341); ctx.lineTo(256, 206);
-    ctx.moveTo(466, 341); ctx.lineTo(256, 206);
+    for (let k = 0; k < 1350; k++) {
+      const dx = 10 * (ly - lx);
+      const dy = lx * (28 - lz) - ly;
+      const dz = lx * ly - (8 / 3) * lz;
+      lx += dx * dt; ly += dy * dt; lz += dz * dt;
+      const sx = 256 + lx * 9.2;
+      const sy = 330 - lz * 5.8;
+      if (k === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
     ctx.stroke();
-    ctx.fillStyle = '#8effc6';
-    ctx.font = 'bold 14px "Courier New", monospace';
-    ctx.fillText('TEKTRONIX 4014 · GUASTAVINO RIB FINITE MESH', 18, 28);
+    // Non-storing GIN thumbwheel crosshair!
+    ctx.strokeStyle = '#d4ffe8';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(334, 44); ctx.lineTo(334, 344);
+    ctx.moveTo(24, 172); ctx.lineTo(488, 172);
+    ctx.stroke();
+    ctx.fillText('GIN CURSOR: X=+08.48  Z=+27.19  LYAPUNOV=+0.9056', 20, 360);
+  } else {
+    // Plot 3: Ringed Saturn Conic Orbital Transfer & Station Ephemeris
+    ctx.fillText('TEK 4014-1 · SATURNIAN RING EPHEMERIS & B-P ORBIT', 20, 32);
+    const sx = 256, sy = 196;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 42, 0, Math.PI * 2);
+    ctx.stroke();
+    for (const rMul of [1.55, 1.85, 2.15, 3.35]) {
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 42 * rMul, 15 * rMul, -0.24, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // Hyperbolic & Hohmann station transfer trajectory + vector velocity arrow
+    ctx.beginPath();
+    ctx.ellipse(sx + 24, sy - 6, 198, 96, -0.24, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeRect(sx + 186, sy - 58, 12, 12);
+    ctx.fillText('BP-STATION', sx + 148, sy - 66);
+    ctx.fillText('SEMI-MAJOR a=1.368e5 km   ECC=0.0014   INCL=0.02 deg', 20, 360);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -3148,7 +3225,7 @@ export class AntiquitySystem {
     this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
     this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
-    this.tekVectorMats = [0, 1].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
+    this.tekVectorMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
     this.petScreenMat = new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture() });
     this.chladniMats = [0, 1, 2].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.62, metalness: 0.25 }));
     this.nextScreenMats = [0, 1].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
@@ -4807,11 +4884,17 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Signature Tektronix pedestal desk + deep blue-teal upper display hood
-    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.70, 0.58), this.platinumPlastic);
-    ped.position.set(0, 0.35, -0.04);
+    // Signature Tektronix rolling pedestal desk + deep Tektronix blue upper display hood
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.68, 0.58), this.platinumPlastic);
+    ped.position.set(0, 0.36, -0.04);
     g.add(ped);
-    const deskLip = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.06, 0.76), this.beigePlastic);
+    for (const [cx, cz] of [[-0.28, -0.26], [0.28, -0.26], [-0.28, 0.22], [0.28, 0.22]]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.024, 10), this.charcoalKey);
+      wheel.rotation.z = Math.PI * 0.5;
+      wheel.position.set(cx, 0.025, cz);
+      g.add(wheel);
+    }
+    const deskLip = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.06, 0.78), this.beigePlastic);
     deskLip.position.set(0, 0.73, 0.04);
     g.add(deskLip);
 
@@ -4820,40 +4903,121 @@ export class AntiquitySystem {
     hood.rotation.x = -0.10;
     g.add(hood);
 
+    // Tilted CRT bezel frame so screen, erase flash, progressive wipe curtain & electron write-spot align cleanly!
+    const crtFrame = new THREE.Group();
+    crtFrame.position.set(0, 1.03, 0.215);
+    crtFrame.rotation.x = -0.10;
+    g.add(crtFrame);
+
     const mask = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.44, 0.025), this.charcoalKey);
-    mask.position.set(0, 1.03, 0.215);
-    mask.rotation.x = -0.10;
-    g.add(mask);
+    crtFrame.add(mask);
 
     let plotIdx = 0;
-    let flashUntil = 0;
+    let cycleTimer = 0; // 1.25s total: 0..0.24s flood-gun green flash, 0.24..1.25s progressive electron-beam draw!
+    const flashMat = new THREE.MeshBasicMaterial({ color: '#a8ffd0' });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.39), this.tekVectorMats[0]);
-    screen.position.set(0, 1.03, 0.230);
-    screen.rotation.x = -0.10;
-    g.add(screen);
+    screen.position.set(0, 0, 0.015);
+    crtFrame.add(screen);
 
-    // Integrated front keyboard shelf
-    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.035, 0.18), this.charcoalKey);
-    kb.position.set(0, 0.78, 0.28);
+    // Dark P1-background wipe mask + blazing emerald-white electron beam spot sweeping the vectors!
+    const wipeMat = new THREE.MeshBasicMaterial({ color: '#04190e' });
+    const wipeCurtain = new THREE.Mesh(new THREE.PlaneGeometry(0.542, 0.392), wipeMat);
+    wipeCurtain.position.set(0, 0, 0.017);
+    wipeCurtain.visible = false;
+    crtFrame.add(wipeCurtain);
+
+    const beamSpot = new THREE.Mesh(
+      new THREE.CircleGeometry(0.011, 10),
+      new THREE.MeshBasicMaterial({ color: '#eafff4' })
+    );
+    beamSpot.position.set(0, 0, 0.019);
+    beamSpot.visible = false;
+    crtFrame.add(beamSpot);
+
+    // Integrated front keyboard shelf + illuminated green PAGE erase key + X/Y knurled GIN thumbwheels!
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.036, 0.19), this.beigePlastic);
+    kb.position.set(0, 0.78, 0.285);
     kb.rotation.x = 0.12;
     g.add(kb);
+    const keyWell = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.015, 0.13), this.charcoalKey);
+    keyWell.position.set(-0.045, 0.80, 0.285);
+    keyWell.rotation.x = 0.12;
+    g.add(keyWell);
 
-    animators.push((t) => {
-      if (flashUntil > 0 && t >= flashUntil) {
-        flashUntil = 0;
+    const pageKeyMat = new THREE.MeshBasicMaterial({ color: '#2ac872' });
+    const pageKey = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.018, 0.022), pageKeyMat);
+    pageKey.position.set(-0.235, 0.808, 0.232);
+    pageKey.rotation.x = 0.12;
+    g.add(pageKey);
+
+    // Iconic right-side X & Y knurled thumbwheels for Graphic Input (GIN) crosshairs!
+    const thumbX = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.012, 14), this.platinumPlastic);
+    thumbX.position.set(0.215, 0.802, 0.305);
+    g.add(thumbX);
+    const thumbY = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.012, 14), this.platinumPlastic);
+    thumbY.rotation.z = Math.PI * 0.5;
+    thumbY.position.set(0.245, 0.802, 0.268);
+    g.add(thumbY);
+
+    animators.push((t, dt = 0.016) => {
+      if (cycleTimer > 0) {
+        cycleTimer = Math.max(0, cycleTimer - dt);
+        const elapsed = 1.25 - cycleTimer;
+        pageKey.position.y = 0.808 - (elapsed < 0.20 ? Math.sin((elapsed / 0.20) * Math.PI) * 0.007 : 0);
+        pageKeyMat.color.setHex(elapsed < 0.30 ? 0x8effc8 : 0x2ac872);
+        thumbX.rotation.z += dt * 7.5;
+        thumbY.rotation.x += dt * 6.2;
+
+        if (elapsed < 0.24) {
+          // Phase 1: Blinding emerald flood-gun storage-mesh erase flash decaying to dark olive!
+          const fp = elapsed / 0.24;
+          const gVal = Math.round(255 - fp * 225);
+          flashMat.color.setRGB((168 * (1 - fp)) / 255, gVal / 255, (208 * (1 - fp)) / 255);
+          screen.material = flashMat;
+          wipeCurtain.visible = false;
+          beamSpot.visible = false;
+        } else {
+          // Phase 2: Progressive top-to-bottom 4096x3120 vector sweep with racing bright electron write-spot!
+          screen.material = this.tekVectorMats[plotIdx];
+          const dp = Math.min(1, (elapsed - 0.24) / 0.96);
+          const rem = 1.0 - dp;
+          if (rem > 0.01) {
+            wipeCurtain.visible = true;
+            wipeCurtain.scale.set(1, rem, 1);
+            wipeCurtain.position.y = -0.392 * 0.5 * dp;
+            beamSpot.visible = true;
+            beamSpot.position.x = Math.sin(elapsed * 46.0) * 0.21;
+            beamSpot.position.y = 0.195 - dp * 0.39;
+          } else {
+            wipeCurtain.visible = false;
+            beamSpot.visible = false;
+          }
+        }
+      } else {
         screen.material = this.tekVectorMats[plotIdx];
+        wipeCurtain.visible = false;
+        beamSpot.visible = false;
+        pageKeyMat.color.setHex(0x249e5a);
       }
     });
 
+    const summaries = [
+      'Tektronix 4014-1 (PAGE Flood-Gun Erase -> Plot 1/4): sweeping 4096×3120 isometric mesh of the Riemann harmonic potential.',
+      'Tektronix 4014-1 (Plot 2/4): drawing Hornbostel\'s Baker East Guastavino barrel vault & balcony arch finite-element shell.',
+      'Tektronix 4014-1 (Plot 3/4 + GIN Thumbwheels): tracing RK4 Lorenz chaotic attractor with non-storing crosshair cursor.',
+      'Tektronix 4014-1 (Plot 4/4): plotting ringed Saturn orbital ephemeris & Baker-Porter Station transfer ellipse.',
+    ];
+
     interactables.push({
       x, y: y + 1.08, z, radius: 2.5,
-      label: 'Erase & Redraw Tektronix 4014 Storage Tube',
+      label: 'Press PAGE on Tektronix 4014 Storage-Tube Terminal',
       action: (sound) => {
         plotIdx = (plotIdx + 1) % this.tekVectorMats.length;
-        screen.material = this.tekFlashMat;
-        flashUntil = performance.now() * 0.001 + 0.22;
-        sound.playLeverClunk();
-        return 'Tektronix 4014 storage tube flashes bright green to clear phosphor charge, then sweeps a fresh 4096×3120 vector mesh.';
+        cycleTimer = 1.25;
+        screen.material = flashMat;
+        if (sound && sound.playTek4014Action) sound.playTek4014Action(plotIdx);
+        else if (sound) sound.playLeverClunk();
+        return summaries[plotIdx];
       },
     });
     group.add(g);
