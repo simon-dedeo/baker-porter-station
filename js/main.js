@@ -4,8 +4,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=54';
 import { createSolarSystem } from './solarSystem.js?v=82';
-import { BuildingEngine } from './building.js?v=84';
-import { SteampunkPropSystem } from './steampunk.js?v=83';
+import { BuildingEngine } from './building.js?v=85';
+import { SteampunkPropSystem } from './steampunk.js?v=85';
 import { SoundEngine } from './audio.js?v=81';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
@@ -387,7 +387,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=81');
+      const resp = await fetch('data/meta.json?v=85');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -479,7 +479,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=75`)
+      const p = fetch(`data/floor_${floorId}.json?v=85`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -1683,7 +1683,7 @@ class BakerPorterGame {
   }
 
   openQuickLiftModal() {
-    // Pick nearest lift to current player position
+    // Pick nearest lift to current player position for HUD floor quick-jump
     let bestLift = this.world.lifts[0];
     let bestD = Infinity;
     for (const lift of this.world.lifts) {
@@ -1694,22 +1694,26 @@ class BakerPorterGame {
         bestLift = lift;
       }
     }
-    this.openLiftModal(bestLift);
+    this.openLiftModal(bestLift, false);
   }
 
-  openLiftModal(lift) {
+  openLiftModal(lift, physicalOnly = false) {
     this._closeModals();
     document.exitPointerLock?.();
     const modal = document.getElementById('lift-modal');
-    document.getElementById('lift-title').textContent = lift.name;
-    document.getElementById('lift-desc').textContent = 'Select a floor to travel between levels';
+    document.getElementById('lift-title').textContent = physicalOnly ? lift.name : 'Station Floor Directory';
+    document.getElementById('lift-desc').textContent = physicalOnly
+      ? `Serves Floors ${lift.stops.map((s) => s.floor).join(', ')}`
+      : 'Select a floor to travel between levels';
 
     const wrap = document.getElementById('lift-buttons');
     wrap.innerHTML = '';
     const ordered = [...this.world.floors].reverse();
     const otherCounts = this.shadows ? this.shadows.getOtherFloorCounts(this.activeFloorId) : {};
     for (const fl of ordered) {
-      const stop = lift.stops.find((s) => s.floor === fl.id) || this._fallbackStop(fl.id);
+      const directStop = lift.stops.find((s) => s.floor === fl.id);
+      if (physicalOnly && !directStop) continue;
+      const stop = directStop || this._fallbackStop(fl.id);
       const btn = document.createElement('button');
       btn.className = 'lift-floor-btn' + (fl.id === this.activeFloorId ? ' current' : '');
       const special = fl.id === '2' ? ' · 219 Suite' : (fl.id === '1' ? ' · Ground Entrance' : '');
@@ -1734,6 +1738,10 @@ class BakerPorterGame {
     for (const l of this.world.lifts) {
       const s = l.stops.find((st) => st.floor === floorId);
       if (s) return s;
+    }
+    for (const st of (this.world.stairs || [])) {
+      const ld = st.landings.find((l) => l.floor === floorId);
+      if (ld) return ld;
     }
     const fl = this.world.floors.find((f) => f.id === floorId);
     if (fl && fl.rooms && fl.rooms.length > 0) {

@@ -4542,7 +4542,7 @@ export class SteampunkPropSystem {
       lift,
       action: (sound, game) => {
         sound.playLiftBell();
-        if (game && game.openLiftModal) game.openLiftModal(lift);
+        if (game && game.openLiftModal) game.openLiftModal(lift, true);
         return null;
       },
     });

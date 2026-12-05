@@ -688,7 +688,9 @@ export class BuildingEngine {
           if (best) {
             const dstList = syncedEdgeOps[best.rj][best.ej];
             const L2 = best.L2;
-            const maxMergeW = (best.kind === 'arch' || best.kind === 'orb_arch') ? 3.85 : 2.30;
+            const maxMergeW = best.kind === 'open_wall'
+              ? Math.max(0.8, L2 - 0.10)
+              : ((best.kind === 'arch' || best.kind === 'orb_arch') ? 3.85 : 2.30);
             let merged = false;
             for (const exOp of dstList) {
               if (Math.abs(exOp.t - best.t2) * L2 < 0.95) {
@@ -773,7 +775,8 @@ export class BuildingEngine {
         const edz = (e.z2 - e.z1) / L;
         const iv = [];
         for (const op of syncedEdgeOps[ri][ei]) {
-          const halfW = Math.min(op.width * 0.5, L * 0.47);
+          const capFrac = op.kind === 'open_wall' ? 0.49 : 0.47;
+          const halfW = Math.min(op.width * 0.5, L * capFrac);
           const s0 = Math.max(0.02, op.t * L - halfW);
           const s1 = Math.min(L - 0.02, op.t * L + halfW);
           if (s1 - s0 >= 0.62) iv.push({ s0, s1, kind: op.kind });
@@ -844,11 +847,13 @@ export class BuildingEngine {
         const rA = flObj.rooms[opA.ri];
         const rB = flObj.rooms[opB.ri];
         const bothCorr = rA.spaceType === 'corridor' && rB.spaceType === 'corridor';
-        const effKind = bothCorr
-          ? 'arch'
-          : ((opA.kind === 'door' || opB.kind === 'door')
-              ? 'door'
-              : ((opA.kind === 'orb_arch' || opB.kind === 'orb_arch') ? 'orb_arch' : 'arch'));
+        const effKind = (opA.kind === 'open_wall' || opB.kind === 'open_wall')
+          ? 'open_wall'
+          : (bothCorr
+              ? 'arch'
+              : ((opA.kind === 'door' || opB.kind === 'door')
+                  ? 'door'
+                  : ((opA.kind === 'orb_arch' || opB.kind === 'orb_arch') ? 'orb_arch' : 'arch')));
 
         const perp = Math.max(0.0, (perpA + perpB) * 0.5);
         const dist = Math.hypot(opB.x - opA.x, opB.z - opA.z);
@@ -1560,7 +1565,9 @@ export class BuildingEngine {
               const capH = sp.sharedRoomH || roomH;
               const openH = isRestroomDoor
                 ? 2.58
-                : (sp.kind === 'orb_arch' ? Math.min(capH - 0.35, 4.8) : (sp.kind === 'arch' ? Math.min(capH - 0.35, 3.35) : 2.58));
+                : (sp.kind === 'open_wall'
+                    ? Math.max(3.62, capH - 0.24)
+                    : (sp.kind === 'orb_arch' ? Math.min(capH - 0.35, 4.8) : (sp.kind === 'arch' ? Math.min(capH - 0.35, 3.35) : 2.58)));
               if (isStorefrontFoyerSide || isStorefrontRoomSide) {
                 addGeo(
                   wallMat,
@@ -1632,6 +1639,8 @@ export class BuildingEngine {
                 addGeo(trimMat, makeOrientedBox(ex + edge.nx * halfCav, my + openH * 0.5, ez + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
                 if (sp.bothCorr) {
                   addGeo('terrazzoFloor', makeOrientedBox(tx, my - 0.024, tz, ow + 0.24, 0.06, tunnelD + 0.10, angleY));
+                } else if (sp.kind === 'open_wall') {
+                  addGeo('woodTrim', makeOrientedBox(tx, my - 0.018, tz, ow + 0.16, 0.036, tunnelD + 0.06, angleY));
                 } else {
                   addGeo('woodTrim', makeOrientedBox(tx, my + 0.008, tz, ow + 0.14, 0.024, tunnelD + 0.04, angleY));
                 }
@@ -2532,7 +2541,8 @@ export class BuildingEngine {
             } else {
               const rawOps = [];
               for (const op of (edge.openings || [])) {
-                const halfW = Math.min(op.width * 0.5, len * 0.46);
+                const capF = op.kind === 'open_wall' ? 0.49 : 0.46;
+                const halfW = Math.min(op.width * 0.5, len * capF);
                 const s0 = Math.max(0.04, op.t * len - halfW);
                 const s1 = Math.min(len - 0.04, op.t * len + halfW);
                 if (s1 - s0 >= 0.62) rawOps.push({ s0, s1, kind: op.kind });
@@ -2568,7 +2578,9 @@ export class BuildingEngine {
                   );
                 } else {
                   const isRestDoor = room.spaceType === 'restroom' || Boolean(neighborRoom && neighborRoom.spaceType === 'restroom');
-                  const openH = isRestDoor ? 2.58 : (sp.kind === 'arch' ? 3.25 : 2.58);
+                  const openH = isRestDoor
+                    ? 2.58
+                    : (sp.kind === 'open_wall' ? Math.max(3.62, innerH - 0.24) : (sp.kind === 'arch' ? 3.25 : 2.58));
                   const ow = sp.e - sp.s;
                   const mx = (sx + ex) * 0.5, mz = (sz + ez) * 0.5;
                   const my = baseY + this.getSlopeY(mx);
@@ -2598,29 +2610,32 @@ export class BuildingEngine {
                       pushBucket(targetBuckets, 'brassTrim', makeOrientedBox(mx + outNx * 0.07, my + openH * 0.5, mz + outNz * 0.07, 0.045, openH - 0.08, 0.05, angleY));
                       pushBucket(targetBuckets, 'brassTrim', makeOrientedBox(mx + outNx * 0.07, my + openH * 0.44, mz + outNz * 0.07, ow - 0.08, 0.04, 0.045, angleY));
                     }
-                    // Watertight recessed corridor backdrop 0.52m behind the interior doorway!
-                    const recD = 0.52;
-                    const backWallMat = neighborRoom ? this._pickWallMat(neighborRoom, false) : 'plasterWall';
-                    pushBucket(
-                      targetBuckets,
-                      backWallMat,
-                      makeSlopedQuad(
-                        sx + outNx * recD, sz + outNz * recD, yAt(ts), yAt(ts) + openH + 0.08,
-                        ex + outNx * recD, ez + outNz * recD, yAt(te), yAt(te) + openH + 0.08,
-                        inx, inz, 0.26, 1.0 / innerH
-                      )
-                    );
-                    pushBucket(
-                      targetBuckets,
-                      backWallMat,
-                      makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + openH + 0.08, sx + outNx * recD, sz + outNz * recD, yAt(ts), yAt(ts) + openH + 0.08, dx, dz, 0.26, 1.0 / innerH)
-                    );
-                    pushBucket(
-                      targetBuckets,
-                      backWallMat,
-                      makeSlopedQuad(ex + outNx * recD, ez + outNz * recD, yAt(te), yAt(te) + openH + 0.08, ex, ez, yAt(te), yAt(te) + openH + 0.08, -dx, -dz, 0.26, 1.0 / innerH)
-                    );
-                    pushBucket(targetBuckets, 'terrazzoFloor', makeOrientedBox(mx + outNx * (recD * 0.5), my + 0.008, mz + outNz * (recD * 0.5), ow + 0.08, 0.02, recD + 0.06, angleY));
+                    // Watertight recessed corridor backdrop 0.52m behind the interior doorway (skip if open_wall into another windowed room!)
+                    const nbHasWin = Boolean(neighborRoom && (neighborRoom.edges || []).some((ne) => ne.exterior && ne.len >= 0.9));
+                    if (!(sp.kind === 'open_wall' && nbHasWin)) {
+                      const recD = 0.52;
+                      const backWallMat = neighborRoom ? this._pickWallMat(neighborRoom, false) : 'plasterWall';
+                      pushBucket(
+                        targetBuckets,
+                        backWallMat,
+                        makeSlopedQuad(
+                          sx + outNx * recD, sz + outNz * recD, yAt(ts), yAt(ts) + openH + 0.08,
+                          ex + outNx * recD, ez + outNz * recD, yAt(te), yAt(te) + openH + 0.08,
+                          inx, inz, 0.26, 1.0 / innerH
+                        )
+                      );
+                      pushBucket(
+                        targetBuckets,
+                        backWallMat,
+                        makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + openH + 0.08, sx + outNx * recD, sz + outNz * recD, yAt(ts), yAt(ts) + openH + 0.08, dx, dz, 0.26, 1.0 / innerH)
+                      );
+                      pushBucket(
+                        targetBuckets,
+                        backWallMat,
+                        makeSlopedQuad(ex + outNx * recD, ez + outNz * recD, yAt(te), yAt(te) + openH + 0.08, ex, ez, yAt(te), yAt(te) + openH + 0.08, -dx, -dz, 0.26, 1.0 / innerH)
+                      );
+                      pushBucket(targetBuckets, 'terrazzoFloor', makeOrientedBox(mx + outNx * (recD * 0.5), my + 0.008, mz + outNz * (recD * 0.5), ow + 0.08, 0.02, recD + 0.06, angleY));
+                    }
                   }
                 }
               }
