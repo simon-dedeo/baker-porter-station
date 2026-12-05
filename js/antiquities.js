@@ -3519,6 +3519,69 @@ function makeIBM029CardTexture(cardIdx = 0) {
   return tex;
 }
 
+function makePaperTapeStripTexture(tapeIdx = 0) {
+  const W = 512, H = 96;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  const palettes = [
+    { bg: '#e4b842', edge: '#b5881e', hole: '#15171c', ink: '#4a3206', label: 'DEC-11-L2B RIM LOADER  ' },
+    { bg: '#eb7b88', edge: '#b84b58', hole: '#15171c', ink: '#4c1018', label: 'CMU G-20 ALGOL-60 PASS1 ' },
+    { bg: '#6eb5e8', edge: '#3b7fb2', hole: '#15171c', ink: '#0d2e4a', label: 'LOGIC THEORIST *2.08    ' },
+    { bg: '#20242b', edge: '#464d58', hole: '#d8f4ff', ink: '#9ee8ff', label: 'SUITE-219 ZETA EPHEMERIS' },
+  ];
+  const pal = palettes[tapeIdx % palettes.length];
+
+  // Oiled 1-inch punched paper / Mylar strip with subtle edge bevel
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = pal.edge;
+  ctx.fillRect(0, 0, W, 3);
+  ctx.fillRect(0, H - 3, W, 3);
+
+  // Printed leader legend along margin
+  ctx.fillStyle = pal.ink;
+  ctx.font = 'bold 9px "Courier New", monospace';
+  ctx.fillText(pal.label, 8, 12);
+
+  // 8 data channels (0..2 above sprocket row, 3..7 below sprocket row) + smaller sprocket feed track!
+  const trackY = [17, 26, 35, 53, 62, 71, 80, 88];
+  const sprocketY = 44;
+  const msg = pal.label + 'BAKER-PORTER 10000AD ';
+
+  ctx.fillStyle = pal.hole;
+  for (let col = 0; col < 64; col++) {
+    const cx = 4 + col * 8;
+    // Continuous small precision sprocket feed hole
+    ctx.beginPath();
+    ctx.arc(cx, sprocketY, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Real 7-bit ASCII + even parity bit 7 punched across the 8 tracks!
+    const code = msg.charCodeAt(col % msg.length) & 0x7f;
+    let pop = 0;
+    for (let b = 0; b < 7; b++) {
+      if ((code >> b) & 1) {
+        pop++;
+        ctx.beginPath();
+        ctx.arc(cx, trackY[b], 2.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if ((pop & 1) === 1) {
+      ctx.beginPath();
+      ctx.arc(cx, trackY[7], 2.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
 function makeHornbostelBlueprintTexture(variant = 0) {
   const W = 512, H = 360;
   const c = makeCanvas(W, H);
@@ -3862,6 +3925,7 @@ export class AntiquitySystem {
     this.cloudTrackMats = [0, 1, 2].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
     this.lispScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
     this.ibm029CardMats = [0, 1, 2, 3].map((c) => new THREE.MeshStandardMaterial({ map: makeIBM029CardTexture(c), roughness: 0.78, metalness: 0.02 }));
+    this.paperTapeTexs = [0, 1, 2, 3].map((t) => makePaperTapeStripTexture(t));
     this.nextMagnesium = new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.38, metalness: 0.42 });
     this.ibmBlueSteel = new THREE.MeshStandardMaterial({ color: '#38587a', roughness: 0.48, metalness: 0.34 });
     this.petWhiteSteel = new THREE.MeshStandardMaterial({ color: '#e6e4dc', roughness: 0.42, metalness: 0.22 });
@@ -7192,48 +7256,264 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.86, 0.54), this.mats.darkIron);
-    stand.position.y = 0.43;
+    // 1. 19-Inch Rack Pedestal Cabinet + Lower Smoked Glass Fanfold Catch-Bin + Brushed Rack Handles!
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.88, 0.54), this.mats.darkIron);
+    stand.position.y = 0.44;
     g.add(stand);
-    const faceplate = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.48, 0.04), this.platinumPlastic);
-    faceplate.position.set(0, 1.10, 0.25);
-    g.add(faceplate);
 
-    // Twin 8-inch brass paper-tape takeup & supply reels + yellow oiled 8-track paper tape span!
+    const catchFrame = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.024), this.charcoalKey);
+    catchFrame.position.set(0, 0.46, 0.272);
+    g.add(catchFrame);
+    const catchGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.36), this.glassSplitter);
+    catchGlass.position.set(0, 0.46, 0.286);
+    g.add(catchGlass);
+    // Zig-zag folded yellow & pink fanfold tape loops visible inside lower catch bin
+    for (let f = 0; f < 5; f++) {
+      const fold = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.012, 0.06),
+        f % 2 === 0 ? this.pdpOchre : this.manilaMat
+      );
+      fold.position.set((f % 2 === 0 ? -0.03 : 0.03), 0.32 + f * 0.042, 0.23);
+      fold.rotation.z = (f % 2 === 0 ? 0.08 : -0.08);
+      g.add(fold);
+    }
+
+    // Upper DEC PC04 / Ferranti brushed-platinum reader faceplate + maroon/purple header banner + rack handles
+    const upperBay = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.50, 0.48), this.mats.darkIron);
+    upperBay.position.set(0, 1.12, -0.01);
+    g.add(upperBay);
+    const faceplate = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.48, 0.036), this.platinumPlastic);
+    faceplate.position.set(0, 1.12, 0.245);
+    g.add(faceplate);
+    const topBanner = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.046, 0.014), this.pdpPurple);
+    topBanner.position.set(0, 1.33, 0.266);
+    g.add(topBanner);
+
+    for (const hx of [-0.37, 0.37]) {
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.34, 0.045), this.mats.mercury);
+      handle.position.set(hx, 1.11, 0.282);
+      g.add(handle);
+    }
+
+    // 2. Twin 8-Inch Open-Spoke Brass Spools + Wound Colored Tape Packs + Spring Dancer Tension Arms!
+    const reelPackColors = ['#e4b842', '#eb7b88', '#6eb5e8', '#262b34'];
+    const hubMat = new THREE.MeshStandardMaterial({ color: reelPackColors[0], roughness: 0.65 });
     const reels = [];
-    for (const rx of [-0.22, 0.22]) {
+    for (const rx of [-0.235, 0.235]) {
       const reel = new THREE.Group();
-      reel.position.set(rx, 1.12, 0.29);
-      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.022, 16), this.mats.brass);
-      flange.rotation.x = Math.PI / 2;
-      reel.add(flange);
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.022, 0.026), this.mats.darkIron);
-      reel.add(spoke);
+      reel.position.set(rx, 1.07, 0.292);
+
+      const backFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.006, 22), this.mats.brass);
+      backFlange.rotation.x = Math.PI / 2;
+      backFlange.position.z = -0.014;
+      reel.add(backFlange);
+
+      // Wound paper-tape pack inside spool
+      const tapePack = new THREE.Mesh(
+        new THREE.CylinderGeometry(rx < 0 ? 0.118 : 0.092, rx < 0 ? 0.118 : 0.092, 0.024, 20),
+        hubMat
+      );
+      tapePack.rotation.x = Math.PI / 2;
+      reel.add(tapePack);
+
+      // 3 radial front brass spokes + center knurled locking hub so rotation is crystal clear!
+      for (let sp = 0; sp < 3; sp++) {
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.275, 0.020, 0.007), this.mats.brass);
+        spoke.rotation.z = (sp / 3) * Math.PI;
+        spoke.position.z = 0.015;
+        reel.add(spoke);
+      }
+      const outerRim = new THREE.Mesh(new THREE.TorusGeometry(0.142, 0.006, 8, 24), this.mats.brass);
+      outerRim.position.z = 0.015;
+      reel.add(outerRim);
+      const lockNut = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.038, 12), this.charcoalKey);
+      lockNut.rotation.x = Math.PI / 2;
+      lockNut.position.z = 0.012;
+      reel.add(lockNut);
+
       g.add(reel);
       reels.push(reel);
     }
-    const tapeSpan = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.026, 0.006), this.pdpOchre);
-    tapeSpan.position.set(0, 1.24, 0.29);
-    g.add(tapeSpan);
-    const photoHead = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.075, 0.045), this.crimsonSeal);
-    photoHead.position.set(0, 1.24, 0.285);
-    g.add(photoHead);
 
-    let feedRate = 0.8;
-    animators.push((t, dt, boost) => {
-      reels[0].rotation.z -= dt * feedRate * boost;
-      reels[1].rotation.z -= dt * feedRate * 1.15 * boost;
+    // Spring-loaded Dancer Tension Arms & Brass Guide Rollers flanking the read head!
+    const dancers = [];
+    for (const side of [-1, 1]) {
+      const dPivot = new THREE.Group();
+      dPivot.position.set(side * 0.135, 1.18, 0.272);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.085, 0.010), this.mats.mercury);
+      arm.position.set(0, 0.04, 0.012);
+      dPivot.add(arm);
+      const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.032, 12), this.mats.brass);
+      roller.rotation.x = Math.PI / 2;
+      roller.position.set(0, 0.082, 0.020);
+      dPivot.add(roller);
+      dPivot.rotation.z = side * 0.18;
+      g.add(dPivot);
+      dancers.push({ grp: dPivot, baseRot: side * 0.18, side });
+    }
+
+    // 3. Streaming 8-Channel Punched Tape Span + Photoelectric Read Gate + 9-Channel Photodiode LED Bar!
+    const tapeTex = this.paperTapeTexs[0].clone();
+    tapeTex.needsUpdate = true;
+    const tapeMat = new THREE.MeshStandardMaterial({
+      map: tapeTex,
+      roughness: 0.72,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+    });
+    const tapeSpan = new THREE.Mesh(new THREE.PlaneGeometry(0.47, 0.034), tapeMat);
+    tapeSpan.position.set(0, 1.252, 0.295);
+    g.add(tapeSpan);
+
+    // Lower photodiode anvil & spinning steel capstan + upper tungsten exciter lamp hood
+    const readAnvil = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.036, 0.048), this.charcoalKey);
+    readAnvil.position.set(0, 1.224, 0.285);
+    g.add(readAnvil);
+    const capstan = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.038, 14), this.mats.mercury);
+    capstan.rotation.x = Math.PI / 2;
+    capstan.position.set(0.052, 1.232, 0.292);
+    g.add(capstan);
+
+    const lampHood = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.048, 0.052), this.crimsonSeal);
+    lampHood.position.set(0, 1.292, 0.288);
+    g.add(lampHood);
+    const lampLensMat = new THREE.MeshBasicMaterial({ color: '#ffdf85' });
+    const lampLens = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.010, 0.032), lampLensMat);
+    lampLens.position.set(0, 1.266, 0.294);
+    g.add(lampLens);
+
+    // Hinged pinch-roller latch lever (`gateArm`) that clamps down during high-speed feed!
+    const gateArm = new THREE.Group();
+    gateArm.position.set(0.035, 1.278, 0.305);
+    const gateBar = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.012, 0.022), this.mats.brass);
+    gateBar.position.set(0.02, -0.012, 0);
+    gateArm.add(gateBar);
+    g.add(gateArm);
+
+    // 8 Data-Bit Red/Amber Photodiode LEDs + 1 Emerald Sprocket Strobe LED on Front Register Strip!
+    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.034, 0.016), this.charcoalKey);
+    ledStrip.position.set(0, 0.925, 0.268);
+    g.add(ledStrip);
+    const bitLedMats = [];
+    for (let b = 0; b < 9; b++) {
+      const isSprocket = b === 3;
+      const lm = new THREE.MeshBasicMaterial({ color: isSprocket ? '#32e875' : '#ff4636' });
+      const led = new THREE.Mesh(
+        new THREE.CylinderGeometry(isSprocket ? 0.0045 : 0.006, isSprocket ? 0.0045 : 0.006, 0.012, 8),
+        lm
+      );
+      led.rotation.x = Math.PI / 2;
+      led.position.set(-0.088 + b * 0.022, 0.925, 0.276);
+      g.add(led);
+      bitLedMats.push({ mat: lm, isSprocket, bit: b });
+    }
+
+    // 3 Front Control Rocker Switches (FEED 300 CPS / STEP / REV REWIND)
+    const rockers = [];
+    for (let sw = 0; sw < 3; sw++) {
+      const rk = new THREE.Mesh(
+        new THREE.BoxGeometry(0.024, 0.030, 0.018),
+        sw === 0 ? this.pdpOchre : sw === 1 ? this.crimsonSeal : this.petWhiteSteel
+      );
+      rk.position.set(-0.26 + sw * 0.042, 0.925, 0.272);
+      rk.rotation.x = sw === 0 ? 0.20 : -0.20;
+      g.add(rk);
+      rockers.push(rk);
+    }
+
+    const modes = [
+      {
+        tape: 0,
+        rate: 7.2,
+        msg: '8-Channel Optical Paper-Tape Reader [DEC-11-L2B RIM Loader · 300 char/sec]: Yellow oiled paper tape zips past the tungsten photodiode array, bootstrapping memory `$177560`!',
+      },
+      {
+        tape: 1,
+        rate: 8.6,
+        msg: '8-Channel Optical Paper-Tape Reader [Carnegie Tech G-20 ALGOL-60]: Coral-pink Mylar compiler pass streams Alan Perlis’s recursive block-entry table into core!',
+      },
+      {
+        tape: 2,
+        rate: 6.8,
+        msg: '8-Channel Optical Paper-Tape Reader [Logic Theorist *2.08 Axiom Tape]: Metallized blue Mylar tape feeds Newell, Shaw & Simon’s *Principia Mathematica* proof tree!',
+      },
+      {
+        tape: 3,
+        rate: -11.5,
+        msg: '8-Channel Optical Paper-Tape Reader [HIGH-SPEED REVERSE REWIND · Suite 219 Ephemeris]: Black photo-opaque tape rewinds across bobbing brass dancer rollers!',
+      },
+    ];
+
+    let modeIdx = 0;
+    let feedRate = 1.1; // gentle standby creep until operated, then high-speed burst + cruise!
+    let burstTimer = 0;
+
+    animators.push((t, dt = 0.016, boost = 1) => {
+      if (burstTimer > 0) burstTimer = Math.max(0, burstTimer - dt);
+      const activeSpeed = (burstTimer > 0 ? feedRate * 1.45 : feedRate * 0.42) * boost;
+
+      // Spin twin brass reels + steel capstan & physically scroll punched holes across the optical gate!
+      reels[0].rotation.z -= dt * activeSpeed;
+      reels[1].rotation.z -= dt * activeSpeed * 1.18;
+      capstan.rotation.z -= dt * activeSpeed * 3.2;
+      tapeTex.offset.x = (tapeTex.offset.x + dt * activeSpeed * 0.28) % 1.0;
+
+      // Spring-loaded dancer arms flex inward under high tape tension + lively flutter
+      const tensionPull = Math.min(0.28, Math.abs(activeSpeed) * 0.024);
+      for (const d of dancers) {
+        const flutter = Math.sin(t * 24.0 + d.side * 1.7) * (burstTimer > 0 ? 0.035 : 0.008);
+        d.grp.rotation.z = d.baseRot - d.side * tensionPull + flutter;
+      }
+
+      // Pinch-roller gate clamps down & tungsten exciter lamp blazes during high-speed read
+      gateArm.rotation.z = burstTimer > 0 ? -0.22 : -0.05;
+      lampLensMat.color.setHex(burstTimer > 0 ? 0xfff4b8 : 0xe5be62);
+
+      // Live 8-bit ASCII photodiode + sprocket strobe LED bar!
+      const charPhase = Math.floor(Math.abs(tapeTex.offset.x) * 64 + t * (burstTimer > 0 ? 26 : 5));
+      for (const ld of bitLedMats) {
+        if (ld.isSprocket) {
+          ld.mat.color.setHex((charPhase & 1) ? 0x3dff88 : 0x124e28);
+        } else {
+          const on = ((charPhase * 37 + ld.bit * 13 + modeIdx * 7) & 3) !== 0;
+          ld.mat.color.setHex(on ? (burstTimer > 0 ? 0xff5238 : 0xc83828) : 0x381210);
+        }
+      }
     });
 
     interactables.push({
       x, y: y + 1.12, z, radius: 2.4,
+      inspectObj: g,
       label: 'Feed 8-Channel Punched Paper Tape',
+      customInspect: {
+        fyOffset: 1.08,
+        pitch: -0.06,
+        dist: 0.92,
+        kicker: 'HIGH-SPEED PHOTOELECTRIC READER · 300 CHAR/SEC (8-LEVEL + SPROCKET)',
+        title: 'Optical Punched Paper-Tape Reader & Spooler',
+        operateLabel: 'Load / Rewind Punched Tape [Space]',
+      },
       action: (sound) => {
-        feedRate = feedRate < 2.0 ? 6.5 : 0.8;
-        sound.playClockTick();
-        return feedRate > 2.0
-          ? 'Optical paper-tape reader chatters at 300 char/sec — loading Carnegie Tech ALGOL-60 & IPL-V bootstrap loader!'
-          : 'Paper-tape capstan returned to standby tension.';
+        modeIdx = (modeIdx + 1) % modes.length;
+        const m = modes[modeIdx];
+        feedRate = m.rate;
+        burstTimer = 1.35;
+
+        // Swap punched tape strip artwork & matching wound spool color!
+        tapeTex.image = this.paperTapeTexs[m.tape].image;
+        tapeTex.needsUpdate = true;
+        hubMat.color.set(reelPackColors[m.tape]);
+
+        rockers.forEach((rk, idx) => {
+          rk.rotation.x = idx === (modeIdx % 3) ? 0.24 : -0.20;
+        });
+
+        if (sound && typeof sound.playPaperTapeAction === 'function') {
+          sound.playPaperTapeAction(modeIdx);
+        } else if (sound) {
+          sound.playClockTick();
+        }
+        return m.msg;
       },
     });
     group.add(g);

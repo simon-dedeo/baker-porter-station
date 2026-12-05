@@ -1366,6 +1366,70 @@ export class SoundEngine {
     rel.stop(relT + 0.06);
   }
 
+  playPaperTapeAction(mode = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Capstan pinch-roller solenoid clamp clack
+    const clamp = this.ctx.createOscillator();
+    const cg = this.ctx.createGain();
+    clamp.type = 'triangle';
+    clamp.frequency.setValueAtTime(980, t);
+    clamp.frequency.exponentialRampToValueAtTime(190, t + 0.032);
+    cg.gain.setValueAtTime(0.065, t);
+    cg.gain.exponentialRampToValueAtTime(0.0006, t + 0.036);
+    clamp.connect(cg);
+    cg.connect(this.master);
+    clamp.start(t);
+    clamp.stop(t + 0.04);
+
+    // 2. High-speed 300 char/sec punched paper-tape sprocket flutter & photodiode zip!
+    const isRewind = mode === 3;
+    const burstCount = isRewind ? 14 : 18;
+    const stepDt = isRewind ? 0.024 : 0.028;
+    for (let i = 0; i < burstCount; i++) {
+      const st = t + 0.045 + i * stepDt;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'square';
+      const baseF = isRewind
+        ? 1450 + i * 55
+        : 1680 + ((i * 271 + mode * 139) % 680);
+      osc.frequency.setValueAtTime(baseF, st);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 0.58, st + 0.019);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = isRewind ? 1900 : 2350;
+      bp.Q.value = 2.4;
+      g.gain.setValueAtTime(0.028, st);
+      g.gain.exponentialRampToValueAtTime(0.0005, st + 0.021);
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(this.master);
+      osc.start(st);
+      osc.stop(st + 0.023);
+    }
+
+    // 3. Synchronous capstan induction motor whir + brake release click
+    const dur = 0.045 + burstCount * stepDt;
+    const wh = this.ctx.createOscillator();
+    const wg = this.ctx.createGain();
+    wh.type = 'sawtooth';
+    wh.frequency.setValueAtTime(isRewind ? 240 : 180, t + 0.04);
+    wh.frequency.linearRampToValueAtTime(isRewind ? 390 : 300, t + dur);
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 520;
+    wg.gain.setValueAtTime(0.0008, t + 0.04);
+    wg.gain.linearRampToValueAtTime(0.024, t + 0.09);
+    wg.gain.exponentialRampToValueAtTime(0.0005, t + dur + 0.04);
+    wh.connect(lp);
+    lp.connect(wg);
+    wg.connect(this.master);
+    wh.start(t + 0.04);
+    wh.stop(t + dur + 0.05);
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;
