@@ -1128,6 +1128,44 @@ export class SoundEngine {
     }
   }
 
+  playPET2001Action(prog = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    // 1. Mechanical Datasette PLAY piano-key latch click-thunk
+    const latch = this.ctx.createOscillator();
+    const lg = this.ctx.createGain();
+    latch.type = 'triangle';
+    latch.frequency.setValueAtTime(520, t);
+    latch.frequency.exponentialRampToValueAtTime(140, t + 0.032);
+    lg.gain.setValueAtTime(0.065, t);
+    lg.gain.exponentialRampToValueAtTime(0.0005, t + 0.038);
+    latch.connect(lg);
+    lg.connect(this.master);
+    latch.start(t);
+    latch.stop(t + 0.042);
+
+    // 2. Commodore Datasette FSK header chirp + MOS 6522 VIA CB2 shift-register square-wave arpeggio!
+    const notes =
+      prog === 1 ? [523.25, 659.25, 783.99, 1046.5] :
+      prog === 2 ? [880, 440, 1320, 660] :
+      prog === 3 ? [587.33, 739.99, 880.0, 1174.66] :
+                   [659.25, 783.99, 987.77, 1318.5];
+    notes.forEach((f, idx) => {
+      const st = t + 0.065 + idx * 0.058;
+      const cb2 = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      cb2.type = 'square';
+      cb2.frequency.setValueAtTime(f, st);
+      cg.gain.setValueAtTime(0.0008, st);
+      cg.gain.linearRampToValueAtTime(0.038, st + 0.004);
+      cg.gain.exponentialRampToValueAtTime(0.0004, st + 0.052);
+      cb2.connect(cg);
+      cg.connect(this.master);
+      cb2.start(st);
+      cb2.stop(st + 0.056);
+    });
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

@@ -2629,32 +2629,133 @@ function makeTek4014VectorTexture(plotIdx = 0) {
   return tex;
 }
 
-function makePET2001ScreenTexture() {
+function makePET2001ScreenTexture(prog = 0) {
   const W = 512, H = 384;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#05150c';
+  ctx.fillStyle = '#04140b';
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#5eff98';
-  ctx.font = 'bold 19px "Courier New", monospace';
-  const lines = [
-    '*** COMMODORE BASIC ***',
-    ' 7167 BYTES FREE',
-    '',
-    'READY.',
-    'LOAD "CHLADNI.PRG",1',
-    '',
-    'PRESS PLAY ON TAPE #1',
-    'OK',
-    'SEARCHING FOR CHLADNI.PRG',
-    'FOUND CHLADNI.PRG',
-    'LOADING',
-    'READY.',
-    'RUN',
-    ' EIGENMODE (3,2)  F = 587.3 HZ',
-    '█',
-  ];
-  lines.forEach((ln, i) => ctx.fillText(ln, 22, 34 + i * 23));
+  const grn = '#5eff98';
+  const dim = '#2aa85c';
+
+  if (prog === 0) {
+    ctx.fillStyle = grn;
+    ctx.font = 'bold 17px "Courier New", monospace';
+    const lines = [
+      '*** COMMODORE BASIC ***',
+      ' 7167 BYTES FREE',
+      'READY.',
+      'LOAD "CHLADNI.PRG",1',
+      'PRESS PLAY ON TAPE #1',
+      'OK',
+      'FOUND CHLADNI.PRG',
+      'LOADING ... READY.',
+      'RUN',
+    ];
+    lines.forEach((ln, i) => ctx.fillText(ln, 20, 30 + i * 21));
+    // PETSCII Chladni nodal figure on right + status bar
+    ctx.strokeStyle = grn;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(298, 26, 188, 172);
+    for (let gx = 0; gx < 16; gx++) {
+      for (let gy = 0; gy < 14; gy++) {
+        const u = (gx + 0.5) / 16, v = (gy + 0.5) / 14;
+        const val = Math.abs(Math.cos(3 * Math.PI * u) * Math.cos(2 * Math.PI * v) - Math.cos(2 * Math.PI * u) * Math.cos(3 * Math.PI * v));
+        if (val < 0.24) {
+          ctx.fillRect(306 + gx * 11, 34 + gy * 11, 8, 8);
+        }
+      }
+    }
+    ctx.fillStyle = grn;
+    ctx.fillRect(20, 232, W - 40, 24);
+    ctx.fillStyle = '#04140b';
+    ctx.fillText(' IEEE-488 GPIB GEN: 587.33 HZ  MODE (3,2) ', 24, 249);
+    ctx.fillStyle = grn;
+    ctx.fillText('POKE 59467,16 : POKE 59464,142', 20, 290);
+    ctx.fillText('READY.', 20, 322);
+    ctx.fillRect(20, 334, 12, 18);
+  } else if (prog === 1) {
+    // PETSCII "SATURN PATROL" (1978 Jim Butterfield / PET Space Arcade Homage!)
+    ctx.fillStyle = grn;
+    ctx.fillRect(16, 14, W - 32, 24);
+    ctx.fillStyle = '#04140b';
+    ctx.font = 'bold 16px "Courier New", monospace';
+    ctx.fillText(' SCORE<02190>   SATURN PATROL   SHIPS: AAA ', 22, 32);
+
+    ctx.fillStyle = grn;
+    ctx.font = 'bold 18px "Courier New", monospace';
+    const aliens = [
+      '   <O>   <O>   <O>   <O>   <O>   <O>   ',
+      '    V     V     V     V     V     V    ',
+      '   /#\\   /#\\   /#\\   /#\\   /#\\   /#\\   ',
+      '               *       !               ',
+      '                   |                   ',
+    ];
+    aliens.forEach((row, r) => ctx.fillText(row, 26, 82 + r * 30));
+    // PETSCII shields + laser base
+    for (let s = 0; s < 4; s++) {
+      ctx.fillRect(62 + s * 108, 258, 52, 18);
+      ctx.clearRect(78 + s * 108, 268, 20, 10);
+      ctx.fillStyle = '#04140b';
+      ctx.fillRect(78 + s * 108, 268, 20, 10);
+      ctx.fillStyle = grn;
+    }
+    ctx.fillText('                 _/^\\_                 ', 26, 322);
+    ctx.strokeStyle = dim;
+    ctx.beginPath(); ctx.moveTo(16, 340); ctx.lineTo(W - 16, 340); ctx.stroke();
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.fillText('CB2 SOUND ON · PRESS [SPACE] TO FIRE', 84, 364);
+  } else if (prog === 2) {
+    // TIM — Commodore PET Machine Language Monitor (SYS 1024)
+    ctx.fillStyle = grn;
+    ctx.font = 'bold 16px "Courier New", monospace';
+    const mon = [
+      'READY.',
+      'SYS 1024',
+      '',
+      'B*',
+      '    PC  IRQ  SR AC XR YR SP',
+      '.; 0400 E455 30 51 00 14 F8',
+      '.M 8000 8028',
+      '.: 8000 13 09 0D 0F 0E 20 26 20',
+      '.: 8008 0E 05 17 05 0C 0C 20 32',
+      '.: 8010 31 39 20 0F 12 02 09 14',
+      '.: 8018 51 51 51 51 53 53 53 53',
+      '.: 8020 20 31 30 30 30 30 41 44',
+      '.; VIA 6522 PCR=$E84C ACR=$E84B',
+      '.G 0400 _',
+    ];
+    mon.forEach((ln, i) => ctx.fillText(ln, 20, 32 + i * 25));
+  } else {
+    // Classic 10 PRINT CHR$(205.5+RND(1)); : GOTO 10 PETSCII Maze!
+    ctx.fillStyle = grn;
+    ctx.fillRect(16, 12, W - 32, 24);
+    ctx.fillStyle = '#04140b';
+    ctx.font = 'bold 15px "Courier New", monospace';
+    ctx.fillText(' 10 PRINT CHR$(205.5+RND(1)); : GOTO 10 ', 34, 29);
+
+    ctx.strokeStyle = grn;
+    ctx.lineWidth = 2.4;
+    const cell = 20;
+    for (let gy = 0; gy < 15; gy++) {
+      for (let gx = 0; gx < 23; gx++) {
+        const px = 24 + gx * cell, py = 48 + gy * cell;
+        const slash = ((gx * 73 + gy * 137 + 19) & 4) === 0;
+        ctx.beginPath();
+        if (slash) {
+          ctx.moveTo(px, py + cell); ctx.lineTo(px + cell, py);
+        } else {
+          ctx.moveTo(px, py); ctx.lineTo(px + cell, py + cell);
+        }
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Crisp 9-inch green CRT phosphor scanlines
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -3226,7 +3327,8 @@ export class AntiquitySystem {
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
     this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
-    this.petScreenMat = new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture() });
+    this.petScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture(p) }));
+    this.petScreenMat = this.petScreenMats[0];
     this.chladniMats = [0, 1, 2].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.62, metalness: 0.25 }));
     this.nextScreenMats = [0, 1].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
     this.cloudTrackMats = [0, 1, 2].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
@@ -5185,17 +5287,52 @@ export class AntiquitySystem {
     deck.rotation.x = 0.14;
     g.add(deck);
 
-    // Left: compact metallic chiclet keyboard; Right: integrated cassette Datasette drive!
-    const chiclet = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.018, 0.12), this.tekBlue);
-    chiclet.position.set(-0.08, 0.912, 0.16);
+    // Left: anodized blue chiclet keyboard + numeric keypad; Right: integrated Sanyo/Commodore Datasette!
+    const chiclet = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.016, 0.115), this.tekBlue);
+    chiclet.position.set(-0.11, 0.912, 0.16);
     chiclet.rotation.x = 0.14;
     g.add(chiclet);
-    const tapeDeck = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.024, 0.14), this.charcoalKey);
-    tapeDeck.position.set(0.12, 0.914, 0.16);
-    tapeDeck.rotation.x = 0.14;
-    g.add(tapeDeck);
+    const petNumPad = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.016, 0.115), this.acornRedKey);
+    petNumPad.position.set(0.008, 0.912, 0.16);
+    petNumPad.rotation.x = 0.14;
+    g.add(petNumPad);
 
-    // Iconic forward-leaning trapezoidal white steel CRT turret on top!
+    // Integrated Datasette cassette well + hinged lid + 2 visible spinning cassette hubs + 5 piano keys!
+    const dsGroup = new THREE.Group();
+    dsGroup.position.set(0.125, 0.912, 0.16);
+    dsGroup.rotation.x = 0.14;
+    g.add(dsGroup);
+
+    const tapeBody = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.020, 0.145), this.charcoalKey);
+    dsGroup.add(tapeBody);
+    const cassWindow = new THREE.Mesh(new THREE.BoxGeometry(0.098, 0.006, 0.068), this.beigePlastic);
+    cassWindow.position.set(0, 0.011, -0.018);
+    dsGroup.add(cassWindow);
+
+    const tapeHubs = [];
+    for (const hx of [-0.024, 0.024]) {
+      const hub = new THREE.Group();
+      hub.position.set(hx, 0.015, -0.018);
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.004, 10), this.petWhiteSteel);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.005, 0.005), this.charcoalKey);
+      hub.add(ring, bar);
+      dsGroup.add(hub);
+      tapeHubs.push(hub);
+    }
+
+    // 5 articulated Datasette transport piano keys (REC, PLAY, REW, FFWD, STOP)
+    const pianoKeys = [];
+    for (let k = 0; k < 5; k++) {
+      const pk = new THREE.Mesh(
+        new THREE.BoxGeometry(0.019, 0.010, 0.028),
+        k === 0 ? this.acornRedKey : this.platinumPlastic
+      );
+      pk.position.set(-0.044 + k * 0.022, 0.011, 0.048);
+      dsGroup.add(pk);
+      pianoKeys.push(pk);
+    }
+
+    // Iconic forward-leaning trapezoidal white steel CRT turret + blue PET 2001 badge!
     const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.25, 0.28, 4), this.petWhiteSteel);
     turret.rotation.y = Math.PI / 4;
     turret.position.set(0, 1.03, -0.04);
@@ -5204,17 +5341,50 @@ export class AntiquitySystem {
     face.position.set(0, 1.03, 0.105);
     face.rotation.x = -0.08;
     g.add(face);
-    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.185), this.petScreenMat);
+    const petBadge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.016, 0.006), this.tekBlue);
+    petBadge.position.set(0, 0.905, 0.095);
+    g.add(petBadge);
+
+    let prog = 0;
+    let loadTimer = 0;
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.185), this.petScreenMats[0]);
     crt.position.set(0, 1.03, 0.118);
     crt.rotation.x = -0.08;
     g.add(crt);
 
+    animators.push((t, dt = 0.016) => {
+      if (loadTimer > 0) {
+        loadTimer = Math.max(0, loadTimer - dt);
+        // Latch PLAY key (index 1) down & spin both Datasette cassette hubs rapidly!
+        pianoKeys[1].position.y = 0.005;
+        pianoKeys[1].rotation.x = 0.16;
+        tapeHubs[0].rotation.y -= dt * 8.5;
+        tapeHubs[1].rotation.y -= dt * 9.8;
+      } else {
+        pianoKeys[1].position.y = 0.009;
+        pianoKeys[1].rotation.x = 0.06;
+        tapeHubs[0].rotation.y -= dt * 0.6;
+        tapeHubs[1].rotation.y -= dt * 0.6;
+      }
+    });
+
+    const summaries = [
+      'Commodore PET 2001-8 (BASIC 1.0 · Datasette #1): PLAY latched — FOUND CHLADNI.PRG, driving IEEE-488 587.3 Hz acoustic modes.',
+      'Commodore PET 2001-8 ("SATURN PATROL" PETSCII Arcade): MOS 6522 VIA CB2 square-wave lasers defending the Baker-Porter ring.',
+      'Commodore PET 2001-8 (TIM Machine Language Monitor · SYS 1024): inspecting $8000 screen RAM & 6502 interrupt vectors.',
+      'Commodore PET 2001-8 (10 PRINT CHR$(205.5+RND(1)); : GOTO 10): infinite PETSCII diagonal labyrinth across 40×25 green phosphor.',
+    ];
+
     interactables.push({
       x, y: y + 1.04, z, radius: 2.4,
-      label: 'Press PLAY on Commodore PET 2001 Datasette',
+      label: 'Operate Commodore PET 2001 + Datasette',
       action: (sound) => {
-        sound.playClockTick();
-        return 'Commodore PET 2001-8 (MOS 6502 · 8 KB RAM): built-in cassette spool turns — FOUND CHLADNI.PRG, plotting Baker acoustic modes.';
+        prog = (prog + 1) % this.petScreenMats.length;
+        crt.material = this.petScreenMats[prog];
+        loadTimer = 1.35;
+        if (sound && sound.playPET2001Action) sound.playPET2001Action(prog);
+        else if (sound) sound.playClockTick();
+        return summaries[prog];
       },
     });
     group.add(g);
