@@ -1553,6 +1553,80 @@ export class SoundEngine {
     });
   }
 
+  playCardSorterAction(modeIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Green START button latch & chute-blade magnet pull
+    const clunk = this.ctx.createOscillator();
+    const cg = this.ctx.createGain();
+    clunk.type = 'triangle';
+    clunk.frequency.setValueAtTime(320, t);
+    clunk.frequency.exponentialRampToValueAtTime(85, t + 0.045);
+    cg.gain.setValueAtTime(0.065, t);
+    cg.gain.exponentialRampToValueAtTime(0.0006, t + 0.05);
+    clunk.connect(cg);
+    cg.connect(this.master);
+    clunk.start(t);
+    clunk.stop(t + 0.055);
+
+    if (modeIdx === 3) {
+      // Jogging card deck against steel alignment plate (two crisp wooden/cardboard taps!)
+      [0.09, 0.22].forEach((ofs) => {
+        const st = t + ofs;
+        const tap = this.ctx.createOscillator();
+        const tg = this.ctx.createGain();
+        tap.type = 'sine';
+        tap.frequency.setValueAtTime(480, st);
+        tap.frequency.exponentialRampToValueAtTime(140, st + 0.038);
+        tg.gain.setValueAtTime(0.058, st);
+        tg.gain.exponentialRampToValueAtTime(0.0006, st + 0.042);
+        tap.connect(tg);
+        tg.connect(this.master);
+        tap.start(st);
+        tap.stop(st + 0.045);
+      });
+      return;
+    }
+
+    // 2. 650 cards/min (~11 Hz) high-speed Hollerith card riffle & brass chute-blade solenoid ticks!
+    const cards = 14;
+    for (let i = 0; i < cards; i++) {
+      const st = t + 0.06 + i * 0.052;
+      const snap = this.ctx.createOscillator();
+      const sg = this.ctx.createGain();
+      snap.type = 'sawtooth';
+      snap.frequency.setValueAtTime(1250 + ((i * 211 + modeIdx * 97) % 480), st);
+      snap.frequency.exponentialRampToValueAtTime(280, st + 0.024);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1550;
+      bp.Q.value = 1.9;
+      sg.gain.setValueAtTime(0.038, st);
+      sg.gain.exponentialRampToValueAtTime(0.0005, st + 0.028);
+      snap.connect(bp);
+      bp.connect(sg);
+      sg.connect(this.master);
+      snap.start(st);
+      snap.stop(st + 0.030);
+    }
+
+    // 3. Rubber transport-roller belt drive hum
+    const dur = 0.06 + cards * 0.052;
+    const hum = this.ctx.createOscillator();
+    const hg = this.ctx.createGain();
+    hum.type = 'triangle';
+    hum.frequency.setValueAtTime(120, t + 0.05);
+    hum.frequency.linearRampToValueAtTime(152, t + dur);
+    hg.gain.setValueAtTime(0.0008, t + 0.05);
+    hg.gain.linearRampToValueAtTime(0.028, t + 0.12);
+    hg.gain.exponentialRampToValueAtTime(0.0005, t + dur + 0.05);
+    hum.connect(hg);
+    hg.connect(this.master);
+    hum.start(t + 0.05);
+    hum.stop(t + dur + 0.06);
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

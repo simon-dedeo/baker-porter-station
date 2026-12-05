@@ -175,6 +175,72 @@ function makeLeibnizDialTexture() {
   return tex;
 }
 
+function makeCardSorterRailTexture(modeIdx = 0) {
+  const c = document.createElement('canvas');
+  c.width = 768;
+  c.height = 96;
+  const ctx = c.getContext('2d');
+
+  // Brushed steel & IBM slate-blue 13-pocket legend fascia
+  ctx.fillStyle = '#293848';
+  ctx.fillRect(0, 0, 768, 96);
+  ctx.fillStyle = '#cfd5dc';
+  ctx.fillRect(8, 8, 566, 40);
+  ctx.strokeStyle = '#141a22';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(8, 8, 566, 40);
+
+  // 13 authentic IBM 082/083 pockets left-to-right (R, 12, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 — fed from right!)
+  const labels = ['R', '12', '11', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  ctx.font = 'bold 18px "Helvetica Neue", sans-serif';
+  ctx.textAlign = 'center';
+  labels.forEach((lbl, idx) => {
+    const px = 30 + idx * 43;
+    ctx.fillStyle = lbl === 'R' ? '#a8221c' : (lbl === '12' || lbl === '11') ? '#1e4e7c' : '#14181e';
+    ctx.fillText(lbl, px, 35);
+  });
+
+  // Lower brass/ivory nameplate
+  ctx.fillStyle = '#e8d8b0';
+  ctx.font = 'bold 12px "Courier New", monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('IBM TYPE 083 HIGH-SPEED CARD SORTER · 650 CARDS/MIN · CARNEGIE TECH COMP. CTR', 14, 76);
+
+  // Right-side 5-Digit Veeder-Root Mechanical Card Counter + Active Column Readout!
+  const counters = [
+    { cnt: '01840', col: 'COL 80' },
+    { cnt: '04219', col: 'COL 44' },
+    { cnt: '06508', col: 'COL 01' },
+    { cnt: '00000', col: 'STOP  ' },
+  ][modeIdx % 4];
+
+  ctx.fillStyle = '#0f1216';
+  ctx.fillRect(588, 10, 168, 76);
+  ctx.strokeStyle = '#c8a048';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(588, 10, 168, 76);
+  ctx.fillStyle = '#f5be60';
+  ctx.font = 'bold 11px "Courier New", monospace';
+  ctx.fillText(`BRUSH: ${counters.col}`, 600, 29);
+
+  // 5 white-on-black Veeder-Root digit wheels
+  for (let d = 0; d < 5; d++) {
+    const dx = 600 + d * 29;
+    ctx.fillStyle = '#1b1f26';
+    ctx.fillRect(dx, 38, 24, 36);
+    ctx.strokeStyle = '#6e7682';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(dx, 38, 24, 36);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 22px "Courier New", monospace';
+    ctx.fillText(counters.cnt[d], dx + 5, 64);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class SteampunkPropSystem {
   constructor(worldData, building, textures) {
     this.world = worldData;
@@ -4618,45 +4684,127 @@ export class SteampunkPropSystem {
     group.add(g);
   }
 
-  // G. Electro-Mechanical Punched-Card Sorter & Manila Card Stacks
-  _buildPunchedCardSorter(x, y, z, yaw, group, animators, interactables, rand) {
+  // G. IBM 083 13-Pocket High-Speed Electro-Mechanical Punched-Card Sorter
+  _buildPunchedCardSorter(x, y, z, yaw, group, animators, interactables, rand = () => 0.5) {
+    if (!this._sorterRailMats) {
+      this._sorterRailMats = [0, 1, 2, 3].map(
+        (m) => new THREE.MeshStandardMaterial({ map: makeCardSorterRailTexture(m), roughness: 0.38, metalness: 0.35 })
+      );
+    }
+
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Cast-iron frame desk + row of 8 vertical brass sorting pockets
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.84, 0.54), this.mats.darkIron);
-    frame.position.y = 0.42;
-    g.add(frame);
-    const brassDeck = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.05, 0.58), this.mats.brass);
-    brassDeck.position.y = 0.86;
+    // 1. Twin Pedestal Cast-Iron Stand + Horizontal 13-Pocket Sorting Table!
+    for (const lx of [-0.46, 0.44]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.78, 0.46), this.mats.darkIron);
+      leg.position.set(lx, 0.39, 0);
+      g.add(leg);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.52), this.mats.brass);
+      foot.position.set(lx, 0.02, 0);
+      g.add(foot);
+    }
+    const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.16, 0.34), this.mats.darkIron);
+    crossBeam.position.set(-0.01, 0.58, 0);
+    g.add(crossBeam);
+
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.10, 0.54), this.mats.darkIron);
+    bed.position.set(0, 0.82, 0);
+    g.add(bed);
+    const brassDeck = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.024, 0.56), this.mats.brass);
+    brassDeck.position.set(0, 0.875, 0);
     g.add(brassDeck);
 
-    // Feed hopper & spinning brass card-transport roller on left
-    const hopper = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.34), this.mats.copper);
-    hopper.position.set(-0.42, 1.02, 0);
-    g.add(hopper);
-    const roller = new THREE.Mesh(this.geos.gearSmall, this.mats.brass);
-    roller.position.set(-0.24, 1.02, 0.20);
-    g.add(roller);
+    // Front 13-Pocket Legend Fascia + 5-Digit Veeder-Root Counter!
+    const railFace = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 0.12), this._sorterRailMats[0]);
+    railFace.position.set(0, 0.82, 0.272);
+    g.add(railFace);
 
-    // 7 sorting stacker bins partially filled with buff manila punched cards
-    for (let b = 0; b < 7; b++) {
-      const bx = -0.14 + b * 0.105;
-      const divider = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.24, 0.32), this.mats.brass);
-      divider.position.set(bx, 1.00, 0);
+    // 2. 13 Authentic Radial/Vertical Sorting Pockets (R, 12, 11, 0, 1..9 from left -0.52 to right +0.26)
+    const pocketStacks = [];
+    for (let b = 0; b <= 13; b++) {
+      const bx = -0.54 + b * 0.064;
+      const divider = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.22, 0.30), this.mats.brass);
+      divider.position.set(bx, 0.99, -0.01);
       g.add(divider);
-      const stackH = 0.04 + ((b * 37) % 5) * 0.032;
-      const cards = new THREE.Mesh(new THREE.BoxGeometry(0.075, stackH, 0.26), this.mats.parchment);
-      cards.position.set(bx + 0.05, 0.885 + stackH * 0.5, 0);
-      g.add(cards);
+      if (b < 13) {
+        const cardMat = b === 0 ? this.mats.terracotta : this.mats.parchment;
+        const stack = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.16, 0.24), cardMat);
+        const initScale = 0.22 + ((b * 29) % 5) * 0.12;
+        stack.scale.y = initScale;
+        stack.position.set(bx + 0.032, 0.888 + (0.16 * initScale) * 0.5, -0.01);
+        g.add(stack);
+        pocketStacks.push({ mesh: stack, x: bx + 0.032, curScale: initScale, targetScale: initScale });
+      }
     }
 
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), this.mats.plasmaCyan);
-    lamp.position.set(-0.42, 1.18, 0.14);
-    g.add(lamp);
+    // Upper Chute-Blade Transport Track, 5 Spinning Brass Feed Rollers & Clear Hinged Inspection Cover!
+    const rollers = [];
+    for (let r = 0; r < 5; r++) {
+      const rx = -0.44 + r * 0.18;
+      const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.28, 12), this.mats.brass);
+      roller.rotation.x = Math.PI * 0.5;
+      roller.position.set(rx, 1.135, -0.01);
+      g.add(roller);
+      rollers.push(roller);
+    }
+    const chuteCover = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.045, 0.32), this.mats.glassTube);
+    chuteCover.position.set(-0.12, 1.168, -0.01);
+    g.add(chuteCover);
 
-    // Spilled punched cards on the floor in front
+    // 3 Live Flying 80-Column Manila Punched Cards streaking down the chute blades into target pockets!
+    const flyingCards = [];
+    for (let fc = 0; fc < 3; fc++) {
+      const card = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.004, 0.21),
+        this.antiquities && this.antiquities.ibm029CardMats
+          ? this.antiquities.ibm029CardMats[fc % this.antiquities.ibm029CardMats.length]
+          : this.mats.parchment
+      );
+      card.position.set(0.32 - fc * 0.26, 1.148, -0.01);
+      g.add(card);
+      flyingCards.push({ mesh: card, phase: fc / 3 });
+    }
+
+    // 3. Right-End Feed Hopper (+X), Chromed Card Weight, Sliding Column-Brush Carriage & Handwheel!
+    const hopper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.32), this.mats.copper);
+    hopper.position.set(0.47, 1.01, -0.01);
+    g.add(hopper);
+    const hopperDeck = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.16, 0.24), this.mats.parchment);
+    hopperDeck.position.set(0.47, 1.04, -0.01);
+    g.add(hopperDeck);
+    const cardWeight = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.024, 0.23), this.mats.mercury);
+    cardWeight.position.set(0.47, 1.132, -0.01);
+    g.add(cardWeight);
+
+    // Commutator Sensing Brush Carriage (`brushGrp`) + Right Column-Selection Handwheel (`colWheel`)
+    const brushGrp = new THREE.Group();
+    brushGrp.position.set(0.33, 1.16, 0.02);
+    const brushBlock = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.055, 0.065), this.mats.copper);
+    brushGrp.add(brushBlock);
+    const sparkLamp = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), this.mats.plasmaCyan);
+    sparkLamp.position.y = 0.036;
+    brushGrp.add(sparkLamp);
+    g.add(brushGrp);
+
+    const colWheel = new THREE.Mesh(this.geos.gearSmall, this.mats.brass);
+    colWheel.rotation.y = Math.PI * 0.5;
+    colWheel.position.set(0.60, 1.05, 0.08);
+    g.add(colWheel);
+
+    // Operator START / STOP pushbutton box on right front corner
+    const ctrlBox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.065, 0.10), this.mats.darkIron);
+    ctrlBox.position.set(0.48, 0.91, 0.21);
+    g.add(ctrlBox);
+    const startBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.018, 10), this.mats.botanicalGreen);
+    startBtn.position.set(0.45, 0.948, 0.22);
+    g.add(startBtn);
+    const stopBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.018, 10), this.mats.plasmaRuby);
+    stopBtn.position.set(0.51, 0.948, 0.22);
+    g.add(stopBtn);
+
+    // Spilled punched cards on floor in front
     for (let i = 0; i < 6; i++) {
       const pc = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.08), this.mats.parchment);
       pc.rotation.x = -Math.PI / 2;
@@ -4665,18 +4813,112 @@ export class SteampunkPropSystem {
       g.add(pc);
     }
 
-    let rate = 1;
-    animators.push((t, dt, boost) => {
-      roller.rotation.z -= dt * 3.2 * rate * boost;
+    const sortModes = [
+      {
+        speed: 8.5,
+        brushZ: 0.08,
+        // Uniform radix distribution across numeric pockets 0..9 (indices 3..12)
+        heights: [0.12, 0.14, 0.14, 0.58, 0.62, 0.55, 0.64, 0.60, 0.57, 0.63, 0.59, 0.61, 0.65],
+        msg: 'IBM 083 Card Sorter [Col 80 Least-Significant Radix Pass · 650 cards/min]: Sensing brush locks onto Column 80 — re-sequencing 1,840 dropped FORTRAN IV cards across pockets `0–9`!',
+      },
+      {
+        speed: 10.2,
+        brushZ: -0.02,
+        // Classic Gaussian bell curve peaking in central pockets 4 & 5!
+        heights: [0.10, 0.12, 0.12, 0.18, 0.30, 0.52, 0.82, 1.00, 0.96, 0.74, 0.46, 0.26, 0.16],
+        msg: 'IBM 083 Card Sorter [Col 44 GSIA Econometrics Census]: 4,219 punched survey cards cascade into a crisp Gaussian bell curve peaking in Pockets `4` and `5`!',
+      },
+      {
+        speed: 9.4,
+        brushZ: -0.09,
+        // Alphabetic Zone Split into 12 (A-I), 11 (J-R), 0 (S-Z), plus R (Reject)!
+        heights: [0.34, 0.95, 0.88, 0.78, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14],
+        msg: 'IBM 083 Card Sorter [Col 01 Alphabetic Zone Sort]: Zone-suppression switches split faculty roster cards cleanly into Pockets `12` (`A–I`), `11` (`J–R`), `0` (`S–Z`), and `R` (`Reject`)!',
+      },
+      {
+        speed: 0.0,
+        brushZ: 0.02,
+        heights: [0.14, 0.16, 0.16, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18, 0.18],
+        msg: 'IBM 083 Card Sorter [STOP / JOG DECK]: Transport rollers coast to standby, sorted pockets cleared to the joggle plate, and Veeder-Root counter zeroed to `00000`.',
+      },
+    ];
+
+    let modeIdx = 3; // start calm; first press launches Col 80 650-cpm sort!
+    let burstTimer = 0;
+
+    animators.push((t, dt = 0.016, boost = 1) => {
+      const m = sortModes[modeIdx];
+      if (burstTimer > 0) burstTimer = Math.max(0, burstTimer - dt);
+      const runRate = (m.speed > 0 ? (burstTimer > 0 ? m.speed * 1.25 : m.speed * 0.55) : 0) * boost;
+
+      // Spin all 5 brass transport rollers + column wheel during brush slide
+      for (const rl of rollers) {
+        rl.rotation.z += dt * runRate * 2.2;
+      }
+      const prevBZ = brushGrp.position.z;
+      brushGrp.position.z += (m.brushZ - brushGrp.position.z) * Math.min(1, dt * 8.0);
+      colWheel.rotation.x += (brushGrp.position.z - prevBZ) * 24.0;
+
+      // Animate 13 spring-mounted pocket card stacks into the active statistical distribution!
+      for (const ps of pocketStacks) {
+        ps.curScale += (ps.targetScale - ps.curScale) * Math.min(1, dt * 5.5);
+        ps.mesh.scale.y = ps.curScale;
+        ps.mesh.position.y = 0.888 + (0.16 * ps.curScale) * 0.5;
+      }
+
+      // Streak 3 live 80-column cards from right hopper (+0.40) along chute blades and dive into target pockets!
+      for (let i = 0; i < flyingCards.length; i++) {
+        const fc = flyingCards[i];
+        if (runRate > 0.1) {
+          fc.mesh.visible = true;
+          fc.phase = (fc.phase + dt * runRate * 0.34) % 1.0;
+          const targetPocketX = modeIdx === 2 ? -0.44 + i * 0.064 : -0.48 + ((i * 4 + modeIdx * 3) % 11) * 0.064;
+          const span = 0.42 - targetPocketX;
+          fc.mesh.position.x = 0.42 - fc.phase * span;
+          const drop = fc.phase > 0.78 ? ((fc.phase - 0.78) / 0.22) : 0;
+          fc.mesh.position.y = 1.148 - drop * 0.11;
+          fc.mesh.rotation.z = drop * 0.28;
+        } else {
+          fc.mesh.visible = false;
+        }
+      }
+
+      // Hopper card weight settles slightly during active feed; brush spark lamp pulses!
+      const hopperFill = modeIdx === 3 ? 1.0 : 0.72 + 0.18 * Math.sin(t * 1.4);
+      hopperDeck.scale.y = hopperFill;
+      cardWeight.position.y = 0.96 + 0.16 * hopperFill + 0.012;
+      sparkLamp.scale.setScalar(runRate > 0.1 && ((Math.floor(t * 28) & 1) === 0) ? 1.35 : 0.85);
     });
 
     interactables.push({
       x, y: y + 1.1, z, radius: 2.4,
-      label: 'Run Punched-Card Sorter',
+      inspectObj: g,
+      label: 'Run IBM 083 13-Pocket Punched-Card Sorter',
+      customInspect: {
+        fyOffset: 1.01,
+        pitch: -0.22,
+        dist: 1.02,
+        kicker: 'UNIT-RECORD TABULATING ROOM · 650 CARDS/MIN RADIX & ZONE SORTER',
+        title: 'IBM 083 13-Pocket Punched-Card Sorter',
+        operateLabel: 'Select Column & Sort Deck [Space]',
+      },
       action: (sound) => {
-        rate = rate === 1 ? 3.2 : 1;
-        sound.playLeverClunk();
-        return '80-column cards clatter into the brass pockets—tabulating orbital drift & enrollment ledgers.';
+        modeIdx = (modeIdx + 1) % sortModes.length;
+        const m = sortModes[modeIdx];
+        railFace.material = this._sorterRailMats[modeIdx];
+        m.heights.forEach((h, idx) => {
+          pocketStacks[idx].targetScale = h;
+        });
+        startBtn.position.y = m.speed > 0 ? 0.942 : 0.948;
+        stopBtn.position.y = m.speed === 0 ? 0.942 : 0.948;
+        burstTimer = 1.35;
+
+        if (sound && typeof sound.playCardSorterAction === 'function') {
+          sound.playCardSorterAction(modeIdx);
+        } else if (sound) {
+          sound.playLeverClunk();
+        }
+        return m.msg;
       },
     });
     group.add(g);
