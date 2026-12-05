@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=86';
 import { createSolarSystem } from './solarSystem.js?v=82';
-import { BuildingEngine } from './building.js?v=89';
+import { BuildingEngine } from './building.js?v=90';
 import { SteampunkPropSystem } from './steampunk.js?v=89';
 import { SoundEngine } from './audio.js?v=81';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
@@ -2243,7 +2243,7 @@ class BakerPorterGame {
 
       // Highlight exterior spaceship window walls in luminous sky cyan
       for (const e of r.edges) {
-        if (!e.exterior || r.spaceType === 'elevator') continue;
+        if (!e.exterior || r.spaceType === 'elevator' || r.spaceType === 'restroom') continue;
         const [x1, y1] = toPx(e.x1, e.z1);
         const [x2, y2] = toPx(e.x2, e.z2);
         ctx.beginPath();

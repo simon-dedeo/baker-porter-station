@@ -566,6 +566,7 @@ export class BuildingEngine {
   _pickWallMat(room, isExterior) {
     if (room.is219Suite) return isExterior ? 'suite219ExtWall' : 'suite219Wall';
     if (room.spaceType === 'elevator') return isExterior ? 'exteriorBrickWall' : 'restroomDoorWood';
+    if (room.spaceType === 'restroom') return isExterior ? 'exteriorBrickWall' : 'creamGlazedBrick';
     if (room.spaceType === 'auditorium') return 'auditoriumWall';
     if (room.spaceType === 'mechanical' || room.spaceType === 'telecom') return 'mechanicalWall';
     if (isExterior) return 'exteriorBrickWall';
@@ -1250,7 +1251,8 @@ export class BuildingEngine {
             x2 > this.world.spawn.x - 1.5 &&
             Math.abs((z1 + z2) * 0.5 - this.world.spawn.z) < 5.5;
 
-          if (len >= 1.35 && room.spaceType !== 'elevator') {
+          const isWindowlessExtRoom = room.spaceType === 'elevator' || room.spaceType === 'restroom';
+          if (len >= 1.35 && !isWindowlessExtRoom) {
             // Divide into tall dramatic viewport bays (2.1m - 2.6m wide!)
             const bayCount = Math.max(1, Math.floor((len - 0.35) / 2.25));
             const baySpan = (len - 0.4) / bayCount;
@@ -1384,10 +1386,12 @@ export class BuildingEngine {
               }
             }
           } else {
-            // Short exterior corner wall (both inward & outward faces!)
+            // Solid exterior wall (short corner pier or windowless restroom / elevator hoistway!)
+            const inMat = isWindowlessExtRoom ? baseWallMat : extWallMat;
+            const vScale = isWindowlessExtRoom ? 0.32 : 0.35;
             addGeo(
-              extWallMat,
-              makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.35, 0.35)
+              inMat,
+              makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.32, vScale)
             );
             if (!isBakerEntrancePortal) {
               const outTopH = roomH + 0.19;
@@ -2466,7 +2470,8 @@ export class BuildingEngine {
       const targetBuckets = isRot319 ? rotBuckets : mainBuckets;
       const shellH = room.is219Suite ? 7.62 : 4.39;
       const innerH = room.is219Suite ? 7.42 : 4.20;
-      const hasShellWindows = room.spaceType !== 'elevator' && (room.edges || []).some((e) => e.exterior && e.len >= 1.45);
+      const isWindowlessShellRoom = room.spaceType === 'elevator' || room.spaceType === 'restroom';
+      const hasShellWindows = !isWindowlessShellRoom && (room.edges || []).some((e) => e.exterior && e.len >= 1.45);
       const baseWallMat = this._pickWallMat(room, false);
       const extWallMat = this._pickWallMat(room, true);
 
@@ -2836,7 +2841,7 @@ export class BuildingEngine {
         const ox1 = x1 + outNx * 0.03, oz1 = z1 + outNz * 0.03;
         const ox2 = x2 + outNx * 0.03, oz2 = z2 + outNz * 0.03;
 
-        if (len >= 1.45 && room.spaceType !== 'elevator') {
+        if (len >= 1.45 && !isWindowlessShellRoom) {
           const bayCount = Math.max(1, Math.floor((len - 0.35) / 2.25));
           const baySpan = (len - 0.4) / bayCount;
           const sillH = 0.72;
