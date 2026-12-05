@@ -710,9 +710,9 @@ export class SteampunkPropSystem {
       this._buildRollingChalkboard(118.4, yAt(118.4), -4.85, 0.18, 0, group, animators, interactables);
       this._buildTeaSamovarCart(121.0, yAt(121.0), -3.35, 0.25, group, animators, interactables);
 
-      // Single framed "Making Math" course ad flush on the solid south cream-brick pier just past the Advising storefront
-      this._buildMakingMathPoster(143.95, yAt(143.95), 1.72, Math.PI, 0, false, group, interactables);
-      this._scatterMakingMathFlyers(143.95, yAt(143.95), 1.08, 3, group, rand);
+      // Freestanding brass lobby easel displaying the "Making Math" course poster beside Advising (angled toward the East Entrance)
+      this._buildMakingMathPoster(143.45, yAt(143.45), 0.72, Math.PI - 0.42, 0, true, group, interactables);
+      this._scatterMakingMathFlyers(143.55, yAt(143.55), 0.42, 3, group, rand);
     }
 
     // 3. VERTICAL BRASS & IRON LADDERS WITH CEILING & FLOOR HATCHES

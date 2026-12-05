@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=54';
 import { createSolarSystem } from './solarSystem.js?v=82';
 import { BuildingEngine } from './building.js?v=80';
-import { SteampunkPropSystem } from './steampunk.js?v=81';
+import { SteampunkPropSystem } from './steampunk.js?v=83';
 import { SoundEngine } from './audio.js?v=81';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
