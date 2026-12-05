@@ -42,11 +42,14 @@ const (
 	tickInterval   = 166 * time.Millisecond    // ~6 Hz
 	readTimeout    = 95 * time.Second          // >60s so browser-throttled background-tab timers stay connected
 	writeTimeout   = 4 * time.Second
-	maxPayloadLen  = 1024
+	maxPayloadLen  = 16384
 	maxChatBytes   = 240
 	maxChatRangeSq = int64(1600) * int64(1600) // 16m max proximity for direct shadow chat
 	idleBootSec    = 30 * 60                   // 30 minutes for non-CMU visitors
 	maxUsageLogSz  = 50 * 1024 * 1024          // 50 MB rotation threshold
+	maxLogEntries  = 500
+	maxBoards      = 64
+	maxOpsPerBoard = 120
 )
 
 var (
@@ -55,6 +58,7 @@ var (
 	maxPerIP = envInt("BP_MAX_PER_IP", 120)
 	cmuNets  []*net.IPNet
 	usage    *usageLogger
+	store    *StationStore
 )
 
 func init() {
@@ -481,7 +485,7 @@ func (h *Hub) register(conn net.Conn, ip string, sessionID string) (*Client, err
 		sessionID:   sessionID,
 		connectedAt: time.Now(),
 		conn:        conn,
-		sendCh:      make(chan []byte, 8),
+		sendCh:      make(chan []byte, 24),
 		done:        make(chan struct{}),
 	}
 	c.packedState.Store(packState(2, 15233, -455, 16384, 0))
@@ -812,11 +816,479 @@ func encodeWSBinaryFrame(payloadLen int) []byte {
 		buf[1] = byte(payloadLen)
 		return buf
 	}
-	buf := make([]byte, 4+payloadLen)
+	if payloadLen <= 65535 {
+		buf := make([]byte, 4+payloadLen)
+		buf[0] = 0x82
+		buf[1] = 126
+		binary.BigEndian.PutUint16(buf[2:4], uint16(payloadLen))
+		return buf
+	}
+	buf := make([]byte, 10+payloadLen)
 	buf[0] = 0x82
-	buf[1] = 126
-	binary.BigEndian.PutUint16(buf[2:4], uint16(payloadLen))
+	buf[1] = 127
+	binary.BigEndian.PutUint64(buf[2:10], uint64(payloadLen))
 	return buf
+}
+
+func encodeCollabJSONFrame(v any) ([]byte, error) {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	plen := 1 + len(raw)
+	frame := encodeWSBinaryFrame(plen)
+	off := len(frame) - plen
+	frame[off] = 0x07
+	copy(frame[off+1:], raw)
+	return frame, nil
+}
+
+type LogEntry struct {
+	ID     int    `json:"id"`
+	Author string `json:"author"`
+	Text   string `json:"text"`
+	TS     string `json:"ts"`
+}
+
+type ChalkOp struct {
+	K   string `json:"k"`
+	C   int    `json:"c"`
+	W   int    `json:"w,omitempty"`
+	P   []int  `json:"p,omitempty"`
+	X   int    `json:"x,omitempty"`
+	Y   int    `json:"y,omitempty"`
+	Sz  int    `json:"sz,omitempty"`
+	Txt string `json:"txt,omitempty"`
+	By  string `json:"by,omitempty"`
+}
+
+type persistedStationState struct {
+	NextLogID int                  `json:"nextLogId"`
+	Logbook   []LogEntry           `json:"logbook"`
+	Boards    map[string][]ChalkOp `json:"boards"`
+}
+
+type StationStore struct {
+	mu              sync.RWMutex
+	path            string
+	state           persistedStationState
+	cachedInitFrame []byte
+	saveCh          chan struct{}
+
+	rateMu    sync.Mutex
+	logRates  map[string]*ipRate
+	chalkRate map[string]*ipRate
+}
+
+func defaultStatePath() string {
+	if v := strings.TrimSpace(os.Getenv("BP_STATE_FILE")); v != "" {
+		return v
+	}
+	if st, err := os.Stat("/var/log/baker-porter"); err == nil && st.IsDir() {
+		return "/var/log/baker-porter/station_state.json"
+	}
+	return "./station_state.json"
+}
+
+func seedLogbookEntries() []LogEntry {
+	return []LogEntry{
+		{
+			ID:     1,
+			Author: "M. Vance · Wardens' Watch",
+			Text:   "Left this ledger tucked inside the fallen critical-line coil before boarding Pod 4 for the Miami Gaiasphere. If anyone walks these halls after the tug settles Baker-Porter into belt orbit — sign your name so the old bricks know they are not empty.",
+			TS:     "Departure Day +0",
+		},
+		{
+			ID:     2,
+			Author: "K. Subramanian (255A)",
+			Text:   "Checked the chalk ledges across Floors A, 1, 2, and 3 before lockup. Plenty of white Hagoromo and colored sticks left in every classroom. Feel free to add to the boards — or fix my contour integral in 154A if you spot the dropped minus sign.",
+			TS:     "Belt Orbit · Year 1",
+		},
+	}
+}
+
+func newStationStore(path string) *StationStore {
+	s := &StationStore{
+		path: path,
+		state: persistedStationState{
+			NextLogID: 3,
+			Logbook:   seedLogbookEntries(),
+			Boards:    make(map[string][]ChalkOp, 40),
+		},
+		saveCh:    make(chan struct{}, 1),
+		logRates:  make(map[string]*ipRate, 64),
+		chalkRate: make(map[string]*ipRate, 128),
+	}
+	if raw, err := os.ReadFile(path); err == nil && len(raw) > 0 {
+		var loaded persistedStationState
+		if err := json.Unmarshal(raw, &loaded); err == nil {
+			if loaded.Boards == nil {
+				loaded.Boards = make(map[string][]ChalkOp, 40)
+			}
+			if len(loaded.Logbook) == 0 {
+				loaded.Logbook = seedLogbookEntries()
+			}
+			maxID := loaded.NextLogID
+			for _, e := range loaded.Logbook {
+				if e.ID >= maxID {
+					maxID = e.ID + 1
+				}
+			}
+			if maxID < 1 {
+				maxID = 1
+			}
+			loaded.NextLogID = maxID
+			s.state = loaded
+		}
+	} else {
+		_ = s.writeToDisk()
+	}
+	go s.saveWorker()
+	return s
+}
+
+func (s *StationStore) saveWorker() {
+	for range s.saveCh {
+		time.Sleep(350 * time.Millisecond)
+		// Drain any queued trigger accumulated during debounce sleep
+		select {
+		case <-s.saveCh:
+		default:
+		}
+		if err := s.writeToDisk(); err != nil {
+			log.Printf("station state save error (%s): %v", s.path, err)
+		}
+	}
+}
+
+func (s *StationStore) scheduleSave() {
+	select {
+	case s.saveCh <- struct{}{}:
+	default:
+	}
+}
+
+func (s *StationStore) writeToDisk() error {
+	s.mu.RLock()
+	raw, err := json.Marshal(s.state)
+	s.mu.RUnlock()
+	if err != nil {
+		return err
+	}
+	tmp := s.path + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0644)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(raw); err != nil {
+		_ = f.Close()
+		return err
+	}
+	_ = f.Sync()
+	if err := f.Close(); err != nil {
+		return err
+	}
+	_ = os.Chmod(tmp, 0644)
+	if err := os.Rename(tmp, s.path); err != nil {
+		return err
+	}
+	_ = os.Chmod(s.path, 0644)
+	return nil
+}
+
+func (s *StationStore) allowLogAdd(ip string) bool {
+	now := time.Now()
+	s.rateMu.Lock()
+	defer s.rateMu.Unlock()
+	st, ok := s.logRates[ip]
+	if !ok {
+		s.logRates[ip] = &ipRate{tokens: 2.0, last: now}
+		return true
+	}
+	st.tokens += now.Sub(st.last).Seconds() * 0.05 // 1 entry per 20s steady, burst 3
+	if st.tokens > 3.0 {
+		st.tokens = 3.0
+	}
+	st.last = now
+	if st.tokens < 1.0 {
+		return false
+	}
+	st.tokens -= 1.0
+	return true
+}
+
+func (s *StationStore) allowChalkOp(ip string) bool {
+	now := time.Now()
+	s.rateMu.Lock()
+	defer s.rateMu.Unlock()
+	st, ok := s.chalkRate[ip]
+	if !ok {
+		s.chalkRate[ip] = &ipRate{tokens: 39.0, last: now}
+		return true
+	}
+	st.tokens += now.Sub(st.last).Seconds() * 5.0 // 5 strokes/s steady, burst 40
+	if st.tokens > 40.0 {
+		st.tokens = 40.0
+	}
+	st.last = now
+	if st.tokens < 1.0 {
+		return false
+	}
+	st.tokens -= 1.0
+	return true
+}
+
+func (s *StationStore) getInitFrame() []byte {
+	s.mu.RLock()
+	if s.cachedInitFrame != nil {
+		fr := s.cachedInitFrame
+		s.mu.RUnlock()
+		return fr
+	}
+	s.mu.RUnlock()
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cachedInitFrame != nil {
+		return s.cachedInitFrame
+	}
+	msg := map[string]any{
+		"t":       "sync_init",
+		"logbook": s.state.Logbook,
+		"boards":  s.state.Boards,
+	}
+	fr, err := encodeCollabJSONFrame(msg)
+	if err != nil {
+		return nil
+	}
+	s.cachedInitFrame = fr
+	return fr
+}
+
+func (s *StationStore) stats() (logEntries int, activeBoards int, totalChalkOps int) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	logEntries = len(s.state.Logbook)
+	for _, ops := range s.state.Boards {
+		if len(ops) > 0 {
+			activeBoards++
+			totalChalkOps += len(ops)
+		}
+	}
+	return
+}
+
+func sanitizeMultilineUTF8(raw string, maxBytes int, maxLines int) string {
+	src := []byte(raw)
+	clean := make([]byte, 0, minInt(len(src), maxBytes))
+	lines := 1
+	for len(src) > 0 {
+		r, size := utf8.DecodeRune(src)
+		src = src[size:]
+		if r == utf8.RuneError && size == 1 {
+			continue
+		}
+		if r == '\n' {
+			if lines < maxLines && len(clean)+1 <= maxBytes {
+				clean = append(clean, '\n')
+				lines++
+			} else if len(clean)+1 <= maxBytes {
+				clean = append(clean, ' ')
+			}
+			continue
+		}
+		if r < 0x20 || r == 0x7f {
+			if r == '\t' && len(clean)+1 <= maxBytes {
+				clean = append(clean, ' ')
+			}
+			continue
+		}
+		var buf [4]byte
+		n := utf8.EncodeRune(buf[:], r)
+		if len(clean)+n > maxBytes {
+			break
+		}
+		clean = append(clean, buf[:n]...)
+	}
+	return strings.TrimSpace(string(clean))
+}
+
+func isValidBoardID(id string) bool {
+	if len(id) < 3 || len(id) > 15 {
+		return false
+	}
+	colon := strings.IndexByte(id, ':')
+	if colon != 1 {
+		return false
+	}
+	fl := id[0]
+	if fl != 'B' && fl != 'A' && fl != '1' && fl != '2' && fl != '3' && fl != '4' {
+		return false
+	}
+	room := id[2:]
+	if len(room) < 1 || len(room) > 12 {
+		return false
+	}
+	for i := 0; i < len(room); i++ {
+		ch := room[i]
+		if !((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '_' || ch == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+func clampInt(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+func (s *StationStore) addLogEntry(authorRaw, textRaw string, fromID uint16) (LogEntry, []byte, bool) {
+	text := sanitizeMultilineUTF8(textRaw, 420, 5)
+	if len(text) == 0 {
+		return LogEntry{}, nil, false
+	}
+	author := sanitizeLogString(authorRaw, 36)
+	if author == "" {
+		author = "Anonymous Traveler"
+	}
+	ts := time.Now().UTC().Format("2006-01-02 15:04 UTC")
+
+	s.mu.Lock()
+	entry := LogEntry{
+		ID:     s.state.NextLogID,
+		Author: author,
+		Text:   text,
+		TS:     ts,
+	}
+	s.state.NextLogID++
+	s.state.Logbook = append(s.state.Logbook, entry)
+	if len(s.state.Logbook) > maxLogEntries {
+		// Preserve the first 2 founding entries and the newest maxLogEntries-2 visitor entries
+		kept := make([]LogEntry, 0, maxLogEntries)
+		if len(s.state.Logbook) >= 2 {
+			kept = append(kept, s.state.Logbook[0], s.state.Logbook[1])
+			kept = append(kept, s.state.Logbook[len(s.state.Logbook)-(maxLogEntries-2):]...)
+		} else {
+			kept = append(kept, s.state.Logbook[len(s.state.Logbook)-maxLogEntries:]...)
+		}
+		s.state.Logbook = kept
+	}
+	s.cachedInitFrame = nil
+	s.mu.Unlock()
+
+	_ = s.writeToDisk()
+	fr, err := encodeCollabJSONFrame(map[string]any{
+		"t":     "log_entry",
+		"entry": entry,
+		"from":  fromID,
+	})
+	if err != nil {
+		return entry, nil, false
+	}
+	return entry, fr, true
+}
+
+func (s *StationStore) addChalkOp(boardID string, rawOp ChalkOp, fromID uint16) (ChalkOp, []byte, bool) {
+	if !isValidBoardID(boardID) {
+		return ChalkOp{}, nil, false
+	}
+	var clean ChalkOp
+	switch rawOp.K {
+	case "s":
+		c := clampInt(rawOp.C, 0, 5)
+		maxW := 4
+		if c == 5 {
+			maxW = 6
+		}
+		w := clampInt(rawOp.W, 1, maxW)
+		n := len(rawOp.P)
+		if n < 4 || n%2 != 0 {
+			return ChalkOp{}, nil, false
+		}
+		if n > 192 {
+			n = 192
+		}
+		pts := make([]int, n)
+		for i := 0; i < n; i++ {
+			pts[i] = clampInt(rawOp.P[i], 0, 1000)
+		}
+		clean = ChalkOp{
+			K: "s",
+			C: c,
+			W: w,
+			P: pts,
+		}
+	case "t":
+		txt := sanitizeMultilineUTF8(rawOp.Txt, 160, 3)
+		if len(txt) == 0 {
+			return ChalkOp{}, nil, false
+		}
+		c := clampInt(rawOp.C, 0, 4)
+		sz := clampInt(rawOp.Sz, 1, 3)
+		if rawOp.Sz == 0 {
+			sz = 2
+		}
+		clean = ChalkOp{
+			K:   "t",
+			C:   c,
+			X:   clampInt(rawOp.X, 20, 980),
+			Y:   clampInt(rawOp.Y, 35, 965),
+			Sz:  sz,
+			Txt: txt,
+			By:  sanitizeLogString(rawOp.By, 32),
+		}
+	default:
+		return ChalkOp{}, nil, false
+	}
+
+	s.mu.Lock()
+	ops, exists := s.state.Boards[boardID]
+	if !exists && len(s.state.Boards) >= maxBoards {
+		s.mu.Unlock()
+		return ChalkOp{}, nil, false
+	}
+	ops = append(ops, clean)
+	if len(ops) > maxOpsPerBoard {
+		ops = append([]ChalkOp(nil), ops[len(ops)-maxOpsPerBoard:]...)
+	}
+	s.state.Boards[boardID] = ops
+	s.cachedInitFrame = nil
+	s.mu.Unlock()
+
+	s.scheduleSave()
+	fr, err := encodeCollabJSONFrame(map[string]any{
+		"t":     "chalk_op",
+		"board": boardID,
+		"op":    clean,
+		"from":  fromID,
+	})
+	if err != nil {
+		return clean, nil, false
+	}
+	return clean, fr, true
+}
+
+func (h *Hub) broadcastCollabFrame(frame []byte) {
+	if len(frame) == 0 {
+		return
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	for _, cl := range h.clients {
+		if cl.closed.Load() {
+			continue
+		}
+		select {
+		case cl.sendCh <- frame:
+		default:
+		}
+	}
 }
 
 func encodeWSPong(payload []byte) []byte {
@@ -912,6 +1384,14 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 	}
 	binary.LittleEndian.PutUint16(welcome[wOff+2:wOff+4], c.id)
 	c.sendCh <- welcome
+	if store != nil {
+		if initFrame := store.getInitFrame(); len(initFrame) > 0 {
+			select {
+			case c.sendCh <- initFrame:
+			default:
+			}
+		}
+	}
 
 	go func() {
 		defer h.unregister(c)
@@ -1191,6 +1671,61 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 						usage.logEvent(c.ip, clean)
 					}
 				}
+			} else if plen >= 3 && payload[0] == 0x07 && store != nil {
+				// Collaborative station state: [0x07, utf8 json...]
+				var req struct {
+					T      string  `json:"t"`
+					Author string  `json:"author"`
+					Text   string  `json:"text"`
+					Board  string  `json:"board"`
+					Op     ChalkOp `json:"op"`
+				}
+				if err := json.Unmarshal(payload[1:plen], &req); err == nil {
+					switch req.T {
+					case "sync_req":
+						if initFrame := store.getInitFrame(); len(initFrame) > 0 && !c.closed.Load() {
+							select {
+							case c.sendCh <- initFrame:
+							default:
+							}
+						}
+					case "log_add":
+						if store.allowLogAdd(c.ip) {
+							if entry, fr, ok := store.addLogEntry(req.Author, req.Text, c.id); ok {
+								nowUnix := time.Now().Unix()
+								c.lastMoveUnix.Store(nowUnix)
+								h.broadcastCollabFrame(fr)
+								if !c.excluded {
+									usage.logEvent(c.ip, map[string]any{
+										"event":     "logbook_sign",
+										"sessionId": c.sessionID,
+										"clientId":  c.id,
+										"entryId":   entry.ID,
+										"author":    entry.Author,
+										"chars":     len(entry.Text),
+									})
+								}
+							}
+						}
+					case "chalk_add":
+						if store.allowChalkOp(c.ip) {
+							if op, fr, ok := store.addChalkOp(req.Board, req.Op, c.id); ok {
+								nowUnix := time.Now().Unix()
+								c.lastMoveUnix.Store(nowUnix)
+								h.broadcastCollabFrame(fr)
+								if !c.excluded && usage.allowEvent(c.ip) {
+									usage.logEvent(c.ip, map[string]any{
+										"event":     "chalkboard_write",
+										"sessionId": c.sessionID,
+										"clientId":  c.id,
+										"board":     req.Board,
+										"kind":      op.K,
+									})
+								}
+							}
+						}
+					}
+				}
 			}
 		}
 	}
@@ -1333,13 +1868,20 @@ func (h *Hub) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"3": h.byFloor[4].Load(),
 		"4": h.byFloor[5].Load(),
 	}
+	logCount, boardCount, chalkOps := 0, 0, 0
+	if store != nil {
+		logCount, boardCount, chalkOps = store.stats()
+	}
 	resp := map[string]any{
-		"online":       online,
-		"byFloor":      floors,
-		"maxConns":     maxConns,
-		"full":         online >= maxConns,
-		"isCMU":        isCMUIP(ip),
-		"idleLimitSec": idleBootSec,
+		"online":            online,
+		"byFloor":           floors,
+		"maxConns":          maxConns,
+		"full":              online >= maxConns,
+		"isCMU":             isCMUIP(ip),
+		"idleLimitSec":      idleBootSec,
+		"logbookEntries":    logCount,
+		"chalkboardsActive": boardCount,
+		"chalkOpsTotal":     chalkOps,
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
@@ -1362,6 +1904,10 @@ func (h *Hub) handleHealth(w http.ResponseWriter, _ *http.Request) {
 		"3": h.byFloor[4].Load(),
 		"4": h.byFloor[5].Load(),
 	}
+	logCount, boardCount, chalkOps := 0, 0, 0
+	if store != nil {
+		logCount, boardCount, chalkOps = store.stats()
+	}
 	resp := map[string]any{
 		"status":            "ok",
 		"online":            online,
@@ -1373,6 +1919,9 @@ func (h *Hub) handleHealth(w http.ResponseWriter, _ *http.Request) {
 		"idleBoots":         h.idleBoots.Load(),
 		"usageLogEnabled":   usage != nil && usage.enabled,
 		"usageEventsLogged": usage.loggedEvents.Load(),
+		"logbookEntries":    logCount,
+		"chalkboardsActive": boardCount,
+		"chalkOpsTotal":     chalkOps,
 		"goroutines":        runtime.NumGoroutine(),
 		"allocMB":           math.Round(float64(ms.Alloc)/1048576.0*10) / 10,
 		"sysMB":             math.Round(float64(ms.Sys)/1048576.0*10) / 10,
@@ -1389,6 +1938,7 @@ func main() {
 		addr = "127.0.0.1:8772"
 	}
 	usage = newUsageLogger(os.Getenv("BP_USAGE_LOG"), os.Getenv("BP_EXCLUDE_IPS"))
+	store = newStationStore(defaultStatePath())
 
 	hub := newHub()
 	go hub.runBroadcastLoop()

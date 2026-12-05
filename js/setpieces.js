@@ -11,6 +11,195 @@ function makeCanvas(w, h) {
   return c;
 }
 
+export const CHALK_PALETTE = [
+  { id: 0, name: 'White Chalk', hex: '#f6f6ee', glow: 'rgba(246, 246, 238, 0.22)' },
+  { id: 1, name: 'Buff Gold',   hex: '#fbe192', glow: 'rgba(251, 225, 146, 0.22)' },
+  { id: 2, name: 'Sky Blue',    hex: '#8ecbff', glow: 'rgba(142, 203, 255, 0.22)' },
+  { id: 3, name: 'Coral Rose',  hex: '#f7a3a3', glow: 'rgba(247, 163, 163, 0.22)' },
+  { id: 4, name: 'Sage Green',  hex: '#9de5b6', glow: 'rgba(157, 229, 182, 0.22)' },
+  { id: 5, name: 'Felt Eraser', hex: '#1e2924', glow: 'rgba(218, 230, 220, 0.05)', isEraser: true },
+];
+
+function hashBoardSeed(str) {
+  let h = 2166136261 >>> 0;
+  const s = String(str || 'board');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h || 1;
+}
+
+function nextBoardRand(stateObj) {
+  let x = stateObj.s >>> 0;
+  x ^= x << 13;
+  x ^= x >>> 17;
+  x ^= x << 5;
+  stateObj.s = (x >>> 0) || 1;
+  return (stateObj.s >>> 0) / 4294967296;
+}
+
+function traceSmoothStrokePath(ctx, pts, W, H) {
+  const n = pts.length;
+  if (n < 4) return;
+  const x0 = (pts[0] / 1000) * W;
+  const y0 = (pts[1] / 1000) * H;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  if (n === 4) {
+    ctx.lineTo((pts[2] / 1000) * W, (pts[3] / 1000) * H);
+    return;
+  }
+  for (let i = 2; i < n - 2; i += 2) {
+    const cx = (pts[i] / 1000) * W;
+    const cy = (pts[i + 1] / 1000) * H;
+    const nx = (pts[i + 2] / 1000) * W;
+    const ny = (pts[i + 3] / 1000) * H;
+    ctx.quadraticCurveTo(cx, cy, (cx + nx) * 0.5, (cy + ny) * 0.5);
+  }
+  ctx.lineTo((pts[n - 2] / 1000) * W, (pts[n - 1] / 1000) * H);
+}
+
+export function renderSharedChalkboardCanvas(ctx, W, H, meta = {}, ops = [], liveOp = null) {
+  if (!ctx) return;
+  const rng = { s: hashBoardSeed(meta.boardId || meta.roomId || '154A') };
+
+  // 1. Deep honed green-black classroom slate + subtle vignette
+  ctx.save();
+  ctx.fillStyle = '#1c2722';
+  ctx.fillRect(0, 0, W, H);
+
+  const grad = ctx.createRadialGradient(W * 0.5, H * 0.46, W * 0.08, W * 0.5, H * 0.5, W * 0.68);
+  grad.addColorStop(0, 'rgba(38, 54, 47, 0.36)');
+  grad.addColorStop(1, 'rgba(14, 20, 18, 0.52)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Deterministic faint eraser clouds & chalk-tray haze
+  for (let i = 0; i < 48; i++) {
+    const dx = nextBoardRand(rng) * W;
+    const dy = nextBoardRand(rng) * H;
+    const rad = (22 + nextBoardRand(rng) * 64) * (W / 1024);
+    const alpha = 0.012 + nextBoardRand(rng) * 0.020;
+    ctx.fillStyle = `rgba(226, 236, 226, ${alpha.toFixed(4)})`;
+    ctx.beginPath();
+    ctx.arc(dx, dy, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle corner chalk header (faded like permanent room stencil / previous term's date)
+  const sc = W / 1024;
+  ctx.fillStyle = 'rgba(224, 235, 224, 0.28)';
+  ctx.font = `600 ${Math.round(16 * sc)}px "Trebuchet MS", sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  const roomHdr = meta.roomId ? `ROOM ${meta.roomId}` : 'CLASSROOM SLATE';
+  const deptHdr = meta.deptLabel ? ` · ${String(meta.deptLabel).toUpperCase()}` : '';
+  ctx.fillText(`${roomHdr}${deptHdr}`, Math.round(26 * sc), Math.round(18 * sc));
+
+  ctx.strokeStyle = 'rgba(224, 235, 224, 0.12)';
+  ctx.lineWidth = Math.max(1, 1.2 * sc);
+  ctx.beginPath();
+  ctx.moveTo(24 * sc, 44 * sc);
+  ctx.lineTo(W - 24 * sc, 44 * sc);
+  ctx.stroke();
+
+  const hasOps = (ops && ops.length > 0) || Boolean(liveOp);
+  if (!hasOps) {
+    // Gentle ghosted equation & prompt on untouched boards so they look lived-in from across the room
+    const ghostFormulas = [
+      'ζ(½ + it) = 0',
+      '∮ f(z) dz = 2πi Σ Res',
+      'P(A | B) · P(B) = P(B | A) · P(A)',
+      '∇²ψ + k²ψ = 0',
+      'e^{iπ} + 1 = 0',
+    ];
+    const gf = ghostFormulas[hashBoardSeed(meta.roomId || '') % ghostFormulas.length];
+    ctx.fillStyle = 'rgba(232, 240, 232, 0.13)';
+    ctx.font = `italic ${Math.round(32 * sc)}px Georgia, serif`;
+    ctx.fillText(gf, Math.round(44 * sc), Math.round(76 * sc));
+
+    ctx.fillStyle = 'rgba(232, 240, 230, 0.22)';
+    ctx.font = `italic ${Math.round(17 * sc)}px Georgia, serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText('Chalk & eraser on ledge — press [E] to write', W - Math.round(28 * sc), H - Math.round(32 * sc));
+    ctx.textAlign = 'left';
+  }
+
+  const drawOneOp = (op) => {
+    if (!op || !op.k) return;
+    if (op.k === 's' && Array.isArray(op.p) && op.p.length >= 4) {
+      const pal = CHALK_PALETTE[op.c] || CHALK_PALETTE[0];
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (pal.isEraser) {
+        const ew = (18 + (op.w || 3) * 8) * sc;
+        ctx.strokeStyle = 'rgba(218, 228, 218, 0.045)';
+        ctx.lineWidth = ew * 1.35;
+        traceSmoothStrokePath(ctx, op.p, W, H);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(29, 40, 35, 0.94)';
+        ctx.lineWidth = ew;
+        traceSmoothStrokePath(ctx, op.p, W, H);
+        ctx.stroke();
+      } else {
+        const bw = (2.2 + (op.w || 2) * 1.65) * sc;
+        ctx.strokeStyle = pal.glow;
+        ctx.lineWidth = bw * 2.1;
+        traceSmoothStrokePath(ctx, op.p, W, H);
+        ctx.stroke();
+
+        ctx.strokeStyle = pal.hex;
+        ctx.globalAlpha = 0.91;
+        ctx.lineWidth = bw;
+        traceSmoothStrokePath(ctx, op.p, W, H);
+        ctx.stroke();
+        ctx.globalAlpha = 1.0;
+      }
+    } else if (op.k === 't' && op.txt) {
+      const pal = CHALK_PALETTE[Math.min(4, Math.max(0, op.c || 0))] || CHALK_PALETTE[0];
+      const szTier = op.sz || 2;
+      const pxSize = Math.round((szTier === 1 ? 23 : (szTier === 3 ? 44 : 32)) * sc);
+      const lines = String(op.txt).split('\n').slice(0, 3);
+      ctx.font = `${pxSize}px Georgia, "Times New Roman", serif`;
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+
+      let maxW = 0;
+      for (const ln of lines) {
+        const m = ctx.measureText(ln).width;
+        if (m > maxW) maxW = m;
+      }
+      const lineH = Math.round(pxSize * 1.24);
+      const totalH = lines.length * lineH + (op.by ? Math.round(16 * sc) : 0);
+      const tx = Math.max(24 * sc, Math.min(W - 24 * sc - Math.min(maxW, W - 48 * sc), (op.x / 1000) * W));
+      const ty = Math.max(50 * sc, Math.min(H - 20 * sc - totalH, (op.y / 1000) * H - lineH * 0.45));
+
+      ctx.shadowColor = pal.glow;
+      ctx.shadowBlur = 4 * sc;
+      ctx.fillStyle = pal.hex;
+      ctx.globalAlpha = 0.93;
+      for (let i = 0; i < lines.length; i++) {
+        ctx.fillText(lines[i], tx, ty + i * lineH, W - 48 * sc);
+      }
+      if (op.by) {
+        ctx.font = `italic ${Math.round(14 * sc)}px Georgia, serif`;
+        ctx.globalAlpha = 0.62;
+        ctx.fillText(`— ${op.by}`, tx + 4 * sc, ty + lines.length * lineH + 2 * sc, W - 56 * sc);
+      }
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1.0;
+    }
+  };
+
+  if (Array.isArray(ops)) {
+    for (let i = 0; i < ops.length; i++) drawOneOp(ops[i]);
+  }
+  if (liveOp) drawOneOp(liveOp);
+  ctx.restore();
+}
+
 // =========================================================================
 // 1. FIELD JOURNALS & LINKING-BOOK ENTRIES (Riven-style Environmental Narrative)
 // =========================================================================
@@ -219,6 +408,23 @@ export class SetpieceBuilder {
   constructor(mats, setTex) {
     this.mats = mats;
     this.setTex = setTex;
+    this.collabStore = null;
+    this.sharedBoards = new Map();
+    this.sharedBoardMeta = new Map();
+    this._sharedOakMat = new THREE.MeshStandardMaterial({
+      color: '#b87634',
+      roughness: 0.48,
+      metalness: 0.05,
+    });
+    this._sharedScrewMat = new THREE.MeshStandardMaterial({
+      color: '#cbd5e1',
+      roughness: 0.26,
+      metalness: 0.84,
+    });
+    this._sharedFeltMat = new THREE.MeshStandardMaterial({ color: '#2b2d33', roughness: 0.95 });
+    this._sharedChalkStickMats = CHALK_PALETTE.slice(0, 5).map(
+      (p) => new THREE.MeshStandardMaterial({ color: p.hex, roughness: 0.89 })
+    );
 
     this.artMats = Object.fromEntries(
       Object.entries(setTex.customArt).map(([k, tex]) => [
@@ -275,6 +481,176 @@ export class SetpieceBuilder {
     tfShape.closePath();
     this.tuningForkGeo = new THREE.ExtrudeGeometry(tfShape, { depth: 0.06, bevelEnabled: false });
     this.tuningForkGeo.translate(0, 0, -0.03);
+  }
+
+  attachCollabStore(collabStore) {
+    this.collabStore = collabStore;
+    if (!collabStore) return;
+    collabStore.onBoardChange((boardId) => {
+      this.refreshSharedBoard(boardId);
+    });
+  }
+
+  getSharedBoardMeta(boardId) {
+    return this.sharedBoardMeta.get(boardId) || null;
+  }
+
+  refreshSharedBoard(boardId) {
+    const rec = this.sharedBoards.get(boardId);
+    if (!rec || !rec.ctx) return;
+    const ops = this.collabStore ? this.collabStore.getBoardOps(boardId) : [];
+    renderSharedChalkboardCanvas(rec.ctx, rec.W, rec.H, rec.meta, ops, null);
+    rec.tex.needsUpdate = true;
+  }
+
+  buildSharedClassroomChalkboard(x, y, z, yaw, clearSpanLen, floorId, room, group, interactables, freestanding = false) {
+    const boardId = `${floorId}:${room.id}`;
+    const rawDept = String(room.dept || '').trim();
+    const deptLabel = (!rawDept || rawDept === 'Classroom' || /enrollment/i.test(rawDept))
+      ? (room.spaceType === 'auditorium' ? 'Lecture Auditorium' : 'University Classroom')
+      : rawDept;
+    const meta = {
+      boardId,
+      floorId,
+      roomId: room.id,
+      deptLabel,
+      spaceType: room.spaceType,
+    };
+    this.sharedBoardMeta.set(boardId, meta);
+
+    let rec = this.sharedBoards.get(boardId);
+    if (!rec) {
+      const W = 1024;
+      const H = 576;
+      const canvas = makeCanvas(W, H);
+      const ctx = canvas.getContext('2d');
+      const ops = this.collabStore ? this.collabStore.getBoardOps(boardId) : [];
+      renderSharedChalkboardCanvas(ctx, W, H, meta, ops, null);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      rec = { canvas, ctx, tex, W, H, meta };
+      this.sharedBoards.set(boardId, rec);
+    }
+
+    const slateMat = new THREE.MeshStandardMaterial({
+      map: rec.tex,
+      emissive: '#ffffff',
+      emissiveMap: rec.tex,
+      emissiveIntensity: 0.16,
+      roughness: 0.86,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const isAud = room.spaceType === 'auditorium' || (room.areaSqFt || 0) >= 1100;
+    const maxW = isAud ? 3.52 : 2.72;
+    const slateW = freestanding ? 2.08 : Math.min(maxW, Math.max(1.56, clearSpanLen - 0.36));
+    const slateH = slateW * 0.5625;
+    const centerY = freestanding ? 1.62 : (isAud ? 1.88 : 1.76);
+    const border = 0.062;
+    const outerW = slateW + border * 2;
+    const outerH = slateH + border * 2;
+    const oakMat = this._sharedOakMat;
+
+    if (freestanding) {
+      for (const sx of [-slateW * 0.46, slateW * 0.46]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.075, centerY + slateH * 0.5 + 0.14, 0.075), oakMat);
+        leg.position.set(sx, (centerY + slateH * 0.5 + 0.14) * 0.5, 0);
+        g.add(leg);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.68), oakMat);
+        foot.position.set(sx, 0.03, 0);
+        g.add(foot);
+      }
+    }
+
+    // Anti-flicker offsets: backing at +14mm (front +22mm), slate at +30mm, frame rails centered at +26mm (front +47mm)
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(slateW + 0.03, slateH + 0.03, 0.016), this.mats.darkIron);
+    backing.position.set(0, centerY, 0.014);
+    g.add(backing);
+
+    const slate = new THREE.Mesh(new THREE.PlaneGeometry(slateW, slateH), slateMat);
+    slate.position.set(0, centerY, 0.030);
+    g.add(slate);
+
+    if (freestanding) {
+      const backSlate = new THREE.Mesh(new THREE.PlaneGeometry(slateW, slateH), slateMat);
+      backSlate.position.set(0, centerY, 0.002);
+      backSlate.rotation.y = Math.PI;
+      g.add(backSlate);
+    }
+
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(outerW, border, 0.042), oakMat);
+    topRail.position.set(0, centerY + slateH * 0.5 + border * 0.5, 0.026);
+    const botRail = new THREE.Mesh(new THREE.BoxGeometry(outerW, border, 0.042), oakMat);
+    botRail.position.set(0, centerY - slateH * 0.5 - border * 0.5, 0.026);
+    const leftStile = new THREE.Mesh(new THREE.BoxGeometry(border, slateH, 0.042), oakMat);
+    leftStile.position.set(-slateW * 0.5 - border * 0.5, centerY, 0.026);
+    const rightStile = new THREE.Mesh(new THREE.BoxGeometry(border, slateH, 0.042), oakMat);
+    rightStile.position.set(slateW * 0.5 + border * 0.5, centerY, 0.026);
+    g.add(topRail, botRail, leftStile, rightStile);
+
+    for (const [sx, sy] of [
+      [-outerW * 0.5 + 0.030, centerY + outerH * 0.5 - 0.10],
+      [-outerW * 0.5 + 0.030, centerY - outerH * 0.5 + 0.12],
+      [outerW * 0.5 - 0.030, centerY + outerH * 0.5 - 0.10],
+      [outerW * 0.5 - 0.030, centerY - outerH * 0.5 + 0.12],
+    ]) {
+      const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.008, 8), this._sharedScrewMat);
+      scr.rotation.x = Math.PI * 0.5;
+      scr.position.set(sx, sy, 0.049);
+      g.add(scr);
+    }
+
+    // Chalk tray + felt eraser + 5 colored chalk sticks
+    const trayY = centerY - slateH * 0.5 - border - 0.010;
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(outerW - 0.06, 0.022, 0.098), oakMat);
+    tray.position.set(0, trayY, 0.066);
+    const trayLip = new THREE.Mesh(new THREE.BoxGeometry(outerW - 0.06, 0.032, 0.015), oakMat);
+    trayLip.position.set(0, trayY + 0.007, 0.110);
+    g.add(tray, trayLip);
+
+    const eraser = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.036, 0.048), this._sharedFeltMat);
+    eraser.position.set(-Math.min(0.58, slateW * 0.28), trayY + 0.029, 0.072);
+    g.add(eraser);
+
+    for (let c = 0; c < this._sharedChalkStickMats.length; c++) {
+      const st = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0055, 0.0055, 0.076, 8),
+        this._sharedChalkStickMats[c]
+      );
+      st.rotation.z = Math.PI * 0.5;
+      st.rotation.y = (c - 2) * 0.06;
+      st.position.set(0.14 + c * 0.095, trayY + 0.017, 0.078 + (c % 2) * 0.008);
+      g.add(st);
+    }
+
+    const inx = Math.sin(yaw);
+    const inz = Math.cos(yaw);
+    interactables.push({
+      x: x + inx * 0.22,
+      y: y + centerY,
+      z: z + inz * 0.22,
+      radius: 2.75,
+      inspectObj: g,
+      label: `Write on Chalkboard · Room ${room.id}`,
+      action: (sound, game) => {
+        sound?.playClockTick();
+        if (game && game.openChalkboardModal) {
+          game.openChalkboardModal(boardId);
+        }
+        return '';
+      },
+    });
+
+    group.add(g);
+    return { halfSpan: outerW * 0.5 + 0.16 };
   }
 
   // A. GIANT FOUCAULT PENDULUM RIG (LatheGeometry brass bob + arched tripod!)
@@ -1197,6 +1573,7 @@ export class SetpieceBuilder {
           ptInPoly(sx + pad, sz + pad, room.polygon);
         if (!insideAll) continue;
         if (doorPts.some(([dx, dz]) => Math.hypot(sx - dx, sz - dz) < 1.35)) continue;
+        if (room._chalkboardPt && Math.hypot(sx - room._chalkboardPt[0], sz - room._chalkboardPt[1]) < 1.45) continue;
 
         const nook = new THREE.Group();
         nook.position.set(sx, cy, sz);

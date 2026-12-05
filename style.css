@@ -1395,3 +1395,315 @@ body.touch #chat-input {
 body.touch #traveler-name-input {
   font-size: 16px;
 }
+
+/* =========================================================================
+   STATION VISITOR LOGBOOK & SHARED CLASSROOM CHALKBOARD MODALS
+   ========================================================================= */
+.logbook-card {
+  width: min(740px, 94vw);
+}
+
+.logbook-entries {
+  margin-top: 12px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f3e7cb, #e7d6b1);
+  border: 1.5px solid #9d773c;
+  box-shadow: inset 0 2px 12px rgba(58, 38, 12, 0.22);
+  color: #24190d;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.logbook-entry {
+  padding-bottom: 11px;
+  border-bottom: 1px dashed rgba(110, 78, 36, 0.34);
+}
+
+.logbook-entry:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.logbook-entry-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 4px;
+  font-family: 'Trebuchet MS', sans-serif;
+}
+
+.logbook-entry-author {
+  font-weight: bold;
+  font-size: 13.5px;
+  color: #4d2614;
+}
+
+.logbook-entry-ts {
+  font-size: 11.5px;
+  color: #6f5534;
+  white-space: nowrap;
+}
+
+.logbook-entry-text {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 14.5px;
+  line-height: 1.48;
+  color: #1f160c;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.logbook-form {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(214, 172, 96, 0.30);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.logbook-form-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#logbook-author {
+  flex: 1;
+  max-width: 320px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(214, 172, 96, 0.52);
+  background: rgba(8, 9, 13, 0.90);
+  color: #f9eed4;
+  font-family: 'Trebuchet MS', sans-serif;
+  font-size: 13.5px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.logbook-char-count {
+  font-size: 11.5px;
+  color: #bba882;
+  font-family: 'Trebuchet MS', sans-serif;
+}
+
+.logbook-form-row {
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+}
+
+#logbook-text {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(214, 172, 96, 0.52);
+  background: rgba(8, 9, 13, 0.92);
+  color: #f9eed4;
+  font-family: Georgia, serif;
+  font-size: 14px;
+  line-height: 1.38;
+  resize: vertical;
+  min-height: 52px;
+  max-height: 120px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#logbook-author:focus,
+#logbook-text:focus,
+#chalk-text-input:focus {
+  border-color: #f2ca78;
+  box-shadow: 0 0 8px rgba(242, 202, 120, 0.28);
+}
+
+.logbook-submit-btn {
+  padding: 10px 20px;
+  font-size: 14px;
+  white-space: nowrap;
+  align-self: flex-end;
+}
+
+.chalkboard-card {
+  width: min(980px, 96vw);
+  padding: 16px 18px;
+}
+
+.chalkboard-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(12, 15, 20, 0.78);
+  border: 1px solid rgba(206, 166, 94, 0.28);
+}
+
+.chalk-tool-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chalk-mode-btn.active,
+.chalk-size-btn.active,
+.chalk-font-btn.active {
+  border-color: #f7d486;
+  background: linear-gradient(180deg, rgba(215, 168, 79, 0.34), rgba(132, 92, 30, 0.38));
+  color: #fff5da;
+}
+
+.chalk-palette-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chalk-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  padding: 0;
+}
+
+.chalk-swatch:hover {
+  transform: scale(1.08);
+}
+
+.chalk-swatch.active {
+  border-color: #ffd980;
+  box-shadow: 0 0 0 2px rgba(255, 217, 128, 0.45);
+  transform: scale(1.12);
+}
+
+.chalk-eraser-btn {
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(190, 198, 206, 0.42);
+  background: #2b2f36;
+  color: #e6ebf2;
+  font-family: 'Trebuchet MS', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chalk-eraser-btn.active {
+  border-color: #ffd980;
+  box-shadow: 0 0 8px rgba(255, 217, 128, 0.38);
+  color: #fff6dc;
+}
+
+.chalk-text-bar {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(14, 18, 22, 0.84);
+  border: 1px solid rgba(206, 166, 94, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.chalk-text-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#chalk-text-input {
+  flex: 1;
+  min-width: 200px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  border: 1px solid rgba(214, 172, 96, 0.52);
+  background: rgba(8, 9, 13, 0.92);
+  color: #f9eed4;
+  font-family: Georgia, serif;
+  font-size: 14.5px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.chalk-place-btn {
+  padding: 7px 16px;
+  font-size: 13px;
+}
+
+.chalk-symbols-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.chalk-sym-btn {
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(202, 168, 104, 0.35);
+  background: rgba(28, 32, 38, 0.85);
+  color: #f2e6c9;
+  font-family: Georgia, serif;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.chalk-sym-btn:hover {
+  border-color: #f2ca78;
+  background: rgba(54, 46, 30, 0.85);
+}
+
+.chalkboard-stage {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #b87735, #8c5620);
+  border: 2px solid #cfa065;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), inset 0 1px 3px rgba(255, 232, 188, 0.35);
+}
+
+#chalkboard-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: 56vh;
+  object-fit: contain;
+  background: #1c2722;
+  border-radius: 3px;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+body.touch #logbook-author,
+body.touch #logbook-text,
+body.touch #chalk-text-input {
+  font-size: 16px;
+}
+
+@media (max-width: 680px) {
+  .logbook-form-row {
+    flex-direction: column;
+  }
+  .logbook-submit-btn {
+    width: 100%;
+  }
+}

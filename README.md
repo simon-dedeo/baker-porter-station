@@ -36,8 +36,13 @@ You wake at the Baker Hall ground-floor entrance. Explore the halls on foot.
 - **Environmental storytelling.** The halls are littered with things left behind in the
   evacuation: steamer trunks, luggage, and crates. Field journals carry the story. Student-club
   notices hang on the corkboards, among them CMU KGB, the Go Club, WRCT, and the
-  **CMU Lean Club**. A toppled sculpture of **ζ(½ + it)** lies near the entrance, and flyers
-  for *Making Math* are scattered across the floor.
+  **CMU Lean Club**. A toppled sculpture of **ζ(½ + it)** lies near the entrance (with a
+  shared **Station Visitor Logbook** tucked into its brass coils), and flyers for *Making
+  Math* are scattered across the floor.
+- **Shared logbook & classroom chalkboards.** Every classroom and lecture auditorium across
+  Floors A, 1, 2, and 3 mounts a writable slate chalkboard synced live across visitors and
+  persisted on the relay server, alongside the visitor logbook tucked into the ζ(½ + it)
+  sculpture on Floor 1.
 - **A small puzzle.** Four harmonic tuning-fork relays sit across the station. Strike all
   four to bring Suite 219 into resonance.
 - **Spatial sound.** All audio is synthesized with the Web Audio API: shortwave radio,

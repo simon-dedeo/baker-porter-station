@@ -2714,4 +2714,61 @@ export class SoundEngine {
       cur += dur + 0.065;
     }
   }
+
+  playChalkStroke(isEraser = false) {
+    if (!this.ctx || this.muted) return;
+    const nowMs = performance.now();
+    if (nowMs - (this._lastChalkMs || 0) < (isEraser ? 75 : 52)) return;
+    this._lastChalkMs = nowMs;
+
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const dur = isEraser ? 0.075 : 0.048;
+    const src = ctx.createBufferSource();
+    src.buffer = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
+    src.playbackRate.value = isEraser ? (0.75 + Math.random() * 0.2) : (1.05 + Math.random() * 0.35);
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = isEraser ? (520 + Math.random() * 180) : (2450 + Math.random() * 950);
+    bp.Q.value = isEraser ? 1.1 : 2.3;
+
+    const g = ctx.createGain();
+    const peak = isEraser ? 0.055 : 0.042;
+    g.gain.setValueAtTime(0.0008, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.master);
+    src.start(t, Math.random() * 0.8, dur + 0.01);
+  }
+
+  playPenInscribe() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const buf = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
+    for (const [off, dur, freq, amp] of [
+      [0.00, 0.065, 3100, 0.038],
+      [0.09, 0.085, 2750, 0.042],
+      [0.20, 0.055, 3400, 0.032],
+    ]) {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = freq;
+      bp.Q.value = 3.2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0006, t + off);
+      g.gain.linearRampToValueAtTime(amp, t + off + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + off + dur);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.master);
+      src.start(t + off, Math.random() * 0.7, dur + 0.01);
+    }
+  }
 }

@@ -84,12 +84,13 @@ export class UsageTelemetry {
 }
 
 export class ShadowVisitorSystem {
-  constructor(scene, building, { onIdleBoot = null, onWelcome = null, onChatMessage = null, sessionId = '' } = {}) {
+  constructor(scene, building, { onIdleBoot = null, onWelcome = null, onChatMessage = null, onCollabMessage = null, sessionId = '' } = {}) {
     this.scene = scene;
     this.building = building;
     this.onIdleBoot = onIdleBoot;
     this.onWelcome = onWelcome;
     this.onChatMessage = onChatMessage;
+    this.onCollabMessage = onCollabMessage;
     this.sessionId = sessionId;
 
     this.ws = null;
@@ -321,6 +322,16 @@ export class ShadowVisitorSystem {
       if (this.onChatMessage) this.onChatMessage(senderId, text);
       return;
     }
+    if (op === 0x07) {
+      // Collaborative station state (Logbook + Classroom Chalkboards): [0x07, utf8 JSON...]
+      if (buf.byteLength < 3) return;
+      try {
+        const jsonText = this._textDecoder.decode(new Uint8Array(buf, 1));
+        const msg = JSON.parse(jsonText);
+        if (msg && this.onCollabMessage) this.onCollabMessage(msg);
+      } catch (_) {}
+      return;
+    }
     if (op === 0x03) {
       // Idle eviction from server (>30m idle on non-CMU IP)
       this.disconnect();
@@ -541,6 +552,27 @@ export class ShadowVisitorSystem {
     }
   }
 
+  sendCollabMessage(obj) {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    let json = '';
+    try {
+      json = JSON.stringify(obj);
+    } catch (_) {
+      return false;
+    }
+    const encoded = this._textEncoder.encode(json);
+    if (encoded.byteLength === 0 || encoded.byteLength > 15800) return false;
+    const frame = new Uint8Array(1 + encoded.byteLength);
+    frame[0] = 0x07;
+    frame.set(encoded, 1);
+    try {
+      this.ws.send(frame.buffer);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   sendTelemetryJson(json) {
     if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
     const encoded = this._textEncoder.encode(json);
@@ -665,5 +697,246 @@ export class ShadowVisitorSystem {
       .map(([fid, c]) => (fid === floorId ? `Floor ${fid}: ${c} here` : `Floor ${fid}: ${c}`))
       .join(', ');
     return `${otherTotal} other ${noun} aboard (${breakdown})`;
+  }
+}
+
+const COLLAB_STORAGE_KEY = 'bp_station_collab_v1';
+const MAX_LOCAL_OPS_PER_BOARD = 120;
+
+function defaultSeedLogbook() {
+  return [
+    {
+      id: 1,
+      author: "M. Vance · Wardens' Watch",
+      text: "Left this ledger tucked inside the fallen critical-line coil before boarding Pod 4 for the Miami Gaiasphere. If anyone walks these halls after the tug settles Baker-Porter into belt orbit — sign your name so the old bricks know they are not empty.",
+      ts: 'Departure Day +0',
+    },
+    {
+      id: 2,
+      author: 'K. Subramanian (255A)',
+      text: 'Checked the chalk ledges across Floors A, 1, 2, and 3 before lockup. Plenty of white Hagoromo and colored sticks left in every classroom. Feel free to add to the boards — or fix my contour integral in 154A if you spot the dropped minus sign.',
+      ts: 'Belt Orbit · Year 1',
+    },
+  ];
+}
+
+function formatUTCStamp() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+}
+
+export class StationCollabStore {
+  constructor() {
+    this.shadows = null;
+    this.logbook = defaultSeedLogbook();
+    this.boards = new Map();
+    this._logListeners = new Set();
+    this._boardListeners = new Set();
+    this._pendingLogs = [];
+    this._pendingChalk = [];
+    this._selfChalkEchoCredits = new Map();
+    this._saveTimer = null;
+    this._loadLocalCache();
+  }
+
+  _loadLocalCache() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const raw = localStorage.getItem(COLLAB_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.logbook) && parsed.logbook.length > 0) {
+        this.logbook = parsed.logbook;
+      }
+      if (parsed && parsed.boards && typeof parsed.boards === 'object') {
+        for (const [bid, ops] of Object.entries(parsed.boards)) {
+          if (Array.isArray(ops) && ops.length > 0) {
+            this.boards.set(bid, ops.slice(-MAX_LOCAL_OPS_PER_BOARD));
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  _scheduleSaveLocalCache() {
+    if (typeof localStorage === 'undefined') return;
+    if (this._saveTimer) return;
+    this._saveTimer = setTimeout(() => {
+      this._saveTimer = null;
+      try {
+        const boardsObj = {};
+        for (const [bid, ops] of this.boards.entries()) {
+          if (ops && ops.length > 0) boardsObj[bid] = ops;
+        }
+        localStorage.setItem(COLLAB_STORAGE_KEY, JSON.stringify({
+          logbook: this.logbook.filter((e) => !e._optimistic).slice(-300),
+          boards: boardsObj,
+        }));
+      } catch (_) {}
+    }, 350);
+  }
+
+  attachShadows(shadows) {
+    this.shadows = shadows;
+    if (!shadows) return;
+    shadows.onCollabMessage = (msg) => this._handleServerMessage(msg);
+  }
+
+  onLogbookChange(fn) {
+    this._logListeners.add(fn);
+    return () => this._logListeners.delete(fn);
+  }
+
+  onBoardChange(fn) {
+    this._boardListeners.add(fn);
+    return () => this._boardListeners.delete(fn);
+  }
+
+  _emitLogbook(newEntry = null) {
+    for (const fn of this._logListeners) {
+      try { fn(this.logbook, newEntry); } catch (_) {}
+    }
+  }
+
+  _emitBoard(boardId, newOp = null) {
+    const ops = this.boards.get(boardId) || [];
+    for (const fn of this._boardListeners) {
+      try { fn(boardId, ops, newOp); } catch (_) {}
+    }
+  }
+
+  getBoardOps(boardId) {
+    return this.boards.get(boardId) || [];
+  }
+
+  _handleServerMessage(msg) {
+    if (!msg || typeof msg.t !== 'string') return;
+    if (msg.t === 'sync_init') {
+      if (Array.isArray(msg.logbook) && msg.logbook.length > 0) {
+        this.logbook = msg.logbook;
+      }
+      const prevBoards = new Set(this.boards.keys());
+      this.boards.clear();
+      this._selfChalkEchoCredits.clear();
+      if (msg.boards && typeof msg.boards === 'object') {
+        for (const [bid, ops] of Object.entries(msg.boards)) {
+          if (Array.isArray(ops) && ops.length > 0) {
+            this.boards.set(bid, ops.slice(-MAX_LOCAL_OPS_PER_BOARD));
+            prevBoards.add(bid);
+          }
+        }
+      }
+      this._scheduleSaveLocalCache();
+      this._emitLogbook(null);
+      for (const bid of prevBoards) {
+        this._emitBoard(bid, null);
+      }
+
+      // Replay any items authored while briefly offline
+      if (this.shadows && this.shadows.connected) {
+        while (this._pendingLogs.length > 0) {
+          const item = this._pendingLogs.shift();
+          this.shadows.sendCollabMessage({ t: 'log_add', author: item.author, text: item.text });
+        }
+        while (this._pendingChalk.length > 0) {
+          const item = this._pendingChalk.shift();
+          this._creditSelfEcho(item.board);
+          const arr = (this.boards.get(item.board) || []).slice();
+          arr.push(item.op);
+          if (arr.length > MAX_LOCAL_OPS_PER_BOARD) arr.splice(0, arr.length - MAX_LOCAL_OPS_PER_BOARD);
+          this.boards.set(item.board, arr);
+          this._emitBoard(item.board, item.op);
+          this.shadows.sendCollabMessage({ t: 'chalk_add', board: item.board, op: item.op });
+        }
+      }
+      return;
+    }
+
+    if (msg.t === 'log_entry' && msg.entry) {
+      const entry = msg.entry;
+      // Remove matching optimistic placeholder if authored by this client
+      if (this.shadows && msg.from && msg.from === this.shadows.selfId) {
+        const optIdx = this.logbook.findIndex((e) => e._optimistic);
+        if (optIdx >= 0) this.logbook.splice(optIdx, 1);
+      }
+      if (!this.logbook.some((e) => !e._optimistic && e.id === entry.id)) {
+        this.logbook.push(entry);
+      }
+      this._scheduleSaveLocalCache();
+      this._emitLogbook(entry);
+      return;
+    }
+
+    if (msg.t === 'chalk_op' && msg.board && msg.op) {
+      const bid = msg.board;
+      if (this.shadows && msg.from && msg.from === this.shadows.selfId) {
+        const cred = this._selfChalkEchoCredits.get(bid) || 0;
+        if (cred > 0) {
+          if (cred <= 1) this._selfChalkEchoCredits.delete(bid);
+          else this._selfChalkEchoCredits.set(bid, cred - 1);
+          return;
+        }
+      }
+      const arr = (this.boards.get(bid) || []).slice();
+      arr.push(msg.op);
+      if (arr.length > MAX_LOCAL_OPS_PER_BOARD) {
+        arr.splice(0, arr.length - MAX_LOCAL_OPS_PER_BOARD);
+      }
+      this.boards.set(bid, arr);
+      this._scheduleSaveLocalCache();
+      this._emitBoard(bid, msg.op);
+    }
+  }
+
+  _creditSelfEcho(boardId) {
+    const prev = this._selfChalkEchoCredits.get(boardId) || 0;
+    this._selfChalkEchoCredits.set(boardId, prev + 1);
+  }
+
+  addLogEntry(authorRaw, textRaw) {
+    const text = String(textRaw || '').replace(/\r\n/g, '\n').trim().slice(0, 400);
+    if (!text) return false;
+    const author = String(authorRaw || '').trim().slice(0, 36) || 'Anonymous Traveler';
+
+    const sent = this.shadows ? this.shadows.sendCollabMessage({ t: 'log_add', author, text }) : false;
+    const localEntry = {
+      id: sent ? -Date.now() : (this.logbook.reduce((m, e) => Math.max(m, e.id || 0), 2) + 1),
+      author,
+      text,
+      ts: formatUTCStamp(),
+      _optimistic: sent,
+    };
+    this.logbook.push(localEntry);
+    if (!sent) {
+      if (this._pendingLogs.length < 12) this._pendingLogs.push({ author, text });
+      this._scheduleSaveLocalCache();
+    }
+    this._emitLogbook(localEntry);
+    return true;
+  }
+
+  addChalkOp(boardId, op) {
+    if (!boardId || !op) return false;
+    const arr = (this.boards.get(boardId) || []).slice();
+    arr.push(op);
+    if (arr.length > MAX_LOCAL_OPS_PER_BOARD) {
+      arr.splice(0, arr.length - MAX_LOCAL_OPS_PER_BOARD);
+    }
+    this.boards.set(boardId, arr);
+    this._scheduleSaveLocalCache();
+    this._emitBoard(boardId, op);
+
+    if (this.shadows && this.shadows.connected) {
+      this._creditSelfEcho(boardId);
+      if (!this.shadows.sendCollabMessage({ t: 'chalk_add', board: boardId, op })) {
+        const prev = this._selfChalkEchoCredits.get(boardId) || 0;
+        if (prev <= 1) this._selfChalkEchoCredits.delete(boardId);
+        else this._selfChalkEchoCredits.set(boardId, prev - 1);
+      }
+    } else if (this._pendingChalk.length < 80) {
+      this._pendingChalk.push({ board: boardId, op });
+    }
+    return true;
   }
 }

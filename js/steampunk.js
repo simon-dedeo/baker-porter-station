@@ -2,7 +2,7 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=86';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=81';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=92';
 import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=79';
 import { zetaCritical } from './zeta.js?v=25';
 
@@ -392,10 +392,11 @@ function makeShortwaveDialTexture(bandIdx = 0) {
 }
 
 export class SteampunkPropSystem {
-  constructor(worldData, building, textures) {
+  constructor(worldData, building, textures, collabStore = null) {
     this.world = worldData;
     this.building = building;
     this.textures = textures;
+    this.collabStore = collabStore;
     this.builtFloors = new Map();
 
     this.mats = {
@@ -467,6 +468,7 @@ export class SteampunkPropSystem {
     }
     this.setTex = createSetpieceTextures();
     this.setpieces = new SetpieceBuilder(this.mats, this.setTex);
+    if (this.collabStore) this.setpieces.attachCollabStore(this.collabStore);
     this.antiquities = new AntiquitySystem(this.mats);
 
     this.geos = {
@@ -662,6 +664,9 @@ export class SteampunkPropSystem {
       }
     }
 
+    // 1b. Shared Writable Slate Chalkboards in ALL Classrooms & Lecture Auditoriums (Floors A, 1, 2, 3)
+    this._placeClassroomChalkboards(flObj, floorId, group, interactables, yAt);
+
     // 2. Department-specific objects, CAD sculptures, archival projectors & companion scholar ensembles
     for (let i = 0; i < flObj.rooms.length; i++) {
       const room = flObj.rooms[i];
@@ -772,6 +777,115 @@ export class SteampunkPropSystem {
   // =========================================================================
   // DEPARTMENT-SPECIFIC ROOM OBJECTS, ARCHIVAL TEXT PROJECTORS & INSTRUMENTS
   // =========================================================================
+  _placeClassroomChalkboards(flObj, floorId, group, interactables, yAt) {
+    if (!flObj || !flObj.rooms) return;
+    const wallFixtures = this.building.builtFloors?.get(floorId)?.wallFixtures || [];
+
+    for (const room of flObj.rooms) {
+      const isClassroom =
+        (room.spaceType === 'classroom' ||
+          room.spaceType === 'auditorium' ||
+          room.dept === 'Classroom' ||
+          /enrollment/i.test(room.dept || '')) &&
+        (room.areaSqFt || 0) >= 140;
+      if (!isClassroom) continue;
+
+      let best = null;
+      for (const edge of (room.edges || [])) {
+        if (edge.exterior || edge.len < 1.85) continue;
+        const dx = (edge.x2 - edge.x1) / edge.len;
+        const dz = (edge.z2 - edge.z1) / edge.len;
+        const inx = -edge.nx;
+        const inz = -edge.nz;
+
+        const blocked = [];
+        for (const op of (edge.openings || [])) {
+          const half = op.width * 0.5 + 0.42;
+          blocked.push([op.t * edge.len - half, op.t * edge.len + half]);
+        }
+        // Keep 255A's landmark "Grand Unified Station" blackboard wall completely clear
+        if (floorId === '2' && room.id === '255A') {
+          const proj = (102.82 - edge.x1) * dx + (-11.45 - edge.z1) * dz;
+          const perp = Math.hypot(edge.x1 + dx * proj - 102.82, edge.z1 + dz * proj - (-11.45));
+          if (perp < 1.25) blocked.push([proj - 2.15, proj + 2.15]);
+        }
+        // Avoid existing wall sconces / corkboards / flyers on the same classroom wall face
+        for (const wf of wallFixtures) {
+          if ((wf.nx * inx + wf.nz * inz) <= 0.35) continue;
+          const proj = (wf.x - edge.x1) * dx + (wf.z - edge.z1) * dz;
+          if (proj < -0.5 || proj > edge.len + 0.5) continue;
+          const perp = Math.hypot(edge.x1 + dx * proj - wf.x, edge.z1 + dz * proj - wf.z);
+          if (perp < 0.45) {
+            const pad = (wf.halfSpan || 0.25) + 0.28;
+            blocked.push([proj - pad, proj + pad]);
+          }
+        }
+        blocked.sort((a, b) => a[0] - b[0]);
+
+        let cur = 0.25;
+        const spans = [];
+        for (const [b0, b1] of blocked) {
+          if (b0 - cur >= 1.65) spans.push([cur, b0]);
+          if (b1 > cur) cur = b1;
+        }
+        if (edge.len - 0.25 - cur >= 1.65) {
+          spans.push([cur, edge.len - 0.25]);
+        }
+
+        for (const [s0, s1] of spans) {
+          const len = s1 - s0;
+          const mid = (s0 + s1) * 0.5;
+          const wx = edge.x1 + dx * mid;
+          const wz = edge.z1 + dz * mid;
+          if (!this._pointInPoly(wx + inx * 0.75, wz + inz * 0.75, room.polygon)) continue;
+          if (!best || len > best.len) {
+            best = { len, x: wx, z: wz, inx, inz, yaw: Math.atan2(inx, inz) };
+          }
+        }
+      }
+
+      if (best) {
+        const res = this.setpieces.buildSharedClassroomChalkboard(
+          best.x,
+          yAt(best.x),
+          best.z,
+          best.yaw,
+          best.len,
+          floorId,
+          room,
+          group,
+          interactables,
+          false
+        );
+        room._chalkboardPt = [best.x, best.z];
+        wallFixtures.push({
+          x: best.x,
+          z: best.z,
+          nx: best.inx,
+          nz: best.inz,
+          halfSpan: res.halfSpan,
+          kind: 'chalkboard',
+        });
+      } else {
+        const fallback = this._bestRoomAnchor(room, 0.95, 1.35, floorId) || { x: room.center[0], z: room.center[1] };
+        const fYaw = this._findFacingDoorInfo(floorId, room, flObj, fallback.x, fallback.z)?.yaw ?? 0;
+        this.setpieces.buildSharedClassroomChalkboard(
+          fallback.x,
+          yAt(fallback.x),
+          fallback.z,
+          fYaw,
+          2.4,
+          floorId,
+          room,
+          group,
+          interactables,
+          true
+        );
+        room._chalkboardPt = [fallback.x, fallback.z];
+      }
+    }
+  }
+
   _deptTextKey(dept) {
     if (dept.includes('philosophy')) return 'philosophy';
     if (dept.includes('history')) return 'history';
@@ -5034,17 +5148,115 @@ export class SteampunkPropSystem {
     plaque.position.set(-1.5, 0.012, -0.95);
     g.add(plaque);
 
+    // Station Visitor Logbook tucked into the eastern brass coils of ζ(½ + it)
+    const lbLocalX = 0.92;
+    const lbLocalZ = 0.36;
+    const logGrp = new THREE.Group();
+    logGrp.position.set(lbLocalX, 0.0, lbLocalZ);
+    logGrp.rotation.y = 0.42;
+
+    // Angled brass book-cradle wedged snugly beneath the fallen critical-line loop
+    const wedge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.24), this.mats.mahogany);
+    wedge.position.set(0, 0.045, -0.02);
+    wedge.rotation.x = 0.22;
+    logGrp.add(wedge);
+
+    const brassLip = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.022, 0.024), this.mats.brass);
+    brassLip.position.set(0, 0.048, 0.115);
+    logGrp.add(brassLip);
+
+    // Quarto cordovan-leather Station Logbook + cream laid-paper block + brass corners
+    const bookTilt = new THREE.Group();
+    bookTilt.position.set(0, 0.095, 0.0);
+    bookTilt.rotation.x = 0.28;
+    bookTilt.rotation.z = -0.04;
+    logGrp.add(bookTilt);
+
+    const coverBack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.014, 0.25), this.mats.bookRed);
+    coverBack.position.y = -0.024;
+    const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(0.322, 0.042, 0.236), this.mats.parchment);
+    pageBlock.position.set(0.004, 0.004, 0);
+    const bookSpine = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.068, 0.252), this.mats.bookRed);
+    bookSpine.position.set(-0.162, 0.004, 0);
+    const coverTop = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 0.25), this.mats.bookRed);
+    coverTop.position.set(0, 0.031, 0);
+    bookTilt.add(coverBack, pageBlock, bookSpine, coverTop);
+
+    // Embossed brass cover medallion ("STATION LOGBOOK") + corner bosses
+    const coverPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.22, 0.075),
+      new THREE.MeshBasicMaterial({
+        map: makePlaqueTexture('STATION LOGBOOK', 'Travelers & Watchers'),
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      })
+    );
+    coverPlate.rotation.x = -Math.PI * 0.5;
+    coverPlate.position.set(0.01, 0.039, -0.01);
+    bookTilt.add(coverPlate);
+
+    for (const [cx, cz] of [[0.152, 0.108], [0.152, -0.108], [-0.152, 0.108], [-0.152, -0.108]]) {
+      const boss = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.016, 0.034), this.mats.brass);
+      boss.position.set(cx, 0.032, cz);
+      bookTilt.add(boss);
+    }
+
+    // Silk bookmark ribbon + brass fountain pen resting across the cover
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.004, 0.16), this.mats.plasmaRuby);
+    ribbon.position.set(0.05, 0.016, 0.155);
+    ribbon.rotation.x = 0.32;
+    bookTilt.add(ribbon);
+
+    const penGrp = new THREE.Group();
+    penGrp.position.set(0.04, 0.046, 0.045);
+    penGrp.rotation.y = -0.52;
+    const penBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0055, 0.165, 8), this.mats.brass);
+    penBarrel.rotation.z = Math.PI * 0.5;
+    const penNib = new THREE.Mesh(new THREE.ConeGeometry(0.0055, 0.022, 6), this.mats.mercury);
+    penNib.rotation.z = -Math.PI * 0.5;
+    penNib.position.x = 0.092;
+    penGrp.add(penBarrel, penNib);
+    bookTilt.add(penGrp);
+
+    const logGlow = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), this.mats.plasmaAmber);
+    logGlow.position.set(-0.11, 0.052, 0.085);
+    bookTilt.add(logGlow);
+    g.add(logGrp);
+
     let pulse = 1;
     animators.push((t) => {
       beads.forEach((b, i) => b.scale.setScalar(0.8 + 0.3 * Math.max(0, Math.sin(t * 1.6 * pulse - i * 0.9))));
+      logGlow.scale.setScalar(0.82 + 0.24 * Math.sin(t * 2.4));
     });
+
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    const sculpWorldX = x + (-1.25) * cosY + (-0.15) * sinY;
+    const sculpWorldZ = z - (-1.25) * sinY + (-0.15) * cosY;
+    const logWorldX = x + lbLocalX * cosY + lbLocalZ * sinY;
+    const logWorldZ = z - lbLocalX * sinY + lbLocalZ * cosY;
+
     interactables.push({
-      x, y: y + 0.8, z, radius: 3.4,
+      x: sculpWorldX, y: y + 0.75, z: sculpWorldZ, radius: 2.65,
+      inspectObj: g,
       label: 'Examine Toppled Zeta Sculpture',
       action: (sound) => {
         pulse = pulse === 1 ? 3 : 1;
         sound.playTuningFork(311);
-        return 'ζ(½ + it), 0 ≤ t ≤ 38, in brass. It was knocked off its plinth during the evacuation. Six beads glow where the curve crosses zero.';
+        return 'ζ(½ + it), 0 ≤ t ≤ 38, in brass — knocked off its plinth during the evacuation. Six beads glow at the zeros; a leather Station Logbook is tucked into the eastern coils.';
+      },
+    });
+    interactables.push({
+      x: logWorldX, y: y + 0.26, z: logWorldZ, radius: 2.65,
+      inspectObj: logGrp,
+      label: 'Open Station Logbook (Tucked in ζ Sculpture)',
+      action: (sound, game) => {
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        if (game && game.openLogbookModal) {
+          game.openLogbookModal();
+        }
+        return '';
       },
     });
     group.add(g);

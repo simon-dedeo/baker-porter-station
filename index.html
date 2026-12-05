@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=48" />
+  <link rel="stylesheet" href="style.css?v=92" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -215,6 +215,93 @@
     </div>
   </div>
 
+  <!-- Station Visitor Logbook Modal (Tucked in Floor 1 Riemann Zeta Sculpture) -->
+  <div id="logbook-modal" class="modal hidden">
+    <div class="modal-card logbook-card">
+      <div class="modal-header logbook-header">
+        <div>
+          <div class="reader-dept">TUCKED IN ζ(½ + it) SCULPTURE · BAKER HALL FLOOR 1</div>
+          <h2>Station Visitor Logbook</h2>
+          <p id="logbook-subtitle">Ledger of travelers &amp; night-watch inscriptions</p>
+        </div>
+        <button id="close-logbook" type="button" class="brass-btn">Close [Esc]</button>
+      </div>
+      <div id="logbook-entries" class="logbook-entries"></div>
+      <form id="logbook-form" class="logbook-form" autocomplete="off">
+        <div class="logbook-form-top">
+          <input
+            id="logbook-author"
+            type="text"
+            maxlength="36"
+            placeholder="Your name or signature (optional)…"
+          />
+          <span id="logbook-char-count" class="logbook-char-count">0 / 400</span>
+        </div>
+        <div class="logbook-form-row">
+          <textarea
+            id="logbook-text"
+            rows="2"
+            maxlength="400"
+            placeholder="Inscribe a note, observation, or theorem for future visitors…"
+          ></textarea>
+          <button id="logbook-submit" type="submit" class="enter-btn logbook-submit-btn">Inscribe Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Shared Writable Classroom Chalkboard Modal -->
+  <div id="chalkboard-modal" class="modal hidden">
+    <div class="modal-card chalkboard-card">
+      <div class="modal-header chalkboard-header">
+        <div>
+          <div id="chalkboard-kicker" class="reader-dept">SHARED CLASSROOM CHALKBOARD · LIVE SLATE</div>
+          <h2 id="chalkboard-title">Room Chalkboard</h2>
+          <p id="chalkboard-subtitle">Draw with chalk or click the board to place typed equations</p>
+        </div>
+        <button id="close-chalkboard" type="button" class="brass-btn">Step Back [Esc]</button>
+      </div>
+
+      <div class="chalkboard-toolbar">
+        <div class="chalk-tool-group" role="group" aria-label="Chalk mode">
+          <button id="chalk-mode-draw" type="button" class="brass-btn chalk-mode-btn active">Draw Chalk</button>
+          <button id="chalk-mode-text" type="button" class="brass-btn chalk-mode-btn">Type Chalk</button>
+        </div>
+
+        <div id="chalk-palette-bar" class="chalk-palette-bar" role="group" aria-label="Chalk colors and eraser"></div>
+
+        <div id="chalk-width-group" class="chalk-tool-group" role="group" aria-label="Stroke width">
+          <button type="button" class="brass-btn chalk-size-btn" data-width="1">Fine</button>
+          <button type="button" class="brass-btn chalk-size-btn active" data-width="2">Med</button>
+          <button type="button" class="brass-btn chalk-size-btn" data-width="3">Bold</button>
+        </div>
+      </div>
+
+      <div id="chalk-text-bar" class="chalk-text-bar hidden">
+        <div class="chalk-text-row">
+          <input
+            id="chalk-text-input"
+            type="text"
+            maxlength="140"
+            autocomplete="off"
+            placeholder="Type chalk note or formula, click board to aim, then Place…"
+          />
+          <div class="chalk-tool-group">
+            <button type="button" class="brass-btn chalk-font-btn" data-sz="1">S</button>
+            <button type="button" class="brass-btn chalk-font-btn active" data-sz="2">M</button>
+            <button type="button" class="brass-btn chalk-font-btn" data-sz="3">L</button>
+          </div>
+          <button id="chalk-text-place" type="button" class="enter-btn chalk-place-btn">Place on Board</button>
+        </div>
+        <div id="chalk-symbols-row" class="chalk-symbols-row"></div>
+      </div>
+
+      <div class="chalkboard-stage">
+        <canvas id="chalkboard-canvas" width="1024" height="576"></canvas>
+      </div>
+    </div>
+  </div>
+
   <!-- Steam-Style Achievement Unlock Toast Stack -->
   <div id="achievement-toast-stack" class="achievement-toast-stack"></div>
 
@@ -298,6 +385,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=91"></script>
+  <script type="module" src="js/main.js?v=92"></script>
 </body>
 </html>

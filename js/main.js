@@ -4,11 +4,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=86';
 import { createSolarSystem } from './solarSystem.js?v=82';
-import { BuildingEngine } from './building.js?v=91';
-import { SteampunkPropSystem } from './steampunk.js?v=91';
-import { SoundEngine } from './audio.js?v=81';
+import { BuildingEngine } from './building.js?v=92';
+import { SteampunkPropSystem } from './steampunk.js?v=92';
+import { SoundEngine } from './audio.js?v=92';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
-import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
+import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=92';
+import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=92';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -87,6 +88,19 @@ class BakerPorterGame {
     this.building = null;
     this.props = null;
     this.shadows = null;
+    this.collab = new StationCollabStore();
+    this._activeChalkBoardId = null;
+    this._chalkState = {
+      mode: 'draw',
+      color: 0,
+      lastChalkColor: 0,
+      width: 2,
+      fontSize: 2,
+      textX: 140,
+      textY: 220,
+      drawing: false,
+      pts: [],
+    };
     this.floorFetchPromises = new Map();
     this.lastShadowHudUpdate = 0;
 
@@ -162,6 +176,7 @@ class BakerPorterGame {
 
     this._initFloatingDust();
     this._bindEvents();
+    this._initCollabModals();
     this.touch = new TouchControls(this.canvas, {
       onLook: (dYaw, dPitch) => {
         if (!this.started || this._isModalOpen()) return;
@@ -387,7 +402,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=91');
+      const resp = await fetch('data/meta.json?v=92');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -395,7 +410,7 @@ class BakerPorterGame {
       await this.ensureFloorLoaded(this.world.spawn.floor);
 
       this.building = new BuildingEngine(this.world, this.textures, { maxLights: this.isTouch ? 6 : 16 });
-      this.props = new SteampunkPropSystem(this.world, this.building, this.textures);
+      this.props = new SteampunkPropSystem(this.world, this.building, this.textures, this.collab);
       this.shadows = new ShadowVisitorSystem(this.scene, this.building, {
         sessionId: this.telemetry.sessionId,
         onWelcome: (isCMU, selfId) => {
@@ -406,6 +421,7 @@ class BakerPorterGame {
         onChatMessage: (senderId, text) => this._handleIncomingChat(senderId, text),
       });
       this.telemetry.attachShadows(this.shadows);
+      this.collab.attachShadows(this.shadows);
 
       let startFloor = this.world.spawn.floor;
       let startX = this.world.spawn.x;
@@ -879,7 +895,20 @@ class BakerPorterGame {
       if (this._isTypingInInput()) {
         if (e.code === 'Escape') {
           e.preventDefault();
-          this._closeChatPanel();
+          document.activeElement?.blur?.();
+          if (this.chatOpen) this._closeChatPanel();
+          else this._closeModals();
+        }
+        return;
+      }
+
+      if (
+        !document.getElementById('logbook-modal').classList.contains('hidden') ||
+        !document.getElementById('chalkboard-modal').classList.contains('hidden')
+      ) {
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          this._closeModals();
         }
         return;
       }
@@ -948,6 +977,8 @@ class BakerPorterGame {
     document.getElementById('close-reader').addEventListener('click', () => this._closeModals());
     document.getElementById('close-journal').addEventListener('click', () => this._closeModals());
     document.getElementById('close-letter').addEventListener('click', () => this._closeModals());
+    document.getElementById('close-logbook').addEventListener('click', () => this._closeModals());
+    document.getElementById('close-chalkboard').addEventListener('click', () => this._closeModals());
     document.getElementById('inspect-operate-btn').addEventListener('click', () => this.operateInspectedObject());
     document.getElementById('inspect-close-btn').addEventListener('click', () => this.closeObjectInspect());
 
@@ -1493,18 +1524,443 @@ class BakerPorterGame {
       !document.getElementById('reader-modal').classList.contains('hidden') ||
       !document.getElementById('journal-modal').classList.contains('hidden') ||
       !document.getElementById('letter-modal').classList.contains('hidden') ||
-      !document.getElementById('badges-modal').classList.contains('hidden')
+      !document.getElementById('badges-modal').classList.contains('hidden') ||
+      !document.getElementById('logbook-modal').classList.contains('hidden') ||
+      !document.getElementById('chalkboard-modal').classList.contains('hidden')
     );
   }
 
   _closeModals() {
     this.closeObjectInspect(true);
+    this._activeChalkBoardId = null;
+    this._chalkState.drawing = false;
+    this._chalkState.pts = [];
     document.getElementById('fullmap-modal').classList.add('hidden');
     document.getElementById('lift-modal').classList.add('hidden');
     document.getElementById('reader-modal').classList.add('hidden');
     document.getElementById('journal-modal').classList.add('hidden');
     document.getElementById('letter-modal').classList.add('hidden');
     document.getElementById('badges-modal').classList.add('hidden');
+    document.getElementById('logbook-modal').classList.add('hidden');
+    document.getElementById('chalkboard-modal').classList.add('hidden');
+  }
+
+  _initCollabModals() {
+    // 1. Station Visitor Logbook (tucked in Floor 1 Riemann Zeta Sculpture)
+    const logModal = document.getElementById('logbook-modal');
+    const logForm = document.getElementById('logbook-form');
+    const logAuthor = document.getElementById('logbook-author');
+    const logText = document.getElementById('logbook-text');
+    const logCharCount = document.getElementById('logbook-char-count');
+
+    const syncLogCount = () => {
+      logCharCount.textContent = `${logText.value.length} / 400`;
+    };
+    logText.addEventListener('input', syncLogCount);
+    logText.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        logForm.requestSubmit();
+      }
+    });
+    for (const inp of [logAuthor, logText]) {
+      inp.addEventListener('focus', () => {
+        this.keys.clear();
+        this.touch?.reset();
+        document.exitPointerLock?.();
+      });
+    }
+
+    logForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = logText.value.trim();
+      if (!text) return;
+      const author = logAuthor.value.trim() || this.travelerName || 'Anonymous Traveler';
+      if (logAuthor.value.trim() && !this.travelerName) {
+        this.travelerName = logAuthor.value.trim().slice(0, 28);
+        this._updateRoomHUD(true);
+        this._saveTravelerCookie();
+      }
+      if (this.collab.addLogEntry(author, text)) {
+        logText.value = '';
+        syncLogCount();
+        this.lastActivityAt = performance.now();
+        this.hadRecentInput = true;
+        this.sound.playPenInscribe();
+      }
+    });
+
+    this.collab.onLogbookChange(() => {
+      if (!logModal.classList.contains('hidden')) {
+        this._renderLogbookEntries(true);
+      }
+    });
+
+    // 2. Shared Classroom Chalkboard Modal
+    const paletteBar = document.getElementById('chalk-palette-bar');
+    const modeDrawBtn = document.getElementById('chalk-mode-draw');
+    const modeTextBtn = document.getElementById('chalk-mode-text');
+    const widthGroup = document.getElementById('chalk-width-group');
+    const textBar = document.getElementById('chalk-text-bar');
+    const textInput = document.getElementById('chalk-text-input');
+    const textPlaceBtn = document.getElementById('chalk-text-place');
+    const symbolsRow = document.getElementById('chalk-symbols-row');
+    const boardCanvas = document.getElementById('chalkboard-canvas');
+    const boardCtx = boardCanvas.getContext('2d');
+    this._chalkModalCtx = boardCtx;
+    this._chalkModalCanvas = boardCanvas;
+
+    const syncToolbarUI = () => {
+      const st = this._chalkState;
+      modeDrawBtn.classList.toggle('active', st.mode === 'draw');
+      modeTextBtn.classList.toggle('active', st.mode === 'text');
+      textBar.classList.toggle('hidden', st.mode !== 'text');
+      widthGroup.classList.toggle('hidden', st.mode !== 'draw');
+
+      for (const el of paletteBar.querySelectorAll('[data-color]')) {
+        el.classList.toggle('active', Number(el.dataset.color) === st.color);
+      }
+      for (const el of widthGroup.querySelectorAll('[data-width]')) {
+        el.classList.toggle('active', Number(el.dataset.width) === st.width);
+      }
+      for (const el of textBar.querySelectorAll('[data-sz]')) {
+        el.classList.toggle('active', Number(el.dataset.sz) === st.fontSize);
+      }
+      this._redrawActiveChalkboardModal();
+    };
+    this._syncChalkToolbarUI = syncToolbarUI;
+
+    for (const pal of CHALK_PALETTE) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.color = String(pal.id);
+      if (pal.isEraser) {
+        btn.className = 'chalk-eraser-btn';
+        btn.textContent = 'Felt Eraser';
+        btn.title = 'Rub locally over chalk to smudge & erase';
+      } else {
+        btn.className = 'chalk-swatch';
+        btn.style.background = pal.hex;
+        btn.title = pal.name;
+      }
+      btn.addEventListener('click', () => {
+        this._chalkState.color = pal.id;
+        if (!pal.isEraser) {
+          this._chalkState.lastChalkColor = pal.id;
+        } else if (this._chalkState.mode === 'text') {
+          this._chalkState.mode = 'draw';
+        }
+        syncToolbarUI();
+      });
+      paletteBar.appendChild(btn);
+    }
+
+    modeDrawBtn.addEventListener('click', () => {
+      this._chalkState.mode = 'draw';
+      syncToolbarUI();
+    });
+    modeTextBtn.addEventListener('click', () => {
+      this._chalkState.mode = 'text';
+      if (this._chalkState.color === 5) {
+        this._chalkState.color = this._chalkState.lastChalkColor || 0;
+      }
+      syncToolbarUI();
+      if (!this.isTouch) setTimeout(() => textInput.focus(), 20);
+    });
+
+    for (const btn of widthGroup.querySelectorAll('[data-width]')) {
+      btn.addEventListener('click', () => {
+        this._chalkState.width = Number(btn.dataset.width) || 2;
+        syncToolbarUI();
+      });
+    }
+    for (const btn of textBar.querySelectorAll('[data-sz]')) {
+      btn.addEventListener('click', () => {
+        this._chalkState.fontSize = Number(btn.dataset.sz) || 2;
+        syncToolbarUI();
+      });
+    }
+
+    const symbols = ['ζ', 'Σ', 'Π', '∫', '∮', '∞', 'π', '∂', '∇', '√', '→', '≈', '≠', '≤', '≥', '½', '²'];
+    for (const sym of symbols) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chalk-sym-btn';
+      b.textContent = sym;
+      b.addEventListener('click', () => {
+        const start = textInput.selectionStart ?? textInput.value.length;
+        const end = textInput.selectionEnd ?? textInput.value.length;
+        const next = textInput.value.slice(0, start) + sym + textInput.value.slice(end);
+        if (next.length <= 140) {
+          textInput.value = next;
+          const pos = start + sym.length;
+          textInput.focus();
+          textInput.setSelectionRange(pos, pos);
+          this._redrawActiveChalkboardModal();
+        }
+      });
+      symbolsRow.appendChild(b);
+    }
+
+    textInput.addEventListener('focus', () => {
+      this.keys.clear();
+      this.touch?.reset();
+      document.exitPointerLock?.();
+    });
+    textInput.addEventListener('input', () => {
+      this._redrawActiveChalkboardModal();
+    });
+
+    const commitTypedChalk = () => {
+      if (!this._activeChalkBoardId) return;
+      const txt = textInput.value.trim();
+      if (!txt) return;
+      const st = this._chalkState;
+      const op = {
+        k: 't',
+        c: Math.min(4, Math.max(0, st.color)),
+        x: Math.round(st.textX),
+        y: Math.round(st.textY),
+        sz: st.fontSize,
+        txt: txt.slice(0, 140),
+        by: this.travelerName || '',
+      };
+      this.collab.addChalkOp(this._activeChalkBoardId, op);
+      textInput.value = '';
+      st.textY = Math.min(910, st.textY + (st.fontSize === 3 ? 78 : 58));
+      this.lastActivityAt = performance.now();
+      this.hadRecentInput = true;
+      this.sound.playChalkStroke(false);
+      this._redrawActiveChalkboardModal();
+    };
+    textPlaceBtn.addEventListener('click', commitTypedChalk);
+    textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitTypedChalk();
+      }
+    });
+
+    const getNormCoords = (ev) => {
+      const rect = boardCanvas.getBoundingClientRect();
+      const nx = Math.max(0, Math.min(1000, Math.round(((ev.clientX - rect.left) / Math.max(1, rect.width)) * 1000)));
+      const ny = Math.max(0, Math.min(1000, Math.round(((ev.clientY - rect.top) / Math.max(1, rect.height)) * 1000)));
+      return [nx, ny];
+    };
+
+    const flushCurrentStroke = (continueFromEnd = false) => {
+      const st = this._chalkState;
+      if (!this._activeChalkBoardId || st.pts.length < 2) {
+        st.pts = [];
+        return;
+      }
+      const pts = st.pts.slice();
+      if (pts.length === 2) {
+        pts.push(Math.min(1000, pts[0] + 2), pts[1]);
+      }
+      const op = {
+        k: 's',
+        c: st.color,
+        w: st.color === 5 ? (st.width + 1) : st.width,
+        p: pts,
+      };
+      const lastX = pts[pts.length - 2];
+      const lastY = pts[pts.length - 1];
+      st.pts = continueFromEnd ? [lastX, lastY] : [];
+      this.collab.addChalkOp(this._activeChalkBoardId, op);
+      this.lastActivityAt = performance.now();
+      this.hadRecentInput = true;
+    };
+
+    boardCanvas.addEventListener('pointerdown', (ev) => {
+      if (!this._activeChalkBoardId) return;
+      ev.preventDefault();
+      this.sound.init();
+      const [nx, ny] = getNormCoords(ev);
+      const st = this._chalkState;
+      if (st.mode === 'text') {
+        st.textX = Math.max(30, Math.min(940, nx));
+        st.textY = Math.max(70, Math.min(930, ny));
+        this._redrawActiveChalkboardModal();
+        if (!this.isTouch) textInput.focus();
+        return;
+      }
+      try { boardCanvas.setPointerCapture(ev.pointerId); } catch (_) {}
+      st.drawing = true;
+      st.pts = [nx, ny];
+      this.sound.playChalkStroke(st.color === 5);
+      this._redrawActiveChalkboardModal();
+    });
+
+    boardCanvas.addEventListener('pointermove', (ev) => {
+      const st = this._chalkState;
+      if (!st.drawing || !this._activeChalkBoardId) return;
+      ev.preventDefault();
+      const [nx, ny] = getNormCoords(ev);
+      const prevX = st.pts[st.pts.length - 2];
+      const prevY = st.pts[st.pts.length - 1];
+      if (Math.hypot(nx - prevX, ny - prevY) < 5) return;
+      st.pts.push(nx, ny);
+      this.sound.playChalkStroke(st.color === 5);
+      if (st.pts.length >= 184) {
+        flushCurrentStroke(true);
+      }
+      this._redrawActiveChalkboardModal();
+    });
+
+    const endPointerStroke = (ev) => {
+      const st = this._chalkState;
+      if (!st.drawing) return;
+      st.drawing = false;
+      try { boardCanvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+      flushCurrentStroke(false);
+      this._redrawActiveChalkboardModal();
+    };
+    boardCanvas.addEventListener('pointerup', endPointerStroke);
+    boardCanvas.addEventListener('pointercancel', endPointerStroke);
+
+    this.collab.onBoardChange((boardId) => {
+      if (this._activeChalkBoardId === boardId) {
+        this._redrawActiveChalkboardModal();
+      }
+    });
+  }
+
+  _renderLogbookEntries(scrollToBottom = false) {
+    const wrap = document.getElementById('logbook-entries');
+    const sub = document.getElementById('logbook-subtitle');
+    const entries = this.collab.logbook || [];
+    sub.textContent = `${entries.length} ${entries.length === 1 ? 'inscription' : 'inscriptions'} recorded across belt orbit`;
+    wrap.innerHTML = '';
+
+    for (const item of entries) {
+      const row = document.createElement('div');
+      row.className = 'logbook-entry';
+
+      const meta = document.createElement('div');
+      meta.className = 'logbook-entry-meta';
+      const authorEl = document.createElement('span');
+      authorEl.className = 'logbook-entry-author';
+      authorEl.textContent = item.author || 'Anonymous Traveler';
+      const tsEl = document.createElement('span');
+      tsEl.className = 'logbook-entry-ts';
+      tsEl.textContent = item.ts || '';
+      meta.appendChild(authorEl);
+      meta.appendChild(tsEl);
+
+      const body = document.createElement('div');
+      body.className = 'logbook-entry-text';
+      body.textContent = item.text || '';
+
+      row.appendChild(meta);
+      row.appendChild(body);
+      wrap.appendChild(row);
+    }
+    if (scrollToBottom) {
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+  }
+
+  openLogbookModal() {
+    this._closeModals();
+    document.exitPointerLock?.();
+    this.keys.clear();
+    this.touch?.reset();
+
+    const authorIn = document.getElementById('logbook-author');
+    if (this.travelerName && !authorIn.value.trim()) {
+      authorIn.value = this.travelerName;
+    }
+    this._renderLogbookEntries(true);
+    document.getElementById('logbook-modal').classList.remove('hidden');
+    this.telemetry.send('logbook_open', { floor: this.activeFloorId });
+    if (!this.isTouch) {
+      setTimeout(() => document.getElementById('logbook-text').focus(), 25);
+    }
+  }
+
+  openChalkboardModal(boardId) {
+    if (!boardId) return;
+    this._closeModals();
+    document.exitPointerLock?.();
+    this.keys.clear();
+    this.touch?.reset();
+
+    this._activeChalkBoardId = boardId;
+    const meta = this.props?.setpieces?.getSharedBoardMeta(boardId) || {
+      boardId,
+      floorId: boardId.split(':')[0] || this.activeFloorId,
+      roomId: boardId.split(':')[1] || '',
+      deptLabel: 'University Classroom',
+    };
+    document.getElementById('chalkboard-kicker').textContent =
+      `SHARED CLASSROOM SLATE · FLOOR ${meta.floorId} · LIVE ACROSS ALL VISITORS`;
+    document.getElementById('chalkboard-title').textContent =
+      `Room ${meta.roomId} Chalkboard`;
+    document.getElementById('chalkboard-subtitle').textContent =
+      `${meta.deptLabel} — Draw freehand with colored chalk or switch to Type Chalk for crisp equations`;
+
+    document.getElementById('chalkboard-modal').classList.remove('hidden');
+    this._syncChalkToolbarUI?.();
+    this.telemetry.send('chalkboard_open', { board: boardId, floor: meta.floorId, room: meta.roomId });
+  }
+
+  _redrawActiveChalkboardModal() {
+    const boardId = this._activeChalkBoardId;
+    if (!boardId || !this._chalkModalCtx || !this._chalkModalCanvas) return;
+    const W = this._chalkModalCanvas.width;
+    const H = this._chalkModalCanvas.height;
+    const meta = this.props?.setpieces?.getSharedBoardMeta(boardId) || {
+      boardId,
+      roomId: boardId.split(':')[1] || '',
+      deptLabel: 'University Classroom',
+    };
+    const ops = this.collab.getBoardOps(boardId);
+    const st = this._chalkState;
+
+    let liveOp = null;
+    if (st.mode === 'draw' && st.drawing && st.pts.length >= 2) {
+      const p = st.pts.length >= 4 ? st.pts : [st.pts[0], st.pts[1], Math.min(1000, st.pts[0] + 2), st.pts[1]];
+      liveOp = {
+        k: 's',
+        c: st.color,
+        w: st.color === 5 ? (st.width + 1) : st.width,
+        p,
+      };
+    } else if (st.mode === 'text') {
+      const previewTxt = document.getElementById('chalk-text-input')?.value?.trim();
+      if (previewTxt) {
+        liveOp = {
+          k: 't',
+          c: Math.min(4, Math.max(0, st.color)),
+          x: st.textX,
+          y: st.textY,
+          sz: st.fontSize,
+          txt: previewTxt,
+          by: this.travelerName || '',
+        };
+      }
+    }
+
+    renderSharedChalkboardCanvas(this._chalkModalCtx, W, H, meta, ops, liveOp);
+
+    // Subtle target reticle when in Type Chalk mode so visitor sees exactly where text will land
+    if (st.mode === 'text') {
+      const ctx = this._chalkModalCtx;
+      const cx = (st.textX / 1000) * W;
+      const cy = (st.textY / 1000) * H;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 224, 140, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy);
+      ctx.lineTo(cx + 12, cy);
+      ctx.moveTo(cx, cy - 12);
+      ctx.lineTo(cx, cy + 12);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   toggleBadgesModal() {
