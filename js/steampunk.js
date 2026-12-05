@@ -2,7 +2,7 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=54';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=77';
 import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=73';
 import { zetaCritical } from './zeta.js?v=25';
 
@@ -624,6 +624,19 @@ export class SteampunkPropSystem {
         const wy = yAt(wx);
         this.antiquities.buildGiantWaterComputer222D(wx, wy, wz, 0.0, group, animators, interactables);
         soundBeacons.push({ x: wx, z: wz, kind: 'hydraulic', radius: 18, active: true });
+      }
+
+      // Room 255A Classroom Landmark — Wall-Mounted "Grand Unified Station" Slate Blackboard!
+      const room255A = flObj.rooms.find((r) => r.id === '255A');
+      if (room255A) {
+        landmarkRoomIds.add('255A');
+        const bbx = 102.82;
+        const bbz = -11.45;
+        const bby = yAt(bbx);
+        this.setpieces.buildGrandUnifiedBlackboard(bbx, bby, bbz, Math.PI * 0.5, group, interactables);
+        // Set lecture podium & seminar chairs back toward center-east so the full blackboard sightline is wide open!
+        this._buildLecturePodium(105.6, yAt(105.6), -13.2, Math.PI * 0.5, group, animators, interactables);
+        this.setpieces.decorateRoomEnsemble(room255A, 108.4, yAt(108.4), -11.6, -Math.PI * 0.5, group, rand);
       }
 
       // Floor 2 — Harmonic Relay #4 (History / English) + Suite 219 Blueprint Linking Book right outside 219!

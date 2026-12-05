@@ -3214,7 +3214,7 @@ export class BuildingEngine {
     const isGeneralClassroom = normTargetDept === 'Classroom';
     const isSpecialAmenity = target.spaceType === 'restroom' || target.spaceType === 'food';
     const isFeaturedSpace = ['classroom', 'auditorium', 'lab', 'conference', 'lounge', 'meeting'].includes(target.spaceType);
-    const threshold = target.spaceType === 'restroom'
+    const threshold = target.spaceType === 'restroom' || target.id === '255A'
       ? 100
       : (isSpecialAmenity ? 90 : (isGeneralClassroom ? (fromCorridor ? 80 : 35) : (fromCorridor ? (isFeaturedSpace ? 56 : 36) : 12)));
     if ((h % 100) >= threshold) return null;

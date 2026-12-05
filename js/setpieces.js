@@ -75,12 +75,13 @@ export function createSetpieceTextures() {
     'pittsburgh_miracle',
     'orb_219_blueprint',
     'alienist_mindmap',
+    'grand_unified_station_slate',
   ];
   const customArt = {};
   for (const name of artNames) {
-    const t = loader.load(`assets/art/${name}.jpg?v=25`);
+    const t = loader.load(`assets/art/${name}.jpg?v=77`);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = 8;
     customArt[name] = t;
   }
 
@@ -601,6 +602,140 @@ export class SetpieceBuilder {
         return notes[variant % notes.length];
       },
     });
+    group.add(g);
+  }
+
+  // F2. WALL-MOUNTED "GRAND UNIFIED STATION" CLASSROOM SLATE BLACKBOARD (Room 255A)
+  buildGrandUnifiedBlackboard(x, y, z, yaw, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const slateW = 3.04;
+    const slateH = 1.90;
+    const centerY = 1.98;
+    const border = 0.072;
+    const outerW = slateW + border * 2;
+    const outerH = slateH + border * 2;
+
+    const honeyOakMat = new THREE.MeshStandardMaterial({
+      color: '#c98438',
+      roughness: 0.46,
+      metalness: 0.05,
+    });
+    const screwMat = new THREE.MeshStandardMaterial({
+      color: '#cbd5e1',
+      roughness: 0.25,
+      metalness: 0.85,
+    });
+    const slateTex = this.setTex.customArt.grand_unified_station_slate;
+    const slateMat = new THREE.MeshStandardMaterial({
+      map: slateTex,
+      emissive: '#ffffff',
+      emissiveMap: slateTex,
+      emissiveIntensity: 0.14,
+      roughness: 0.84,
+      metalness: 0.02,
+    });
+
+    // Backing board + rectified high-resolution hand-chalked slate surface
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(slateW + 0.04, slateH + 0.04, 0.018), this.mats.darkIron);
+    backing.position.set(0, centerY, 0.010);
+    g.add(backing);
+
+    const slate = new THREE.Mesh(new THREE.PlaneGeometry(slateW, slateH), slateMat);
+    slate.position.set(0, centerY, 0.022);
+    g.add(slate);
+
+    // 4-sided mitered golden honey-oak frame + corner wall-mounting screw heads
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(outerW, border, 0.042), honeyOakMat);
+    topRail.position.set(0, centerY + slateH * 0.5 + border * 0.5, 0.022);
+    const botRail = new THREE.Mesh(new THREE.BoxGeometry(outerW, border, 0.042), honeyOakMat);
+    botRail.position.set(0, centerY - slateH * 0.5 - border * 0.5, 0.022);
+    const leftStile = new THREE.Mesh(new THREE.BoxGeometry(border, slateH, 0.042), honeyOakMat);
+    leftStile.position.set(-slateW * 0.5 - border * 0.5, centerY, 0.022);
+    const rightStile = new THREE.Mesh(new THREE.BoxGeometry(border, slateH, 0.042), honeyOakMat);
+    rightStile.position.set(slateW * 0.5 + border * 0.5, centerY, 0.022);
+    g.add(topRail, botRail, leftStile, rightStile);
+
+    for (const [sx, sy] of [
+      [-outerW * 0.5 + 0.034, centerY + outerH * 0.5 - 0.11],
+      [-outerW * 0.5 + 0.034, centerY - outerH * 0.5 + 0.14],
+      [outerW * 0.5 - 0.034, centerY + outerH * 0.5 - 0.11],
+      [outerW * 0.5 - 0.034, centerY - outerH * 0.5 + 0.14],
+    ]) {
+      const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 10), screwMat);
+      scr.rotation.x = Math.PI * 0.5;
+      scr.position.set(sx, sy, 0.044);
+      g.add(scr);
+    }
+
+    // Protruding honey-oak chalk tray & front lip
+    const trayY = centerY - slateH * 0.5 - border - 0.012;
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(outerW - 0.08, 0.024, 0.105), honeyOakMat);
+    tray.position.set(0, trayY, 0.062);
+    const trayLip = new THREE.Mesh(new THREE.BoxGeometry(outerW - 0.08, 0.034, 0.016), honeyOakMat);
+    trayLip.position.set(0, trayY + 0.008, 0.108);
+    g.add(tray, trayLip);
+
+    // Charcoal-felt blackboard eraser + white & cobalt-blue chalk sticks (matching the photo!)
+    const feltMat = new THREE.MeshStandardMaterial({ color: '#2b2d33', roughness: 0.95 });
+    const whiteChalkMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.90 });
+    const blueChalkMat = new THREE.MeshStandardMaterial({ color: '#3b82f6', roughness: 0.88 });
+    const buffChalkMat = new THREE.MeshStandardMaterial({ color: '#f3d9b1', roughness: 0.90 });
+
+    const eraser = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.038, 0.052), feltMat);
+    eraser.position.set(-0.68, trayY + 0.031, 0.068);
+    g.add(eraser);
+
+    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.048, 8), whiteChalkMat);
+    stub.rotation.z = Math.PI * 0.5;
+    stub.rotation.y = -0.08;
+    stub.position.set(-0.46, trayY + 0.018, 0.078);
+    g.add(stub);
+
+    const stick1 = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.082, 8), buffChalkMat);
+    stick1.rotation.z = Math.PI * 0.5;
+    stick1.position.set(0.37, trayY + 0.018, 0.076);
+    const stick2 = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.082, 8), whiteChalkMat);
+    stick2.rotation.z = Math.PI * 0.5;
+    stick2.position.set(0.45, trayY + 0.018, 0.078);
+    const blueStick = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.078, 8), blueChalkMat);
+    blueStick.rotation.z = Math.PI * 0.5;
+    blueStick.position.set(0.42, trayY + 0.029, 0.077);
+    g.add(stick1, stick2, blueStick);
+
+    const notes = [
+      'GRAND UNIFIED STATION · SUMMER ARRANGEMENT (Except on Sundays) — Hand-chalked interplanetary railway schedule listing departures across Pluto (+10.77.21), Mercury (+10.78.20), Jupiter (+10.71.20), Uranus ([no time coordinate]), Venus, Neptune (-10.84.00), Nirvana (∞), Mars, and Saturn (+10.48.27).',
+      'TRAINS GOING ECLIPTIC NORTH — No. 1 Sagittarius A-Star · No. 2 California Zephyr (Delay / Cancelled / Early Departure / Leaves from Venus / See Nirvana) · No. 3 Anise Trophy (“Various orders of M ↓”) · No. 4 The Cholla (“Service Discont’d”) · No. 5 Super-Duper Cooper · No. 6 Santa Fe Chief.',
+      'TRAINS GOING GALACTIC NORTH — No. 1 Cannonball Run · No. 2 The Narrow Gauge · No. π · No. 4 · No. 5 Corona Flash · No. 6 Teleportation Express.',
+      'SATURN & NIRVANA CONNECTIONS — Local Saturn stop logged at +10.48.27 on both No. 1 Sagittarius A-Star and No. 2 California Zephyr; Nirvana listed at ∞.',
+    ];
+    let noteIdx = 0;
+
+    interactables.push({
+      x: x + Math.sin(yaw) * 0.12,
+      y: y + centerY,
+      z: z + Math.cos(yaw) * 0.12,
+      radius: 3.4,
+      inspectObj: g,
+      label: 'Inspect "Grand Unified Station" Blackboard',
+      customInspect: {
+        fyOffset: centerY - 0.04,
+        pitch: -0.02,
+        dist: 1.95,
+        kicker: 'BAKER HALL CLASSROOM 255A · CHALK TIMETABLE',
+        title: 'Grand Unified Station — Summer Arrangement',
+        operateLabel: 'Read Timetable Columns [Space]',
+      },
+      action: (sound) => {
+        const out = notes[noteIdx % notes.length];
+        noteIdx = (noteIdx + 1) % notes.length;
+        sound?.playClockTick();
+        return out;
+      },
+    });
+
     group.add(g);
   }
 
