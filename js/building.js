@@ -242,6 +242,17 @@ function splitGeoByXZBox(geo, xMin, xMax, zMin, zMax) {
   };
 }
 
+// Shared Baker East Atrium <-> Floor 2 (Rooms 259 & 260) Clerestory Lunette Geometry
+const ATRIUM_LUNETTE_XC = 147.05;
+const ATRIUM_LUNETTE_RAD = 2.25;      // spans x = 144.80 .. 149.30
+const ATRIUM_LUNETTE_SEGS = 16;
+const ATRIUM_LUNETTE_RM_SILL = 0.34;  // above y2(x) (= y1(x) + 4.74)
+const ATRIUM_LUNETTE_RM_RISE = 1.90;  // crown at y2(x) + 2.24 (= y1(x) + 6.64)
+const ATRIUM_LUNETTE_ATR_SILL = 4.56; // matches VAULT_SPRING_H above y1(x)
+const ATRIUM_LUNETTE_ATR_RISE = 2.08; // crown at y1(x) + 6.64 (matches room crown!)
+const ATRIUM_LUNETTE_Z_RM_N = -7.223; // Room 259 south wall
+const ATRIUM_LUNETTE_Z_RM_S = 1.831;  // Room 260 north wall
+
 export class BuildingEngine {
   constructor(worldData, textures, { maxLights = 16 } = {}) {
     this.world = worldData;
@@ -401,6 +412,18 @@ export class BuildingEngine {
         metalness: 0.12,
         side: THREE.DoubleSide,
         depthWrite: false,
+      }),
+      restroomDoorWood: new THREE.MeshStandardMaterial({
+        map: tex.woodDoorMap,
+        color: '#6b4428',
+        roughness: 0.48,
+        metalness: 0.08,
+      }),
+      restroomDoorPanel: new THREE.MeshStandardMaterial({
+        map: tex.woodDoorMap,
+        color: '#4b2d18',
+        roughness: 0.56,
+        metalness: 0.06,
       }),
       sconceGlow: new THREE.MeshBasicMaterial({
         color: '#ffdf9e',
@@ -1006,46 +1029,115 @@ export class BuildingEngine {
             );
             continue;
           }
-          // Floor 2 English 259 (z=-7.22) & 260 (z=+1.83) walls back directly onto the Baker East Atrium vault (z=-5.69..+1.77),
-          // NOT outer space! Render a clean FrontSide interior wall + backlit arched clerestory lunette facing into 259/260 so
-          // nothing protrudes into or flickers with the Atrium!
+          // Floor 2 English 259 (z=-7.223) & 260 (z=+1.831) walls back directly onto the double-height Baker East Atrium!
+          // Cut a real semicircular arched clerestory opening with clear transparent glass looking out into the Guastavino
+          // Atrium vault and down onto the Floor 1 quarry-tile entrance foyer!
           const isAtriumBackingWall2 =
             floorId === '2' &&
             ((room.id === '259' && Math.abs(eMidZ + 7.22) < 0.25 && eMidX > 139.4 && eMidX < 152.0) ||
              (room.id === '260' && Math.abs(eMidZ - 1.83) < 0.25 && eMidX > 139.0 && eMidX < 152.5));
           if (isAtriumBackingWall2) {
-            addGeo(
-              baseWallMat,
-              makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.26, 1.0 / roomH)
-            );
-            // Interior arched clerestory lunette window centered at x = 147.05 looking into the warm Atrium vault
-            const lxC = 147.05;
-            if (Math.min(x1, x2) < lxC - 2.3 && Math.max(x1, x2) > lxC + 2.3) {
-              const lRad = 2.25;
-              const lyBase = baseY + this.getSlopeY(lxC) + 0.34;
-              const lzIn = z1 + inz * 0.028;
-              for (let f = 0; f < 14; f++) {
-                const a0 = (f / 14) * Math.PI;
-                const a1 = ((f + 1) / 14) * Math.PI;
+            const xMinW = Math.min(x1, x2);
+            const xMaxW = Math.max(x1, x2);
+            const wzWall = room.id === '259' ? ATRIUM_LUNETTE_Z_RM_N : ATRIUM_LUNETTE_Z_RM_S;
+            const lxC = ATRIUM_LUNETTE_XC;
+            const lRad = ATRIUM_LUNETTE_RAD;
+            const xL = lxC - lRad;
+            const xR = lxC + lRad;
+            const sillH = ATRIUM_LUNETTE_RM_SILL;
+            const lRise = ATRIUM_LUNETTE_RM_RISE;
+            const y2At = (wx) => baseY + this.getSlopeY(wx);
+
+            if (xMinW < xL - 0.05 && xMaxW > xR + 0.05) {
+              // Left & right full-height wall piers flanking the semicircular lunette cutout
+              addGeo(
+                baseWallMat,
+                makeSlopedQuad(xMinW, wzWall, y2At(xMinW), y2At(xMinW) + roomH, xL, wzWall, y2At(xL), y2At(xL) + roomH, 0, inz, 0.26, 1.0 / roomH, xMinW * 0.26, 0)
+              );
+              addGeo(
+                baseWallMat,
+                makeSlopedQuad(xR, wzWall, y2At(xR), y2At(xR) + roomH, xMaxW, wzWall, y2At(xMaxW), y2At(xMaxW) + roomH, 0, inz, 0.26, 1.0 / roomH, xR * 0.26, 0)
+              );
+              // Baseboard / low sill wall strictly below the lunette opening
+              addGeo(
+                baseWallMat,
+                makeSlopedQuad(xL, wzWall, y2At(xL), y2At(xL) + sillH, xR, wzWall, y2At(xR), y2At(xR) + sillH, 0, inz, 0.26, 1.0 / roomH, xL * 0.26, 0)
+              );
+
+              // Upper wall spandrel strips above the semicircular cutout + clear transparent glass fan!
+              const lzGlass = wzWall + inz * 0.008;
+              const yCenterBase = y2At(lxC) + sillH;
+              for (let f = 0; f < ATRIUM_LUNETTE_SEGS; f++) {
+                const a0 = (f / ATRIUM_LUNETTE_SEGS) * Math.PI;
+                const a1 = ((f + 1) / ATRIUM_LUNETTE_SEGS) * Math.PI;
+                const xa = lxC - Math.cos(a0) * lRad;
+                const xb = lxC - Math.cos(a1) * lRad;
+                const hA = sillH + lRise * Math.sin(a0);
+                const hB = sillH + lRise * Math.sin(a1);
+                const yBotA = y2At(xa) + hA;
+                const yBotB = y2At(xb) + hB;
+                const yTopA = y2At(xa) + roomH;
+                const yTopB = y2At(xb) + roomH;
+
+                const gSp = new THREE.BufferGeometry();
+                const pSp = new Float32Array([
+                  xa, yBotA, wzWall,
+                  xb, yBotB, wzWall,
+                  xb, yTopB, wzWall,
+                  xa, yTopA, wzWall,
+                ]);
+                const nSp = new Float32Array([0, 0, inz, 0, 0, inz, 0, 0, inz, 0, 0, inz]);
+                const uvSp = new Float32Array([
+                  xa * 0.26, hA / roomH,
+                  xb * 0.26, hB / roomH,
+                  xb * 0.26, 1.0,
+                  xa * 0.26, 1.0,
+                ]);
+                gSp.setAttribute('position', new THREE.BufferAttribute(pSp, 3));
+                gSp.setAttribute('normal', new THREE.BufferAttribute(nSp, 3));
+                gSp.setAttribute('uv', new THREE.BufferAttribute(uvSp, 2));
+                gSp.setIndex(inz > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+                addGeo(baseWallMat, gSp);
+
+                // Clear transparent lunette glass wedge looking out onto Floor 1!
                 const gFan = new THREE.BufferGeometry();
                 const pFan = new Float32Array([
-                  lxC, lyBase, lzIn,
-                  lxC + Math.cos(a0) * lRad, lyBase + Math.sin(a0) * lRad * 0.86, lzIn,
-                  lxC + Math.cos(a1) * lRad, lyBase + Math.sin(a1) * lRad * 0.86, lzIn,
+                  lxC, yCenterBase, lzGlass,
+                  xa, yBotA, lzGlass,
+                  xb, yBotB, lzGlass,
                 ]);
                 const nFan = new Float32Array([0, 0, inz, 0, 0, inz, 0, 0, inz]);
-                const uvFan = new Float32Array([0.5, 0, 0.5 + 0.5 * Math.cos(a0), Math.sin(a0), 0.5 + 0.5 * Math.cos(a1), Math.sin(a1)]);
+                const uvFan = new Float32Array([0.5, 0, 0.5 - 0.5 * Math.cos(a0), Math.sin(a0), 0.5 - 0.5 * Math.cos(a1), Math.sin(a1)]);
                 gFan.setAttribute('position', new THREE.BufferAttribute(pFan, 3));
                 gFan.setAttribute('normal', new THREE.BufferAttribute(nFan, 3));
                 gFan.setAttribute('uv', new THREE.BufferAttribute(uvFan, 2));
-                gFan.setIndex(inz > 0 ? [0, 2, 1] : [0, 1, 2]);
-                addGeo('lunetteGlowGlass', gFan);
+                gFan.setIndex(inz > 0 ? [0, 1, 2] : [0, 2, 1]);
+                addGeo('storefrontGlass', gFan);
+
+                // Molded dark-wood interior arch casing framing the perimeter without blocking glass
+                const am = (a0 + a1) * 0.5;
+                const xm = lxC - Math.cos(am) * (lRad + 0.055);
+                const ym = y2At(xm) + sillH + (lRise + 0.055) * Math.sin(am);
+                const dxA = xb - xa;
+                const dyA = yBotB - yBotA;
+                const segL = Math.hypot(dxA, dyA) + 0.025;
+                const archTrim = new THREE.BoxGeometry(segL, 0.10, 0.06);
+                archTrim.rotateZ(Math.atan2(dyA, dxA));
+                archTrim.translate(xm, ym, wzWall + inz * 0.025);
+                addGeo('woodTrim', archTrim);
               }
-              addGeo('woodTrim', makeOrientedBox(lxC, lyBase, lzIn + inz * 0.02, lRad * 2.06, 0.08, 0.06, 0));
+              addGeo('woodTrim', makeOrientedBox(lxC, yCenterBase - 0.03, wzWall + inz * 0.03, lRad * 2.08, 0.07, 0.10, 0));
               for (const mxOff of [-1.25, -0.42, 0.42, 1.25]) {
-                const mh = Math.sqrt(Math.max(0.05, 1 - (mxOff / lRad) ** 2)) * lRad * 0.86;
-                addGeo('darkBronzeMullion', makeOrientedBox(lxC + mxOff, lyBase + mh * 0.5, lzIn + inz * 0.015, 0.055, mh, 0.04, 0));
+                const mh = Math.sqrt(Math.max(0.04, 1 - (mxOff / lRad) ** 2)) * lRise;
+                const myBase = y2At(lxC + mxOff) + sillH;
+                addGeo('darkBronzeMullion', makeOrientedBox(lxC + mxOff, myBase + mh * 0.5, lzGlass, 0.05, mh, 0.045, 0));
               }
+              addGeo('darkBronzeMullion', makeOrientedBox(lxC, yCenterBase + 0.88, lzGlass, lRad * 1.82, 0.045, 0.045, 0));
+            } else {
+              addGeo(
+                baseWallMat,
+                makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.26, 1.0 / roomH)
+              );
             }
             continue;
           }
@@ -1316,8 +1408,12 @@ export class BuildingEngine {
               }
             } else {
               // Opening! Add transom header above opening + full-depth watertight doorway/archway casing tunnel
+              const openPartner = sp.partnerRi != null ? flObj.rooms[sp.partnerRi] : (edge.neighbor != null ? flObj.rooms[edge.neighbor] : null);
+              const isRestroomDoor = room.spaceType === 'restroom' || Boolean(openPartner && openPartner.spaceType === 'restroom');
               const capH = sp.sharedRoomH || roomH;
-              const openH = sp.kind === 'orb_arch' ? Math.min(capH - 0.35, 4.8) : (sp.kind === 'arch' ? Math.min(capH - 0.35, 3.35) : 2.58);
+              const openH = isRestroomDoor
+                ? 2.58
+                : (sp.kind === 'orb_arch' ? Math.min(capH - 0.35, 4.8) : (sp.kind === 'arch' ? Math.min(capH - 0.35, 3.35) : 2.58));
               if (isStorefrontFoyerSide || isStorefrontRoomSide) {
                 addGeo(
                   wallMat,
@@ -1354,7 +1450,6 @@ export class BuildingEngine {
               const my = baseY + this.getSlopeY(mx);
               const ow = sp.e - sp.s;
 
-              const openPartner = sp.partnerRi != null ? flObj.rooms[sp.partnerRi] : (edge.neighbor != null ? flObj.rooms[edge.neighbor] : null);
               let rOps = roomOpenings.get(room.id);
               if (!rOps) {
                 rOps = [];
@@ -1394,8 +1489,8 @@ export class BuildingEngine {
                   addGeo('woodTrim', makeOrientedBox(tx, my + 0.008, tz, ow + 0.14, 0.024, tunnelD + 0.04, angleY));
                 }
 
-                // Add Star-Trek-style parting translucent frosted-glass sliding doors!
-                if (sp.kind === 'door' && ow <= 2.35) {
+                // Add parting sliding doors (solid opaque walnut privacy doors for public restrooms; translucent glass elsewhere!)
+                if ((sp.kind === 'door' && ow <= 2.35) || (isRestroomDoor && ow <= 2.45)) {
                   const doorGroup = new THREE.Group();
                   doorGroup.position.set(tx, my, tz);
                   doorGroup.rotation.y = angleY;
@@ -1406,27 +1501,68 @@ export class BuildingEngine {
 
                   const makeSlidingLeaf = (side) => {
                     const leaf = new THREE.Group();
-                    // Translucent etched glass panel so you can see deeper into rooms & suites!
-                    const pane = new THREE.Mesh(
-                      new THREE.BoxGeometry(halfW - 0.02, leafH, 0.032),
-                      this.materials.slidingDoorGlass
-                    );
-                    pane.position.set(0, leafH * 0.5, 0);
-                    leaf.add(pane);
+                    if (isRestroomDoor) {
+                      // 100% opaque solid dark-walnut paneled door for public restrooms!
+                      const slab = new THREE.Mesh(
+                        new THREE.BoxGeometry(halfW - 0.01, leafH, 0.044),
+                        this.materials.restroomDoorWood
+                      );
+                      slab.position.set(0, leafH * 0.5, 0);
+                      leaf.add(slab);
 
-                    // Slim brass top/bottom/inner stiles & center divider mullion
-                    const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.06, 0.055), this.materials.brassTrim);
-                    topBar.position.set(0, leafH - 0.03, 0);
-                    leaf.add(topBar);
-                    const botBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.14, 0.055), this.materials.brassTrim);
-                    botBar.position.set(0, 0.07, 0);
-                    leaf.add(botBar);
-                    const midBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.045, 0.05), this.materials.brassTrim);
-                    midBar.position.set(0, leafH * 0.44, 0);
-                    leaf.add(midBar);
-                    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.045, leafH, 0.06), this.materials.brassTrim);
-                    seam.position.set(-side * (halfW * 0.5 - 0.022), leafH * 0.5, 0);
-                    leaf.add(seam);
+                      const panelW = Math.max(0.14, halfW - 0.15);
+                      const lowPanelH = Math.max(0.36, leafH * 0.36 - 0.24);
+                      const lowPanel = new THREE.Mesh(
+                        new THREE.BoxGeometry(panelW, lowPanelH, 0.054),
+                        this.materials.restroomDoorPanel
+                      );
+                      lowPanel.position.set(0, 0.22 + lowPanelH * 0.5, 0);
+                      leaf.add(lowPanel);
+
+                      const hiPanelH = Math.max(0.55, leafH * 0.44);
+                      const hiPanel = new THREE.Mesh(
+                        new THREE.BoxGeometry(panelW, hiPanelH, 0.054),
+                        this.materials.restroomDoorPanel
+                      );
+                      hiPanel.position.set(0, leafH - 0.12 - hiPanelH * 0.5, 0);
+                      leaf.add(hiPanel);
+
+                      // Brass kickplate, stiles & vertical push-plate
+                      const kick = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.18, 0.058), this.materials.brassTrim);
+                      kick.position.set(0, 0.09, 0);
+                      leaf.add(kick);
+                      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.06, 0.056), this.materials.brassTrim);
+                      topBar.position.set(0, leafH - 0.03, 0);
+                      leaf.add(topBar);
+                      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.045, leafH, 0.06), this.materials.brassTrim);
+                      seam.position.set(-side * (halfW * 0.5 - 0.022), leafH * 0.5, 0);
+                      leaf.add(seam);
+                      const pushPlate = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.26, 0.062), this.materials.brassTrim);
+                      pushPlate.position.set(-side * Math.max(0.08, halfW * 0.5 - 0.09), 1.08, 0);
+                      leaf.add(pushPlate);
+                    } else {
+                      // Translucent etched glass panel so you can see deeper into rooms & suites!
+                      const pane = new THREE.Mesh(
+                        new THREE.BoxGeometry(halfW - 0.02, leafH, 0.032),
+                        this.materials.slidingDoorGlass
+                      );
+                      pane.position.set(0, leafH * 0.5, 0);
+                      leaf.add(pane);
+
+                      // Slim brass top/bottom/inner stiles & center divider mullion
+                      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.06, 0.055), this.materials.brassTrim);
+                      topBar.position.set(0, leafH - 0.03, 0);
+                      leaf.add(topBar);
+                      const botBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.14, 0.055), this.materials.brassTrim);
+                      botBar.position.set(0, 0.07, 0);
+                      leaf.add(botBar);
+                      const midBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.045, 0.05), this.materials.brassTrim);
+                      midBar.position.set(0, leafH * 0.44, 0);
+                      leaf.add(midBar);
+                      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.045, leafH, 0.06), this.materials.brassTrim);
+                      seam.position.set(-side * (halfW * 0.5 - 0.022), leafH * 0.5, 0);
+                      leaf.add(seam);
+                    }
 
                     leaf.position.x = side * (halfW * 0.5);
                     return leaf;
@@ -1440,7 +1576,7 @@ export class BuildingEngine {
 
                   // Occasionally mount an engraved brass-framed department transom plaque ABOVE the door lintel
                   // so it remains clearly legible down the hallway even when the glass doors slide open!
-                  const partnerRoom = sp.partnerRi != null ? flObj.rooms[sp.partnerRi] : null;
+                  const partnerRoom = openPartner;
                   const signSpec = this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW);
                   if (signSpec && capH - (openH + 0.14) >= 0.34) {
                     const plaqueW = Math.min(0.86, Math.max(0.44, Math.min(ow - 0.16, ow * 0.62)));
@@ -1633,43 +1769,74 @@ export class BuildingEngine {
 
     // -----------------------------------------------------------------------
     // 1. Double-Height Herringbone Guastavino Barrel Vault (STRICTLY EAST OF X_BALCONY: 139.672..154.85)
-    //    West of X_BALCONY on Floor 2 is the open English cross-corridor leading to 259 & 260!
+    //    Includes vertex-exact Roman groin-lunette penetrations over x = 144.80..149.30 so Floor 2 rooms 259 & 260
+    //    have a real unobstructed transparent clerestory sightline down into the Floor 1 foyer!
     // -----------------------------------------------------------------------
-    const VAULT_SPRING_H = 4.56; // above y1(x); crown reaches y1 + 4.56 + 3.73 = y1 + 8.29m!
-    const xSegs = 7;
+    const VAULT_SPRING_H = ATRIUM_LUNETTE_ATR_SILL; // 4.56m above y1(x); crown reaches y1 + 8.29m!
+    const lxC = ATRIUM_LUNETTE_XC;
+    const lRad = ATRIUM_LUNETTE_RAD;
+    const xLunL = lxC - lRad; // 144.80
+    const xLunR = lxC + lRad; // 149.30
+    const xMidW = (X_BALCONY + xLunL) * 0.5;
+    const xMidE = (xLunR + X_EAST) * 0.5;
+    const vaultCols = [
+      { xa: X_BALCONY, xb: xMidW, tn0: 0, tn1: 0 },
+      { xa: xMidW,     xb: xLunL, tn0: 0, tn1: 0 },
+    ];
+    for (let f = 0; f < ATRIUM_LUNETTE_SEGS; f++) {
+      const a0 = (f / ATRIUM_LUNETTE_SEGS) * Math.PI;
+      const a1 = ((f + 1) / ATRIUM_LUNETTE_SEGS) * Math.PI;
+      vaultCols.push({
+        xa: lxC - Math.cos(a0) * lRad,
+        xb: lxC - Math.cos(a1) * lRad,
+        tn0: Math.asin(Math.min(0.98, (ATRIUM_LUNETTE_ATR_RISE / R_VAULT) * Math.sin(a0))),
+        tn1: Math.asin(Math.min(0.98, (ATRIUM_LUNETTE_ATR_RISE / R_VAULT) * Math.sin(a1))),
+      });
+    }
+    vaultCols.push(
+      { xa: xLunR, xb: xMidE,  tn0: 0, tn1: 0 },
+      { xa: xMidE, xb: X_EAST, tn0: 0, tn1: 0 }
+    );
+
     const thSegs = 24;
-    for (let ix = 0; ix < xSegs; ix++) {
-      const xa = X_BALCONY + ((X_EAST - X_BALCONY) * ix) / xSegs;
-      const xb = X_BALCONY + ((X_EAST - X_BALCONY) * (ix + 1)) / xSegs;
+    for (const col of vaultCols) {
+      const { xa, xb, tn0, tn1 } = col;
       const yaBase = y1(xa) + VAULT_SPRING_H;
       const ybBase = y1(xb) + VAULT_SPRING_H;
 
       for (let it = 0; it < thSegs; it++) {
-        const t0 = (it / thSegs) * Math.PI;
-        const t1 = ((it + 1) / thSegs) * Math.PI;
-        const z0 = Z_MID - Math.cos(t0) * R_VAULT;
-        const z1 = Z_MID - Math.cos(t1) * R_VAULT;
-        const h0 = Math.sin(t0) * R_VAULT;
-        const h1 = Math.sin(t1) * R_VAULT;
+        const u0 = it / thSegs;
+        const u1 = (it + 1) / thSegs;
+        const ta0 = tn0 + u0 * (Math.PI - 2 * tn0);
+        const ta1 = tn0 + u1 * (Math.PI - 2 * tn0);
+        const tb0 = tn1 + u0 * (Math.PI - 2 * tn1);
+        const tb1 = tn1 + u1 * (Math.PI - 2 * tn1);
+
+        const za0 = Z_MID - Math.cos(ta0) * R_VAULT;
+        const za1 = Z_MID - Math.cos(ta1) * R_VAULT;
+        const zb0 = Z_MID - Math.cos(tb0) * R_VAULT;
+        const zb1 = Z_MID - Math.cos(tb1) * R_VAULT;
+        const ha0 = Math.sin(ta0) * R_VAULT;
+        const ha1 = Math.sin(ta1) * R_VAULT;
+        const hb0 = Math.sin(tb0) * R_VAULT;
+        const hb1 = Math.sin(tb1) * R_VAULT;
 
         const g = new THREE.BufferGeometry();
         const pos = new Float32Array([
-          xa, yaBase + h0, z0,
-          xb, ybBase + h0, z0,
-          xb, ybBase + h1, z1,
-          xa, yaBase + h1, z1,
+          xa, yaBase + ha0, za0,
+          xb, ybBase + hb0, zb0,
+          xb, ybBase + hb1, zb1,
+          xa, yaBase + ha1, za1,
         ]);
-        const tm = (t0 + t1) * 0.5;
+        const tm = (ta0 + ta1 + tb0 + tb1) * 0.25;
         const ny = -Math.sin(tm);
         const nz = Math.cos(tm);
         const nrm = new Float32Array([0, ny, nz, 0, ny, nz, 0, ny, nz, 0, ny, nz]);
-        const arc0 = it * ((Math.PI * R_VAULT) / thSegs) * 0.34;
-        const arc1 = (it + 1) * ((Math.PI * R_VAULT) / thSegs) * 0.34;
         const uvs = new Float32Array([
-          xa * 0.34, arc0,
-          xb * 0.34, arc0,
-          xb * 0.34, arc1,
-          xa * 0.34, arc1,
+          xa * 0.34, ta0 * R_VAULT * 0.34,
+          xb * 0.34, tb0 * R_VAULT * 0.34,
+          xb * 0.34, tb1 * R_VAULT * 0.34,
+          xa * 0.34, ta1 * R_VAULT * 0.34,
         ]);
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
@@ -1679,12 +1846,11 @@ export class BuildingEngine {
       }
     }
 
-    // Projecting transverse Guastavino arch ribs across the East Foyer barrel vault + Triumphal Arch at X_BALCONY!
+    // Projecting transverse Guastavino arch ribs framing the lunette cross-vault piers + Triumphal Arch at X_BALCONY!
     const ribSpecs = [
       { x: X_BALCONY + 0.14, mat: 'creamGlazedBrick',  w: 0.28, thick: 0.18, minHAboveY1: 5.52 }, // strictly above parapet coping!
-      { x: 143.55,           mat: 'guastavinoCeiling', w: 0.28, thick: 0.10, minHAboveY1: 4.56 },
-      { x: 147.05,           mat: 'guastavinoCeiling', w: 0.28, thick: 0.10, minHAboveY1: 4.56 },
-      { x: 150.55,           mat: 'guastavinoCeiling', w: 0.28, thick: 0.10, minHAboveY1: 4.56 },
+      { x: 144.45,           mat: 'guastavinoCeiling', w: 0.28, thick: 0.10, minHAboveY1: 4.56 },
+      { x: 149.65,           mat: 'guastavinoCeiling', w: 0.28, thick: 0.10, minHAboveY1: 4.56 },
       { x: X_EAST - 0.18,    mat: 'creamGlazedBrick',  w: 0.32, thick: 0.18, minHAboveY1: 4.56 },
     ];
     for (const rb of ribSpecs) {
@@ -1806,17 +1972,19 @@ export class BuildingEngine {
     }
 
     // -----------------------------------------------------------------------
-    // 2. Molded Limestone Cornices & Semicircular Lunette Windows (STRICTLY X_BALCONY..X_EAST)
-    //    Starts at y1 + 4.20m (edge-to-edge above Floor 1's 4.20m walls — ZERO coplanar overlap!)
+    // 2. Molded Limestone Cornices & Watertight Transparent Lunette Cross-Vault Tunnels
+    //    Connects Atrium North/South groin openings (wz = -5.69 / +1.77) directly to Floor 2 Rooms 259 & 260!
     // -----------------------------------------------------------------------
     for (const side of [-1, 1]) {
       const wz = side < 0 ? Z_NORTH : Z_SOUTH;
       const inNz = side < 0 ? 1 : -1;
+      const zRoom = side < 0 ? ATRIUM_LUNETTE_Z_RM_N : ATRIUM_LUNETTE_Z_RM_S;
+
       addGeo(
         'creamGlazedBrick',
         makeSlopedQuad(
-          X_BALCONY, wz, y1(X_BALCONY) + 4.20, y1(X_BALCONY) + VAULT_SPRING_H + 0.04,
-          X_EAST,    wz, y1(X_EAST) + 4.20,    y1(X_EAST) + VAULT_SPRING_H + 0.04,
+          X_BALCONY, wz, y1(X_BALCONY) + 4.20, y1(X_BALCONY) + VAULT_SPRING_H,
+          X_EAST,    wz, y1(X_EAST) + 4.20,    y1(X_EAST) + VAULT_SPRING_H,
           0, inNz, 0.32, 0.32
         )
       );
@@ -1833,46 +2001,155 @@ export class BuildingEngine {
         makeOrientedBox(cornMidX, y1(cornMidX) + 4.08, wz + inNz * 0.09, cornLen, 0.12, 0.16, 0)
       );
 
-      // Semicircular Lunette Clerestory Window centered at x = 147.05 (above BH 161 & BH 160 storefronts!)
-      const lxC = 147.05;
-      const lRad = 2.45;
-      const lyBase = y1(lxC) + VAULT_SPRING_H + 0.04;
-      const lzPane = wz + inNz * 0.06;
-
-      const fanSegs = 16;
-      for (let f = 0; f < fanSegs; f++) {
-        const a0 = (f / fanSegs) * Math.PI;
-        const a1 = ((f + 1) / fanSegs) * Math.PI;
-        const gFan = new THREE.BufferGeometry();
-        const pFan = new Float32Array([
-          lxC, lyBase, lzPane,
-          lxC + Math.cos(a0) * lRad, lyBase + Math.sin(a0) * lRad * 0.88, lzPane,
-          lxC + Math.cos(a1) * lRad, lyBase + Math.sin(a1) * lRad * 0.88, lzPane,
+      // Splayed masonry window sill bridging watertightly from Room 259/260 sill (y2 + 0.34) down to Atrium springline (y1 + 4.56)
+      {
+        const gSill = new THREE.BufferGeometry();
+        const pSill = new Float32Array([
+          xLunL, y1(xLunL) + VAULT_SPRING_H, wz,
+          xLunR, y1(xLunR) + VAULT_SPRING_H, wz,
+          xLunR, y2(xLunR) + ATRIUM_LUNETTE_RM_SILL, zRoom,
+          xLunL, y2(xLunL) + ATRIUM_LUNETTE_RM_SILL, zRoom,
         ]);
-        const nFan = new Float32Array([0, 0, inNz, 0, 0, inNz, 0, 0, inNz]);
-        const uvFan = new Float32Array([0.5, 0, 0.5 + 0.5 * Math.cos(a0), Math.sin(a0), 0.5 + 0.5 * Math.cos(a1), Math.sin(a1)]);
-        gFan.setAttribute('position', new THREE.BufferAttribute(pFan, 3));
-        gFan.setAttribute('normal', new THREE.BufferAttribute(nFan, 3));
-        gFan.setAttribute('uv', new THREE.BufferAttribute(uvFan, 2));
-        gFan.setIndex(inNz > 0 ? [0, 2, 1] : [0, 1, 2]);
-        addGeo('lunetteGlowGlass', gFan);
+        const nSill = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+        const uvSill = new Float32Array([0, 0, 1.5, 0, 1.5, 0.5, 0, 0.5]);
+        gSill.setAttribute('position', new THREE.BufferAttribute(pSill, 3));
+        gSill.setAttribute('normal', new THREE.BufferAttribute(nSill, 3));
+        gSill.setAttribute('uv', new THREE.BufferAttribute(uvSill, 2));
+        gSill.setIndex([0, 1, 2, 0, 2, 3]);
+        addGeo('creamGlazedBrickDouble', gSill);
+      }
 
+      // 16-segment Guastavino cross-vault intrados (groin <-> wz) + cream-brick arched reveal tunnel (wz <-> zRoom)
+      for (let f = 0; f < ATRIUM_LUNETTE_SEGS; f++) {
+        const a0 = (f / ATRIUM_LUNETTE_SEGS) * Math.PI;
+        const a1 = ((f + 1) / ATRIUM_LUNETTE_SEGS) * Math.PI;
+        const xa = lxC - Math.cos(a0) * lRad;
+        const xb = lxC - Math.cos(a1) * lRad;
+        const tn0 = Math.asin(Math.min(0.98, (ATRIUM_LUNETTE_ATR_RISE / R_VAULT) * Math.sin(a0)));
+        const tn1 = Math.asin(Math.min(0.98, (ATRIUM_LUNETTE_ATR_RISE / R_VAULT) * Math.sin(a1)));
+
+        const zg0 = side < 0 ? (Z_MID - Math.cos(tn0) * R_VAULT) : (Z_MID + Math.cos(tn0) * R_VAULT);
+        const zg1 = side < 0 ? (Z_MID - Math.cos(tn1) * R_VAULT) : (Z_MID + Math.cos(tn1) * R_VAULT);
+        const yaAtr = y1(xa) + VAULT_SPRING_H + ATRIUM_LUNETTE_ATR_RISE * Math.sin(a0);
+        const ybAtr = y1(xb) + VAULT_SPRING_H + ATRIUM_LUNETTE_ATR_RISE * Math.sin(a1);
+        const yaRm = y2(xa) + ATRIUM_LUNETTE_RM_SILL + ATRIUM_LUNETTE_RM_RISE * Math.sin(a0);
+        const ybRm = y2(xb) + ATRIUM_LUNETTE_RM_SILL + ATRIUM_LUNETTE_RM_RISE * Math.sin(a1);
         const am = (a0 + a1) * 0.5;
-        const archBox = new THREE.BoxGeometry(0.36, 0.18, 0.14);
-        archBox.rotateZ(am - Math.PI * 0.5);
-        archBox.translate(
-          lxC + Math.cos(am) * (lRad + 0.08),
-          lyBase + Math.sin(am) * (lRad * 0.88 + 0.08),
-          lzPane + inNz * 0.06
-        );
+
+        // Cross-vault intrados meeting the main barrel vault groin curve vertex-for-vertex!
+        const gGroin = new THREE.BufferGeometry();
+        const pGroin = new Float32Array([
+          xa, yaAtr, zg0,
+          xb, ybAtr, zg1,
+          xb, ybAtr, wz,
+          xa, yaAtr, wz,
+        ]);
+        const nGroin = new Float32Array([Math.cos(am), -Math.sin(am), 0, Math.cos(am), -Math.sin(am), 0, Math.cos(am), -Math.sin(am), 0, Math.cos(am), -Math.sin(am), 0]);
+        const uvGroin = new Float32Array([xa * 0.34, 0, xb * 0.34, 0, xb * 0.34, 0.35, xa * 0.34, 0.35]);
+        gGroin.setAttribute('position', new THREE.BufferAttribute(pGroin, 3));
+        gGroin.setAttribute('normal', new THREE.BufferAttribute(nGroin, 3));
+        gGroin.setAttribute('uv', new THREE.BufferAttribute(uvGroin, 2));
+        gGroin.setIndex([0, 1, 2, 0, 2, 3]);
+        addGeo('guastavinoDouble', gGroin);
+
+        // Arched masonry window reveal connecting wz cleanly to Room 259/260's wall plane zRoom
+        const gRev = new THREE.BufferGeometry();
+        const pRev = new Float32Array([
+          xa, yaAtr, wz,
+          xb, ybAtr, wz,
+          xb, ybRm, zRoom,
+          xa, yaRm, zRoom,
+        ]);
+        const nRev = new Float32Array([Math.cos(am), -Math.sin(am), 0, Math.cos(am), -Math.sin(am), 0, Math.cos(am), -Math.sin(am), 0, Math.cos(am), -Math.sin(am), 0]);
+        const uvRev = new Float32Array([0, 0, 0.25, 0, 0.25, 0.5, 0, 0.5]);
+        gRev.setAttribute('position', new THREE.BufferAttribute(pRev, 3));
+        gRev.setAttribute('normal', new THREE.BufferAttribute(nRev, 3));
+        gRev.setAttribute('uv', new THREE.BufferAttribute(uvRev, 2));
+        gRev.setIndex([0, 1, 2, 0, 2, 3]);
+        addGeo('creamGlazedBrickDouble', gRev);
+
+        // Molded cream-glazed-brick archivolt ring framing the Atrium side of the lunette opening
+        const xm = lxC - Math.cos(am) * (lRad + 0.09);
+        const ym = y1(xm) + VAULT_SPRING_H + (ATRIUM_LUNETTE_ATR_RISE + 0.09) * Math.sin(am);
+        const archBox = new THREE.BoxGeometry(Math.hypot(xb - xa, ybAtr - yaAtr) + 0.03, 0.14, 0.12);
+        archBox.rotateZ(Math.atan2(ybAtr - yaAtr, xb - xa));
+        archBox.translate(xm, ym, wz + inNz * 0.04);
         addGeo('creamGlazedBrick', archBox);
       }
-      for (const mxOff of [-1.45, -0.52, 0.52, 1.45]) {
-        const mh = Math.sqrt(Math.max(0.05, 1 - (mxOff / lRad) ** 2)) * lRad * 0.88;
-        addGeo('darkBronzeMullion', makeOrientedBox(lxC + mxOff, lyBase + mh * 0.5, lzPane + inNz * 0.03, 0.065, mh, 0.05, 0));
+
+      // When Floor 1 is active, Floor 2's Rooms 259 & 260 aren't loaded: enclose a warm-lit 2nd-floor room
+      // interior shadow-box behind zRoom with identical clear glass & mullions so Floor 1 sightlines up into
+      // 259/260 look authentic with zero sky leaks!
+      if (floorId === '1') {
+        const xBox0 = lxC - lRad - 1.05;
+        const xBox1 = lxC + lRad + 1.05;
+        const zBack = zRoom - inNz * 2.50;
+        const roomInNz = -inNz; // normal facing into the 2nd-floor room shadow-box
+        const lzGlass1 = zRoom + roomInNz * 0.008;
+        const yCenterBase = y2(lxC) + ATRIUM_LUNETTE_RM_SILL;
+
+        // Seal zRoom spandrels around the 17-gon lunette opening inside the shadow-box
+        addGeo('plasterWall', makeSlopedQuad(xBox0, zRoom, y2(xBox0), y2(xBox0) + 4.20, xLunL, zRoom, y2(xLunL), y2(xLunL) + 4.20, 0, roomInNz, 0.26, 0.24));
+        addGeo('plasterWall', makeSlopedQuad(xLunR, zRoom, y2(xLunR), y2(xLunR) + 4.20, xBox1, zRoom, y2(xBox1), y2(xBox1) + 4.20, 0, roomInNz, 0.26, 0.24));
+        addGeo('plasterWall', makeSlopedQuad(xLunL, zRoom, y2(xLunL), y2(xLunL) + ATRIUM_LUNETTE_RM_SILL, xLunR, zRoom, y2(xLunR), y2(xLunR) + ATRIUM_LUNETTE_RM_SILL, 0, roomInNz, 0.26, 0.24));
+
+        for (let f = 0; f < ATRIUM_LUNETTE_SEGS; f++) {
+          const a0 = (f / ATRIUM_LUNETTE_SEGS) * Math.PI;
+          const a1 = ((f + 1) / ATRIUM_LUNETTE_SEGS) * Math.PI;
+          const xa = lxC - Math.cos(a0) * lRad;
+          const xb = lxC - Math.cos(a1) * lRad;
+          const yBotA = y2(xa) + ATRIUM_LUNETTE_RM_SILL + ATRIUM_LUNETTE_RM_RISE * Math.sin(a0);
+          const yBotB = y2(xb) + ATRIUM_LUNETTE_RM_SILL + ATRIUM_LUNETTE_RM_RISE * Math.sin(a1);
+          addGeo('plasterWall', makeSlopedQuad(xa, zRoom, yBotA, y2(xa) + 4.20, xb, zRoom, yBotB, y2(xb) + 4.20, 0, roomInNz, 0.26, 0.24));
+
+          const gFan = new THREE.BufferGeometry();
+          const pFan = new Float32Array([lxC, yCenterBase, lzGlass1, xa, yBotA, lzGlass1, xb, yBotB, lzGlass1]);
+          const nFan = new Float32Array([0, 0, inNz, 0, 0, inNz, 0, 0, inNz]);
+          const uvFan = new Float32Array([0.5, 0, 0, 1, 1, 1]);
+          gFan.setAttribute('position', new THREE.BufferAttribute(pFan, 3));
+          gFan.setAttribute('normal', new THREE.BufferAttribute(nFan, 3));
+          gFan.setAttribute('uv', new THREE.BufferAttribute(uvFan, 2));
+          gFan.setIndex(inNz > 0 ? [0, 1, 2] : [0, 2, 1]);
+          addGeo('storefrontGlass', gFan);
+        }
+        addGeo('woodTrim', makeOrientedBox(lxC, yCenterBase - 0.03, zRoom, lRad * 2.08, 0.07, 0.10, 0));
+        for (const mxOff of [-1.25, -0.42, 0.42, 1.25]) {
+          const mh = Math.sqrt(Math.max(0.04, 1 - (mxOff / lRad) ** 2)) * ATRIUM_LUNETTE_RM_RISE;
+          addGeo('darkBronzeMullion', makeOrientedBox(lxC + mxOff, y2(lxC + mxOff) + ATRIUM_LUNETTE_RM_SILL + mh * 0.5, lzGlass1, 0.05, mh, 0.045, 0));
+        }
+        addGeo('darkBronzeMullion', makeOrientedBox(lxC, yCenterBase + 0.88, lzGlass1, lRad * 1.82, 0.045, 0.045, 0));
+
+        // Back wall, side walls, parquet floor, plaster ceiling & warm interior ceiling globe inside 259/260 alcove!
+        addGeo('plasterWall', makeSlopedQuad(xBox0, zBack, y2(xBox0) - 0.05, y2(xBox0) + 4.25, xBox1, zBack, y2(xBox1) - 0.05, y2(xBox1) + 4.25, 0, inNz, 0.26, 0.24));
+        addGeo('plasterWall', makeSlopedQuad(xBox0, zRoom, y2(xBox0) - 0.05, y2(xBox0) + 4.25, xBox0, zBack, y2(xBox0) - 0.05, y2(xBox0) + 4.25, 1, 0, 0.26, 0.24));
+        addGeo('plasterWall', makeSlopedQuad(xBox1, zRoom, y2(xBox1) - 0.05, y2(xBox1) + 4.25, xBox1, zBack, y2(xBox1) - 0.05, y2(xBox1) + 4.25, -1, 0, 0.26, 0.24));
+
+        const gBoxCeil = new THREE.PlaneGeometry(xBox1 - xBox0 + 0.10, Math.abs(zBack - zRoom) + 0.10, 2, 1);
+        gBoxCeil.rotateX(Math.PI * 0.5);
+        const pBC2 = gBoxCeil.attributes.position;
+        for (let i = 0; i < pBC2.count; i++) {
+          const wx = pBC2.getX(i) + lxC;
+          const wz2 = pBC2.getZ(i) + (zRoom + zBack) * 0.5;
+          pBC2.setXYZ(i, wx, y2(wx) + 4.20, wz2);
+        }
+        gBoxCeil.computeVertexNormals();
+        addGeo('roomCeiling', gBoxCeil);
+
+        const gBoxFlr = new THREE.PlaneGeometry(xBox1 - xBox0 + 0.10, Math.abs(zBack - zRoom) + 0.10, 2, 1);
+        gBoxFlr.rotateX(-Math.PI * 0.5);
+        const pBF2 = gBoxFlr.attributes.position;
+        for (let i = 0; i < pBF2.count; i++) {
+          const wx = pBF2.getX(i) + lxC;
+          const wz2 = pBF2.getZ(i) + (zRoom + zBack) * 0.5;
+          pBF2.setXYZ(i, wx, y2(wx), wz2);
+        }
+        gBoxFlr.computeVertexNormals();
+        addGeo('parquetFloor', gBoxFlr);
+
+        const globe2 = new THREE.SphereGeometry(0.16, 12, 10);
+        globe2.translate(lxC, y2(lxC) + 3.72, (zRoom + zBack) * 0.5);
+        addGeo('milkGlassGlobe', globe2);
       }
-      addGeo('darkBronzeMullion', makeOrientedBox(lxC, lyBase + 0.92, lzPane + inNz * 0.03, lRad * 1.72, 0.06, 0.05, 0));
-      addGeo('darkBronzeMullion', makeOrientedBox(lxC, lyBase + 0.04, lzPane + inNz * 0.04, lRad * 2.04, 0.08, 0.08, 0));
     }
 
     // -----------------------------------------------------------------------
@@ -2088,10 +2365,12 @@ export class BuildingEngine {
     // 5. Shared Foyer Furnishings, Sconces, Plaques & Floor-2 Look-Down Shell
     // -----------------------------------------------------------------------
     if (floorId === '2') {
-      // Render the Floor 1 Baker Entrance Foyer below the balcony (strictly x = X_BALCONY..X_EAST)
-      // so looking down from Floor 2 English matches Photo 1 with zero overlap!
-      const fMidX = (X_BALCONY + X_EAST) * 0.5;
-      const gFl1 = new THREE.PlaneGeometry(X_EAST - X_BALCONY, Z_SOUTH - Z_NORTH + 0.4, 5, 1);
+      // Render the Floor 1 Baker Entrance Foyer below the balcony AND extend under the Floor 2 Balcony arch
+      // (x = 131.5 .. X_EAST) so diagonal sightlines from Rooms 259 & 260 looking down-and-west under the
+      // balcony soffit see the Floor 1 main corridor cleanly with zero sky leaks!
+      const X_LOOK_W = 131.5;
+      const fMidX = (X_BRIDGE_W + X_EAST) * 0.5;
+      const gFl1 = new THREE.PlaneGeometry(X_EAST - X_BRIDGE_W, Z_SOUTH - Z_NORTH + 0.4, 6, 1);
       gFl1.rotateX(-Math.PI * 0.5);
       const pFl1 = gFl1.attributes.position;
       for (let i = 0; i < pFl1.count; i++) {
@@ -2102,11 +2381,40 @@ export class BuildingEngine {
       gFl1.computeVertexNormals();
       addGeo('bakerQuarryFloor', gFl1);
 
+      // Terrazzo spine continuation + Guastavino ceiling & receding west bulkhead west of X_BRIDGE_W (131.5..135.33)
+      const spMidX = (X_LOOK_W + X_BRIDGE_W) * 0.5;
+      const gSpFlr = new THREE.PlaneGeometry(X_BRIDGE_W - X_LOOK_W + 0.06, Z_SOUTH - Z_NORTH + 0.4, 2, 1);
+      gSpFlr.rotateX(-Math.PI * 0.5);
+      const pSpF = gSpFlr.attributes.position;
+      for (let i = 0; i < pSpF.count; i++) {
+        const wx = pSpF.getX(i) + spMidX;
+        const wz = pSpF.getZ(i) + Z_MID;
+        pSpF.setXYZ(i, wx, y1(wx), wz);
+      }
+      gSpFlr.computeVertexNormals();
+      addGeo('terrazzoFloor', gSpFlr);
+
+      const gSpCeil = new THREE.PlaneGeometry(X_BRIDGE_W - X_LOOK_W + 0.08, Z_SOUTH - Z_NORTH + 0.4, 2, 1);
+      gSpCeil.rotateX(Math.PI * 0.5);
+      const pSpC = gSpCeil.attributes.position;
+      for (let i = 0; i < pSpC.count; i++) {
+        const wx = pSpC.getX(i) + spMidX;
+        const wz = pSpC.getZ(i) + Z_MID;
+        pSpC.setXYZ(i, wx, y1(wx) + 4.22, wz);
+      }
+      gSpCeil.computeVertexNormals();
+      addGeo('guastavinoCeiling', gSpCeil);
+
+      addGeo(
+        'plasterWall',
+        makeSlopedQuad(X_LOOK_W, Z_NORTH - 0.15, y1(X_LOOK_W) - 0.05, y1(X_LOOK_W) + 4.26, X_LOOK_W, Z_SOUTH + 0.15, y1(X_LOOK_W) - 0.05, y1(X_LOOK_W) + 4.26, 1, 0, 0.26, 0.24)
+      );
+
       // Lower North & South glazed-brick piers (y1 .. y1 + 4.20m) + glowing BH 161 (Philosophy) & BH 160 (Advising) storefronts!
       for (const side of [-1, 1]) {
         const wz = side < 0 ? Z_NORTH : Z_SOUTH;
         const inNz = side < 0 ? 1 : -1;
-        for (const [xa, xb] of [[X_BALCONY, 144.45], [149.65, X_EAST]]) {
+        for (const [xa, xb] of [[X_LOOK_W, 144.45], [149.65, X_EAST]]) {
           addGeo(
             'creamGlazedBrick',
             makeSlopedQuad(xa, wz, y1(xa), y1(xa) + 4.20, xb, wz, y1(xb), y1(xb) + 4.20, 0, inNz, 0.32, 0.32)
@@ -2362,7 +2670,8 @@ export class BuildingEngine {
   }
 
   _pickDoorSignSpec(floorId, dKey, roomA, roomB, halfW) {
-    if (halfW < 0.44) return null;
+    const involvesRestroom = (roomA && roomA.spaceType === 'restroom') || (roomB && roomB.spaceType === 'restroom');
+    if (halfW < (involvesRestroom ? 0.38 : 0.44)) return null;
     const aIsHall = roomA && (roomA.spaceType === 'corridor' || roomA.spaceType === 'stairway');
     const bIsHall = roomB && (roomB.spaceType === 'corridor' || roomB.spaceType === 'stairway');
 
@@ -2381,7 +2690,7 @@ export class BuildingEngine {
     }
     if (!target) return null;
 
-    // Deterministic hash so signs appear occasionally (~28% of hallway doors, ~45% on labs/classrooms/lounges)
+    // Deterministic hash so signs appear occasionally (~28% of hallway doors, ~45% on labs/classrooms/lounges, 100% on restrooms)
     const keyStr = `${floorId}:${dKey}:${target.id}`;
     let h = 2166136261 >>> 0;
     for (let i = 0; i < keyStr.length; i++) {
@@ -2390,7 +2699,7 @@ export class BuildingEngine {
     }
     const isSpecialAmenity = target.spaceType === 'restroom' || target.spaceType === 'food';
     const isFeaturedSpace = ['classroom', 'auditorium', 'lab', 'conference', 'lounge', 'meeting'].includes(target.spaceType);
-    const threshold = isSpecialAmenity ? 90 : (fromCorridor ? (isFeaturedSpace ? 56 : 36) : 12);
+    const threshold = target.spaceType === 'restroom' ? 100 : (isSpecialAmenity ? 90 : (fromCorridor ? (isFeaturedSpace ? 56 : 36) : 12));
     if ((h % 100) >= threshold) return null;
 
     const dept = target.spaceType === 'restroom'
