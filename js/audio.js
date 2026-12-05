@@ -1891,6 +1891,46 @@ export class SoundEngine {
     });
   }
 
+  playCloudChamberAction(eventIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. +1,200 V Electrostatic clearing-grid capacitor snap + brief vapor expansion hiss
+    const zap = this.ctx.createOscillator();
+    const zg = this.ctx.createGain();
+    zap.type = 'sawtooth';
+    zap.frequency.setValueAtTime(2200, t);
+    zap.frequency.exponentialRampToValueAtTime(140, t + 0.065);
+    zg.gain.setValueAtTime(0.055, t);
+    zg.gain.exponentialRampToValueAtTime(0.0006, t + 0.075);
+    zap.connect(zg);
+    zg.connect(this.master);
+    zap.start(t);
+    zap.stop(t + 0.08);
+
+    this.playSteamHiss(0.045);
+
+    // 2. Authentic Geiger-Mueller counter avalanche clicks matching the ionizing shower!
+    const clickTimes =
+      eventIdx === 1
+        ? [0.10, 0.14, 0.17, 0.22, 0.25, 0.31, 0.36, 0.44, 0.51] // dense Po-210 alpha burst!
+        : [0.12, 0.19, 0.24, 0.35, 0.42, 0.56];
+    clickTimes.forEach((ofs, idx) => {
+      const st = t + ofs;
+      const gm = this.ctx.createOscillator();
+      const gg = this.ctx.createGain();
+      gm.type = 'square';
+      gm.frequency.setValueAtTime(3400 - (idx % 3) * 420, st);
+      gm.frequency.exponentialRampToValueAtTime(480, st + 0.009);
+      gg.gain.setValueAtTime(0.046, st);
+      gg.gain.exponentialRampToValueAtTime(0.0005, st + 0.011);
+      gm.connect(gg);
+      gg.connect(this.master);
+      gm.start(st);
+      gm.stop(st + 0.013);
+    });
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

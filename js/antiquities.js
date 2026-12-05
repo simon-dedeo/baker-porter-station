@@ -3419,47 +3419,141 @@ function makeNeXTScreenTexture(view = 0) {
   return tex;
 }
 
-function makeCloudChamberTexture(burst = 0) {
-  const S = 256;
+function makeCloudChamberTexture(eventIdx = 0) {
+  const S = 384;
   const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#050811';
+  const cx = S * 0.5, cy = S * 0.5;
+
+  // Jet-black velvet-anodized dry-ice cold plate (-78.5 °C)
+  ctx.fillStyle = '#04070f';
   ctx.fillRect(0, 0, S, S);
-  // Supersaturated alcohol mist radial glow
-  const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 122);
-  grad.addColorStop(0, 'rgba(130, 195, 255, 0.20)');
-  grad.addColorStop(1, 'rgba(8, 14, 28, 0.95)');
+  const grad = ctx.createRadialGradient(cx, cy, 14, cx, cy, 182);
+  grad.addColorStop(0, eventIdx === 4 ? 'rgba(130, 220, 255, 0.52)' : 'rgba(95, 165, 240, 0.18)');
+  grad.addColorStop(1, 'rgba(4, 8, 18, 0.98)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, S, S);
 
-  ctx.shadowColor = '#b8ebff';
-  ctx.shadowBlur = 7;
-  // Thick straight alpha-particle ionization tracks + curly electron spirals
-  const seed = burst * 1.9;
-  for (let i = 0; i < 6; i++) {
-    const a = seed + i * 1.04;
-    ctx.strokeStyle = 'rgba(235, 248, 255, 0.92)';
-    ctx.lineWidth = i % 2 === 0 ? 3.0 : 1.4;
+  // Subtle fiducial magnetic-field reticle etched into cold floor
+  ctx.strokeStyle = 'rgba(120, 175, 230, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 120, 0, Math.PI * 2);
+  ctx.moveTo(cx - 165, cy); ctx.lineTo(cx + 165, cy);
+  ctx.moveTo(cx, cy - 165); ctx.lineTo(cx, cy + 165);
+  ctx.stroke();
+
+  const drawVaporTrack = (fn, width = 2.0, col = '#eaf8ff', glow = '#7ad8ff') => {
+    ctx.save();
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 9;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(128 + Math.cos(a) * 18, 128 + Math.sin(a) * 18);
-    ctx.lineTo(128 + Math.cos(a + 0.08) * 108, 128 + Math.sin(a + 0.08) * 108);
+    fn();
     ctx.stroke();
-  }
-  // Pair-production V-spiral in magnetic field
-  ctx.strokeStyle = 'rgba(148, 232, 255, 0.85)';
-  ctx.lineWidth = 1.5;
-  for (const dir of [-1, 1]) {
-    ctx.beginPath();
-    for (let t = 0; t <= 60; t++) {
-      const u = t / 60;
-      const rad = 38 * (1 - u * 0.65);
-      const ang = seed + u * dir * 6.5;
-      const px = (128 + dir * 32) + Math.cos(ang) * rad;
-      const py = 124 + Math.sin(ang) * rad;
-      if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    ctx.restore();
+  };
+
+  if (eventIdx === 4) {
+    // Transient +1,200 V Electrostatic Clearing-Field Ion Sweep!
+    ctx.strokeStyle = 'rgba(165, 235, 255, 0.68)';
+    ctx.lineWidth = 2.2;
+    for (let r = 28; r <= 164; r += 26) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
     }
-    ctx.stroke();
+  } else if (eventIdx % 4 === 0) {
+    // EVENT 0: Gamma -> e- + e+ Symmetric Pair Production in 1.2 T Helmholtz Field!
+    // Dotted invisible photon entry guide + crisp twin opposite-chirality Larmor spirals from vertex (cx, cy+64)
+    const vx = cx, vy = cy + 68;
+    for (const dir of [-1, 1]) {
+      drawVaporTrack(() => {
+        for (let k = 0; k <= 140; k++) {
+          const u = k / 140;
+          const r = 56 * (1 - u * 0.78);
+          const ang = (dir > 0 ? Math.PI : 0) - dir * u * Math.PI * 4.4;
+          const px = (vx + dir * 56) + Math.cos(ang) * r;
+          const py = (vy - 48) + Math.sin(ang) * r;
+          if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(px, py);
+        }
+      }, 2.3);
+    }
+    // Two background high-momentum cosmic-ray tracks
+    drawVaporTrack(() => { ctx.moveTo(48, 92); ctx.lineTo(336, 138); }, 1.3, 'rgba(205,238,255,0.72)');
+    drawVaporTrack(() => { ctx.moveTo(96, 330); ctx.lineTo(298, 52); }, 1.2, 'rgba(205,238,255,0.65)');
+  } else if (eventIdx % 4 === 1) {
+    // EVENT 1: Polonium-210 5.3 MeV Alpha-Particle Fan + 112° Rutherford Nuclear Recoil Fork!
+    const sx = 34, sy = cy;
+    const angles = [-0.52, -0.34, -0.18, -0.04, 0.11, 0.27, 0.44, 0.58];
+    angles.forEach((a, idx) => {
+      const len = idx === 3 ? 132 : (155 + (idx % 3) * 28);
+      drawVaporTrack(() => {
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + Math.cos(a) * len, sy + Math.sin(a) * len);
+      }, 4.2, '#ffffff', '#bceeff');
+      if (idx === 3) {
+        // Classic Blackett / Rutherford elastic nitrogen-nucleus collision fork!
+        const fx = sx + Math.cos(a) * len, fy = sy + Math.sin(a) * len;
+        drawVaporTrack(() => {
+          ctx.moveTo(fx, fy);
+          ctx.lineTo(fx + 74, fy - 68);
+        }, 3.2, '#f4fbff');
+        drawVaporTrack(() => {
+          ctx.moveTo(fx, fy);
+          ctx.lineTo(fx + 32, fy + 38);
+        }, 4.8, '#ffffff');
+      }
+    });
+  } else if (eventIdx % 4 === 2) {
+    // EVENT 2: Saturnian Cosmic-Ray Muon Bundle + Stopping Muon -> Michel Positron Decay Kink!
+    const tracks = [
+      [58, 44, 318, 336],
+      [112, 32, 344, 288],
+      [38, 148, 288, 348],
+    ];
+    for (const [x1, y1, x2, y2] of tracks) {
+      drawVaporTrack(() => { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }, 1.9);
+    }
+    // Stopping muon track thickening toward Bragg stop at (196, 188), then tight decay e+ spiral!
+    drawVaporTrack(() => { ctx.moveTo(74, 62); ctx.lineTo(196, 188); }, 3.1, '#ffffff');
+    drawVaporTrack(() => {
+      for (let k = 0; k <= 95; k++) {
+        const u = k / 95;
+        const r = 44 * (1 - u * 0.72);
+        const ang = -0.6 + u * Math.PI * 3.8;
+        const px = 232 + Math.cos(ang) * r;
+        const py = 166 + Math.sin(ang) * r;
+        if (k === 0) ctx.moveTo(196, 188); else ctx.lineTo(px, py);
+      }
+    }, 1.8, '#ccf2ff');
+  } else {
+    // EVENT 3: Neutral Kaon V0 Decay (K0_S -> pi+ + pi-) across Neutral Gap + Delta-Ray Curls!
+    // Primary proton collision star at left-bottom (92, 284), invisible neutral K0 flight to (178, 206), then V-fork!
+    const p1x = 92, p1y = 284;
+    for (const [dx, dy] of [[-46, 38], [32, 54], [-52, -18]]) {
+      drawVaporTrack(() => { ctx.moveTo(p1x, p1y); ctx.lineTo(p1x + dx, p1y + dy); }, 2.8);
+    }
+    // Neutral V0 decay vertex at (178, 206) curving oppositely in B-field!
+    const vx = 178, vy = 206;
+    drawVaporTrack(() => {
+      ctx.moveTo(vx, vy);
+      ctx.quadraticCurveTo(232, 118, 318, 72);
+    }, 2.4, '#f4fcff');
+    drawVaporTrack(() => {
+      ctx.moveTo(vx, vy);
+      ctx.quadraticCurveTo(264, 198, 336, 248);
+    }, 2.4, '#f4fcff');
+    // Tiny knock-on delta-ray electron curls along upper pion track
+    for (const [cx0, cy0] of [[235, 134], [278, 98]]) {
+      drawVaporTrack(() => {
+        ctx.arc(cx0, cy0 + 10, 10, -Math.PI * 0.5, Math.PI * 1.25);
+      }, 1.2, '#9ee8ff');
+    }
   }
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -4668,7 +4762,7 @@ export class AntiquitySystem {
     this.petScreenMat = this.petScreenMats[0];
     this.chladniMats = [0, 1, 2, 3, 4].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.58, metalness: 0.24 }));
     this.nextScreenMats = [0, 1, 2, 3].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
-    this.cloudTrackMats = [0, 1, 2].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
+    this.cloudTrackMats = [0, 1, 2, 3, 4].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
     this.lispScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
     this.ibm029CardMats = [0, 1, 2, 3].map((c) => new THREE.MeshStandardMaterial({ map: makeIBM029CardTexture(c), roughness: 0.78, metalness: 0.02 }));
     this.paperTapeTexs = [0, 1, 2, 3].map((t) => makePaperTapeStripTexture(t));
@@ -8035,47 +8129,188 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.80, 0.78), this.mats.darkIron);
+    // 1. Heavy Nuclear-Physics Cast-Iron Bench + Dry-Ice (-78.5 °C) Finned Copper Cryo-Base!
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.80, 0.78), this.mats.darkIron);
     bench.position.y = 0.40;
     g.add(bench);
 
-    // Dry-ice copper cooling base + cylindrical glass observation tank
-    const coldPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.33, 0.12, 20), this.mats.copper);
-    coldPlate.position.set(0, 0.86, 0);
+    const coldPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.11, 24), this.mats.copper);
+    coldPlate.position.set(-0.14, 0.855, 0);
     g.add(coldPlate);
+    // Frosted dry-ice condensation collar around lower base
+    const frostRing = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.014, 8, 24), this.petWhiteSteel);
+    frostRing.rotation.x = Math.PI * 0.5;
+    frostRing.position.set(-0.14, 0.825, 0);
+    g.add(frostRing);
 
-    let burst = 0;
-    const trackFloor = new THREE.Mesh(new THREE.CircleGeometry(0.27, 24), this.cloudTrackMats[0]);
-    trackFloor.rotation.x = -Math.PI / 2;
-    trackFloor.position.set(0, 0.925, 0);
+    // 2. Twin Copper-Wound 1.2-Tesla Helmholtz Magnet Coils + Cylindrical Glass Vapor Tank!
+    for (const hy of [0.915, 1.155]) {
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.024, 10, 28), this.mats.copper);
+      coil.rotation.x = Math.PI * 0.5;
+      coil.position.set(-0.14, hy, 0);
+      g.add(coil);
+    }
+
+    let eventIdx = 0;
+    const trackFloor = new THREE.Mesh(new THREE.CircleGeometry(0.265, 28), this.cloudTrackMats[0]);
+    trackFloor.rotation.x = -Math.PI * 0.5;
+    trackFloor.position.set(-0.14, 0.916, 0);
     g.add(trackFloor);
 
-    const glassWall = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.24, 20, 1, true), this.glassSplitter);
-    glassWall.position.set(0, 1.04, 0);
-    g.add(glassWall);
-    const topRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.018, 8, 24), this.mats.brass);
-    topRing.rotation.x = Math.PI / 2;
-    topRing.position.set(0, 1.16, 0);
-    g.add(topRing);
+    // 6 Drifting 3D Volumetric Mist Track Filaments hovering inside the supersaturated isopropanol layer!
+    const wispMat = new THREE.MeshBasicMaterial({ color: '#d8f4ff', transparent: true, opacity: 0.55 });
+    const vaporWisps = [];
+    for (let w = 0; w < 6; w++) {
+      const wisp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.004, 0.006), wispMat);
+      const ang = (w / 6) * Math.PI * 2;
+      wisp.position.set(-0.14 + Math.cos(ang) * 0.08, 0.945 + (w % 3) * 0.012, Math.sin(ang) * 0.08);
+      wisp.rotation.y = ang + 0.4;
+      g.add(wisp);
+      vaporWisps.push({ mesh: wisp, baseY: 0.945 + (w % 3) * 0.012, ang });
+    }
 
-    // Side collimated illumination lamp
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.18, 10), this.mats.brass);
-    lamp.rotation.z = Math.PI / 2;
-    lamp.position.set(-0.38, 1.00, 0);
+    const glassWall = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.23, 24, 1, true), this.glassSplitter);
+    glassWall.position.set(-0.14, 1.035, 0);
+    g.add(glassWall);
+    const topGlass = new THREE.Mesh(new THREE.CircleGeometry(0.265, 24), this.glassSplitter);
+    topGlass.rotation.x = -Math.PI * 0.5;
+    topGlass.position.set(-0.14, 1.152, 0);
+    g.add(topGlass);
+
+    // Sliding Brass Polonium-210 Alpha Needle-Source Insertion Rod on Left Port (-0.45)!
+    const sourceRod = new THREE.Group();
+    sourceRod.position.set(-0.44, 0.955, 0);
+    const rodShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 10), this.mats.brass);
+    rodShaft.rotation.z = Math.PI * 0.5;
+    sourceRod.add(rodShaft);
+    const rodKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.022, 12), this.crimsonSeal);
+    rodKnob.rotation.z = Math.PI * 0.5;
+    rodKnob.position.x = -0.06;
+    sourceRod.add(rodKnob);
+    g.add(sourceRod);
+
+    // Side Collimated Xenon Slit Lamp (-Z rear) projecting a flat horizontal light sheet through the vapor!
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.16, 12), this.mats.brass);
+    lamp.rotation.x = Math.PI * 0.5;
+    lamp.position.set(-0.14, 0.975, -0.34);
     g.add(lamp);
 
-    animators.push((t) => {
-      trackFloor.rotation.z = Math.sin(t * 0.25 + x) * 0.08;
+    // 3. Companion Victoreen Geiger-Mueller Scaler & +1,200 V Clearing-Field Supply (+X)!
+    const scalerBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.26), this.tekBlue);
+    scalerBox.position.set(0.36, 0.91, 0.02);
+    g.add(scalerBox);
+    const meterDial = new THREE.Mesh(new THREE.CircleGeometry(0.052, 16), this.petWhiteSteel);
+    meterDial.position.set(0.29, 0.94, 0.152);
+    g.add(meterDial);
+    const rateNeedle = new THREE.Group();
+    rateNeedle.position.set(0.29, 0.91, 0.155);
+    const nBar = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.052, 0.003), this.crimsonSeal);
+    nBar.position.y = 0.024;
+    rateNeedle.add(nBar);
+    g.add(rateNeedle);
+
+    // 4 Flashing Neon Dekatron Scaler Lamps + Red +1,200V Clearing Pushbutton!
+    const dekatronMats = [];
+    for (let d = 0; d < 4; d++) {
+      const dm = new THREE.MeshBasicMaterial({ color: '#ff6428' });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 8, 6), dm);
+      bulb.position.set(0.38 + d * 0.028, 0.96, 0.154);
+      g.add(bulb);
+      dekatronMats.push(dm);
+    }
+    const hvBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.020, 12), this.acornRedKey);
+    hvBtn.rotation.x = Math.PI * 0.5;
+    hvBtn.position.set(0.43, 0.86, 0.156);
+    g.add(hvBtn);
+
+    const events = [
+      {
+        rodX: -0.46,
+        needleRot: -0.25,
+        msg: 'Diffusion Cloud Chamber [`γ → e⁻ + e⁺` Pair Production]: `+1,200 V` clearing pulse sweeps stale mist — a high-energy gamma quantum converts into twin opposite-chirality Larmor spirals in the `1.2 T` Helmholtz field!',
+      },
+      {
+        rodX: -0.39,
+        needleRot: -0.78,
+        msg: 'Diffusion Cloud Chamber [`²¹⁰Po` `5.3 MeV` Alpha Fan + Rutherford Fork]: Needle source plunged inward — dense pearly alpha tracks fan across the isopropanol mist with a sharp `112°` nuclear recoil fork!',
+      },
+      {
+        rodX: -0.46,
+        needleRot: -0.45,
+        msg: 'Diffusion Cloud Chamber [Saturnian Cosmic-Ray Muon + `μ⁺ → e⁺` Decay]: Relativistic ring-plane muons slice the tank as one stopped `μ⁺` decays into a tight Michel positron spiral!',
+      },
+      {
+        rodX: -0.46,
+        needleRot: -0.58,
+        msg: 'Diffusion Cloud Chamber [Neutral Strange `K⁰_S → π⁺ + π⁻` V⁰ Vertex]: Neutral kaon traverses an un-ionized gap from a primary star before splitting into a two-prong pion V-fork with δ-ray curls!',
+      },
+    ];
+
+    let pulseTimer = 0;
+    const PULSE_DUR = 1.25;
+    let targetRodX = -0.46;
+    let targetNeedle = -0.25;
+
+    animators.push((t, dt = 0.016) => {
+      sourceRod.position.x += (targetRodX - sourceRod.position.x) * Math.min(1, dt * 8.5);
+
+      if (pulseTimer > 0) {
+        pulseTimer = Math.max(0, pulseTimer - dt);
+        const el = PULSE_DUR - pulseTimer;
+        hvBtn.position.z = 0.156 - (el < 0.18 ? 0.007 : 0);
+
+        // First 0.16s: show +1,200 V electrostatic clearing flash (`cloudTrackMats[4]`), then fresh tracks condense!
+        trackFloor.material = el < 0.16 ? this.cloudTrackMats[4] : this.cloudTrackMats[eventIdx];
+        wispMat.opacity = el < 0.16 ? 0.10 : Math.min(0.75, (el - 0.16) * 1.1);
+        rateNeedle.rotation.z = targetNeedle - Math.sin(el * 18.0) * Math.exp(-el * 2.5) * 0.35;
+      } else {
+        hvBtn.position.z = 0.156;
+        trackFloor.material = this.cloudTrackMats[eventIdx];
+        wispMat.opacity = 0.38 + 0.15 * Math.sin(t * 1.8 + x);
+        rateNeedle.rotation.z += (targetNeedle - rateNeedle.rotation.z) * Math.min(1, dt * 5.0);
+      }
+
+      // Gently settle & drift 3D mist wisps toward the -78.5 °C cold plate
+      for (let w = 0; w < vaporWisps.length; w++) {
+        const vw = vaporWisps[w];
+        const fall = ((t * 0.35 + w * 0.21) % 1.0) * 0.022;
+        vw.mesh.position.y = vw.baseY - fall;
+        vw.mesh.rotation.y = vw.ang + eventIdx * 0.8 + Math.sin(t * 0.5 + w) * 0.06;
+      }
+
+      // Blink neon Dekatron scaler glow tubes on cosmic-ray counts
+      const countStep = Math.floor(t * (pulseTimer > 0 ? 18 : 3.5));
+      for (let d = 0; d < 4; d++) {
+        dekatronMats[d].color.setHex(((countStep + d) & 3) === 0 ? 0xff9248 : 0x5c1808);
+      }
     });
 
     interactables.push({
       x, y: y + 1.05, z, radius: 2.5,
+      inspectObj: g,
       label: 'Pulse Cloud Chamber Clearing Field',
+      customInspect: {
+        fyOffset: 1.02,
+        pitch: -0.38,
+        dist: 0.88,
+        kicker: 'SUPERSATURATED ISOPROPANOL VAPOR · 1.2 TESLA HELMHOLTZ CLOUD CHAMBER',
+        title: 'Diffusion Cloud Chamber & Geiger–Müller Scaler',
+        operateLabel: 'Pulse +1,200 V Clearing Field [Space]',
+      },
       action: (sound) => {
-        burst = (burst + 1) % this.cloudTrackMats.length;
-        trackFloor.material = this.cloudTrackMats[burst];
-        sound.playSteamHiss(0.07);
-        return 'High-voltage clearing field pulsed across supersaturated isopropanol vapor — fresh cosmic-ray muons & pair-production spirals condense!';
+        eventIdx = (eventIdx + 1) % events.length;
+        const ev = events[eventIdx];
+        targetRodX = ev.rodX;
+        targetNeedle = ev.needleRot;
+        trackFloor.material = this.cloudTrackMats[4]; // instant HV clearing flash!
+        pulseTimer = PULSE_DUR;
+
+        if (sound && typeof sound.playCloudChamberAction === 'function') {
+          sound.playCloudChamberAction(eventIdx);
+        } else if (sound) {
+          sound.playSteamHiss(0.07);
+        }
+        return ev.msg;
       },
     });
     group.add(g);
