@@ -4,8 +4,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=86';
 import { createSolarSystem } from './solarSystem.js?v=82';
-import { BuildingEngine } from './building.js?v=88';
-import { SteampunkPropSystem } from './steampunk.js?v=87';
+import { BuildingEngine } from './building.js?v=89';
+import { SteampunkPropSystem } from './steampunk.js?v=89';
 import { SoundEngine } from './audio.js?v=81';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
@@ -387,7 +387,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=85');
+      const resp = await fetch('data/meta.json?v=89');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -479,7 +479,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=85`)
+      const p = fetch(`data/floor_${floorId}.json?v=89`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -582,6 +582,24 @@ class BakerPorterGame {
       }
 
       this._updateRoomHUD(true);
+      if ((via === 'lift' || via === 'compass_219') && this.activeBuilding?.doors) {
+        // Start destination elevator doors shut so they glide open right in front of you upon arrival!
+        const arrivalDoor = this.activeBuilding.doors.find(
+          (d) => d.isElevator && Math.hypot(d.x - x, d.z - z) < 2.6
+        );
+        if (arrivalDoor) {
+          arrivalDoor.openAmount = 0.0;
+          arrivalDoor.targetOpen = 0;
+          arrivalDoor.slid = false;
+          arrivalDoor.forceClosedUntil = performance.now() + 180;
+          if (arrivalDoor.leftLeaf && arrivalDoor.rightLeaf) {
+            arrivalDoor.leftLeaf.scale.x = 1;
+            arrivalDoor.rightLeaf.scale.x = 1;
+            arrivalDoor.leftLeaf.position.x = -arrivalDoor.halfW * 0.5;
+            arrivalDoor.rightLeaf.position.x = arrivalDoor.halfW * 0.5;
+          }
+        }
+      }
       if (this.started) {
         this.achievements.onPositionSample(this.activeFloorId, this.pos.x, this.pos.z, this.currentRoom, this._visitedRooms.size);
       }
@@ -947,8 +965,9 @@ class BakerPorterGame {
         const stop2 = porterLift?.stops.find((s) => s.floor === '2');
         const destX = stop2 ? stop2.x : this.world.orb219.x + 18;
         const destZ = stop2 ? stop2.z : this.world.orb219.z;
-        this.setFloor('2', destX, destZ, Math.PI * 0.5, false, 'compass_219');
-        this.showToast('Floor 2, Porter West. Continue west into the 219 suite.');
+        const destYaw = stop2 ? Math.atan2(-(stop2.outNx || 0), -(stop2.outNz || 1)) : Math.PI * 0.5;
+        this.setFloor('2', destX, destZ, destYaw, false, 'compass_219');
+        this.showToast('Floor 2, Porter West Lift. Step out and continue west into the 219 suite.');
       } else {
         const dx = this.world.orb219.x - this.pos.x;
         const dz = this.world.orb219.z - this.pos.z;
@@ -1722,11 +1741,31 @@ class BakerPorterGame {
       btn.innerHTML = `<span class="lf-code">Floor ${fl.id}${special}${ghostTag}</span><span class="lf-desc">${fl.name}</span>`;
       btn.addEventListener('click', () => {
         modal.classList.add('hidden');
+        if (!this.isTouch) this._tryPointerLock();
         if (fl.id === this.activeFloorId) {
           this.showToast(`Already on Floor ${fl.id}.`);
           return;
         }
-        this.setFloor(fl.id, stop.x, stop.z, null, false, 'lift');
+        const exitYaw = (stop.outNx != null || stop.outNz != null)
+          ? Math.atan2(-(stop.outNx || 0), -(stop.outNz || 0))
+          : null;
+        if (physicalOnly && this.activeBuilding?.doors) {
+          const curStop = lift.stops.find((s) => s.floor === this.activeFloorId);
+          const departDoor = curStop && this.activeBuilding.doors.find(
+            (d) => d.isElevator && Math.hypot(d.x - (curStop.doorX ?? curStop.x), d.z - (curStop.doorZ ?? curStop.z)) < 1.8
+          );
+          if (departDoor) {
+            departDoor.forceClosedUntil = performance.now() + 560;
+            this.sound.playDoorSlide();
+            const depTimer = setTimeout(() => {
+              this.setFloor(fl.id, stop.x, stop.z, exitYaw, false, 'lift');
+              this.showToast(`Arrived at ${fl.name} — step forward to exit the lift.`);
+            }, 260);
+            this._curtainTimers.push(depTimer);
+            return;
+          }
+        }
+        this.setFloor(fl.id, stop.x, stop.z, exitYaw, false, 'lift');
         this.showToast(`Arrived at ${fl.name}.`);
       });
       wrap.appendChild(btn);
@@ -1765,6 +1804,7 @@ class BakerPorterGame {
       classroom: 'Classroom',
       lab: 'Laboratory',
       stairway: 'Ladder Shaft',
+      elevator: 'Passenger Lift',
       restroom: 'Public Rest Room',
       food: 'Food Facility',
       lounge: 'Lounge',
@@ -2039,9 +2079,11 @@ class BakerPorterGame {
 
     // Update pocket-sliding frosted-glass doors (retract cleanly into jambs without sticking past frame!)
     if (this.activeBuilding) {
+      const nowMs = performance.now();
       for (const door of this.activeBuilding.doors) {
         const d = Math.hypot(door.x - this.pos.x, door.z - this.pos.z);
-        door.targetOpen = d < 2.25 ? 1 : 0;
+        const forceShut = door.forceClosedUntil && nowMs < door.forceClosedUntil;
+        door.targetOpen = (!forceShut && d < (door.isElevator ? 2.15 : 2.25)) ? 1 : 0;
         if (door.targetOpen === 1 && !door.slid && door.openAmount < 0.1) {
           door.slid = true;
           this.sound.playDoorSlide();
@@ -2094,6 +2136,8 @@ class BakerPorterGame {
       };
 
       for (const item of this.activeProps.interactables) {
+        if (item.cabOnly && this.currentRoom?.id !== item.cabRoomId) continue;
+        if (item.corrOnly && this.currentRoom?.id === item.cabRoomId) continue;
         const d = Math.hypot(item.x - this.pos.x, item.z - this.pos.z);
         if (d < Math.min(item.radius, 2.75) && d < bestD && hasLineOfSight(item.x, item.z)) {
           bestD = d;
@@ -2184,6 +2228,7 @@ class BakerPorterGame {
       });
       ctx.closePath();
       if (r.is219Suite) ctx.fillStyle = 'rgba(225, 175, 55, 0.55)';
+      else if (r.spaceType === 'elevator') ctx.fillStyle = 'rgba(93, 255, 158, 0.34)';
       else if (r.spaceType === 'corridor') ctx.fillStyle = 'rgba(135, 118, 92, 0.42)';
       else if (r.spaceType === 'auditorium') ctx.fillStyle = 'rgba(145, 72, 78, 0.45)';
       else if (r.spaceType === 'lab') ctx.fillStyle = 'rgba(72, 112, 148, 0.42)';
@@ -2198,7 +2243,7 @@ class BakerPorterGame {
 
       // Highlight exterior spaceship window walls in luminous sky cyan
       for (const e of r.edges) {
-        if (!e.exterior) continue;
+        if (!e.exterior || r.spaceType === 'elevator') continue;
         const [x1, y1] = toPx(e.x1, e.z1);
         const [x2, y2] = toPx(e.x2, e.z2);
         ctx.beginPath();

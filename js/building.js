@@ -426,6 +426,18 @@ export class BuildingEngine {
         roughness: 0.56,
         metalness: 0.06,
       }),
+      elevatorDoorBronze: new THREE.MeshStandardMaterial({
+        map: tex.brassPlateMap,
+        color: '#7a5d3a',
+        roughness: 0.34,
+        metalness: 0.76,
+      }),
+      elevatorDoorRecess: new THREE.MeshStandardMaterial({
+        map: tex.brassPlateMap,
+        color: '#523c23',
+        roughness: 0.42,
+        metalness: 0.68,
+      }),
       sconceGlow: new THREE.MeshBasicMaterial({
         color: '#ffdf9e',
       }),
@@ -553,6 +565,7 @@ export class BuildingEngine {
 
   _pickWallMat(room, isExterior) {
     if (room.is219Suite) return isExterior ? 'suite219ExtWall' : 'suite219Wall';
+    if (room.spaceType === 'elevator') return isExterior ? 'exteriorBrickWall' : 'restroomDoorWood';
     if (room.spaceType === 'auditorium') return 'auditoriumWall';
     if (room.spaceType === 'mechanical' || room.spaceType === 'telecom') return 'mechanicalWall';
     if (isExterior) return 'exteriorBrickWall';
@@ -707,6 +720,7 @@ export class BuildingEngine {
                 const a1 = Math.min(L2 - 0.03, maxMergeW > 2.5 ? Math.max(exOp.t * L2 + exOp.width * 0.5, best.t2 * L2 + best.ow * 0.5) : Math.max(exOp.t * L2 + exOp.width * 0.5, best.t2 * L2 + best.ow * 0.5));
                 exOp.t = ((a0 + a1) * 0.5) / L2;
                 exOp.width = Math.min(maxMergeW, a1 - a0);
+                if (best.kind === 'elevator_door') exOp.kind = 'elevator_door';
                 merged = true;
                 break;
               }
@@ -795,6 +809,7 @@ export class BuildingEngine {
         for (const item of iv) {
           if (merged.length > 0 && item.s0 <= merged[merged.length - 1].s1 + 0.12) {
             merged[merged.length - 1].s1 = Math.max(merged[merged.length - 1].s1, item.s1);
+            if (item.kind === 'elevator_door') merged[merged.length - 1].kind = 'elevator_door';
           } else {
             merged.push({ ...item });
           }
@@ -858,11 +873,13 @@ export class BuildingEngine {
         const bothCorr = rA.spaceType === 'corridor' && rB.spaceType === 'corridor';
         const effKind = (opA.kind === 'open_wall' || opB.kind === 'open_wall')
           ? 'open_wall'
-          : (bothCorr
-              ? 'arch'
-              : ((opA.kind === 'door' || opB.kind === 'door')
-                  ? 'door'
-                  : ((opA.kind === 'orb_arch' || opB.kind === 'orb_arch') ? 'orb_arch' : 'arch')));
+          : ((opA.kind === 'elevator_door' || opB.kind === 'elevator_door' || rA.spaceType === 'elevator' || rB.spaceType === 'elevator')
+              ? 'elevator_door'
+              : (bothCorr
+                  ? 'arch'
+                  : ((opA.kind === 'door' || opB.kind === 'door')
+                      ? 'door'
+                      : ((opA.kind === 'orb_arch' || opB.kind === 'orb_arch') ? 'orb_arch' : 'arch'))));
 
         const perp = Math.max(0.0, (perpA + perpB) * 0.5);
         const dist = Math.hypot(opB.x - opA.x, opB.z - opA.z);
@@ -893,7 +910,7 @@ export class BuildingEngine {
 
       const tx = (opA.x + opB.x) * 0.5;
       const tz = (opA.z + opB.z) * 0.5;
-      if (effKind === 'door') {
+      if (effKind === 'door' || effKind === 'elevator_door') {
         const pk = `${Math.min(opA.ri, opB.ri)}_${Math.max(opA.ri, opB.ri)}`;
         const prev = pairDoorCenters.get(pk) || [];
         if (prev.some(([kx, kz]) => Math.hypot(tx - kx, tz - kz) < 1.45)) continue;
@@ -1233,7 +1250,7 @@ export class BuildingEngine {
             x2 > this.world.spawn.x - 1.5 &&
             Math.abs((z1 + z2) * 0.5 - this.world.spawn.z) < 5.5;
 
-          if (len >= 1.35) {
+          if (len >= 1.35 && room.spaceType !== 'elevator') {
             // Divide into tall dramatic viewport bays (2.1m - 2.6m wide!)
             const bayCount = Math.max(1, Math.floor((len - 0.35) / 2.25));
             const baySpan = (len - 0.4) / bayCount;
@@ -1572,13 +1589,21 @@ export class BuildingEngine {
             } else {
               // Opening! Add transom header above opening + full-depth watertight doorway/archway casing tunnel
               const openPartner = sp.partnerRi != null ? flObj.rooms[sp.partnerRi] : (edge.neighbor != null ? flObj.rooms[edge.neighbor] : null);
-              const isRestroomDoor = room.spaceType === 'restroom' || Boolean(openPartner && openPartner.spaceType === 'restroom');
+              const isElevatorDoor =
+                sp.kind === 'elevator_door' ||
+                room.spaceType === 'elevator' ||
+                Boolean(openPartner && openPartner.spaceType === 'elevator');
+              const isRestroomDoor =
+                !isElevatorDoor &&
+                (room.spaceType === 'restroom' || Boolean(openPartner && openPartner.spaceType === 'restroom'));
               const capH = sp.sharedRoomH || roomH;
-              const openH = isRestroomDoor
-                ? 2.58
-                : (sp.kind === 'open_wall'
-                    ? Math.max(3.62, capH - 0.24)
-                    : (sp.kind === 'orb_arch' ? Math.min(capH - 0.35, 4.8) : (sp.kind === 'arch' ? Math.min(capH - 0.35, 3.35) : 2.58)));
+              const openH = isElevatorDoor
+                ? 2.52
+                : (isRestroomDoor
+                    ? 2.58
+                    : (sp.kind === 'open_wall'
+                        ? Math.max(3.62, capH - 0.24)
+                        : (sp.kind === 'orb_arch' ? Math.min(capH - 0.35, 4.8) : (sp.kind === 'arch' ? Math.min(capH - 0.35, 3.35) : 2.58))));
               if (isStorefrontFoyerSide || isStorefrontRoomSide) {
                 addGeo(
                   wallMat,
@@ -1643,12 +1668,20 @@ export class BuildingEngine {
               if (!doorDedup.has(dKey)) {
                 doorDedup.add(dKey);
                 const isStorefrontDoor = isStorefrontFoyerSide || isStorefrontRoomSide;
-                const trimMat = sp.kind === 'orb_arch' ? 'brassTrim' : (isStorefrontDoor ? 'darkBronzeMullion' : 'woodTrim');
+                const trimMat = sp.kind === 'orb_arch'
+                  ? 'brassTrim'
+                  : ((isStorefrontDoor || isElevatorDoor) ? 'darkBronzeMullion' : 'woodTrim');
                 // Full-depth top lintel soffit, left & right jambs, AND watertight floor bridge sealing the entire wall cavity!
                 addGeo(trimMat, makeOrientedBox(tx, my + openH + 0.04, tz, ow + 0.16, 0.16, tunnelD, angleY));
                 addGeo(trimMat, makeOrientedBox(sx + edge.nx * halfCav, my + openH * 0.5, sz + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
                 addGeo(trimMat, makeOrientedBox(ex + edge.nx * halfCav, my + openH * 0.5, ez + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
-                if (sp.bothCorr) {
+                if (isElevatorDoor) {
+                  // Grooved brass hoistway threshold sill & polished outer brass architrave trim
+                  addGeo('brassTrim', makeOrientedBox(tx, my + 0.010, tz, ow + 0.20, 0.028, tunnelD + 0.10, angleY));
+                  addGeo('brassTrim', makeOrientedBox(tx, my + openH + 0.13, tz, ow + 0.28, 0.07, tunnelD + 0.08, angleY));
+                  addGeo('brassTrim', makeOrientedBox(sx + edge.nx * halfCav, my + openH * 0.5 + 0.04, sz + edge.nz * halfCav, 0.055, openH + 0.18, tunnelD + 0.07, angleY));
+                  addGeo('brassTrim', makeOrientedBox(ex + edge.nx * halfCav, my + openH * 0.5 + 0.04, ez + edge.nz * halfCav, 0.055, openH + 0.18, tunnelD + 0.07, angleY));
+                } else if (sp.bothCorr) {
                   addGeo('terrazzoFloor', makeOrientedBox(tx, my - 0.024, tz, ow + 0.24, 0.06, tunnelD + 0.10, angleY));
                 } else if (sp.kind === 'open_wall') {
                   addGeo('woodTrim', makeOrientedBox(tx, my - 0.018, tz, ow + 0.16, 0.036, tunnelD + 0.06, angleY));
@@ -1656,8 +1689,8 @@ export class BuildingEngine {
                   addGeo('woodTrim', makeOrientedBox(tx, my + 0.008, tz, ow + 0.14, 0.024, tunnelD + 0.04, angleY));
                 }
 
-                // Add parting sliding doors (solid opaque walnut privacy doors for public restrooms; translucent glass elsewhere!)
-                if ((sp.kind === 'door' && ow <= 2.35) || (isRestroomDoor && ow <= 2.45)) {
+                // Add parting sliding doors (brushed bronze hoistway doors for elevators; walnut for restrooms; etched glass elsewhere!)
+                if (isElevatorDoor || (sp.kind === 'door' && ow <= 2.35) || (isRestroomDoor && ow <= 2.45)) {
                   const doorGroup = new THREE.Group();
                   doorGroup.position.set(tx, my, tz);
                   doorGroup.rotation.y = angleY;
@@ -1668,7 +1701,45 @@ export class BuildingEngine {
 
                   const makeSlidingLeaf = (side) => {
                     const leaf = new THREE.Group();
-                    if (isRestroomDoor) {
+                    if (isElevatorDoor) {
+                      // Solid satin-bronze elevator hoistway door with recessed vertical architectural panels & brass astragal!
+                      const slab = new THREE.Mesh(
+                        new THREE.BoxGeometry(halfW - 0.008, leafH, 0.048),
+                        this.materials.elevatorDoorBronze
+                      );
+                      slab.position.set(0, leafH * 0.5, 0);
+                      leaf.add(slab);
+
+                      const pW = Math.max(0.14, halfW - 0.14);
+                      const loH = Math.max(0.42, leafH * 0.34);
+                      const loP = new THREE.Mesh(
+                        new THREE.BoxGeometry(pW, loH, 0.058),
+                        this.materials.elevatorDoorRecess
+                      );
+                      loP.position.set(0, 0.20 + loH * 0.5, 0);
+                      leaf.add(loP);
+
+                      const hiH = Math.max(0.62, leafH * 0.46);
+                      const hiP = new THREE.Mesh(
+                        new THREE.BoxGeometry(pW, hiH, 0.058),
+                        this.materials.elevatorDoorRecess
+                      );
+                      hiP.position.set(0, leafH - 0.16 - hiH * 0.5, 0);
+                      leaf.add(hiP);
+
+                      const kick = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.14, 0.062), this.materials.brassTrim);
+                      kick.position.set(0, 0.07, 0);
+                      leaf.add(kick);
+                      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.07, 0.062), this.materials.brassTrim);
+                      topBar.position.set(0, leafH - 0.035, 0);
+                      leaf.add(topBar);
+                      const midRail = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.055, 0.062), this.materials.brassTrim);
+                      midRail.position.set(0, 0.24 + loH + 0.06, 0);
+                      leaf.add(midRail);
+                      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.048, leafH, 0.066), this.materials.brassTrim);
+                      seam.position.set(-side * (halfW * 0.5 - 0.024), leafH * 0.5, 0);
+                      leaf.add(seam);
+                    } else if (isRestroomDoor) {
                       // 100% opaque solid dark-walnut paneled door for public restrooms!
                       const slab = new THREE.Mesh(
                         new THREE.BoxGeometry(halfW - 0.01, leafH, 0.044),
@@ -1744,7 +1815,7 @@ export class BuildingEngine {
                   // Occasionally mount an engraved brass-framed department transom plaque ABOVE the door lintel
                   // so it remains clearly legible down the hallway even when the glass doors slide open!
                   const partnerRoom = openPartner;
-                  const signSpec = this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW);
+                  const signSpec = isElevatorDoor ? null : this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW);
                   if (signSpec && capH - (openH + 0.14) >= 0.34) {
                     const plaqueW = Math.min(0.86, Math.max(0.44, Math.min(ow - 0.16, ow * 0.62)));
                     const plaqueH = Math.min(capH - openH - 0.18, plaqueW * (224 / 512));
@@ -1782,6 +1853,8 @@ export class BuildingEngine {
                     x: tx,
                     y: my,
                     z: tz,
+                    isElevator: isElevatorDoor,
+                    forceClosedUntil: 0,
                     openAmount: 0,
                     targetOpen: 0,
                     slid: false,
@@ -2393,7 +2466,7 @@ export class BuildingEngine {
       const targetBuckets = isRot319 ? rotBuckets : mainBuckets;
       const shellH = room.is219Suite ? 7.62 : 4.39;
       const innerH = room.is219Suite ? 7.42 : 4.20;
-      const hasShellWindows = (room.edges || []).some((e) => e.exterior && e.len >= 1.45);
+      const hasShellWindows = room.spaceType !== 'elevator' && (room.edges || []).some((e) => e.exterior && e.len >= 1.45);
       const baseWallMat = this._pickWallMat(room, false);
       const extWallMat = this._pickWallMat(room, true);
 
@@ -2763,7 +2836,7 @@ export class BuildingEngine {
         const ox1 = x1 + outNx * 0.03, oz1 = z1 + outNz * 0.03;
         const ox2 = x2 + outNx * 0.03, oz2 = z2 + outNz * 0.03;
 
-        if (len >= 1.45) {
+        if (len >= 1.45 && room.spaceType !== 'elevator') {
           const bayCount = Math.max(1, Math.floor((len - 0.35) / 2.25));
           const baySpan = (len - 0.4) / bayCount;
           const sillH = 0.72;

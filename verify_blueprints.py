@@ -192,7 +192,9 @@ def simulate_building_js_adj(rooms):
                 continue
             both_corr = rooms[oa["ri"]]["spaceType"] == "corridor" and rooms[ob["ri"]]["spaceType"] == "corridor"
             eff = "open_wall" if (oa["kind"] == "open_wall" or ob["kind"] == "open_wall") else (
-                "arch" if both_corr else ("door" if (oa["kind"] == "door" or ob["kind"] == "door") else "arch")
+                "elevator_door" if (oa["kind"] == "elevator_door" or ob["kind"] == "elevator_door") else (
+                    "arch" if both_corr else ("door" if (oa["kind"] == "door" or ob["kind"] == "door") else "arch")
+                )
             )
             perp = max(0.0, 0.5 * (perpA + perpB))
             dist = math.hypot(ob["x"] - oa["x"], ob["z"] - oa["z"])

@@ -532,7 +532,12 @@ export class SteampunkPropSystem {
     }
     for (const lf of (this.world.lifts || [])) {
       const s = lf.stops.find((st) => st.floor === floorId);
-      if (s) reservedPts.push([s.x, s.z]);
+      if (s) {
+        reservedPts.push([s.x, s.z]);
+        if (s.doorX != null && s.doorZ != null) {
+          reservedPts.push([s.doorX + (s.outNx || 0) * 1.25, s.doorZ + (s.outNz || 0) * 1.25]);
+        }
+      }
     }
 
     // 1. Place Landmark Hero Set-Pieces (Grad Lounge, Myst Linking Books, 4 Harmonic Tuning-Fork Relays!)
@@ -670,7 +675,7 @@ export class SteampunkPropSystem {
       }
 
       const isAmenityRoom = room.spaceType === 'restroom' || room.spaceType === 'food';
-      if (room.spaceType === 'stairway' || room.spaceType === 'utility' || (!isAmenityRoom && room.areaSqFt < 85) || (isAmenityRoom && room.areaSqFt < 16)) continue;
+      if (room.spaceType === 'stairway' || room.spaceType === 'elevator' || room.spaceType === 'utility' || (!isAmenityRoom && room.areaSqFt < 85) || (isAmenityRoom && room.areaSqFt < 16)) continue;
 
       const anchor = isAmenityRoom
         ? (this._bestRoomAnchor(room, 0.72, 1.15, floorId) || this._bestRoomAnchor(room, 0.42, 0.78, floorId))
@@ -724,11 +729,11 @@ export class SteampunkPropSystem {
       this._buildStaircase(cur, above, below, st, group, interactables, stairZones, yAt);
     }
 
-    // 4. Vertical Brass Lift Stations
+    // 4. Walk-In Wall Passenger Lifts (Recessed Cabs + Corridor Call Plates)
     for (const lift of (this.world.lifts || [])) {
       const stop = lift.stops.find((s) => s.floor === floorId);
       if (!stop) continue;
-      this._buildLiftStation(stop.x, yAt(stop.x), stop.z, lift, group, animators, interactables);
+      this._buildLiftStation(stop, floorId, lift, group, animators, interactables, yAt);
     }
 
     // 5. The 219 Suite Massive Glowing Orb (Floor 2) + Riemannian signal beacon nearby
@@ -4431,56 +4436,263 @@ export class SteampunkPropSystem {
     group.add(g);
   }
 
-  _buildLiftStation(x, y, z, lift, group, animators, interactables) {
+  _buildLiftStation(stop, floorId, lift, group, animators, interactables, yAt) {
+    const nx = stop.outNx || 0;
+    const nz = stop.outNz || (nx === 0 ? 1 : 0);
+    // Unit tangent pointing RIGHT when standing inside cab facing outward along (nx, nz)
+    const tx = -nz;
+    const tz = nx;
+    const outYaw = Math.atan2(nx, nz);
+    const inYaw = Math.atan2(-nx, -nz);
+
+    const doorX = stop.doorX != null ? stop.doorX : stop.x + nx * 1.1;
+    const doorZ = stop.doorZ != null ? stop.doorZ : stop.z + nz * 1.1;
+    const cab = stop.cab || [stop.x - 1.35, stop.x + 1.35, stop.z - 1.25, stop.z + 1.25];
+    const [xMin, xMax, zMin, zMax] = cab;
+    const cabMidX = (xMin + xMax) * 0.5;
+    const cabMidZ = (zMin + zMax) * 0.5;
+    const yCab = yAt(cabMidX);
+    const yDoor = yAt(doorX);
+
     const g = new THREE.Group();
-    g.position.set(x, y, z);
 
-    const archH = 3.1;
-    for (const side of [-0.98, 0.98]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, archH, 10), this.mats.brass);
-      col.position.set(side, archH * 0.5, 0);
-      g.add(col);
-    }
-    const header = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.24, 0.32), this.mats.brass);
-    header.position.set(0, archH, 0);
-    g.add(header);
+    // Locate matching bronze elevator door built by BuildingEngine to align corridor-side fixtures flush on the hall wall
+    const builtFloor = this.building.builtFloors?.get(floorId);
+    const elevDoor = builtFloor?.doors?.find(
+      (d) => d.isElevator && Math.hypot(d.x - doorX, d.z - doorZ) < 1.6
+    );
+    const halfTunnel = elevDoor
+      ? Math.max(0.11, (elevDoor.x - doorX) * nx + (elevDoor.z - doorZ) * nz)
+      : 0.16;
+    const corrWallX = doorX + nx * (halfTunnel * 2.0 + 0.032);
+    const corrWallZ = doorZ + nz * (halfTunnel * 2.0 + 0.032);
+    const yCorr = yAt(corrWallX);
 
-    const dial = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16, 0, Math.PI), this.mats.plasmaAmber);
-    dial.position.set(0, archH + 0.12, 0.17);
-    g.add(dial);
-    const dialBack = dial.clone();
-    dialBack.rotation.y = Math.PI;
-    dialBack.position.z = -0.17;
-    g.add(dialBack);
+    // Current floor needle angle across semicircular indicator dial (+0.95 rad left -> -0.95 rad right)
+    const stopIdx = Math.max(0, lift.stops.findIndex((s) => s.floor === floorId));
+    const denom = Math.max(1, lift.stops.length - 1);
+    const needleAng = (0.5 - stopIdx / denom) * 1.85;
 
-    const winch = new THREE.Mesh(this.geos.gearMed, this.mats.copper);
-    winch.position.set(0, archH + 0.38, 0);
-    g.add(winch);
+    const makeFloorDial = (radius) => {
+      const dg = new THREE.Group();
+      const bezel = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius + 0.035, radius + 0.035, 0.042, 24, 1, false, 0, Math.PI),
+        this.mats.brass
+      );
+      bezel.rotation.z = -Math.PI * 0.5;
+      bezel.rotation.x = Math.PI * 0.5;
+      dg.add(bezel);
 
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.08, 0.06, 16), this.mats.brass);
-    pad.position.y = 0.03;
-    g.add(pad);
-    const ringGlow = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.035, 8, 28), this.mats.plasmaCyan);
-    ringGlow.rotation.x = Math.PI / 2;
-    ringGlow.position.y = 0.07;
-    g.add(ringGlow);
+      const face = new THREE.Mesh(new THREE.CircleGeometry(radius, 24, 0, Math.PI), this.mats.plasmaAmber);
+      face.position.z = 0.024;
+      dg.add(face);
 
-    animators.push((t, dt) => {
-      winch.rotation.z += dt * 0.75;
-      ringGlow.scale.setScalar(0.97 + 0.035 * Math.sin(t * 2.5));
-    });
+      for (let si = 0; si < lift.stops.length; si++) {
+        const a = Math.PI * 0.5 + (0.5 - si / denom) * 1.85;
+        const pip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.022, 0.055, 0.014),
+          si === stopIdx ? this.mats.copper : this.mats.darkIron
+        );
+        pip.position.set(Math.cos(a) * (radius * 0.78), Math.sin(a) * (radius * 0.78), 0.030);
+        pip.rotation.z = a - Math.PI * 0.5;
+        dg.add(pip);
+      }
+
+      const pivot = new THREE.Group();
+      pivot.position.set(0, 0.02, 0.034);
+      const needle = new THREE.Mesh(new THREE.BoxGeometry(0.022, radius * 0.74, 0.012), this.mats.darkIron);
+      needle.position.y = radius * 0.34;
+      pivot.add(needle);
+      const hub = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), this.mats.brass);
+      pivot.add(hub);
+      pivot.rotation.z = needleAng;
+      dg.add(pivot);
+      return { dg, pivot };
+    };
+
+    // 1. CORRIDOR EXTERIOR: Overhead semicircular floor-indicator dial & brushed-brass call button plate
+    const extDial = makeFloorDial(0.30);
+    extDial.dg.position.set(corrWallX, yCorr + 2.74, corrWallZ);
+    extDial.dg.rotation.y = outYaw;
+    g.add(extDial.dg);
+
+    // Place corridor call button plate beside the bronze door frame (away from narrow corner if asymmetric)
+    const spanRight = Math.abs(tx) > 0.5
+      ? (tx > 0 ? xMax - doorX : doorX - xMin)
+      : (tz > 0 ? zMax - doorZ : doorZ - zMin);
+    const spanLeft = Math.abs(tx) > 0.5
+      ? (tx > 0 ? doorX - xMin : xMax - doorX)
+      : (tz > 0 ? doorZ - zMin : zMax - doorZ);
+    const sideSign = spanRight >= spanLeft ? 1 : -1;
+    const callOffset = 0.82 * sideSign;
+    const callX = corrWallX + tx * callOffset;
+    const callZ = corrWallZ + tz * callOffset;
+
+    const callPlate = new THREE.Group();
+    callPlate.position.set(callX, yCorr + 1.22, callZ);
+    callPlate.rotation.y = outYaw;
+    const cpBack = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.28, 0.028), this.mats.brass);
+    callPlate.add(cpBack);
+    const cpInset = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.034), this.mats.darkIron);
+    callPlate.add(cpInset);
+    const callLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.022, 12), this.mats.plasmaAmber);
+    callLamp.rotation.x = Math.PI * 0.5;
+    callLamp.position.set(0, 0.045, 0.016);
+    callPlate.add(callLamp);
+    const callBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.024, 12), this.mats.copper);
+    callBtn.rotation.x = Math.PI * 0.5;
+    callBtn.position.set(0, -0.035, 0.016);
+    callPlate.add(callBtn);
+    g.add(callPlate);
 
     interactables.push({
-      x, y: y + 1.4, z, radius: 3.2,
-      label: `Use ${lift.name}`,
+      x: callX + nx * 0.16,
+      y: yCorr + 1.22,
+      z: callZ + nz * 0.16,
+      radius: 2.15,
+      corrOnly: true,
+      cabRoomId: stop.roomId,
+      label: `Call ${lift.name}`,
+      action: (sound, game) => {
+        sound.playLiftBell();
+        if (elevDoor) {
+          elevDoor.forceClosedUntil = 0;
+          elevDoor.targetOpen = 1;
+          elevDoor.openAmount = Math.max(elevDoor.openAmount, 0.35);
+        }
+        if (game) game.showToast(`${lift.name} doors open — step inside the cab to select a floor.`);
+        return null;
+      },
+    });
+
+    // 2. WALK-IN CAB INTERIOR: 3-wall brass handrails, warm ceiling dome light, inlaid threshold & floor-selector panel
+    const wallSpecs = [
+      { sideNx: 0, sideNz: -1, x1: xMin + 0.08, z1: zMin + 0.055, x2: xMax - 0.08, z2: zMin + 0.055 }, // north
+      { sideNx: 0, sideNz: 1,  x1: xMin + 0.08, z1: zMax - 0.055, x2: xMax - 0.08, z2: zMax - 0.055 }, // south
+      { sideNx: -1, sideNz: 0, x1: xMin + 0.055, z1: zMin + 0.08, x2: xMin + 0.055, z2: zMax - 0.08 }, // west
+      { sideNx: 1, sideNz: 0,  x1: xMax - 0.055, z1: zMin + 0.08, x2: xMax - 0.055, z2: zMax - 0.08 }, // east
+    ];
+    for (const ws of wallSpecs) {
+      // Skip front doorway wall so handrail wraps the 3 solid cab walls cleanly
+      if (ws.sideNx * nx + ws.sideNz * nz > 0.6) continue;
+      const wLen = Math.hypot(ws.x2 - ws.x1, ws.z2 - ws.z1);
+      if (wLen < 0.45) continue;
+      const wmx = (ws.x1 + ws.x2) * 0.5;
+      const wmz = (ws.z1 + ws.z2) * 0.5;
+      const wAng = Math.atan2(-(ws.z2 - ws.z1), ws.x2 - ws.x1);
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, wLen, 10), this.mats.brass);
+      rail.rotation.z = Math.PI * 0.5;
+      rail.rotation.y = wAng;
+      rail.position.set(wmx, yCab + 0.94, wmz);
+      g.add(rail);
+
+      const dado = new THREE.Mesh(new THREE.BoxGeometry(wLen + 0.04, 0.045, 0.03), this.mats.brass);
+      dado.rotation.y = wAng;
+      dado.position.set(wmx + ws.sideNx * 0.025, yCab + 1.06, wmz + ws.sideNz * 0.025);
+      g.add(dado);
+    }
+
+    // Inlaid brass cab floor border & center compass disc (4mm flush so zero step snag)
+    const cabW = Math.max(1.2, (xMax - xMin) - 0.34);
+    const cabD = Math.max(1.2, (zMax - zMin) - 0.34);
+    const matPlate = new THREE.Mesh(new THREE.BoxGeometry(cabW, 0.005, cabD), this.mats.darkIron);
+    matPlate.position.set(cabMidX, yCab + 0.004, cabMidZ);
+    g.add(matPlate);
+    const medallion = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.007, 20), this.mats.brass);
+    medallion.position.set(cabMidX, yCab + 0.005, cabMidZ);
+    g.add(medallion);
+
+    // Overhead recessed brass & warm milk-glass cab ceiling dome + gentle interior PointLight
+    const ceilH = 3.96;
+    const domeRim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 8, 20), this.mats.brass);
+    domeRim.rotation.x = Math.PI * 0.5;
+    domeRim.position.set(cabMidX, yCab + ceilH, cabMidZ);
+    g.add(domeRim);
+    const domeGlass = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      this.mats.plasmaAmber
+    );
+    domeGlass.rotation.x = Math.PI;
+    domeGlass.position.set(cabMidX, yCab + ceilH + 0.01, cabMidZ);
+    g.add(domeGlass);
+    const cabLight = new THREE.PointLight('#ffd796', 1.35, 5.8, 1.8);
+    cabLight.position.set(cabMidX, yCab + 3.25, cabMidZ);
+    g.add(cabLight);
+
+    // Interior floor-selector control panel mounted on the wider front return wall right beside the elevator door!
+    const frontWallCoord = nx !== 0 ? (nx > 0 ? xMax : xMin) : (nz > 0 ? zMax : zMin);
+    const frontWallX = nx !== 0 ? frontWallCoord - nx * 0.04 : doorX;
+    const frontWallZ = nz !== 0 ? frontWallCoord - nz * 0.04 : doorZ;
+    const panelLatDist = Math.min(Math.max(0.76, Math.max(spanRight, spanLeft) * 0.58), Math.max(spanRight, spanLeft) - 0.24);
+    const panelX = frontWallX + tx * (sideSign * panelLatDist);
+    const panelZ = frontWallZ + tz * (sideSign * panelLatDist);
+
+    const panelGrp = new THREE.Group();
+    panelGrp.position.set(panelX, yDoor + 1.30, panelZ);
+    panelGrp.rotation.y = inYaw;
+
+    const pBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.58, 0.042), this.mats.brass);
+    panelGrp.add(pBox);
+    const pFace = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.52, 0.048), this.mats.darkIron);
+    panelGrp.add(pFace);
+
+    const nStops = lift.stops.length;
+    for (let bi = 0; bi < nStops; bi++) {
+      // Top-to-bottom button order: highest floor at top, lowest at bottom
+      const revIdx = (nStops - 1) - bi;
+      const by = 0.14 - bi * (0.28 / Math.max(1, nStops - 1));
+      const isCur = revIdx === stopIdx;
+      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.028, 14), this.mats.brass);
+      bezel.rotation.x = Math.PI * 0.5;
+      bezel.position.set(-0.03, by, 0.020);
+      panelGrp.add(bezel);
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.021, 0.021, 0.034, 14),
+        isCur ? this.mats.plasmaAmber : this.mats.copper
+      );
+      cap.rotation.x = Math.PI * 0.5;
+      cap.position.set(-0.03, by, 0.022);
+      panelGrp.add(cap);
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.032, 0.028), this.mats.brass);
+      tag.position.set(0.052, by, 0.018);
+      panelGrp.add(tag);
+    }
+    // Framed inspection plate above pushbuttons
+    const cert = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.052), this.mats.brass);
+    cert.position.set(0, 0.215, 0.004);
+    panelGrp.add(cert);
+    g.add(panelGrp);
+
+    // Interior overhead floor-position dial above cab doorway
+    const intDial = makeFloorDial(0.24);
+    intDial.dg.position.set(frontWallX, yDoor + 2.72, frontWallZ);
+    intDial.dg.rotation.y = inYaw;
+    g.add(intDial.dg);
+
+    animators.push((t) => {
+      const wob = Math.sin(t * 1.8) * 0.012;
+      extDial.pivot.rotation.z = needleAng + wob;
+      intDial.pivot.rotation.z = needleAng + wob;
+    });
+
+    // Cab floor-selector interactable (active whenever player stands inside the elevator cab!)
+    interactables.push({
+      x: stop.x,
+      y: yCab + 1.32,
+      z: stop.z,
+      radius: 2.65,
+      cabOnly: true,
+      cabRoomId: stop.roomId,
+      label: `Select Floor (${lift.name})`,
       isLift: true,
       lift,
       action: (sound, game) => {
-        sound.playLiftBell();
+        sound.playSwitchClick?.();
         if (game && game.openLiftModal) game.openLiftModal(lift, true);
         return null;
       },
     });
+
     group.add(g);
   }
 
