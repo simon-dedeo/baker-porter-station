@@ -4531,17 +4531,18 @@ export class SteampunkPropSystem {
     const callPlate = new THREE.Group();
     callPlate.position.set(callX, yCorr + 1.22, callZ);
     callPlate.rotation.y = outYaw;
-    const cpBack = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.28, 0.028), this.mats.brass);
+    const cpBack = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.28, 0.024), this.mats.brass);
     callPlate.add(cpBack);
-    const cpInset = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.034), this.mats.darkIron);
+    const cpInset = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.024), this.mats.darkIron);
+    cpInset.position.z = 0.010;
     callPlate.add(cpInset);
     const callLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.022, 12), this.mats.plasmaAmber);
     callLamp.rotation.x = Math.PI * 0.5;
-    callLamp.position.set(0, 0.045, 0.016);
+    callLamp.position.set(0, 0.045, 0.026);
     callPlate.add(callLamp);
     const callBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.024, 12), this.mats.copper);
     callBtn.rotation.x = Math.PI * 0.5;
-    callBtn.position.set(0, -0.035, 0.016);
+    callBtn.position.set(0, -0.035, 0.026);
     callPlate.add(callBtn);
     g.add(callPlate);
 
@@ -4592,14 +4593,14 @@ export class SteampunkPropSystem {
       g.add(dado);
     }
 
-    // Inlaid brass cab floor border & center compass disc (4mm flush so zero step snag)
+    // Inlaid brass cab floor border & center compass disc (stepped cleanly by >=8mm per tier so zero Z-fight)
     const cabW = Math.max(1.2, (xMax - xMin) - 0.34);
     const cabD = Math.max(1.2, (zMax - zMin) - 0.34);
-    const matPlate = new THREE.Mesh(new THREE.BoxGeometry(cabW, 0.005, cabD), this.mats.darkIron);
-    matPlate.position.set(cabMidX, yCab + 0.004, cabMidZ);
+    const matPlate = new THREE.Mesh(new THREE.BoxGeometry(cabW, 0.008, cabD), this.mats.darkIron);
+    matPlate.position.set(cabMidX, yCab + 0.014, cabMidZ);
     g.add(matPlate);
-    const medallion = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.007, 20), this.mats.brass);
-    medallion.position.set(cabMidX, yCab + 0.005, cabMidZ);
+    const medallion = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.008, 20), this.mats.brass);
+    medallion.position.set(cabMidX, yCab + 0.024, cabMidZ);
     g.add(medallion);
 
     // Overhead recessed brass & warm milk-glass cab ceiling dome + gentle interior PointLight
@@ -4621,8 +4622,8 @@ export class SteampunkPropSystem {
 
     // Interior floor-selector control panel mounted on the wider front return wall right beside the elevator door!
     const frontWallCoord = nx !== 0 ? (nx > 0 ? xMax : xMin) : (nz > 0 ? zMax : zMin);
-    const frontWallX = nx !== 0 ? frontWallCoord - nx * 0.04 : doorX;
-    const frontWallZ = nz !== 0 ? frontWallCoord - nz * 0.04 : doorZ;
+    const frontWallX = nx !== 0 ? frontWallCoord - nx * 0.048 : doorX;
+    const frontWallZ = nz !== 0 ? frontWallCoord - nz * 0.048 : doorZ;
     const panelLatDist = Math.min(Math.max(0.76, Math.max(spanRight, spanLeft) * 0.58), Math.max(spanRight, spanLeft) - 0.24);
     const panelX = frontWallX + tx * (sideSign * panelLatDist);
     const panelZ = frontWallZ + tz * (sideSign * panelLatDist);
@@ -4631,9 +4632,10 @@ export class SteampunkPropSystem {
     panelGrp.position.set(panelX, yDoor + 1.30, panelZ);
     panelGrp.rotation.y = inYaw;
 
-    const pBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.58, 0.042), this.mats.brass);
+    const pBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.58, 0.036), this.mats.brass);
     panelGrp.add(pBox);
-    const pFace = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.52, 0.048), this.mats.darkIron);
+    const pFace = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.52, 0.036), this.mats.darkIron);
+    pFace.position.z = 0.012;
     panelGrp.add(pFace);
 
     const nStops = lift.stops.length;
@@ -4642,24 +4644,24 @@ export class SteampunkPropSystem {
       const revIdx = (nStops - 1) - bi;
       const by = 0.14 - bi * (0.28 / Math.max(1, nStops - 1));
       const isCur = revIdx === stopIdx;
-      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.028, 14), this.mats.brass);
+      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.024, 14), this.mats.brass);
       bezel.rotation.x = Math.PI * 0.5;
-      bezel.position.set(-0.03, by, 0.020);
+      bezel.position.set(-0.03, by, 0.034);
       panelGrp.add(bezel);
       const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.021, 0.021, 0.034, 14),
+        new THREE.CylinderGeometry(0.021, 0.021, 0.028, 14),
         isCur ? this.mats.plasmaAmber : this.mats.copper
       );
       cap.rotation.x = Math.PI * 0.5;
-      cap.position.set(-0.03, by, 0.022);
+      cap.position.set(-0.03, by, 0.042);
       panelGrp.add(cap);
-      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.032, 0.028), this.mats.brass);
-      tag.position.set(0.052, by, 0.018);
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.032, 0.024), this.mats.brass);
+      tag.position.set(0.052, by, 0.030);
       panelGrp.add(tag);
     }
     // Framed inspection plate above pushbuttons
-    const cert = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.052), this.mats.brass);
-    cert.position.set(0, 0.215, 0.004);
+    const cert = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.024), this.mats.brass);
+    cert.position.set(0, 0.215, 0.030);
     panelGrp.add(cert);
     g.add(panelGrp);
 

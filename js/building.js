@@ -285,6 +285,9 @@ export class BuildingEngine {
         map: tex.terrazzoMap,
         roughness: 0.42,
         metalness: 0.08,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       }),
       parquetFloor: new THREE.MeshStandardMaterial({
         map: tex.parquetMap,
@@ -295,6 +298,9 @@ export class BuildingEngine {
         map: tex.labFloorMap,
         roughness: 0.72,
         metalness: 0.14,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
       }),
       suite219Floor: new THREE.MeshStandardMaterial({
         map: tex.parquetMap,
@@ -306,6 +312,9 @@ export class BuildingEngine {
         map: tex.guastavinoMap,
         roughness: 0.76,
         metalness: 0.04,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       }),
       roomCeiling: new THREE.MeshStandardMaterial({
         map: tex.plasterWainscotMap,
@@ -346,7 +355,6 @@ export class BuildingEngine {
         map: tex.brickMap,
         roughness: 0.86,
         metalness: 0.04,
-        side: THREE.DoubleSide,
       }),
       interiorBrickWall: new THREE.MeshStandardMaterial({
         map: tex.brickMap,
@@ -392,6 +400,9 @@ export class BuildingEngine {
         color: '#c9a050',
         roughness: 0.35,
         metalness: 0.78,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       }),
       windowGlass: new THREE.MeshPhysicalMaterial({
         color: '#9ecbff',
@@ -425,6 +436,9 @@ export class BuildingEngine {
         color: '#4b2d18',
         roughness: 0.56,
         metalness: 0.06,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       }),
       elevatorDoorBronze: new THREE.MeshStandardMaterial({
         map: tex.brassPlateMap,
@@ -437,6 +451,9 @@ export class BuildingEngine {
         color: '#523c23',
         roughness: 0.42,
         metalness: 0.68,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       }),
       sconceGlow: new THREE.MeshBasicMaterial({
         color: '#ffdf9e',
@@ -461,14 +478,17 @@ export class BuildingEngine {
         map: tex.bakerQuarryTileMap,
         roughness: 0.38,
         metalness: 0.06,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
       }),
       entranceMatRunner: new THREE.MeshStandardMaterial({
         color: '#25282b',
         roughness: 0.92,
         metalness: 0.02,
         polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
       }),
       darkBronzeMullion: new THREE.MeshStandardMaterial({
         color: '#262927',
@@ -480,7 +500,9 @@ export class BuildingEngine {
         color: '#bdb5a3',
         roughness: 0.72,
         metalness: 0.04,
-        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1,
       }),
       guastavinoDouble: new THREE.MeshStandardMaterial({
         map: tex.guastavinoMap,
@@ -515,6 +537,9 @@ export class BuildingEngine {
         color: '#9e583b',
         roughness: 0.78,
         metalness: 0.06,
+        polygonOffset: true,
+        polygonOffsetFactor: 3,
+        polygonOffsetUnits: 3,
       }),
       hullFoundationStone: new THREE.MeshStandardMaterial({
         map: tex.limestoneMap,
@@ -633,7 +658,7 @@ export class BuildingEngine {
       const cx2 = ax2 + outNx * 0.15, cz2 = az2 + outNz * 0.15;
       const sdx = (ax2 - ax1) / sLen, sdz = (az2 - az1) / sLen;
       const dotC = (-sdz) * outNx + sdx * outNz;
-      for (const [bBot, bTop] of [[-0.18, 0.0], [outTopH - 0.18, outTopH]]) {
+      for (const [bBot, bTop] of [[-0.20, -0.02], [outTopH - 0.18, outTopH]]) {
         addGeo('corniceStone', makeSlopedQuad(cx1, cz1, y0 + bBot, y0 + bTop, cx2, cz2, y1 + bBot, y1 + bTop, outNx, outNz, 0.32, 0.32));
         const gCap = new THREE.BufferGeometry();
         const pCap = new Float32Array([ox1, y0 + bTop, oz1, ox2, y1 + bTop, oz2, cx2, y1 + bTop, cz2, cx1, y0 + bTop, cz1]);
@@ -952,9 +977,11 @@ export class BuildingEngine {
         }
       }
 
-      // Micro-offset corridors vs rooms by 6mm so overlapping CAD threshold polygons never Z-fight
-      const floorBias = room.spaceType === 'corridor' ? 0.006 : 0.0;
-      const ceilBias = room.spaceType === 'corridor' ? -0.006 : 0.0;
+      // Distinct elevation tiers across corridor / utility / room slabs so overlapping CAD thresholds never Z-fight
+      const isCorrSlab = room.spaceType === 'corridor' || room.spaceType === 'stairway' || room.spaceType === 'food';
+      const isLabSlab = room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'restroom' || room.spaceType === 'utility';
+      const floorBias = isCorrSlab ? 0.010 : (room.spaceType === 'elevator' ? 0.006 : (isLabSlab ? 0.004 : 0.0));
+      const ceilBias = (room.spaceType === 'corridor' || room.spaceType === 'stairway') ? -0.012 : 0.0;
 
       // Floor slab
       const floorGeo = new THREE.ShapeGeometry(shape);
@@ -1706,9 +1733,9 @@ export class BuildingEngine {
                   const makeSlidingLeaf = (side) => {
                     const leaf = new THREE.Group();
                     if (isElevatorDoor) {
-                      // Solid satin-bronze elevator hoistway door with recessed vertical architectural panels & brass astragal!
+                      // Solid satin-bronze elevator hoistway door with crisp 12mm proud panels & 20mm brass stiles!
                       const slab = new THREE.Mesh(
-                        new THREE.BoxGeometry(halfW - 0.008, leafH, 0.048),
+                        new THREE.BoxGeometry(halfW - 0.008, leafH, 0.038),
                         this.materials.elevatorDoorBronze
                       );
                       slab.position.set(0, leafH * 0.5, 0);
@@ -1717,7 +1744,7 @@ export class BuildingEngine {
                       const pW = Math.max(0.14, halfW - 0.14);
                       const loH = Math.max(0.42, leafH * 0.34);
                       const loP = new THREE.Mesh(
-                        new THREE.BoxGeometry(pW, loH, 0.058),
+                        new THREE.BoxGeometry(pW, loH, 0.062),
                         this.materials.elevatorDoorRecess
                       );
                       loP.position.set(0, 0.20 + loH * 0.5, 0);
@@ -1725,28 +1752,28 @@ export class BuildingEngine {
 
                       const hiH = Math.max(0.62, leafH * 0.46);
                       const hiP = new THREE.Mesh(
-                        new THREE.BoxGeometry(pW, hiH, 0.058),
+                        new THREE.BoxGeometry(pW, hiH, 0.062),
                         this.materials.elevatorDoorRecess
                       );
                       hiP.position.set(0, leafH - 0.16 - hiH * 0.5, 0);
                       leaf.add(hiP);
 
-                      const kick = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.14, 0.062), this.materials.brassTrim);
+                      const kick = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.14, 0.078), this.materials.brassTrim);
                       kick.position.set(0, 0.07, 0);
                       leaf.add(kick);
-                      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.07, 0.062), this.materials.brassTrim);
+                      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.07, 0.078), this.materials.brassTrim);
                       topBar.position.set(0, leafH - 0.035, 0);
                       leaf.add(topBar);
-                      const midRail = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.055, 0.062), this.materials.brassTrim);
+                      const midRail = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.055, 0.078), this.materials.brassTrim);
                       midRail.position.set(0, 0.24 + loH + 0.06, 0);
                       leaf.add(midRail);
-                      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.048, leafH, 0.066), this.materials.brassTrim);
+                      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.048, leafH, 0.082), this.materials.brassTrim);
                       seam.position.set(-side * (halfW * 0.5 - 0.024), leafH * 0.5, 0);
                       leaf.add(seam);
                     } else if (isRestroomDoor) {
                       // 100% opaque solid dark-walnut paneled door for public restrooms!
                       const slab = new THREE.Mesh(
-                        new THREE.BoxGeometry(halfW - 0.01, leafH, 0.044),
+                        new THREE.BoxGeometry(halfW - 0.01, leafH, 0.038),
                         this.materials.restroomDoorWood
                       );
                       slab.position.set(0, leafH * 0.5, 0);
@@ -1755,7 +1782,7 @@ export class BuildingEngine {
                       const panelW = Math.max(0.14, halfW - 0.15);
                       const lowPanelH = Math.max(0.36, leafH * 0.36 - 0.24);
                       const lowPanel = new THREE.Mesh(
-                        new THREE.BoxGeometry(panelW, lowPanelH, 0.054),
+                        new THREE.BoxGeometry(panelW, lowPanelH, 0.062),
                         this.materials.restroomDoorPanel
                       );
                       lowPanel.position.set(0, 0.22 + lowPanelH * 0.5, 0);
@@ -1763,23 +1790,23 @@ export class BuildingEngine {
 
                       const hiPanelH = Math.max(0.55, leafH * 0.44);
                       const hiPanel = new THREE.Mesh(
-                        new THREE.BoxGeometry(panelW, hiPanelH, 0.054),
+                        new THREE.BoxGeometry(panelW, hiPanelH, 0.062),
                         this.materials.restroomDoorPanel
                       );
                       hiPanel.position.set(0, leafH - 0.12 - hiPanelH * 0.5, 0);
                       leaf.add(hiPanel);
 
                       // Brass kickplate, stiles & vertical push-plate
-                      const kick = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.18, 0.058), this.materials.brassTrim);
+                      const kick = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.18, 0.078), this.materials.brassTrim);
                       kick.position.set(0, 0.09, 0);
                       leaf.add(kick);
-                      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.06, 0.056), this.materials.brassTrim);
+                      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.06, 0.076), this.materials.brassTrim);
                       topBar.position.set(0, leafH - 0.03, 0);
                       leaf.add(topBar);
-                      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.045, leafH, 0.06), this.materials.brassTrim);
+                      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.045, leafH, 0.080), this.materials.brassTrim);
                       seam.position.set(-side * (halfW * 0.5 - 0.022), leafH * 0.5, 0);
                       leaf.add(seam);
-                      const pushPlate = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.26, 0.062), this.materials.brassTrim);
+                      const pushPlate = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.26, 0.084), this.materials.brassTrim);
                       pushPlate.position.set(-side * Math.max(0.08, halfW * 0.5 - 0.09), 1.08, 0);
                       leaf.add(pushPlate);
                     } else {
@@ -2048,18 +2075,21 @@ export class BuildingEngine {
 
       if (!(isAtriumFloor && px > 139.35 && px < 155.15 && pz > -7.30 && pz < 1.92)) {
         let firstHit = 0;
-        for (const d of [0.18, 0.52, 0.92, 1.35, 1.75]) {
+        for (const d of [0.18, 0.52, 0.92, 1.35, 1.75, 2.20]) {
           if (this._findRoomOnFloorAt(flObj, px + outNx * d, pz + outNz * d, room)) {
             firstHit = d;
             break;
           }
         }
         if (firstHit === 0) {
-          // Reject narrow interior alcove/jamb cracks pinched laterally within +-0.52m by rooms on BOTH sides
-          const pinched =
-            Boolean(this._findRoomOnFloorAt(flObj, px + outNx * 0.35 + dx * 0.52, pz + outNz * 0.35 + dz * 0.52)) &&
-            Boolean(this._findRoomOnFloorAt(flObj, px + outNx * 0.35 - dx * 0.52, pz + outNz * 0.35 - dz * 0.52));
-          if (!pinched) exposed = true;
+          // Reject narrow interior doorway/alcove/shaft pockets pinched laterally within +-1.15m by rooms on BOTH sides
+          const hasPlus =
+            Boolean(this._findRoomOnFloorAt(flObj, px + outNx * 0.35 + dx * 0.52, pz + outNz * 0.35 + dz * 0.52)) ||
+            Boolean(this._findRoomOnFloorAt(flObj, px + outNx * 0.45 + dx * 1.12, pz + outNz * 0.45 + dz * 1.12));
+          const hasMinus =
+            Boolean(this._findRoomOnFloorAt(flObj, px + outNx * 0.35 - dx * 0.52, pz + outNz * 0.35 - dz * 0.52)) ||
+            Boolean(this._findRoomOnFloorAt(flObj, px + outNx * 0.45 - dx * 1.12, pz + outNz * 0.45 - dz * 1.12));
+          if (!(hasPlus && hasMinus)) exposed = true;
         } else {
           hitDist = firstHit;
         }
@@ -2197,7 +2227,23 @@ export class BuildingEngine {
         nx = -nx;
         nz = -nz;
       }
-      out.push({ a, b, rawDist, ox1, oz1, ox2, oz2, nx, nz });
+      const omx = (ox1 + ox2) * 0.5;
+      const omz = (oz1 + oz2) * 0.5;
+      // Never bridge directly across an interior room wall or inside a room polygon!
+      if (this._findRoomOnFloorAt(flObj, omx + nx * 0.08, omz + nz * 0.08)) continue;
+      // Keep seam bridge >= 30mm proud of any backing room wall so collinear corners never sit coplanar at 0.0mm
+      const pushOut = this._findRoomOnFloorAt(flObj, omx - nx * 0.02, omz - nz * 0.02) ? 0.032 : 0.0;
+      out.push({
+        a,
+        b,
+        rawDist,
+        ox1: ox1 + nx * pushOut,
+        oz1: oz1 + nz * pushOut,
+        ox2: ox2 + nx * pushOut,
+        oz2: oz2 + nz * pushOut,
+        nx,
+        nz,
+      });
     }
     return out;
   }
@@ -2304,8 +2350,8 @@ export class BuildingEngine {
       // 1. Continuous sloped limestone story cornice along top of story
       const cx1 = ax1 + outNx * 0.15, cz1 = az1 + outNz * 0.15;
       const cx2 = ax2 + outNx * 0.15, cz2 = az2 + outNz * 0.15;
-      const cTop0 = y0 + shellH - 0.002;
-      const cTop1 = y1 + shellH - 0.002;
+      const cTop0 = y0 + shellH - 0.016;
+      const cTop1 = y1 + shellH - 0.016;
       pushBucket(
         edgeBuckets,
         'corniceStone',
@@ -2413,7 +2459,7 @@ export class BuildingEngine {
       }
     };
 
-    const emitHorizontalCavityStrip = (edgeBuckets, ax1, az1, ax2, az2, extNx, extNz, extDepth, shellH, includeSoffit, roofBiasY = -0.012) => {
+    const emitHorizontalCavityStrip = (edgeBuckets, ax1, az1, ax2, az2, extNx, extNz, extDepth, shellH, includeSoffit, roofBiasY = -0.026) => {
       const sLen = Math.hypot(ax2 - ax1, az2 - az1);
       if (sLen < 0.03) return;
       const y1R = baseY + this.getSlopeY(ax1) + shellH + roofBiasY;
@@ -2491,8 +2537,8 @@ export class BuildingEngine {
         }
       }
 
-      // Micro-bias corridor roof slightly (-4mm) below room roofs so overlapping CAD threshold polygons never Z-fight!
-      const roofBias = room.spaceType === 'corridor' ? -0.009 : -0.004;
+      // Offset shell roof cap well below upper-story floor & soffit slabs so stacked courtyards never Z-fight!
+      const roofBias = room.spaceType === 'corridor' ? -0.030 : -0.022;
       const roofGeo = new THREE.ShapeGeometry(shape);
       roofGeo.rotateX(-Math.PI / 2);
       const rPos = roofGeo.attributes.position;
@@ -2518,7 +2564,7 @@ export class BuildingEngine {
 
       // Real interior floor, ceiling & silhouette furnishings inside every windowed perimeter room on other stories!
       if (hasShellWindows) {
-        const inFloorBias = room.spaceType === 'corridor' ? 0.014 : 0.008;
+        const inFloorBias = room.spaceType === 'corridor' ? 0.016 : (room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'utility' ? 0.011 : 0.007);
         const inFloorGeo = new THREE.ShapeGeometry(shape);
         inFloorGeo.rotateX(-Math.PI / 2);
         const ifPos = inFloorGeo.attributes.position;
@@ -2612,6 +2658,13 @@ export class BuildingEngine {
           nArrS[i * 3 + 1] = -1;
         }
         sofGeo.setAttribute('normal', new THREE.BufferAttribute(nArrS, 3));
+        // Flip triangle winding after Z negation so underside soffit normal & winding face strictly downward (-Y)!
+        const sIdx = sofGeo.index.array;
+        for (let i = 0; i < sIdx.length; i += 3) {
+          const tmp = sIdx[i + 1];
+          sIdx[i + 1] = sIdx[i + 2];
+          sIdx[i + 2] = tmp;
+        }
         if (floorId === '2') {
           const { outside: mainSof } = splitGeoByXZBox(sofGeo, 139.50, 155.10, -5.75, 1.82);
           if (mainSof) pushBucket(targetBuckets, 'hullFoundationStone', mainSof);
