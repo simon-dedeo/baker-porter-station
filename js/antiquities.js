@@ -4528,6 +4528,104 @@ function makeNixieChronoscopeTexture(trialIdx = 0) {
   return tex;
 }
 
+function makeWheatstoneTopTexture() {
+  const W = 512, H = 320;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Vulcanized matte-black ebonite top plate with white-filled engraving
+  ctx.fillStyle = '#16171a';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#d8d2c0';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(8, 8, W - 16, H - 16);
+
+  ctx.fillStyle = '#ede6d2';
+  ctx.font = 'bold 13px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('LEEDS & NORTHRUP CO. · PHILADELPHIA · TYPE S TEST SET No. 5300', W * 0.5, 30);
+
+  // 5 Decade Dial Arcs: Ratio Multiplier + ×1000, ×100, ×10, ×1 OHMS!
+  const dials = [
+    [82, 128, 'MULTIPLY BY'],
+    [186, 114, '1000 Ω'],
+    [282, 114, '100 Ω'],
+    [378, 114, '10 Ω'],
+    [456, 178, '1 Ω'],
+  ];
+  for (const [dx, dy, lbl] of dials) {
+    ctx.fillStyle = '#ede6d2';
+    ctx.font = 'bold 10.5px "Courier New", monospace';
+    ctx.fillText(lbl, dx, dy - 42);
+    for (let st = 0; st < 10; st++) {
+      const a = -Math.PI * 0.78 + (st / 9) * Math.PI * 1.56;
+      const sx = dx + Math.sin(a) * 30;
+      const sy = dy - Math.cos(a) * 30;
+      ctx.fillStyle = '#d4a64a';
+      ctx.beginPath(); ctx.arc(sx, sy, 4.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // Engraved Wheatstone diamond circuit diagram at lower-left
+  ctx.strokeStyle = '#d8d2c0';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(156, 226); ctx.lineTo(206, 200); ctx.lineTo(256, 226); ctx.lineTo(206, 252); ctx.closePath();
+  ctx.moveTo(206, 200); ctx.lineTo(206, 252);
+  ctx.stroke();
+  ctx.fillStyle = '#ede6d2';
+  ctx.font = 'bold 10px "Courier New", monospace';
+  ctx.fillText('BA', 62, 286);
+  ctx.fillText('GA', 124, 286);
+  ctx.fillText('X1 — UNKNOWN Rx — X2', 330, 286);
+  ctx.textAlign = 'left';
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeGalvanometerScaleTexture() {
+  const W = 512, H = 96;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Warm backlit ground-glass / celluloid zero-center millimeter scale (50 - 0 - 50)
+  ctx.fillStyle = '#f4ecd4';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#4a3618';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(3, 3, W - 6, H - 6);
+
+  const cx = W * 0.5;
+  ctx.font = 'bold 13px "Courier New", monospace';
+  ctx.textAlign = 'center';
+  for (let mm = -50; mm <= 50; mm += 2) {
+    const x = cx + (mm / 50) * 224;
+    const isTen = mm % 10 === 0;
+    const isFive = mm % 5 === 0;
+    const h = isTen ? 26 : isFive ? 18 : 11;
+    ctx.strokeStyle = mm === 0 ? '#b42018' : (mm < 0 ? '#8c241c' : '#1b2430');
+    ctx.lineWidth = isTen ? 2.0 : 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x, H - 12);
+    ctx.lineTo(x, H - 12 - h);
+    ctx.stroke();
+    if (isTen) {
+      ctx.fillStyle = mm === 0 ? '#b42018' : '#1b2028';
+      ctx.fillText(String(Math.abs(mm)), x, 34);
+    }
+  }
+  ctx.fillStyle = '#5c4422';
+  ctx.font = 'bold 9.5px Georgia, serif';
+  ctx.fillText('D’ARSONVAL SUSPENDED-MIRROR GALVANOMETER · MICROAMPERES NULL', cx, 16);
+  ctx.textAlign = 'left';
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -4561,6 +4659,8 @@ export class AntiquitySystem {
     this.opticalBreadboardMat = new THREE.MeshStandardMaterial({ map: makeOpticalBreadboardTexture(), roughness: 0.44, metalness: 0.56 });
     this.tachiStimMats = [0, 1, 2, 3].map((t) => new THREE.MeshStandardMaterial({ map: makeTachistoscopeStimulusTexture(t), roughness: 0.55, side: THREE.DoubleSide }));
     this.tachiNixieMats = [0, 1, 2, 3, 4].map((t) => new THREE.MeshBasicMaterial({ map: makeNixieChronoscopeTexture(t) }));
+    this.wheatstoneTopMat = new THREE.MeshStandardMaterial({ map: makeWheatstoneTopTexture(), roughness: 0.42, metalness: 0.16 });
+    this.galvScaleMat = new THREE.MeshBasicMaterial({ map: makeGalvanometerScaleTexture() });
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
     this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
@@ -7233,51 +7333,216 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const table = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.80, 0.72), this.mats.oak);
+    // 1. Quartersawn Oak Metrology Table + NBS Manganin Standard Resistor & Weston Cell!
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.80, 0.74), this.mats.oak);
     table.position.y = 0.40;
     g.add(table);
 
-    // Polished mahogany Leeds & Northrup decade resistance box with 5 brass dials
-    const bridgeBox = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.30), this.mats.mahogany);
-    bridgeBox.position.set(-0.20, 0.87, 0.06);
+    // NBS Bifilar Manganin Standard Resistor Cylinder & Weston Cadmium Cell at rear-left
+    const stdCell = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.11), this.mats.mahogany);
+    stdCell.position.set(-0.42, 0.86, -0.18);
+    g.add(stdCell);
+    const manganinCan = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.13, 16), this.mats.brass);
+    manganinCan.position.set(-0.22, 0.865, -0.20);
+    g.add(manganinCan);
+
+    // 2. Leeds & Northrup Type S Mahogany & Engraved Black Ebonite Decade Bridge Box (-X)!
+    const bridgeBox = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.33), this.mats.mahogany);
+    bridgeBox.position.set(-0.22, 0.87, 0.08);
     g.add(bridgeBox);
-    const eboniteTop = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.015, 0.27), this.charcoalKey);
-    eboniteTop.position.set(-0.20, 0.945, 0.06);
+    const eboniteTop = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.305), this.wheatstoneTopMat);
+    eboniteTop.rotation.x = -Math.PI * 0.5;
+    eboniteTop.position.set(-0.22, 0.942, 0.08);
     g.add(eboniteTop);
-    for (let d = 0; d < 4; d++) {
-      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.028, 12), this.mats.brass);
-      dial.position.set(-0.35 + d * 0.10, 0.965, 0.05);
-      g.add(dial);
+
+    // 5 Articulated Laminated-Copper Brush Decade Switches (Ratio + 1000, 100, 10, 1 Ω)
+    const dialOffsets = [
+      [-0.38, 0.04], [-0.28, 0.03], [-0.19, 0.03], [-0.10, 0.03], [-0.02, 0.09],
+    ];
+    const decadeKnobs = [];
+    dialOffsets.forEach(([dx, dz], idx) => {
+      const kGrp = new THREE.Group();
+      kGrp.position.set(dx, 0.955, dz);
+      const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.052), this.mats.copper);
+      wiper.position.z = -0.010;
+      kGrp.add(wiper);
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.024, 14), this.charcoalKey);
+      knob.position.y = 0.010;
+      kGrp.add(knob);
+      g.add(kGrp);
+      decadeKnobs.push({ grp: kGrp, targetY: (idx - 2) * 0.45 });
+    });
+
+    // 2 Spring Telegraph Tap Keys (`BA` Battery & `GA` Galvanometer) + Brass Binding Posts!
+    const tapKeys = [];
+    for (let k = 0; k < 2; k++) {
+      const kp = new THREE.Group();
+      kp.position.set(-0.40 + k * 0.065, 0.946, 0.195);
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.004, 0.048), this.mats.brass);
+      strap.position.z = 0.016;
+      kp.add(strap);
+      const button = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 12), this.charcoalKey);
+      button.position.set(0, 0.008, 0.032);
+      kp.add(button);
+      g.add(kp);
+      tapKeys.push(kp);
+    }
+    for (let bp = 0; bp < 4; bp++) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.022, 10), this.mats.brass);
+      post.position.set(-0.14 + bp * 0.048, 0.952, 0.21);
+      g.add(post);
     }
 
-    // Tall suspended-coil mirror galvanometer on tripod leveling screws (+X)
-    const galvBase = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.05, 14), this.mats.darkIron);
-    galvBase.position.set(0.28, 0.825, -0.04);
+    // 3. Tall D’Arsonval Suspended-Coil Mirror Galvanometer (+X, Rear) + Lamp-and-Scale Readout (+X, Front)!
+    const galvBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.045, 16), this.mats.darkIron);
+    galvBase.position.set(0.28, 0.822, -0.10);
     g.add(galvBase);
-    const galvChamber = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.22, 14), this.mats.brass);
-    galvChamber.position.set(0.28, 0.96, -0.04);
-    g.add(galvChamber);
-    const suspensionTube = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.28, 8), this.mats.brass);
-    suspensionTube.position.set(0.28, 1.21, -0.04);
-    g.add(suspensionTube);
-    const mirrorSpot = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), this.mats.plasmaCyan);
-    mirrorSpot.position.set(0.28, 0.97, 0.048);
-    g.add(mirrorSpot);
+    for (let lv = 0; lv < 3; lv++) {
+      const a = (lv / 3) * Math.PI * 2;
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 8), this.mats.brass);
+      foot.position.set(0.28 + Math.cos(a) * 0.125, 0.815, -0.10 + Math.sin(a) * 0.125);
+      g.add(foot);
+    }
 
-    let nulled = false;
-    animators.push((t) => {
-      mirrorSpot.position.x = 0.28 + (nulled ? 0 : Math.sin(t * 2.8 + z) * 0.032);
+    const galvChamber = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.20, 18), this.mats.brass);
+    galvChamber.position.set(0.28, 0.945, -0.10);
+    g.add(galvChamber);
+    const suspensionTube = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.27, 12), this.mats.brass);
+    suspensionTube.position.set(0.28, 1.18, -0.10);
+    g.add(suspensionTube);
+
+    // Visible front circular glass window + suspended rotating silvered mirror & copper coil (`galvCoil`)!
+    const galvWindow = new THREE.Mesh(new THREE.CircleGeometry(0.056, 16), this.glassSplitter);
+    galvWindow.position.set(0.28, 0.955, -0.016);
+    g.add(galvWindow);
+    const galvCoil = new THREE.Group();
+    galvCoil.position.set(0.28, 0.955, -0.045);
+    const coilRect = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.058, 0.008), this.mats.copper);
+    galvCoil.add(coilRect);
+    const concMirror = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.005, 14), this.mats.mercury);
+    concMirror.rotation.x = Math.PI * 0.5;
+    concMirror.position.y = 0.042;
+    galvCoil.add(concMirror);
+    g.add(galvCoil);
+
+    // Front Lamp-and-Scale Translucent `50–0–50` Millimeter Scale Hood + Collimator Lamp + Moving Hairline Light-Spot!
+    const scalePost = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.18, 10), this.mats.darkIron);
+    scalePost.position.set(0.28, 0.89, 0.20);
+    g.add(scalePost);
+    const projLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.09, 12), this.mats.brass);
+    projLamp.rotation.x = Math.PI * 0.5;
+    projLamp.position.set(0.28, 0.915, 0.16);
+    g.add(projLamp);
+
+    const scaleFrame = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.078, 0.018), this.mats.mahogany);
+    scaleFrame.position.set(0.28, 1.005, 0.21);
+    g.add(scaleFrame);
+    const scaleFace = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.064), this.galvScaleMat);
+    scaleFace.position.set(0.28, 1.005, 0.221);
+    g.add(scaleFace);
+
+    const spotGrp = new THREE.Group();
+    spotGrp.position.set(0.28, 1.005, 0.223);
+    const spotMat = new THREE.MeshBasicMaterial({ color: '#78ffbe' });
+    const spotDisc = new THREE.Mesh(new THREE.CircleGeometry(0.016, 14), spotMat);
+    spotGrp.add(spotDisc);
+    const spotHairline = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.032, 0.002), this.charcoalKey);
+    spotHairline.position.z = 0.001;
+    spotGrp.add(spotHairline);
+    g.add(spotGrp);
+
+    const bridgeStates = [
+      {
+        dials: [-0.52, -1.05, -0.35, -1.05, -0.35], // Ratio ×0.1, 1-4-1-4 => 141.4 / 1413.5 Ω NULL!
+        steadyX: 0.0,
+        kickX: 0.11,
+        isNull: true,
+        msg: 'Leeds & Northrup Type S Wheatstone Bridge [Exact Null · `R_x = 1,413.5 Ω`]: `BA` and `GA` keys tapped — D’Arsonval mirror hairline damps dead-center on `0.0 µA`!',
+      },
+      {
+        dials: [-0.95, -0.52, 0.18, -1.40, -1.05],
+        steadyX: -0.105,
+        kickX: 0.09,
+        isNull: false,
+        msg: 'Leeds & Northrup Type S Wheatstone Bridge [Murray Loop Conduit Test · `-29.0 mm`]: Ratio arm `×0.01` localizes harmonic-relay cable resistance along Porter’s spine!',
+      },
+      {
+        dials: [0.0, -1.05, -1.40, -1.40, -1.40], // NBS 1,000.0 Ω Manganin Standard exact null!
+        steadyX: 0.0,
+        kickX: -0.10,
+        isNull: true,
+        msg: 'Leeds & Northrup Type S Wheatstone Bridge [NBS `1,000.00 Ω` Manganin Standard]: Critical Ayrton shunt damping brings the mirror spot to a razor-sharp zero lock!',
+      },
+      {
+        dials: [0.0, -0.70, -1.05, -1.40, -0.70],
+        steadyX: 0.135,
+        kickX: -0.08,
+        isNull: false,
+        msg: 'Leeds & Northrup Type S Wheatstone Bridge [Unbalanced `+38.5 mm`]: Decade wipers step to `2,102 Ω` — suspended coil twists right under `+14.2 µA` bridge imbalance!',
+      },
+    ];
+
+    let stateIdx = 3; // start unbalanced (+38.5 mm) so first press balances dead-center on 1,413.5 Ω!
+    let swingTimer = 0;
+    const SWING_DUR = 1.45;
+
+    animators.push((t, dt = 0.016) => {
+      const st = bridgeStates[stateIdx];
+      for (const dk of decadeKnobs) {
+        dk.grp.rotation.y += (dk.targetY - dk.grp.rotation.y) * Math.min(1, dt * 9.5);
+      }
+
+      let offset = st.steadyX;
+      if (swingTimer > 0) {
+        swingTimer = Math.max(0, swingTimer - dt);
+        const el = SWING_DUR - swingTimer;
+
+        // Sequential BA (0.18..0.48s) and GA (0.26..0.52s) brass tap-key depression!
+        tapKeys[0].rotation.x = (el > 0.16 && el < 0.50) ? 0.14 : 0;
+        tapKeys[1].rotation.x = (el > 0.25 && el < 0.54) ? 0.14 : 0;
+
+        // Realistic underdamped D'Arsonval torsion-ribbon oscillation around target point!
+        const oscT = Math.max(0, el - 0.24);
+        offset = st.steadyX + st.kickX * Math.exp(-oscT * 3.4) * Math.cos(oscT * 15.0);
+      } else {
+        tapKeys[0].rotation.x = 0;
+        tapKeys[1].rotation.x = 0;
+        if (!st.isNull) {
+          offset += Math.sin(t * 2.4 + z) * 0.008;
+        }
+      }
+
+      spotGrp.position.x = 0.28 + offset;
+      galvCoil.rotation.y = offset * 2.2; // optical lever = 2θ!
+      spotMat.color.setHex(Math.abs(offset) < 0.012 ? 0x6dffb8 : 0xffbe58);
     });
 
     interactables.push({
       x, y: y + 1.0, z, radius: 2.4,
+      inspectObj: g,
       label: 'Balance Wheatstone Decade Bridge',
+      customInspect: {
+        fyOffset: 0.96,
+        pitch: -0.20,
+        dist: 0.90,
+        kicker: 'LEEDS & NORTHRUP No. 5300 · PRECISION RESISTANCE METROLOGY & D’ARSONVAL NULL',
+        title: 'Wheatstone Decade Bridge & Mirror Galvanometer',
+        operateLabel: 'Dial Decades & Tap BA/GA Keys [Space]',
+      },
       action: (sound) => {
-        nulled = !nulled;
-        sound.playClockTick();
-        return nulled
-          ? 'Wheatstone bridge balanced at R_x = 1,413.5 Ω — mirror galvanometer light-spot settles dead-center at zero microamperes.'
-          : 'Bridge tap key released — galvanometer suspension oscillates gently across the frosted scale.';
+        stateIdx = (stateIdx + 1) % bridgeStates.length;
+        const st = bridgeStates[stateIdx];
+        st.dials.forEach((ang, idx) => {
+          decadeKnobs[idx].targetY = ang;
+        });
+        swingTimer = SWING_DUR;
+
+        if (sound && typeof sound.playWheatstoneAction === 'function') {
+          sound.playWheatstoneAction(stateIdx);
+        } else if (sound) {
+          sound.playClockTick();
+        }
+        return st.msg;
       },
     });
     group.add(g);

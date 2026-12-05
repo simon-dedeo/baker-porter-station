@@ -1836,6 +1836,61 @@ export class SoundEngine {
     }
   }
 
+  playWheatstoneAction(mode = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Laminated phosphor-bronze wiper switch stepping across brass decade studs
+    for (let s = 0; s < 5; s++) {
+      const st = t + s * 0.036;
+      const stud = this.ctx.createOscillator();
+      const sg = this.ctx.createGain();
+      stud.type = 'triangle';
+      stud.frequency.setValueAtTime(2150 + (s % 3) * 290, st);
+      stud.frequency.exponentialRampToValueAtTime(520, st + 0.015);
+      sg.gain.setValueAtTime(0.038, st);
+      sg.gain.exponentialRampToValueAtTime(0.0005, st + 0.018);
+      stud.connect(sg);
+      sg.connect(this.master);
+      stud.start(st);
+      stud.stop(st + 0.020);
+    }
+
+    // 2. Sequential BA (Battery) + GA (Galvanometer) spring tap-key contact clicks!
+    [0.21, 0.29].forEach((ofs, idx) => {
+      const st = t + ofs;
+      const key = this.ctx.createOscillator();
+      const kg = this.ctx.createGain();
+      key.type = 'square';
+      key.frequency.setValueAtTime(idx === 0 ? 920 : 1280, st);
+      key.frequency.exponentialRampToValueAtTime(240, st + 0.022);
+      kg.gain.setValueAtTime(0.045, st);
+      kg.gain.exponentialRampToValueAtTime(0.0005, st + 0.025);
+      key.connect(kg);
+      kg.connect(this.master);
+      key.start(st);
+      key.stop(st + 0.028);
+    });
+
+    // 3. Null-detector audio tone (pure zero-beat lock on balanced modes 0 & 2; off-null beat on 1 & 3!)
+    const isNull = mode === 0 || mode === 2;
+    const freqs = isNull ? [523.25, 1046.5] : (mode === 3 ? [466.16, 473.5] : [415.30, 423.0]);
+    freqs.forEach((f, idx) => {
+      const st = t + 0.31;
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, st);
+      og.gain.setValueAtTime(0.0008, st);
+      og.gain.linearRampToValueAtTime(idx === 0 ? 0.032 : 0.020, st + 0.02);
+      og.gain.exponentialRampToValueAtTime(0.0004, st + 0.44);
+      osc.connect(og);
+      og.connect(this.master);
+      osc.start(st);
+      osc.stop(st + 0.46);
+    });
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;
