@@ -260,6 +260,9 @@ export function createSolarSystem(scene, textures) {
   neptunePivot.add(neptuneBody);
 
   // 7. Drifting Solar System Asteroid Belt & Cosmic Dust sailing past the Baker-Porter Starship!
+  // Station envelope (including wings & spars): X in [-160, +169], Z in [-58, +58], Y in [-11, +22].
+  // Every east-to-west drift lane (y, z) stays strictly outside Z in [-82, +85] x Y in [-34, +46]
+  // so no asteroid can ever clip or pass through any room, courtyard, roof, or navigation spar!
   const rockCount = 160;
   const rockGeo = new THREE.DodecahedronGeometry(1.0, 0);
   const rockMat = new THREE.MeshStandardMaterial({
@@ -274,12 +277,24 @@ export function createSolarSystem(scene, textures) {
   const asteroidData = [];
   const dummy = new THREE.Object3D();
   for (let i = 0; i < rockCount; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const dist = 145 + Math.random() * 240;
-    const x = Math.cos(angle) * dist * 1.25;
-    const z = Math.sin(angle) * dist * 0.85;
-    const y = (Math.random() - 0.5) * 90 + 12;
+    const x = (Math.random() * 2 - 1) * 380;
     const scale = 0.8 + Math.random() * 3.8;
+    const pad = scale * 1.2 + 2.0;
+    let y;
+    let z;
+    if (i % 4 !== 0) {
+      // Port (north, z <= -84) & starboard (south, z >= +87) horizon lanes clearly visible out windows
+      const southSide = (i % 2 === 0);
+      const radialZ = 86 + pad + Math.random() * 215;
+      z = southSide ? radialZ : -radialZ;
+      y = (Math.random() - 0.45) * 96 + 8;
+    } else {
+      // High-zenith (y >= +48) & deep-nadir (y <= -36) lanes passing safely over/under the hull
+      z = (Math.random() * 2 - 1) * 190;
+      y = (i % 8 === 0)
+        ? -(36 + pad + Math.random() * 44)
+        : (48 + pad + Math.random() * 52);
+    }
     const rotSpeed = [(Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6];
     const driftSpeed = 2.5 + Math.random() * 5.0;
     asteroidData.push({ x, y, z, scale, rx: Math.random() * 6, ry: Math.random() * 6, rotSpeed, driftSpeed });
