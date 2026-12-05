@@ -3409,6 +3409,116 @@ function makeLispMachineScreenTexture(pane = 0) {
   return tex;
 }
 
+function makeIBM029CardTexture(cardIdx = 0) {
+  const W = 640, H = 280;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Classic IBM 5081 80-column cream manila Hollerith card stock
+  ctx.fillStyle = '#ebdcB4';
+  ctx.fillRect(0, 0, W, H);
+
+  // Upper-left diagonal corner cut (dark backing shadow)
+  ctx.fillStyle = '#1b1d22';
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(34, 0); ctx.lineTo(0, 34);
+  ctx.closePath();
+  ctx.fill();
+
+  const specs = [
+    {
+      stripe: '#b62d26',
+      dept: 'CARNEGIE MELLON COMPUTATION CENTER · IBM 360/67 TSS',
+      code: '//BAKER219 JOB (CMU,SCS),\'SIMON.H\',CLASS=A,MSGLEVEL=(1,1)      00010',
+    },
+    {
+      stripe: '#c48320',
+      dept: 'RAND / CARNEGIE TECH · INFORMATION PROCESSING LANGUAGE V (IPL-V)',
+      code: 'J100  9-1   10H0      J4    9-2   J30   0     IPL-V SUBGOAL    00020',
+    },
+    {
+      stripe: '#265c96',
+      dept: 'PORTER HALL NUMERICAL ANALYSIS · FORTRAN IV (G1 COMPILER)',
+      code: '      CALL ZETA0(0.5D0, 14.13472514D0, LOCK, IERR)             BP219',
+    },
+    {
+      stripe: '#237848',
+      dept: 'ALAN J. PERLIS · CARNEGIE TECH COMPUTATION CENTER ARCHIVE',
+      code: 'C     EPIGRAM 1: ONE MAN\'S CONSTANT IS ANOTHER MAN\'S VARIABLE. 00040',
+    },
+  ];
+  const sp = specs[cardIdx % specs.length];
+
+  // Colored top edge stripe (classic JCL / source deck color band)
+  ctx.fillStyle = sp.stripe;
+  ctx.fillRect(34, 4, W - 40, 14);
+
+  // Top IBM 029 wire-matrix interpreter print line along top edge!
+  ctx.fillStyle = '#1e2229';
+  ctx.font = 'bold 11.5px "Courier New", monospace';
+  const padded = sp.code.padEnd(80, ' ');
+  for (let col = 0; col < 68; col++) {
+    const ch = padded[col];
+    if (ch !== ' ') {
+      ctx.fillText(ch, 26 + col * 8.8, 32);
+    }
+  }
+
+  // Fine brown/sepia IBM 5081 row numbers (0..9) & column ruler
+  ctx.fillStyle = 'rgba(92, 66, 30, 0.72)';
+  ctx.font = '8.5px "Courier New", monospace';
+  for (let col = 1; col <= 68; col += 5) {
+    ctx.fillText(String(col), 24 + (col - 1) * 8.8, 66);
+  }
+  ctx.font = 'bold 8.5px "Helvetica Neue", sans-serif';
+  ctx.fillText(sp.dept, 180, H - 8);
+  ctx.fillText('IBM 5081', 24, H - 8);
+
+  // 12 punch rows: 12 (y=42), 11 (y=57), 0 (y=74), 1..9 (y=92..236)
+  const rowY = [42, 57, 74, 92, 110, 128, 146, 164, 182, 200, 218, 236];
+  for (let r = 2; r < 12; r++) {
+    const digit = String(r - 2);
+    ctx.fillStyle = 'rgba(92, 66, 30, 0.52)';
+    ctx.font = '9px "Courier New", monospace';
+    for (let c0 = 0; c0 < 68; c0 += 2) {
+      ctx.fillText(digit, 26 + c0 * 8.8, rowY[r] + 8);
+    }
+  }
+
+  // Authentic EBCDIC rectangular punch holes for every non-blank character!
+  const ebcdicPunches = (ch) => {
+    const u = ch.toUpperCase();
+    if (u === ' ') return [];
+    if (u >= 'A' && u <= 'I') return [0, 2 + (u.charCodeAt(0) - 64)]; // Zone 12 + 1..9
+    if (u >= 'J' && u <= 'R') return [1, 2 + (u.charCodeAt(0) - 73)]; // Zone 11 + 1..9
+    if (u >= 'S' && u <= 'Z') return [2, 3 + (u.charCodeAt(0) - 82)]; // Zone 0  + 2..9
+    if (u >= '0' && u <= '9') return [2 + (u.charCodeAt(0) - 48)];    // Digit 0..9
+    if (u === '/') return [2, 3];
+    if (u === '.') return [0, 5, 10];
+    if (u === '(') return [0, 7, 10];
+    if (u === ')') return [1, 7, 10];
+    if (u === ',') return [2, 5, 10];
+    if (u === '\'') return [7, 10];
+    if (u === '=') return [8, 10];
+    if (u === '-') return [1];
+    if (u === ':') return [4, 10];
+    return [1, 4, 10];
+  };
+
+  ctx.fillStyle = '#14161a';
+  for (let col = 0; col < 68; col++) {
+    const holes = ebcdicPunches(padded[col]);
+    const x = 25 + col * 8.8;
+    for (const hr of holes) {
+      ctx.fillRect(x, rowY[hr], 5.2, 11.5);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function makeHornbostelBlueprintTexture(variant = 0) {
   const W = 512, H = 360;
   const c = makeCanvas(W, H);
@@ -3751,6 +3861,7 @@ export class AntiquitySystem {
     this.nextScreenMats = [0, 1, 2, 3].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
     this.cloudTrackMats = [0, 1, 2].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
     this.lispScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
+    this.ibm029CardMats = [0, 1, 2, 3].map((c) => new THREE.MeshStandardMaterial({ map: makeIBM029CardTexture(c), roughness: 0.78, metalness: 0.02 }));
     this.nextMagnesium = new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.38, metalness: 0.42 });
     this.ibmBlueSteel = new THREE.MeshStandardMaterial({ color: '#38587a', roughness: 0.48, metalness: 0.34 });
     this.petWhiteSteel = new THREE.MeshStandardMaterial({ color: '#e6e4dc', roughness: 0.42, metalness: 0.22 });
@@ -6468,46 +6579,210 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Classic blue-steel & grey pedestal keypunch console
+    // 1. Eliot Noyes 1964 IBM System/360 Blue-Steel & Pebble-Grey Keypunch Console + Chad Box!
     const pedRight = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.72, 0.58), this.ibmBlueSteel);
     pedRight.position.set(0.36, 0.36, 0);
     g.add(pedRight);
+    const chadBox = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.24), this.charcoalKey);
+    chadBox.position.set(0.15, 0.44, 0.02);
+    g.add(chadBox);
     const legLeft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.56), this.ibmBlueSteel);
     legLeft.position.set(-0.48, 0.36, 0);
     g.add(legLeft);
-    const tableSlab = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.045, 0.64), this.platinumPlastic);
+    const modesty = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.42, 0.03), this.ibmBlueSteel);
+    modesty.position.set(-0.06, 0.48, -0.24);
+    g.add(modesty);
+    const tableSlab = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.045, 0.65), this.platinumPlastic);
     tableSlab.position.set(-0.04, 0.74, 0.02);
     g.add(tableSlab);
 
-    // Upper card-transport housing (hopper -> punch station -> reading station -> stacker)
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.42, 0.28), this.platinumPlastic);
-    upper.position.set(-0.04, 0.97, -0.12);
+    // 2. Upper Card-Transport Housing (Hopper +X -> Punch Station -> Reading Station -> Stacker -X)
+    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.43, 0.26), this.platinumPlastic);
+    upper.position.set(-0.04, 0.975, -0.13);
     g.add(upper);
-    const blueVisor = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.14, 0.03), this.ibmBlueSteel);
-    blueVisor.position.set(-0.04, 1.08, 0.025);
+    const blueVisor = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.13, 0.032), this.ibmBlueSteel);
+    blueVisor.position.set(-0.04, 1.105, 0.008);
     g.add(blueVisor);
 
-    // Card hopper (+X) & angled stacker (-X) holding manila 80-column card decks
-    const hopperDeck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.09), this.manilaMat);
-    hopperDeck.position.set(0.24, 1.02, 0.04);
+    // Sloped brushed-steel card-bed track running right-to-left across front of housing
+    const cardBed = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.13, 0.028), this.mats.mercury);
+    cardBed.position.set(-0.04, 0.905, 0.014);
+    g.add(cardBed);
+
+    // Center Program-Drum Circular Window + Rotating Aluminum Format-Control Drum!
+    const drumBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.018, 18), this.charcoalKey);
+    drumBezel.rotation.x = Math.PI * 0.5;
+    drumBezel.position.set(-0.04, 1.105, 0.022);
+    g.add(drumBezel);
+    const progDrum = new THREE.Group();
+    progDrum.position.set(-0.04, 1.105, 0.020);
+    const drumCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.052, 14), this.manilaMat);
+    progDrum.add(drumCyl);
+    const drumStripe = new THREE.Mesh(new THREE.BoxGeometry(0.080, 0.014, 0.014), this.crimsonSeal);
+    progDrum.add(drumStripe);
+    g.add(progDrum);
+    const drumGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.050, 0.006, 18), this.glassSplitter);
+    drumGlass.rotation.x = Math.PI * 0.5;
+    drumGlass.position.set(-0.04, 1.105, 0.032);
+    g.add(drumGlass);
+
+    // Illuminated Column 1–80 Magnifier Window + Sweeping Red Column Pointer!
+    const colBack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, 0.028, 0.008),
+      new THREE.MeshBasicMaterial({ color: '#fff2c2' })
+    );
+    colBack.position.set(-0.04, 1.022, 0.024);
+    g.add(colBack);
+    const colNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.026, 0.012), this.acornRedKey);
+    colNeedle.position.set(0.005, 1.022, 0.028);
+    g.add(colNeedle);
+
+    // 3. Card Hopper (+X), Reciprocating Punch-Die & Interpreter Head, Reading Station & Angled Stacker (-X)!
+    const hopperFrame = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.16, 0.105), this.charcoalKey);
+    hopperFrame.position.set(0.27, 1.02, 0.045);
+    g.add(hopperFrame);
+    const hopperDeck = new THREE.Mesh(new THREE.BoxGeometry(0.178, 0.135, 0.082), this.manilaMat);
+    hopperDeck.position.set(0.27, 1.02, 0.052);
     g.add(hopperDeck);
-    const stackerDeck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.09), this.manilaMat);
-    stackerDeck.position.set(-0.30, 1.00, 0.04);
+    const hopperPlate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.012), this.mats.mercury);
+    hopperPlate.position.set(0.27, 1.03, 0.098);
+    g.add(hopperPlate);
+
+    // Punch station (+0.085) with reciprocating electromagnetic punch-die block & acrylic shield!
+    const punchHousing = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.135, 0.055), this.charcoalKey);
+    punchHousing.position.set(0.085, 0.935, 0.038);
+    g.add(punchHousing);
+    const punchHead = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.055, 0.062), this.mats.mercury);
+    punchHead.position.set(0.085, 0.955, 0.044);
+    g.add(punchHead);
+    const punchGuard = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.095, 0.012), this.glassSplitter);
+    punchGuard.position.set(0.085, 0.915, 0.072);
+    g.add(punchGuard);
+
+    // Reading/Duplicating station (-0.115) showing the previously punched 80-column card
+    const readCard = new THREE.Mesh(new THREE.PlaneGeometry(0.186, 0.082), this.ibm029CardMats[3]);
+    readCard.position.set(-0.125, 0.905, 0.031);
+    g.add(readCard);
+    const readGuide = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.125, 0.045), this.charcoalKey);
+    readGuide.position.set(-0.04, 0.91, 0.038);
+    g.add(readGuide);
+
+    // Live stepping 80-column Hollerith card traveling from Hopper (+0.24) -> Punch (+0.085) -> Stacker (-0.31)!
+    let cardIdx = 0;
+    const liveCard = new THREE.Mesh(new THREE.PlaneGeometry(0.188, 0.083), this.ibm029CardMats[0]);
+    liveCard.position.set(0.085, 0.905, 0.035);
+    g.add(liveCard);
+
+    // Angled Left Card Stacker (-X) with top punched card visible!
+    const stackerDeck = new THREE.Mesh(new THREE.BoxGeometry(0.184, 0.115, 0.086), this.manilaMat);
+    stackerDeck.position.set(-0.31, 1.00, 0.048);
     stackerDeck.rotation.z = 0.15;
     g.add(stackerDeck);
+    const stackerFace = new THREE.Mesh(new THREE.PlaneGeometry(0.182, 0.081), this.ibm029CardMats[2]);
+    stackerFace.position.set(-0.31, 1.005, 0.093);
+    stackerFace.rotation.z = 0.15;
+    g.add(stackerFace);
 
-    // Cantilevered numeric/alphanumeric keypunch keyboard unit on right front
-    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.22), this.ibmBlueSteel);
-    kb.position.set(0.16, 0.79, 0.20);
+    // 4. Cantilevered IBM 029 Keyboard + Top Toggle Switch Bar (AUTO FEED / PRINT / AUTO DUP / PROG SEL)
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.056, 0.22), this.ibmBlueSteel);
+    kb.position.set(0.15, 0.79, 0.205);
     kb.rotation.x = 0.14;
     g.add(kb);
 
+    const toggles = [];
+    for (let sw = 0; sw < 5; sw++) {
+      const bat = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.018, 0.014), this.petWhiteSteel);
+      bat.position.set(0.03 + sw * 0.058, 0.832, 0.115);
+      bat.rotation.x = sw % 2 === 0 ? -0.22 : 0.22;
+      g.add(bat);
+      toggles.push(bat);
+    }
+
+    const kbRows = [];
+    for (let kr = 0; kr < 4; kr++) {
+      const row = new THREE.Mesh(
+        new THREE.BoxGeometry(kr === 3 ? 0.20 : 0.31, 0.014, 0.022),
+        kr === 0 ? this.petWhiteSteel : this.charcoalKey
+      );
+      row.position.set(0.15, 0.822 - kr * 0.004, 0.152 + kr * 0.032);
+      row.rotation.x = 0.14;
+      g.add(row);
+      kbRows.push(row);
+    }
+
+    const cards = [
+      'IBM 029 Keypunch [CMU Computation Center JCL]: `FEED–REG–PUNCH`! Columns 1–72 punched `//BAKER219 JOB (CMU,SCS),\'SIMON.H\',CLASS=A` for the IBM 360/67!',
+      'IBM 029 Keypunch [Newell & Simon IPL-V Deck]: Punched list-processing routine `J100  9-1  10H0  J4  9-2  J30` onto cream IBM 5081 card stock!',
+      'IBM 029 Keypunch [Porter Hall FORTRAN IV]: Stamped & interpreted `      CALL ZETA0(0.5D0, 14.13472514D0, LOCK, IERR)` with EBCDIC zone punches!',
+      'IBM 029 Keypunch [Alan Perlis ALGOL / Epigram Comment Card]: Punched `C     EPIGRAM 1: ONE MAN\'S CONSTANT IS ANOTHER MAN\'S VARIABLE.` into the stacker!',
+    ];
+
+    let punchTimer = 0;
+    const CYCLE_DUR = 1.25;
+
+    animators.push((t, dt = 0.016) => {
+      if (punchTimer > 0) {
+        punchTimer = Math.max(0, punchTimer - dt);
+        const p = 1.0 - punchTimer / CYCLE_DUR; // 0 -> 1 across card feed, 80-col stepping & stacker eject!
+
+        // Discrete 16-step escapement ratchet across the card bed (+0.23 -> -0.24)
+        const quantP = p < 0.84 ? Math.floor((p / 0.84) * 16) / 16 : 1.0;
+        if (p < 0.84) {
+          liveCard.position.x = 0.21 - quantP * 0.34;
+          liveCard.position.y = 0.905;
+          liveCard.rotation.z = 0;
+        } else {
+          // Eject & flip cleanly into angled left card stacker!
+          const ep = (p - 0.84) / 0.16;
+          liveCard.position.x = -0.13 - ep * 0.18;
+          liveCard.position.y = 0.905 + ep * 0.098;
+          liveCard.rotation.z = ep * 0.15;
+        }
+
+        // Reciprocating electromagnetic punch-die hammer + rotating Program Drum + Column 1..80 needle!
+        const hammer = p < 0.84 ? Math.abs(Math.sin(p * Math.PI * 16)) * 0.018 : 0;
+        punchHead.position.y = 0.955 - hammer;
+        progDrum.rotation.y = quantP * Math.PI * 2.0;
+        colNeedle.position.x = 0.008 - quantP * 0.096;
+
+        for (let kr = 0; kr < kbRows.length; kr++) {
+          const dip = p < 0.84 ? Math.max(0, Math.sin(t * 34.0 + kr * 1.9)) * 0.0032 : 0;
+          kbRows[kr].position.y = (0.822 - kr * 0.004) - dip;
+        }
+      } else {
+        punchHead.position.y = 0.955;
+        liveCard.position.set(0.085, 0.905, 0.035);
+        liveCard.rotation.z = 0;
+        colNeedle.position.x = -0.04;
+      }
+    });
+
     interactables.push({
       x, y: y + 1.02, z, radius: 2.5,
+      inspectObj: g,
       label: 'Punch 80-Column Program Card (IBM 029)',
+      customInspect: {
+        fyOffset: 0.97,
+        pitch: -0.12,
+        dist: 0.96,
+        kicker: 'CMU COMPUTATION CENTER · 80-COLUMN EBCDIC HOLLERITH DECK',
+        title: 'IBM 029 Printing Card Keypunch',
+        operateLabel: 'Feed & Punch Next Card [Space]',
+      },
       action: (sound) => {
-        sound.playLeverClunk();
-        return 'IBM 029 Keypunch: FEED–REG–PUNCH! Column 7–72 stamped “      CALL ZETA(0.5D0, 14.134725D0)” across fresh Hollerith manila stock.';
+        const prevIdx = cardIdx;
+        cardIdx = (cardIdx + 1) % this.ibm029CardMats.length;
+        readCard.material = this.ibm029CardMats[prevIdx];
+        stackerFace.material = this.ibm029CardMats[(prevIdx + 3) % this.ibm029CardMats.length];
+        liveCard.material = this.ibm029CardMats[cardIdx];
+        toggles[cardIdx % toggles.length].rotation.x *= -1;
+        punchTimer = CYCLE_DUR;
+        if (sound && typeof sound.playKeypunchAction === 'function') {
+          sound.playKeypunchAction(cardIdx);
+        } else if (sound) {
+          sound.playLeverClunk();
+        }
+        return cards[cardIdx];
       },
     });
     group.add(g);

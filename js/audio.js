@@ -1299,6 +1299,73 @@ export class SoundEngine {
     });
   }
 
+  playKeypunchAction(cardIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Heavy IBM 029 FEED + REG card-registration solenoid thunk
+    const reg = this.ctx.createOscillator();
+    const rg = this.ctx.createGain();
+    reg.type = 'sawtooth';
+    reg.frequency.setValueAtTime(165, t);
+    reg.frequency.exponentialRampToValueAtTime(48, t + 0.055);
+    rg.gain.setValueAtTime(0.085, t);
+    rg.gain.exponentialRampToValueAtTime(0.0008, t + 0.065);
+    reg.connect(rg);
+    rg.connect(this.master);
+    reg.start(t);
+    reg.stop(t + 0.07);
+
+    // 2. Rapid 11-stroke electromagnetic punch-die & dot-matrix interpreter clatter across columns 1..80!
+    const cadence = 0.052;
+    for (let k = 0; k < 11; k++) {
+      const st = t + 0.085 + k * cadence + ((k + cardIdx) % 3 === 0 ? 0.009 : 0);
+      // Punch-die punch snap
+      const die = this.ctx.createOscillator();
+      const dg = this.ctx.createGain();
+      die.type = 'square';
+      die.frequency.setValueAtTime(1420 + ((k * 197 + cardIdx * 83) % 520), st);
+      die.frequency.exponentialRampToValueAtTime(220, st + 0.022);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1150;
+      bp.Q.value = 1.8;
+      dg.gain.setValueAtTime(0.052, st);
+      dg.gain.exponentialRampToValueAtTime(0.0006, st + 0.026);
+      die.connect(bp);
+      bp.connect(dg);
+      dg.connect(this.master);
+      die.start(st);
+      die.stop(st + 0.028);
+
+      // Escapement ratchet tick
+      const esc = this.ctx.createOscillator();
+      const eg = this.ctx.createGain();
+      esc.type = 'triangle';
+      esc.frequency.setValueAtTime(3100, st + 0.014);
+      eg.gain.setValueAtTime(0.022, st + 0.014);
+      eg.gain.exponentialRampToValueAtTime(0.0005, st + 0.024);
+      esc.connect(eg);
+      eg.connect(this.master);
+      esc.start(st + 0.014);
+      esc.stop(st + 0.026);
+    }
+
+    // 3. Column-80 release & angled card-stacker flip snap
+    const relT = t + 0.085 + 11 * cadence + 0.03;
+    const rel = this.ctx.createOscillator();
+    const lg = this.ctx.createGain();
+    rel.type = 'triangle';
+    rel.frequency.setValueAtTime(540, relT);
+    rel.frequency.exponentialRampToValueAtTime(135, relT + 0.05);
+    lg.gain.setValueAtTime(0.065, relT);
+    lg.gain.exponentialRampToValueAtTime(0.0006, relT + 0.055);
+    rel.connect(lg);
+    lg.connect(this.master);
+    rel.start(relT);
+    rel.stop(relT + 0.06);
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;
