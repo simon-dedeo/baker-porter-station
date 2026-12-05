@@ -1253,6 +1253,52 @@ export class SoundEngine {
     });
   }
 
+  playLispMachineAction(pane = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Chorded Micro Switch Hall-effect Space-Cadet bucky-bit keystrokes (Hyper + Meta + Eval)
+    [0.0, 0.032, 0.074].forEach((ofs, idx) => {
+      const st = t + ofs;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(idx === 2 ? 1320 : 1780 - idx * 210, st);
+      osc.frequency.exponentialRampToValueAtTime(260, st + 0.018);
+      g.gain.setValueAtTime(0.052, st);
+      g.gain.exponentialRampToValueAtTime(0.0006, st + 0.022);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(st);
+      osc.stop(st + 0.024);
+    });
+
+    // 2. Symbolics Genera console beep / Ephemeral Garbage-Collector scavenger pulse
+    const seq =
+      pane === 0 ? [587.33, 880.0] :                 // Listener eval lock: D5 -> A5
+      pane === 1 ? [659.25, 783.99, 987.77] :        // Zmacs Meta-X compile triad
+      pane === 2 ? [523.25, 659.25, 587.33, 783.99] :// Soar / ACT-R chunk firing
+                   [440.0, 554.37, 659.25, 880.0, 1108.73]; // Ephemeral GC flip sweep!
+    seq.forEach((f, i) => {
+      const st = t + 0.11 + i * 0.046;
+      const beep = this.ctx.createOscillator();
+      const bg = this.ctx.createGain();
+      beep.type = pane === 3 ? 'sawtooth' : 'square';
+      beep.frequency.setValueAtTime(f, st);
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.value = 2100;
+      bg.gain.setValueAtTime(0.0008, st);
+      bg.gain.linearRampToValueAtTime(0.034, st + 0.005);
+      bg.gain.exponentialRampToValueAtTime(0.0005, st + 0.048);
+      beep.connect(flt);
+      flt.connect(bg);
+      bg.connect(this.master);
+      beep.start(st);
+      beep.stop(st + 0.052);
+    });
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

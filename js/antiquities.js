@@ -3181,65 +3181,228 @@ function makeCloudChamberTexture(burst = 0) {
 }
 
 function makeLispMachineScreenTexture(pane = 0) {
-  const W = 440, H = 560;
+  const W = 480, H = 624;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
-  // Crisp paper-white portrait Lisp Machine display
-  ctx.fillStyle = '#f2f4ee';
+  const PAP = '#f3f5ee', INK = '#111417', MID = '#686e74', HIL = '#d7ddd2';
+
+  // Crisp 1-bit paper-white portrait Lisp Machine display
+  ctx.fillStyle = PAP;
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#121518';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(6, 6, W - 12, H - 12);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(5, 5, W - 10, H - 10);
 
-  // Inverse top listener title bar
-  ctx.fillStyle = '#121518';
-  ctx.fillRect(12, 12, W - 24, 26);
-  ctx.fillStyle = '#f2f4ee';
-  ctx.font = 'bold 13px "Courier New", monospace';
-  ctx.fillText(pane % 2 === 0 ? 'Symbolics / CMU Spice Lisp Listener 1' : 'Zmacs Inspector — #<ORB-RESONATOR 219>', 20, 30);
+  const drawTitle = (y, text) => {
+    ctx.fillStyle = INK;
+    ctx.fillRect(10, y, W - 20, 24);
+    ctx.fillStyle = PAP;
+    ctx.font = 'bold 12px "Courier New", monospace';
+    ctx.fillText(text, 16, y + 16);
+  };
 
-  ctx.fillStyle = '#121518';
-  ctx.font = 'bold 13px "Courier New", monospace';
-  const lines = pane % 2 === 0
-    ? [
-        'Command: (describe \'baker-porter:station)',
-        '',
-        'BAKER-PORTER:STATION is an external symbol:',
-        '  EPOCH:        10000-AD',
-        '  CREW-ABOARD:  1 (GRAD-LOUNGE-SLEEPER)',
-        '  RELAYS:       (:PHIL :STAT :CEE :HIST)',
-        '',
-        '=> (defun riemann-lock (t-zero)',
-        '     (declare (optimize (speed 3)))',
-        '     (let ((z (zeta (complex 0.5d0 t-zero))))',
-        '       (values (abs z) :locked)))',
-        'RIEMANN-LOCK',
-        '=> (riemann-lock 14.13472514d0)',
-        '1.24d-11',
-        ':LOCKED',
-        '',
-        '[Mouse-L: Inspect  Mouse-M: Eval  Meta-.]',
-      ]
-    : [
-        'INSPECTING #<SUITE-219-CONTAINMENT #x41FE0>',
-        '--------------------------------------------',
-        '0  CLASS:         #<STANDARD-CLASS ORB>',
-        '1  HARMONICS:     #(14.1347 21.0220 25.0108)',
-        '2  VAULT-TILES:   :GUASTAVINO-HERRINGBONE',
-        '3  SHUTTLE-DEST:  "Miami Gaiasphere"',
-        '4  BBOARD-SMILEY: ":-)"',
-        '',
-        'Stack Frame 4: (WAIT-FOR-FOUR-RELAYS)',
-        'Stack Frame 3: (HOLD-CONTAINMENT-FIELD)',
-        'Stack Frame 2: (LISP-TOP-LEVEL)',
-      ];
-  lines.forEach((ln, i) => ctx.fillText(ln, 20, 64 + i * 25));
+  if (pane % 4 === 0) {
+    // PANE 0: Dynamic Lisp Listener (CMU Spice Lisp / Genera 8.1) + Mouse-Sensitive Presentation
+    drawTitle(10, 'Dynamic Lisp Listener 1 — CMU Spice Lisp / Genera 8.1');
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 12px "Courier New", monospace';
+    const lines = [
+      'Command: (describe \'baker-porter:suite-219)',
+      'BAKER-PORTER:SUITE-219 is an external symbol',
+      '  in #<PACKAGE "BAKER-PORTER">:',
+      '  EPOCH:        10000-AD  (:SATURN-RING-ORBIT)',
+      '  RELAYS:       (:PHIL :STAT :CEE :HIST)',
+      '',
+      '=> (defun riemann-lock (t-zero)',
+      '     (declare (optimize (speed 3) (safety 0)))',
+      '     (let ((z (zeta (complex 0.5d0 t-zero))))',
+      '       (values (abs z) :phase-locked)))',
+      'RIEMANN-LOCK',
+      '=> (riemann-lock 14.134725141734693d0)',
+      '1.1842d-15',
+      ':PHASE-LOCKED',
+    ];
+    lines.forEach((ln, i) => ctx.fillText(ln, 18, 56 + i * 22));
 
-  // Bottom mouse documentation who-line bar
-  ctx.fillStyle = '#121518';
-  ctx.fillRect(12, H - 38, W - 24, 26);
-  ctx.fillStyle = '#f2f4ee';
-  ctx.fillText('03-Dec 10000 AD  USER: NAPPING  GC: IDLE', 20, H - 20);
+    // Mouse-sensitive presentation box around live Lisp object!
+    ctx.fillStyle = HIL;
+    ctx.fillRect(18, 368, W - 36, 32);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(18, 368, W - 36, 32);
+    ctx.fillStyle = INK;
+    ctx.fillText('#<SUITE-219-ORB :HARMONICS 4 #o77410219>', 26, 389);
+
+    // Inline 1-bit bitmapped phase-portrait graphics pane inside Listener!
+    ctx.strokeRect(18, 412, W - 36, 132);
+    ctx.font = '11px "Courier New", monospace';
+    ctx.fillText('BitBlt Graphics Stream — Critical-Line Phase Lock:', 28, 430);
+    ctx.beginPath();
+    for (let x = 0; x <= 400; x += 3) {
+      const u = x / 400;
+      const py = 492 - Math.sin(u * Math.PI * 7) * 36 * Math.exp(-u * 1.15);
+      if (x === 0) ctx.moveTo(36 + x, py); else ctx.lineTo(36 + x, py);
+    }
+    ctx.stroke();
+  } else if (pane % 4 === 1) {
+    // PANE 1: Zmacs Split Window — Lisp Buffer + Ivory / 3600 Tagged Stack Disassembly
+    drawTitle(10, 'Zmacs (Lisp) — baker:>suite-219>orb-resonator.lisp *');
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 11.5px "Courier New", monospace';
+    const code = [
+      ';;; -*- Mode: LISP; Syntax: Common-Lisp; Package: BP -*-',
+      '(defmethod stabilize-vault ((v guastavino-dome)',
+      '                            &key (harmonics 4))',
+      '  "Hold Hornbostel terracotta arch under ring tide."',
+      '  (loop for freq across #(14.1347 21.0220 25.0108 30.4249)',
+      '        for ch from 0 below harmonics',
+      '        collect (tune-conduit v ch freq) into locks',
+      '        finally (return (values locks :sealed))))',
+    ];
+    code.forEach((ln, i) => ctx.fillText(ln, 16, 54 + i * 22));
+    // Highlight matching outer parens!
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(15, 62, 9, 17);
+    ctx.strokeRect(348, 194, 9, 17);
+
+    drawTitle(242, 'Disassembly — #<Compiled-Method STABILIZE-VAULT> (36-Bit)');
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 11.5px "Courier New", monospace';
+    const asm = [
+      '0000: ENTRY: 2 REQUIRED, :HARMONICS KEY',
+      '0002: PUSH-CONSTANT   \'#(14.1347 21.0220 25.0108 30.4249)',
+      '0004: PUSH-LOCAL      FP|3          ; HARMONICS (fixnum 4)',
+      '0006: AREF-1-TAGGED   D-STACK       ; hardware bounds+tag check',
+      '0009: CALL-3-PUSH     #\'TUNE-CONDUIT',
+      '0012: CDR-NEXT        L0006         ; zero-overhead CDR-code!',
+      '0015: PUSH-CONSTANT   \':SEALED',
+      '0017: RETURN-MULTIPLE 2',
+      '',
+      'Meta-X Compile Buffer => 0 warnings, 18 macro-words.',
+    ];
+    asm.forEach((ln, i) => ctx.fillText(ln, 16, 286 + i * 23));
+  } else if (pane % 4 === 2) {
+    // PANE 2: Baker Hall Cognitive Lab — Newell's Soar 5 + Anderson's ACT-R Inspector!
+    drawTitle(10, 'Soar 5.2 Goal-Impasse Graph — Allen Newell (Baker 335)');
+    // Crisp 1-bit decision-cycle boxes & impasse arrows
+    const nodes = [
+      [28, 50, 122, 36, 'S1: Hold-Station'],
+      [182, 50, 126, 36, 'Impasse: Op-Tie'],
+      [338, 50, 118, 36, 'S2: Eval-Relays'],
+      [104, 114, 134, 36, 'O4: Tune-Zeta-14'],
+      [268, 114, 152, 36, 'Chunk-47 Learned!'],
+    ];
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = INK;
+    ctx.beginPath();
+    ctx.moveTo(150, 68); ctx.lineTo(182, 68);
+    ctx.moveTo(308, 68); ctx.lineTo(338, 68);
+    ctx.moveTo(396, 86); ctx.lineTo(344, 114);
+    ctx.moveTo(245, 86); ctx.lineTo(171, 114);
+    ctx.stroke();
+    for (const [nx, ny, nw, nh, lbl] of nodes) {
+      ctx.fillStyle = lbl.includes('Chunk') ? HIL : PAP;
+      ctx.fillRect(nx, ny, nw, nh);
+      ctx.strokeRect(nx, ny, nw, nh);
+      ctx.fillStyle = INK;
+      ctx.font = 'bold 10.5px "Courier New", monospace';
+      ctx.fillText(lbl, nx + 7, ny + 22);
+    }
+    ctx.font = 'bold 11.5px "Courier New", monospace';
+    ctx.fillText('Decision Cycle #94,210: (sp chunk*47 :chunk', 18, 176);
+    ctx.fillText('  (state <s> ^orb-phase 14.1347 ^relays 4) -->', 18, 196);
+    ctx.fillText('  (<s> ^operator <o> + = >)) ; universal subgoaling!', 18, 216);
+
+    drawTitle(238, 'ACT-R 4.0 Declarative Chunk Inspector — J. R. Anderson');
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 11.5px "Courier New", monospace';
+    const actr = [
+      'CHUNK: BAKER-CORRIDOR-SLOPE-1914',
+      '  ISA:              ARCHITECTURAL-TRACE',
+      '  ARCHITECT:        HENRY-HORNBOSTEL',
+      '  BASE-ACTIVATION:  B_i = ln(sum t_j^-0.5) = 4.182',
+      '  SPREADING-ACT:    sum(W_k * S_ki)        = +1.490',
+      '  RETRIEVAL-LATENCY: F * exp(-A_i)         = 142 ms',
+      '',
+      'Production Fired: RECALL-SUITE-219-COMBINATION',
+      '  Utility P*G - C = 18.64 bits/sec  [MATCHED]',
+    ];
+    actr.forEach((ln, i) => ctx.fillText(ln, 18, 282 + i * 25));
+  } else {
+    // PANE 3: Flavor / CLOS Class Graph + Ephemeral Garbage Collector Scavenger!
+    drawTitle(10, 'Flavor Examiner & Ephemeral GC — #<FLAVOR SUITE-219-ORB>');
+    const flv = [
+      [22, 54, 132, 34, 'VANILLA-FLAVOR'],
+      [182, 54, 144, 34, 'HARMONIC-MIXIN'],
+      [182, 106, 144, 34, 'HORNBOSTEL-ARCH'],
+      [348, 80, 110, 38, 'SUITE-219-ORB'],
+    ];
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(154, 71); ctx.lineTo(182, 71);
+    ctx.moveTo(154, 71); ctx.lineTo(182, 123);
+    ctx.moveTo(326, 71); ctx.lineTo(348, 99);
+    ctx.moveTo(326, 123); ctx.lineTo(348, 99);
+    ctx.stroke();
+    for (const [fx, fy, fw, fh, fn] of flv) {
+      ctx.fillStyle = fn === 'SUITE-219-ORB' ? HIL : PAP;
+      ctx.fillRect(fx, fy, fw, fh);
+      ctx.strokeRect(fx, fy, fw, fh);
+      ctx.fillStyle = INK;
+      ctx.font = 'bold 10px "Courier New", monospace';
+      ctx.fillText(fn, fx + 7, fy + 21);
+    }
+
+    drawTitle(164, '36-Bit Virtual Memory & Ephemeral GC Space Thermometer');
+    const spaces = [
+      ['Ephemeral L0 (Cons)', 0.94, '94% -> FLIPPING!'],
+      ['Ephemeral L1 (AST) ', 0.61, '61% SCAVENGED'],
+      ['Dynamic Heap       ', 0.38, '38% CDR-CODED'],
+      ['Static / Microcode ', 0.82, '82% WIRED'],
+    ];
+    spaces.forEach(([nm, frac, tag], idx) => {
+      const sy = 208 + idx * 54;
+      ctx.fillStyle = INK;
+      ctx.font = 'bold 11.5px "Courier New", monospace';
+      ctx.fillText(`${nm}  [${tag}]`, 20, sy);
+      ctx.strokeRect(20, sy + 8, W - 40, 20);
+      ctx.fillStyle = idx === 0 ? INK : MID;
+      ctx.fillRect(22, sy + 10, Math.round((W - 44) * frac), 16);
+    });
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 11.5px "Courier New", monospace';
+    ctx.fillText('GC: Reclaimed 1,420,928 cons cells in 18.4 ms (0 pauses).', 20, 448);
+    ctx.fillText('Chaosnet Host BAKER-LISP-3 -> CMU-CS-SPICE: ALIVE.', 20, 474);
+    ctx.fillText('Bucky Chord: Hyper-Super-Meta-GC [Space to Cycle]', 20, 500);
+  }
+
+  // Bottom Symbolics Mouse Documentation Line + Inverse Who-Line / GC Bar!
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(10, H - 64, W - 20, 24);
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 11px "Courier New", monospace';
+  const mouseDoc = [
+    'L: Inspect Object   M: Copy Presentation   R: Menu',
+    'L: Point   M: Yank Kill-Ring   R: Zmacs Mode Menu',
+    'L: Expand Impasse   M: Print Production   R: Soar Menu',
+    'L: Describe Flavor   M: Force GC Flip   R: Peek Areas',
+  ][pane % 4];
+  ctx.fillText(mouseDoc, 16, H - 48);
+
+  ctx.fillStyle = INK;
+  ctx.fillRect(10, H - 36, W - 20, 26);
+  ctx.fillStyle = PAP;
+  ctx.font = 'bold 11.5px "Courier New", monospace';
+  const who = [
+    '05-Dec 10000  CL-USER: FAHLMAN   RUN       GC: IDLE',
+    '05-Dec 10000  ZMACS (Lisp)       COMPILE   GC: IDLE',
+    '05-Dec 10000  SOAR/ACT-R         DECIDE    GC: L0 12%',
+    '05-Dec 10000  PEEK / GC          SCAVENGE  [######..]',
+  ][pane % 4];
+  ctx.fillText(who, 16, H - 19);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -3587,7 +3750,7 @@ export class AntiquitySystem {
     this.chladniMats = [0, 1, 2].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.62, metalness: 0.25 }));
     this.nextScreenMats = [0, 1, 2, 3].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
     this.cloudTrackMats = [0, 1, 2].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
-    this.lispScreenMats = [0, 1].map((p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
+    this.lispScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
     this.nextMagnesium = new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.38, metalness: 0.42 });
     this.ibmBlueSteel = new THREE.MeshStandardMaterial({ color: '#38587a', roughness: 0.48, metalness: 0.34 });
     this.petWhiteSteel = new THREE.MeshStandardMaterial({ color: '#e6e4dc', roughness: 0.42, metalness: 0.22 });
@@ -6429,64 +6592,200 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Desk + floor-standing Lisp processor sidecar cabinet
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.05, 0.72), this.mats.oak);
+    // 1. Oak Desk + Under-Desk Symbolics 3600 / Spice Lisp 36-Bit Processor Sidecar Cabinet
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.05, 0.72), this.mats.oak);
     top.position.y = 0.75;
     g.add(top);
-    for (const [lx, lz] of [[-0.52, -0.30], [0.52, -0.30], [-0.52, 0.30], [0.52, 0.30]]) {
+    for (const [lx, lz] of [[-0.53, -0.30], [0.53, -0.30], [-0.53, 0.30], [0.53, 0.30]]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 0.05), this.mats.darkIron);
       leg.position.set(lx, 0.375, lz);
       g.add(leg);
     }
-    const sidecar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.68, 0.58), this.beigePlastic);
-    sidecar.position.set(0.32, 0.34, -0.02);
-    g.add(sidecar);
 
-    // Tall portrait-orientation 1-bit paper-white CRT monitor!
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.07, 10), this.charcoalKey);
-    neck.position.set(-0.08, 0.81, -0.06);
+    const sidecar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.69, 0.58), this.beigePlastic);
+    sidecar.position.set(0.33, 0.345, -0.02);
+    g.add(sidecar);
+    const fepPanel = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.14, 0.015), this.charcoalKey);
+    fepPanel.position.set(0.33, 0.58, 0.272);
+    g.add(fepPanel);
+    for (let lv = 0; lv < 5; lv++) {
+      const louver = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.012, 0.012), this.mats.darkIron);
+      louver.position.set(0.33, 0.18 + lv * 0.048, 0.272);
+      g.add(louver);
+    }
+    const fepLedMats = [
+      new THREE.MeshBasicMaterial({ color: '#38e868' }), // RUN
+      new THREE.MeshBasicMaterial({ color: '#ffb830' }), // SMD DISK
+      new THREE.MeshBasicMaterial({ color: '#40d8ff' }), // CHAOSNET
+      new THREE.MeshBasicMaterial({ color: '#ff4840' }), // EPHEMERAL GC
+    ];
+    for (let li = 0; li < 4; li++) {
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.008, 0.008), fepLedMats[li]);
+      led.position.set(0.23 + li * 0.065, 0.595, 0.281);
+      g.add(led);
+    }
+
+    // 2. Tall Portrait-Orientation Paper-White 1-Bit CRT Monitor on Tilt/Swivel Pedestal!
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.135, 0.07, 12), this.charcoalKey);
+    neck.position.set(-0.10, 0.81, -0.06);
     g.add(neck);
-    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.49, 0.38), this.beigePlastic);
-    mon.position.set(-0.08, 1.08, -0.06);
+
+    const monPivot = new THREE.Group();
+    monPivot.position.set(-0.10, 1.085, -0.06);
+    g.add(monPivot);
+
+    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.50, 0.36), this.beigePlastic);
     mon.rotation.x = -0.06;
-    g.add(mon);
-    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.43, 0.02), this.charcoalKey);
-    bezel.position.set(-0.08, 1.08, 0.125);
+    monPivot.add(mon);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.445, 0.022), this.charcoalKey);
+    bezel.position.set(0, 0, 0.178);
     bezel.rotation.x = -0.06;
-    g.add(bezel);
+    monPivot.add(bezel);
 
     let pane = 0;
-    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.385), this.lispScreenMats[0]);
-    crt.position.set(-0.08, 1.08, 0.138);
+    const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.308, 0.400), this.lispScreenMats[0]);
+    crt.position.set(0, 0.004, 0.191);
     crt.rotation.x = -0.06;
-    g.add(crt);
+    monPivot.add(crt);
 
-    // Wide multi-modifier "Space-Cadet" Lisp keyboard (Hyper / Super / Meta / Greek keys!)
-    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.036, 0.19), this.beigePlastic);
-    kb.position.set(-0.08, 0.795, 0.21);
+    // Physical glowing Ephemeral-GC / Run indicator strip tucked into lower portrait bezel
+    const gcBarMat = new THREE.MeshBasicMaterial({ color: '#2ac864' });
+    const gcBar = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.006, 0.006), gcBarMat);
+    gcBar.position.set(0.10, -0.208, 0.202);
+    gcBar.rotation.x = -0.06;
+    monPivot.add(gcBar);
+
+    // 3. Legendary Symbolics / Knight "Space-Cadet" Keyboard (Sculpted Blue Main + 8 Individual Bucky Keys!)
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.036, 0.195), this.beigePlastic);
+    kb.position.set(-0.10, 0.795, 0.21);
     kb.rotation.x = 0.11;
     g.add(kb);
-    const mainKeys = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.015, 0.13), this.tekBlue);
-    mainKeys.position.set(-0.08, 0.818, 0.21);
-    mainKeys.rotation.x = 0.11;
-    g.add(mainKeys);
-    for (const mx of [-0.28, 0.12]) {
-      const modCluster = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.016, 0.12), this.charcoalKey);
-      modCluster.position.set(mx, 0.818, 0.21);
-      modCluster.rotation.x = 0.11;
-      g.add(modCluster);
+
+    // Top-row Lisp interrupt/control strip (ABORT / SUSPEND / RESUME / RUBOUT)
+    const lispCtrlRow = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.013, 0.018), this.pdpOchre);
+    lispCtrlRow.position.set(-0.10, 0.822, 0.140);
+    lispCtrlRow.rotation.x = 0.11;
+    g.add(lispCtrlRow);
+
+    // 4 sculpted blue alphanumeric & Greek/Math symbol rows
+    const alphaRows = [];
+    for (let r = 0; r < 4; r++) {
+      const rowMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(r === 3 ? 0.25 : 0.34, 0.014, 0.021),
+        this.tekBlue
+      );
+      rowMesh.position.set(-0.10, 0.819 - r * 0.0025, 0.168 + r * 0.028);
+      rowMesh.rotation.x = 0.11;
+      g.add(rowMesh);
+      alphaRows.push(rowMesh);
     }
+
+    // 8 Individual outer Bucky-Bit Modifier Keys (Left & Right: HYPER, SUPER, META, GREEK/SYMBOL)
+    const buckyKeys = [];
+    const buckyColors = [this.crimsonSeal, this.pdpPurple, this.charcoalKey, this.ibmBlueSteel];
+    for (const side of [-1, 1]) {
+      for (let b = 0; b < 4; b++) {
+        const bx = -0.10 + side * (0.205 + (b % 2) * 0.032);
+        const bz = 0.175 + Math.floor(b / 2) * 0.044;
+        const baseY = 0.820 - Math.floor(b / 2) * 0.004;
+        const bKey = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.016, 0.034), buckyColors[b]);
+        bKey.position.set(bx, baseY, bz);
+        bKey.rotation.x = 0.11;
+        g.add(bKey);
+        buckyKeys.push({ mesh: bKey, baseY, idx: b + (side > 0 ? 4 : 0) });
+      }
+    }
+
+    // 4. Etched Aluminum Optical Mousepad + 3-Button Symbolics Optical Mouse!
+    const optPad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.005, 0.20), this.mats.mercury);
+    optPad.position.set(0.28, 0.777, 0.21);
+    g.add(optPad);
+
+    const mouseGrp = new THREE.Group();
+    mouseGrp.position.set(0.28, 0.792, 0.215);
+    mouseGrp.rotation.y = -0.12;
+    const mBody = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.022, 0.102), this.beigePlastic);
+    mouseGrp.add(mBody);
+    const mBtns = [];
+    for (let mb = 0; mb < 3; mb++) {
+      const btn = new THREE.Mesh(new THREE.BoxGeometry(0.019, 0.006, 0.034), this.charcoalKey);
+      btn.position.set((mb - 1) * 0.021, 0.012, -0.030);
+      mouseGrp.add(btn);
+      mBtns.push(btn);
+    }
+    g.add(mouseGrp);
+
+    const frames = [
+      'Lisp Machine [CMU Spice Lisp / Genera 8.1]: `(riemann-lock 14.13472514d0)` => `1.1842d-15, :PHASE-LOCKED` on mouse-sensitive `#<SUITE-219-ORB>`!',
+      'Lisp Machine [Zmacs + 36-Bit Disassembler]: `Meta-X Compile Buffer` compiles `stabilize-vault` into zero-overhead CDR-coded stack macroinstructions.',
+      'Lisp Machine [Baker Hall Cognitive Lab · Soar 5 + ACT-R 4]: Newell’s universal subgoaling learns `chunk*47` while Anderson’s ACT-R retrieves Hornbostel’s trace in 142 ms!',
+      'Lisp Machine [Flavor Examiner & Ephemeral GC]: `Hyper-Super-Meta-GC` scavenges 1,420,928 cons cells in 18.4 ms across `#<FLAVOR SUITE-219-ORB>`!',
+    ];
+
+    let evalTimer = 0;
+
+    animators.push((t, dt = 0.016) => {
+      if (evalTimer > 0) evalTimer = Math.max(0, evalTimer - dt);
+
+      // Chorded Space-Cadet bucky-bit depression (Hyper + Super + Meta chord!) + alpha ripple
+      for (const bk of buckyKeys) {
+        const activeChord = evalTimer > 0.55 && ((bk.idx + pane) % 3 !== 2);
+        const targetY = bk.baseY - (activeChord ? 0.0055 : 0);
+        bk.mesh.position.y += (targetY - bk.mesh.position.y) * Math.min(1, dt * 20.0);
+      }
+      for (let r = 0; r < alphaRows.length; r++) {
+        const dip = evalTimer > 0.25 ? Math.max(0, Math.sin(t * 28.0 + r * 1.7)) * 0.0028 : 0;
+        alphaRows[r].position.y = (0.819 - r * 0.0025) - dip;
+      }
+
+      // 3-Button optical mouse glide & middle-button presentation click
+      if (evalTimer > 0) {
+        const u = evalTimer / 1.15;
+        mouseGrp.position.x = 0.28 + Math.sin(t * 9.2) * 0.024 * u;
+        mouseGrp.position.z = 0.215 + Math.cos(t * 7.4) * 0.022 * u;
+        mBtns[pane % 3].position.y = 0.012 - (evalTimer > 0.86 ? 0.0032 : 0);
+        monPivot.rotation.y = Math.sin(u * Math.PI) * 0.032;
+      } else {
+        mBtns[0].position.y = 0.012;
+        mBtns[1].position.y = 0.012;
+        mBtns[2].position.y = 0.012;
+        monPivot.rotation.y = 0;
+      }
+
+      // FEP sidecar diagnostic LEDs & Ephemeral Garbage-Collector bezel bar
+      const gcActive = pane === 3 || evalTimer > 0.4;
+      gcBarMat.color.setHex(
+        gcActive
+          ? (((Math.floor(t * 20) & 1) === 0) ? 0xffb028 : 0x3eff82)
+          : 0x249e54
+      );
+      fepLedMats[1].color.setHex(evalTimer > 0.2 && ((Math.floor(t * 24) & 1) === 0) ? 0xffc838 : 0x583c0c);
+      fepLedMats[2].color.setHex(((Math.floor(t * 3.5) & 1) === 0) ? 0x40d8ff : 0x124458);
+      fepLedMats[3].color.setHex(gcActive && ((Math.floor(t * 16) & 1) === 0) ? 0xff4840 : 0x4c1412);
+    });
 
     interactables.push({
       x, y: y + 1.12, z, radius: 2.5,
+      inspectObj: g,
       label: 'Evaluate Form on Lisp Machine Console',
+      customInspect: {
+        fyOffset: 1.01,
+        pitch: -0.09,
+        dist: 0.94,
+        kicker: 'CMU SPICE LISP & SYMBOLICS GENERA · 36-BIT TAGGED ARCHITECTURE',
+        title: 'Lisp Machine Console & Space-Cadet Keyboard',
+        operateLabel: 'Chord Hyper-Meta-Eval [Space]',
+      },
       action: (sound) => {
         pane = (pane + 1) % this.lispScreenMats.length;
         crt.material = this.lispScreenMats[pane];
-        sound.playClockTick();
-        return pane === 0
-          ? 'Lisp Machine (CMU Spice Lisp / Genera): (riemann-lock 14.13472514d0) => 1.24d-11, :LOCKED.'
-          : 'Lisp Machine: Meta-Shift-I opened Zmacs structure inspector on #<SUITE-219-CONTAINMENT>.';
+        evalTimer = 1.15;
+        if (sound && typeof sound.playLispMachineAction === 'function') {
+          sound.playLispMachineAction(pane);
+        } else if (sound) {
+          sound.playClockTick();
+        }
+        return frames[pane];
       },
     });
     group.add(g);
