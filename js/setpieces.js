@@ -745,35 +745,225 @@ export class SetpieceBuilder {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.84, 0.68), this.mats.oak);
-    desk.position.y = 0.42;
+    // Quarter-sawn oak telegrapher's desk with rear pigeonhole message hutch & brass gallery rail
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.82, 0.72), this.mats.oak);
+    desk.position.y = 0.41;
     g.add(desk);
-    const sounder = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.34), this.mats.brass);
-    sounder.position.set(-0.22, 0.95, 0);
-    g.add(sounder);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), this.mats.glassTube);
-    dome.position.set(0.26, 0.86, 0);
-    g.add(dome);
-    const tapeReel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 14), this.mats.parchment);
-    tapeReel.rotation.x = Math.PI / 2;
-    tapeReel.position.set(0.26, 1.02, 0);
-    g.add(tapeReel);
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.045, 0.76), this.mats.mahogany);
+    deskTop.position.y = 0.835;
+    g.add(deskTop);
+    const hutch = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.28, 0.20), this.mats.oak);
+    hutch.position.set(0, 0.99, -0.25);
+    g.add(hutch);
+    for (let p = -2; p <= 2; p++) {
+      const div = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.24, 0.18), this.mats.mahogany);
+      div.position.set(p * 0.24, 0.99, -0.24);
+      g.add(div);
+    }
 
-    let on = true;
+    // Banker's green-shaded desk lamp on left rear corner
+    const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.055, 0.34, 10), this.mats.brass);
+    lampStem.position.set(-0.48, 1.02, -0.18);
+    g.add(lampStem);
+    const lampShade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.13), this.mats.bookGreen);
+    lampShade.position.set(-0.48, 1.20, -0.14);
+    lampShade.rotation.x = 0.24;
+    g.add(lampShade);
+
+    // 1. Western Electric Camelback Brass Morse Sounder (left-center) with rocking armature!
+    const sounderBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.032, 0.20), this.mats.mahogany);
+    sounderBase.position.set(-0.34, 0.874, 0.08);
+    g.add(sounderBase);
+    for (const cxOff of [-0.055, 0.055]) {
+      const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.11, 12), this.mats.darkIron);
+      coil.position.set(-0.34 + cxOff, 0.945, 0.08);
+      g.add(coil);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.014, 12), this.mats.brass);
+      cap.position.set(-0.34 + cxOff, 1.005, 0.08);
+      g.add(cap);
+    }
+    const anvil = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.15, 0.045), this.mats.brass);
+    anvil.position.set(-0.45, 0.96, 0.08);
+    g.add(anvil);
+    const armaturePivot = new THREE.Group();
+    armaturePivot.position.set(-0.45, 1.03, 0.08);
+    const armBar = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.022, 0.032), this.mats.brass);
+    armBar.position.set(0.10, 0, 0);
+    armaturePivot.add(armBar);
+    g.add(armaturePivot);
+
+    // Straight brass telegraph hand key & circuit-closer lever (front-left)
+    const keyPivot = new THREE.Group();
+    keyPivot.position.set(-0.10, 0.89, 0.20);
+    const keyLever = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.016, 0.022), this.mats.brass);
+    keyLever.position.set(0.04, 0, 0);
+    keyPivot.add(keyLever);
+    const keyKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.022, 0.024, 12), this.mats.darkIron);
+    keyKnob.position.set(0.12, 0.018, 0);
+    keyPivot.add(keyKnob);
+    g.add(keyPivot);
+
+    const closerLever = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.012, 0.016), this.mats.copper);
+    closerLever.position.set(-0.08, 0.88, 0.15);
+    g.add(closerLever);
+
+    // 2. Edison Universal Glass-Domed Ticker Mechanism (right side) with type-wheel, reel & extruding tape!
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.08, 16), this.mats.darkIron);
+    ped.position.set(0.38, 0.895, 0.02);
+    g.add(ped);
+    const brassDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.025, 16), this.mats.brass);
+    brassDeck.position.set(0.38, 0.945, 0.02);
+    g.add(brassDeck);
+
+    const typeWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.035, 14), this.mats.brass);
+    typeWheel.rotation.x = Math.PI / 2;
+    typeWheel.position.set(0.35, 1.04, 0.02);
+    g.add(typeWheel);
+    const tapeReel = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.032, 16), this.mats.parchment);
+    tapeReel.rotation.x = Math.PI / 2;
+    tapeReel.position.set(0.45, 1.09, 0.02);
+    g.add(tapeReel);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), this.mats.glassTube);
+    dome.position.set(0.38, 0.96, 0.02);
+    g.add(dome);
+
+    // Scrolling printed paper ticker strip emerging from the brass chute toward a wire wastebasket
+    const tapeCanvas = makeCanvas(256, 48);
+    const tCtx = tapeCanvas.getContext('2d');
+    const tapeTex = new THREE.CanvasTexture(tapeCanvas);
+    tapeTex.wrapS = THREE.RepeatWrapping;
+    tapeTex.colorSpace = THREE.SRGBColorSpace;
+    const tapeMat = new THREE.MeshStandardMaterial({ map: tapeTex, roughness: 0.84, side: THREE.DoubleSide });
+    const tapeStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.042, 8, 1), tapeMat);
+    tapeStrip.position.set(0.55, 0.78, 0.18);
+    tapeStrip.rotation.set(0.55, 0.35, -0.78);
+    g.add(tapeStrip);
+
+    const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.30, 12), this.mats.copper);
+    basket.position.set(0.76, 0.15, 0.24);
+    g.add(basket);
+
+    // 3. Live Decoded Western Union / CMU Wire Dispatch Blotter Sheet (center desktop)
+    const blotCanvas = makeCanvas(512, 256);
+    const bCtx = blotCanvas.getContext('2d');
+    const blotTex = new THREE.CanvasTexture(blotCanvas);
+    blotTex.colorSpace = THREE.SRGBColorSpace;
+    const blotter = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.44, 0.24),
+      new THREE.MeshStandardMaterial({ map: blotTex, roughness: 0.78 })
+    );
+    blotter.rotation.x = -Math.PI / 2;
+    blotter.position.set(0.02, 0.861, 0.06);
+    g.add(blotter);
+
+    const dispatches = [
+      {
+        hdr: 'WESTERN UNION · PITTSBURGH PA · NOV 15 1904',
+        line1: 'TO DIR. A. A. HAMERSCHLAG — SCHENLEY PARK:',
+        line2: 'ENDOWMENT BOND TRANSFER COMPLETE. AUTHORIZE',
+        line3: 'HORNBOSTEL INCLINED CORRIDOR & BRICK WORKS.',
+        tape: '· −·−· ·− ·−· −· · −−· ·· ·   1904   TECH SCHOOLS   ',
+        speed: 1.55,
+        morseRate: 11.0,
+        toast: 'Wire #1 (1904): Andrew Carnegie authorizes Hornbostel construction.',
+      },
+      {
+        hdr: 'CMU-RAND TELETYPE · JAN 09 1956 · BAUDOT CH-B',
+        line1: 'FROM NEWELL & SIMON (GSIA) TO JOHNNIAC OPS:',
+        line2: 'LOGIC THEORIST PROVED PRINCIPIA THM *2.01',
+        line3: 'BY HEURISTIC SEARCH. IPL-II DECK FOLLOWS.',
+        tape: '·−·· −−− −−· ·· −·−·   *2.01   Q.E.D.   NEWELL SIMON   ',
+        speed: 2.35,
+        morseRate: 16.5,
+        toast: 'Wire #2 (1956): Newell & Simon transmit Logic Theorist proof *2.01.',
+      },
+      {
+        hdr: 'STATION EPHEMERIS · 10,000 AD · RING-PLANE WIRE',
+        line1: 'NAV RELAY TO SUITE 219HARMONIC GOVERNANCE:',
+        line2: 'CASSINI DIVISION TRANSIT +00:14:22 · Δv NOMINAL',
+        line3: 'ZETA ZERO #1 (14.134725) PHASE LOCKED.',
+        tape: '219 ORB   14.1347   21.0220   25.0108   LOCK   ',
+        speed: 3.10,
+        morseRate: 21.0,
+        toast: 'Wire #3 (10,000 AD): Saturnian ring-plane ephemeris & Zeta phase lock.',
+      },
+      {
+        hdr: 'CIRCUIT CLOSER LOCKED · NIGHT STANDBY',
+        line1: 'LOCAL BATTERY LOOP CLOSED — SOUNDER QUIET',
+        line2: 'PRESS [E] TO OPEN CIRCUIT CLOSER LEVER',
+        line3: 'AND RESUME INCOMING TELEGRAPH TRAFFIC.',
+        tape: '−−−−−   LINE IDLE   CIRCUIT CLOSED   −−−−−   ',
+        speed: 0.0,
+        morseRate: 0.0,
+        toast: 'Circuit closer swung shut — telegraph sounder & ticker paused.',
+      },
+    ];
+
+    let mode = 0;
+    const renderDispatch = (idx) => {
+      const d = dispatches[idx];
+      bCtx.fillStyle = '#efe3c2';
+      bCtx.fillRect(0, 0, 512, 256);
+      bCtx.strokeStyle = '#6b4c2a';
+      bCtx.lineWidth = 6;
+      bCtx.strokeRect(10, 10, 492, 236);
+      bCtx.fillStyle = '#2b2118';
+      bCtx.fillRect(20, 20, 472, 38);
+      bCtx.fillStyle = '#f5deb0';
+      bCtx.font = 'bold 17px monospace';
+      bCtx.fillText(d.hdr, 30, 45);
+      bCtx.fillStyle = '#231b12';
+      bCtx.font = 'bold 18px monospace';
+      bCtx.fillText(d.line1, 28, 98);
+      bCtx.font = '17px monospace';
+      bCtx.fillText(d.line2, 28, 142);
+      bCtx.fillText(d.line3, 28, 182);
+      bCtx.fillStyle = idx === 3 ? '#7a3328' : '#235c3b';
+      bCtx.font = 'bold 15px monospace';
+      bCtx.fillText(idx === 3 ? '● LOOP CLOSED (SILENT)' : `● LIVE WIRE [${idx + 1}/3] · SOUNDER ACTIVE`, 28, 226);
+      blotTex.needsUpdate = true;
+
+      tCtx.fillStyle = '#f6ecd2';
+      tCtx.fillRect(0, 0, 256, 48);
+      tCtx.fillStyle = '#221a12';
+      tCtx.font = 'bold 20px monospace';
+      tCtx.fillText(d.tape, 8, 31);
+      tapeTex.needsUpdate = true;
+    };
+    renderDispatch(0);
+
+    let scrollU = 0;
     animators.push((t, dt) => {
-      if (on) tapeReel.rotation.z -= dt * 1.4;
+      const d = dispatches[mode];
+      if (d.speed > 0) {
+        tapeReel.rotation.z -= dt * d.speed;
+        typeWheel.rotation.z += dt * d.speed * 2.4;
+        scrollU = (scrollU + dt * d.speed * 0.28) % 1.0;
+        tapeTex.offset.x = -scrollU;
+        const pulse = Math.sin(t * d.morseRate) * Math.cos(t * d.morseRate * 0.37) > 0.08 ? 1 : 0;
+        armaturePivot.rotation.z = -pulse * 0.085;
+        keyPivot.rotation.z = -pulse * 0.055;
+      } else {
+        armaturePivot.rotation.z = 0;
+        keyPivot.rotation.z = 0;
+      }
+      const targetCloser = mode === 3 ? 0.0 : -0.58;
+      closerLever.rotation.y += (targetCloser - closerLever.rotation.y) * Math.min(1, dt * 10);
     });
+
     const beacon = { x, z, kind: 'telegraph', radius: 24, active: true };
     soundBeacons.push(beacon);
 
     interactables.push({
       x, y: y + 1.1, z, radius: 2.6,
-      label: 'Toggle Brass Telegraph Ticker',
+      label: 'Operate Telegraph Key & Ticker Dispatch',
       action: (sound) => {
-        on = !on;
-        beacon.active = on;
-        sound.playLeverClunk();
-        return on ? 'Telegraph ticker printing incoming ephemeris.' : 'Telegraph relay paused.';
+        mode = (mode + 1) % dispatches.length;
+        beacon.active = mode !== 3;
+        renderDispatch(mode);
+        if (sound && sound.playTelegraphBurst) sound.playTelegraphBurst(mode);
+        else if (sound) sound.playLeverClunk();
+        return dispatches[mode].toast;
       },
     });
     group.add(g);

@@ -2,7 +2,7 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=54';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=77';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=81';
 import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=79';
 import { zetaCritical } from './zeta.js?v=25';
 
@@ -925,10 +925,12 @@ export class SteampunkPropSystem {
     let kind;
     if (isCompactRoom) {
       // Compact pedestal, desktop computer & archive instruments (< 0.65m radius) so smaller offices never clip walls!
-      if (dept.includes('philosophy')) kind = pick(['lispMachine', 'curtaCase', 'nextCube', 'polyhedron', 'pet2001', 'andrewWS', 'vt100', 'macClassic', 'appleIIe']);
-      else if (dept.includes('history')) kind = pick(['curtaCase', 'globe', 'flatFile', 'archiveBoxes', 'punchCabinet', 'tapeRack', 'macClassic', 'barometer', 'clock']);
-      else if (dept.includes('english') || dept.includes('press')) kind = pick(['nextCube', 'andrewWS', 'pet2001', 'macClassic', 'vt100', 'archiveBoxes', 'folio:diderot_press', 'clock']);
-      else if (dept.includes('languages') || dept.includes('linguistic')) kind = pick(['paperTape', 'nextCube', 'phonograph', 'chladni', 'andrewWS', 'bbcMicro', 'vt100', 'macClassic']);
+      if ((dept.includes('cabling') || dept.includes('telecom') || dept.includes('network') || dept.includes('cluster')) && wallClear >= 0.78) {
+        kind = pick(['switchboard', 'vt100', 'pdp11', 'andrewWS', 'switchboard', 'tek4014']);
+      } else if (dept.includes('philosophy')) kind = pick(['lispMachine', 'curtaCase', 'nextCube', 'polyhedron', 'pet2001', 'andrewWS', 'vt100', 'macClassic', 'appleIIe']);
+      else if (dept.includes('history')) kind = pick(['curtaCase', 'globe', 'telegraph', 'flatFile', 'archiveBoxes', 'punchCabinet', 'tapeRack', 'macClassic', 'barometer', 'clock']);
+      else if (dept.includes('english') || dept.includes('press')) kind = pick(['nextCube', 'andrewWS', 'telegraph', 'pet2001', 'macClassic', 'vt100', 'archiveBoxes', 'folio:diderot_press', 'clock']);
+      else if (dept.includes('languages') || dept.includes('linguistic')) kind = pick(['paperTape', 'nextCube', 'phonograph', 'telegraph', 'chladni', 'andrewWS', 'bbcMicro', 'vt100', 'macClassic']);
       else if (dept.includes('statistics')) kind = pick(['curtaCase', 'lispMachine', 'keypunch', 'nextCube', 'galton', 'pet2001', 'tek4014', 'punchCabinet', 'vt100']);
       else if (dept.includes('civil') || dept.includes('environmental')) kind = pick(['spectroBench', 'curtaCase', 'bellJar', 'flatFile', 'wheatstone', 'chladni', 'tek4014', 'oscilloscope']);
       else if (dept.includes('psychology') || dept.includes('neuroscience')) kind = pick(['lispMachine', 'tachistoscope', 'spectroBench', 'nextCube', 'pet2001', 'chladni', 'andrewWS', 'vt100']);
@@ -968,11 +970,11 @@ export class SteampunkPropSystem {
     } else if (dept.includes('dean') || dept.includes('provost') || dept.includes('registrar')) {
       kind = pick(['curtaCase', 'nextCube', 'flatFile', 'andrewWS', 'punchCabinet', 'macClassic', 'diagram:14', 'archiveBoxes', 'portrait:andrew_baker_cluster', 'portrait:baker_guastavino_rotunda', 'portrait:humanities_seminar', 'portrait:richard_cyert', 'portrait:arthur_hamerschlag', 'clock', 'cardCatalog', 'teaSamovar']);
     } else if (dept.includes('mechanical') || dept.includes('electrical')) {
-      kind = pick(['spectroBench', 'paperTape', 'cloudChamber', 'bellJar', 'wheatstone', 'chladni', 'tek4014', 'pdp11', 'diagram:6', 'diagram:9', 'diagram:13', 'portrait:dante_volcano_walker', 'portrait:navlab5_no_hands', 'portrait:w3vc_radio_shack', 'portrait:porter_materials_press', 'portrait:zener_metallurgy', 'portrait:otto_stern_beam', 'gearTower', 'seismograph']);
+      kind = pick(['switchboard', 'spectroBench', 'paperTape', 'cloudChamber', 'bellJar', 'wheatstone', 'chladni', 'tek4014', 'pdp11', 'telegraph', 'diagram:6', 'diagram:9', 'diagram:13', 'portrait:dante_volcano_walker', 'portrait:navlab5_no_hands', 'portrait:w3vc_radio_shack', 'portrait:porter_materials_press', 'portrait:zener_metallurgy', 'portrait:otto_stern_beam', 'gearTower', 'seismograph']);
     } else if (dept.includes('network') || dept.includes('cluster') || dept.includes('cabling') || dept.includes('telecom')) {
-      kind = pick(['lispMachine', 'paperTape', 'nextCube', 'keypunch', 'andrewWS', 'tek4014', 'pdp11', 'vt100', 'diagram:1', 'diagram:10', 'diagram:12', 'diagram:13', 'portrait:andrew_baker_cluster', 'portrait:lycos_baker_spider', 'portrait:mach_microkernel_lab', 'portrait:sphinx_speech_workstation', 'portrait:spice_lisp_station', 'portrait:w3vc_radio_shack', 'portrait:ibm650_porter', 'portrait:cmmp_switch', 'switchboard', 'radioConsole']);
+      kind = pick(['switchboard', 'telegraph', 'lispMachine', 'paperTape', 'nextCube', 'keypunch', 'andrewWS', 'tek4014', 'pdp11', 'vt100', 'switchboard', 'radioConsole', 'diagram:1', 'diagram:10', 'portrait:andrew_baker_cluster', 'portrait:mach_microkernel_lab', 'portrait:cmmp_switch']);
     } else if (dept.includes('fms') || room.spaceType === 'mechanical' || room.spaceType === 'utility') {
-      kind = pick(['spectroBench', 'paperTape', 'bellJar', 'cloudChamber', 'wheatstone', 'pdp11', 'oscilloscope', 'diagram:6', 'portrait:porter_materials_press', 'portrait:zener_metallurgy', 'portrait:otto_stern_beam', 'tapeRack', 'boiler', 'seismograph', 'gearTower']);
+      kind = pick(['switchboard', 'spectroBench', 'paperTape', 'bellJar', 'cloudChamber', 'wheatstone', 'pdp11', 'oscilloscope', 'diagram:6', 'portrait:porter_materials_press', 'portrait:zener_metallurgy', 'portrait:otto_stern_beam', 'tapeRack', 'boiler', 'seismograph', 'gearTower']);
     } else {
       kind = pick([
         'lispMachine', 'curtaCase', 'spectroBench', 'paperTape',
@@ -2367,47 +2369,233 @@ export class SteampunkPropSystem {
     group.add(g);
   }
 
-  // 13. NETWORK / CLUSTER / CABLING / TELECOM: Brass Patch-Panel Switchboard
+  // 13. NETWORK / CLUSTER / CABLING / TELECOM: Western Electric 555 Cordboard & CMU Trunk Patch Bay
   _buildTelecomSwitchboard(x, y, z, yaw, group, animators, interactables, rand) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const rack = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.05, 0.48), this.mats.darkIron);
-    rack.position.y = 1.025;
+    // Tall upright mahogany-trimmed dark-iron switchboard cabinet + projecting operator cord shelf
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(1.22, 2.08, 0.46), this.mats.darkIron);
+    rack.position.y = 1.04;
     g.add(rack);
-    const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.12, 0.52), this.mats.brass);
-    bezel.position.y = 2.08;
-    g.add(bezel);
+    for (const sx of [-0.61, 0.61]) {
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.045, 2.08, 0.50), this.mats.mahogany);
+      cheek.position.set(sx, 1.04, 0.02);
+      g.add(cheek);
+    }
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.10, 0.54), this.mats.brass);
+    cornice.position.set(0, 2.11, 0.02);
+    g.add(cornice);
 
+    // Operator mahogany key-shelf & brass cord-weight trough at waist height (y = 0.90m)
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.06, 0.34), this.mats.mahogany);
+    shelf.position.set(0, 0.90, 0.34);
+    g.add(shelf);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.045, 0.028), this.mats.brass);
+    lip.position.set(0, 0.91, 0.51);
+    g.add(lip);
+
+    // 6 operator RING / TALK lever keys along the front of the mahogany shelf
+    const talkKeys = [];
+    for (let k = 0; k < 6; k++) {
+      const kp = new THREE.Group();
+      kp.position.set(-0.42 + k * 0.168, 0.935, 0.41);
+      const baseEsc = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.012, 0.065), this.mats.brass);
+      kp.add(baseEsc);
+      const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.065, 8), this.mats.copper);
+      bat.position.y = 0.032;
+      kp.add(bat);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), k % 2 === 0 ? this.mats.darkIron : this.mats.crimson);
+      tip.position.y = 0.066;
+      kp.add(tip);
+      g.add(kp);
+      talkKeys.push(kp);
+    }
+
+    // Glass-fronted Strowger rotary stepping-switch bay in lower panel (y = 0.46m)
+    const strowgerWin = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.34, 0.025), this.mats.glassTube);
+    strowgerWin.position.set(0, 0.48, 0.24);
+    g.add(strowgerWin);
+    const strowgerRotors = [];
+    for (let s = -1; s <= 1; s++) {
+      const bank = new THREE.Group();
+      bank.position.set(s * 0.25, 0.48, 0.18);
+      const stator = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.12, 14, 1, false, 0, Math.PI), this.mats.brass);
+      stator.rotation.y = -Math.PI * 0.5;
+      bank.add(stator);
+      const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.018, 0.018), this.mats.copper);
+      wiper.position.z = 0.03;
+      bank.add(wiper);
+      g.add(bank);
+      strowgerRotors.push({ wiper, targetAng: 0 });
+    }
+
+    // Overhead illuminated trunk status header display (512 x 144 CanvasTexture)
+    const hdrCanvas = document.createElement('canvas');
+    hdrCanvas.width = 512;
+    hdrCanvas.height = 144;
+    const hCtx = hdrCanvas.getContext('2d');
+    const hdrTex = new THREE.CanvasTexture(hdrCanvas);
+    hdrTex.colorSpace = THREE.SRGBColorSpace;
+    const hdrScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.06, 0.26),
+      new THREE.MeshBasicMaterial({ map: hdrTex })
+    );
+    hdrScreen.position.set(0, 1.88, 0.242);
+    g.add(hdrScreen);
+
+    // 6x8 brass TRS jack field (48 jacks + jewel supervisory lamps)
+    const jackPos = [];
     const lamps = [];
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 5; c++) {
+    for (let r = 0; r < 6; r++) {
+      // Engraved white-on-ebonite designation strip per row
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.018, 0.012), this.mats.brass);
+      strip.position.set(0, 1.07 + r * 0.112, 0.236);
+      g.add(strip);
+      for (let c = 0; c < 8; c++) {
+        const jx = -0.455 + c * 0.13;
+        const jy = 1.03 + r * 0.112;
+        jackPos.push({ x: jx, y: jy });
+
+        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.022, 10), this.mats.brass);
+        sleeve.rotation.x = Math.PI / 2;
+        sleeve.position.set(jx, jy, 0.236);
+        g.add(sleeve);
+
         const lamp = new THREE.Mesh(
-          new THREE.SphereGeometry(0.042, 8, 6),
+          new THREE.SphereGeometry(0.017, 8, 6),
           (r + c) % 2 === 0 ? this.mats.plasmaCyan : this.mats.plasmaAmber
         );
-        lamp.position.set(-0.38 + c * 0.19, 1.05 + r * 0.22, 0.25);
+        lamp.position.set(jx + 0.032, jy + 0.022, 0.242);
         g.add(lamp);
-        lamps.push({ lamp, phase: rand() * 6.28 });
+        lamps.push({ lamp, r, c, phase: rand() * 6.28 });
       }
     }
 
-    let rate = 1;
-    animators.push((t) => {
-      lamps.forEach((l) => {
-        const on = Math.sin(t * 3.2 * rate + l.phase) > -0.15;
-        l.lamp.scale.setScalar(on ? 1.05 : 0.45);
+    // 6 braided cloth patch cords with 3D brass 1/4" TRS plugs that re-patch across 4 trunk modes!
+    const cordColors = [this.mats.crimson, this.mats.bookGreen, this.mats.copper, this.mats.brass, this.mats.crimson, this.mats.bookGreen];
+    const trunkConfigs = [
+      {
+        code: 'TRUNK 01 · ANDREW CAMPUS TOKEN RING (4 Mbps)',
+        sub: 'BAKER 254 <-> WEAN 5400 <-> CYERT AFS VICE · 6 CORDS UP',
+        pairs: [[0, 41], [2, 35], [9, 44], [12, 38], [15, 46], [21, 47]],
+        keyTilt: [0.35, -0.30, 0.35, 0.35, -0.30, 0.35],
+        rate: 2.2,
+        toast: 'Trunk 01 patched: CMU Andrew Campus Token Ring <-> Baker Hall Vice File Servers.',
+      },
+      {
+        code: 'TRUNK 02 · ARPANET IMP #14 / C.mmp CROSSBAR',
+        sub: 'CMU-10A <-> BBN CAMBRIDGE <-> RAND SANTA MONICA · 56 kbps',
+        pairs: [[1, 32], [5, 29], [8, 43], [14, 39], [19, 45], [23, 40]],
+        keyTilt: [-0.32, 0.35, -0.32, 0.35, 0.35, -0.32],
+        rate: 4.5,
+        toast: 'Trunk 02 patched: ARPANET IMP #14 & C.mmp 16-processor crossbar trunk.',
+      },
+      {
+        code: 'TRUNK 03 · SUITE 219 RIEMANNIAN CARRIER BRIDGE',
+        sub: 'FOUR WING RESONANCE RELAYS -> ROTUNDA 219 PHASE LOCK',
+        pairs: [[3, 42], [4, 43], [11, 34], [12, 35], [18, 27], [19, 28]],
+        keyTilt: [0.38, 0.38, 0.38, 0.38, 0.38, 0.38],
+        rate: 6.4,
+        toast: 'Trunk 03 patched: Four wing acoustic relays bridged directly to Suite 219.',
+      },
+      {
+        code: 'TRUNK 04 · NIGHT BELL & ALL-LINE LOOPBACK TEST',
+        sub: 'STROWGER SELECTORS HOME · 48 EXTENSION LINES CLEAR',
+        pairs: [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9], [10, 11]],
+        keyTilt: [0, 0, 0, 0, 0, 0],
+        rate: 0.7,
+        toast: 'Trunk 04 patched: Night bell armed — 48 extension lines in local loopback.',
+      },
+    ];
+
+    const cordMeshes = [];
+    const buildCordsForMode = (mIdx) => {
+      while (cordMeshes.length > 0) {
+        const old = cordMeshes.pop();
+        g.remove(old);
+        if (old.geometry) old.geometry.dispose();
+      }
+      const cfg = trunkConfigs[mIdx];
+      cfg.pairs.forEach(([ja, jb], ci) => {
+        const pa = jackPos[ja % jackPos.length];
+        const pb = jackPos[jb % jackPos.length];
+        const sagY = Math.min(pa.y, pb.y) - (0.16 + (ci % 3) * 0.055);
+        const midX = (pa.x + pb.x) * 0.5 + (ci - 2.5) * 0.018;
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(pa.x, pa.y, 0.275),
+          new THREE.Vector3(pa.x * 0.7 + midX * 0.3, sagY + 0.06, 0.36 + (ci % 2) * 0.03),
+          new THREE.Vector3(midX, Math.max(0.93, sagY), 0.39 + (ci % 3) * 0.022),
+          new THREE.Vector3(pb.x * 0.7 + midX * 0.3, sagY + 0.06, 0.36 + (ci % 2) * 0.03),
+          new THREE.Vector3(pb.x, pb.y, 0.275),
+        ]);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.011, 7, false), cordColors[ci % cordColors.length]);
+        g.add(tube);
+        cordMeshes.push(tube);
+
+        for (const pt of [pa, pb]) {
+          const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.055, 8), this.mats.brass);
+          plug.rotation.x = Math.PI / 2;
+          plug.position.set(pt.x, pt.y, 0.258);
+          g.add(plug);
+          cordMeshes.push(plug);
+        }
       });
+
+      hCtx.fillStyle = '#141a17';
+      hCtx.fillRect(0, 0, 512, 144);
+      hCtx.strokeStyle = '#c89e4c';
+      hCtx.lineWidth = 4;
+      hCtx.strokeRect(6, 6, 500, 132);
+      hCtx.fillStyle = mIdx === 2 ? '#7ef3ff' : '#ffd27d';
+      hCtx.font = 'bold 18px monospace';
+      hCtx.fillText(cfg.code, 20, 46);
+      hCtx.fillStyle = '#cbe0d4';
+      hCtx.font = '14px monospace';
+      hCtx.fillText(cfg.sub, 20, 82);
+      hCtx.fillStyle = '#8ec79e';
+      hCtx.font = 'bold 14px monospace';
+      hCtx.fillText(`STROWGER BANK #0${mIdx + 1} · BELL R1-MF SIGNALING LOCKED`, 20, 116);
+      hdrTex.needsUpdate = true;
+
+      strowgerRotors.forEach((sr, si) => {
+        sr.targetAng = -0.9 + ((mIdx * 0.55 + si * 0.42) % 1.8);
+      });
+    };
+
+    let mode = 0;
+    buildCordsForMode(0);
+
+    animators.push((t, dt) => {
+      const cfg = trunkConfigs[mode];
+      const activeSet = new Set(cfg.pairs.flat());
+      for (let i = 0; i < lamps.length; i++) {
+        const l = lamps[i];
+        const patched = activeSet.has(i);
+        const pulse = patched
+          ? (Math.sin(t * cfg.rate * 2.4 + l.phase) > -0.35 ? 1.28 : 0.65)
+          : (Math.sin(t * 1.1 + l.phase) > 0.82 ? 0.92 : 0.42);
+        l.lamp.scale.setScalar(pulse);
+      }
+      for (let k = 0; k < talkKeys.length; k++) {
+        const goal = cfg.keyTilt[k] || 0;
+        talkKeys[k].rotation.x += (goal - talkKeys[k].rotation.x) * Math.min(1, (dt || 0.016) * 10);
+      }
+      for (const sr of strowgerRotors) {
+        sr.wiper.rotation.z += (sr.targetAng - sr.wiper.rotation.z) * Math.min(1, (dt || 0.016) * 8);
+      }
     });
 
     interactables.push({
       x, y: y + 1.3, z, radius: 2.6,
-      label: 'Cycle Relay Switchboard',
+      label: 'Re-Patch Cordboard Trunk Circuits',
       action: (sound) => {
-        rate = rate === 1 ? 3.2 : 1;
-        sound.playLeverClunk();
-        return 'Signal relays rerouted across the panel.';
+        mode = (mode + 1) % trunkConfigs.length;
+        buildCordsForMode(mode);
+        if (sound && sound.playSwitchboardPatch) sound.playSwitchboardPatch(mode);
+        else if (sound) sound.playLeverClunk();
+        return trunkConfigs[mode].toast;
       },
     });
     group.add(g);

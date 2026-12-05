@@ -2595,4 +2595,123 @@ export class SoundEngine {
       overtone.stop(start + 1.45);
     });
   }
+
+  playSwitchboardPatch(modeIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+
+    // 1. Crisp 1/4-inch brass TRS patch-plug sleeve click
+    const plug = ctx.createOscillator();
+    const pg = ctx.createGain();
+    plug.type = 'triangle';
+    plug.frequency.setValueAtTime(1920, t);
+    plug.frequency.exponentialRampToValueAtTime(240, t + 0.026);
+    pg.gain.setValueAtTime(0.11, t);
+    pg.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+    plug.connect(pg);
+    pg.connect(this.master);
+    plug.start(t);
+    plug.stop(t + 0.032);
+
+    // 2. Strowger electromagnetic rotary stepping-switch wiper burst (8 rapid ratchet steps)
+    const stepCount = modeIdx === 3 ? 5 : 8;
+    for (let s = 0; s < stepCount; s++) {
+      const st = t + 0.045 + s * 0.032;
+      const wOsc = ctx.createOscillator();
+      const wg = ctx.createGain();
+      wOsc.type = 'sawtooth';
+      const baseF = 310 + ((s * 37 + modeIdx * 53) % 140);
+      wOsc.frequency.setValueAtTime(baseF * 1.6, st);
+      wOsc.frequency.exponentialRampToValueAtTime(baseF * 0.55, st + 0.020);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1150;
+      bp.Q.value = 2.1;
+      wg.gain.setValueAtTime(0.068, st);
+      wg.gain.exponentialRampToValueAtTime(0.0008, st + 0.023);
+      wOsc.connect(bp);
+      bp.connect(wg);
+      wg.connect(this.master);
+      wOsc.start(st);
+      wOsc.stop(st + 0.025);
+    }
+
+    // 3. Bell System R1 Multi-Frequency (MF) dual-tone trunk routing confirmation
+    const mfPairs = [
+      [700, 900],   // Trunk 01: Andrew Campus Token Ring
+      [900, 1300],  // Trunk 02: ARPANET IMP #14
+      [1100, 1700], // Trunk 03: Suite 219 Telemetry Bridge (KP)
+      [700, 1100],  // Trunk 04: Night Bell & Loopback Test
+    ];
+    const pair = mfPairs[modeIdx % mfPairs.length];
+    const toneStart = t + 0.06 + stepCount * 0.032;
+    pair.forEach((freq) => {
+      const mOsc = ctx.createOscillator();
+      const mg = ctx.createGain();
+      mOsc.type = 'sine';
+      mOsc.frequency.value = freq;
+      mg.gain.setValueAtTime(0.001, toneStart);
+      mg.gain.linearRampToValueAtTime(0.048, toneStart + 0.015);
+      mg.gain.exponentialRampToValueAtTime(0.0006, toneStart + 0.22);
+      mOsc.connect(mg);
+      mg.connect(this.master);
+      mOsc.start(toneStart);
+      mOsc.stop(toneStart + 0.24);
+    });
+  }
+
+  playTelegraphBurst(modeIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+
+    // Circuit-closer lever snap when locking silent (mode 3)
+    if (modeIdx === 3) {
+      const lv = ctx.createOscillator();
+      const lg = ctx.createGain();
+      lv.type = 'triangle';
+      lv.frequency.setValueAtTime(620, t);
+      lv.frequency.exponentialRampToValueAtTime(140, t + 0.045);
+      lg.gain.setValueAtTime(0.12, t);
+      lg.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      lv.connect(lg);
+      lg.connect(this.master);
+      lv.start(t);
+      lv.stop(t + 0.055);
+      return;
+    }
+
+    // Authentic Western Electric camelback brass sounder down-stroke (heavy anvil) + up-stroke (light stop) clacks!
+    // Morse patterns: 0 = 'C' (-.-.), 1 = 'L' (.-..), 2 = '2' (..---)
+    const patterns = [
+      [0.13, 0.05, 0.13, 0.05],
+      [0.05, 0.13, 0.05, 0.05],
+      [0.05, 0.05, 0.13, 0.13, 0.13],
+    ];
+    const pat = patterns[modeIdx % patterns.length];
+    let cur = t + 0.02;
+    for (let i = 0; i < pat.length; i++) {
+      const dur = pat[i];
+      for (const [off, pitch, amp] of [[0, 1480, 0.105], [dur, 2120, 0.072]]) {
+        const cl = ctx.createOscillator();
+        const cg = ctx.createGain();
+        cl.type = 'square';
+        cl.frequency.setValueAtTime(pitch, cur + off);
+        cl.frequency.exponentialRampToValueAtTime(320, cur + off + 0.016);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = pitch * 0.85;
+        bp.Q.value = 2.6;
+        cg.gain.setValueAtTime(amp, cur + off);
+        cg.gain.exponentialRampToValueAtTime(0.0008, cur + off + 0.019);
+        cl.connect(bp);
+        bp.connect(cg);
+        cg.connect(this.master);
+        cl.start(cur + off);
+        cl.stop(cur + off + 0.021);
+      }
+      cur += dur + 0.065;
+    }
+  }
 }
