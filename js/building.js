@@ -632,7 +632,16 @@ export class BuildingEngine {
         addGeo('corniceStone', gCap);
       }
     };
-    let flyerIdx = 0;
+    const nFlyers = Math.max(1, this.materials.flyerMats.length);
+    // Coprime stride across all 34 CMU student posters + per-floor phase offset so every floor & corkboard mixes clubs!
+    const flyerStride = nFlyers % 7 === 0 ? 5 : 7;
+    let flyerCursor = ((flObj.index || 0) + 3) * 11;
+    let fixtureSlot = ((flObj.index || 0) + 2) % 3;
+    const nextFlyerMat = () => {
+      const m = this.materials.flyerMats[(flyerCursor * flyerStride) % nFlyers];
+      flyerCursor++;
+      return m;
+    };
 
     // Step 1: Mirror every interior opening onto its opposing interior wall across the cavity
     // so slightly offset CAD door arcs ALWAYS cut aligned, unobstructed openings through BOTH walls!
@@ -1524,21 +1533,24 @@ export class BuildingEngine {
                     const fy = baseY + this.getSlopeY(fx) + 1.62;
                     const faceYaw = Math.atan2(inx, inz);
 
-                    if (flyerIdx % 3 === 0 && segLen >= 4.2) {
+                    const isCork = (fixtureSlot % 3 !== 2) && segLen >= 4.2;
+                    fixtureSlot++;
+                    if (isCork) {
                       wallFixtures.push({ x: fx, z: fz, nx: inx, nz: inz, halfSpan: 1.05, kind: 'corkboard' });
                       addGeo('woodTrim', makeOrientedBox(fx, fy, fz, 1.88, 1.12, 0.06, angleY));
                       addGeo('corkBoard', makeOrientedBox(fx + inx * 0.025, fy, fz + inz * 0.025, 1.74, 0.98, 0.04, angleY));
-                      for (const off of [-0.52, 0.0, 0.52]) {
-                        const fm = this.materials.flyerMats[flyerIdx % this.materials.flyerMats.length];
-                        flyerIdx++;
+                      for (let ci = 0; ci < 3; ci++) {
+                        const off = [-0.54, 0.0, 0.54][ci];
+                        const fm = nextFlyerMat();
                         const fmMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.56), fm);
+                        const yJit = ci === 1 ? 0.045 : (ci === 0 ? -0.035 : -0.015);
                         fmMesh.position.set(
-                          fx + dx * off + inx * 0.056,
-                          fy + (off === 0 ? 0.04 : -0.03),
-                          fz + dz * off + inz * 0.056
+                          fx + dx * off + inx * (0.055 + ci * 0.001),
+                          fy + yJit,
+                          fz + dz * off + inz * (0.055 + ci * 0.001)
                         );
                         fmMesh.rotation.y = faceYaw;
-                        fmMesh.rotation.z = (off * 0.09) + ((flyerIdx % 3) - 1) * 0.03;
+                        fmMesh.rotation.z = (off * 0.07) + (((flyerCursor + ci) % 5) - 2) * 0.022;
                         group.add(fmMesh);
                       }
                     } else {
@@ -1547,12 +1559,11 @@ export class BuildingEngine {
                       const sfz = sz + (ez - sz) * sFrac + inz * 0.022;
                       const sfy = baseY + this.getSlopeY(sfx) + 1.62;
                       wallFixtures.push({ x: sfx, z: sfz, nx: inx, nz: inz, halfSpan: 0.30, kind: 'flyer' });
-                      const fm = this.materials.flyerMats[flyerIdx % this.materials.flyerMats.length];
-                      flyerIdx++;
+                      const fm = nextFlyerMat();
                       const fmMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.58), fm);
                       fmMesh.position.set(sfx, sfy, sfz);
                       fmMesh.rotation.y = faceYaw;
-                      fmMesh.rotation.z = ((flyerIdx % 5) - 2) * 0.025;
+                      fmMesh.rotation.z = ((flyerCursor % 5) - 2) * 0.025;
                       group.add(fmMesh);
                     }
                   }

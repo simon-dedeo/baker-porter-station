@@ -276,6 +276,225 @@ export function createCampusFlyerTextures() {
       footer: 'club.cc.cmu.edu · Ask a maintainer',
       icon: 'gear',
     },
+    {
+      style: 'poster_bold',
+      paper: '#f4ead5',
+      ink: '#1a1412',
+      accent: '#9e2a2b',
+      kicker: 'BLACK STUDENT UNION · SPIRIT HOUSE',
+      headline: 'CMU SPIRIT',
+      subhead: 'GENERAL BODY & FRIDAY SOUL DINNER',
+      body: 'Weekly community forum, music, and home-cooked plates, followed by SPIRIT Dance rehearsal and SPIRIT Racing Systems buggy shell prep.',
+      footer: 'All students & allies welcome · Fridays 6:00 PM',
+      icon: 'star',
+    },
+    {
+      style: 'literary',
+      paper: '#f2ece0',
+      ink: '#1d1a16',
+      accent: '#6e2c1b',
+      kicker: 'UNDERGRADUATE LITERARY & ARTS JOURNAL · EST. 1975',
+      headline: 'OAKLAND REVIEW',
+      subhead: 'CALL FOR POETRY, PROSE & PRINTS',
+      body: 'Reading submissions for the Orbital Folio: short fiction, lyric essays, translations, woodcuts, and darkroom silver prints. Blind peer review.',
+      footer: 'oakland-review.com · Drop manuscripts in Baker 259',
+      icon: 'book',
+    },
+    {
+      style: 'playbill',
+      paper: '#16131d',
+      ink: '#f3ece0',
+      accent: '#d96b43',
+      kicker: 'AVANT-GARDE STUDENT FASHION SHOW · EST. 1996',
+      headline: 'LUNAR GALA',
+      subhead: 'DESIGNER, MODEL & DANCER CALL',
+      body: 'Seeking wearable sculpture, experimental textiles, choreographers, and lighting riggers for the annual runway show. All colleges welcome.',
+      footer: 'lunargala.org · Pitch portfolios due Sunday',
+      icon: 'diamond',
+    },
+    {
+      style: 'poster_bold',
+      paper: '#f8e2a6',
+      ink: '#22130e',
+      accent: '#b52b1d',
+      kicker: 'PUNJABI FOLK DANCE & CHARITY SHOWCASE',
+      headline: 'BHANGRA',
+      subhead: 'BHANGRA IN THE BURGH WORKSHOPS',
+      body: 'High-energy dhol rhythms, beginner footwork sessions, and open tryouts for CMU’s national showcase team. Bring water and sneakers.',
+      footer: 'Tuesdays 8:30 PM · Studio & Atrium Deck',
+      icon: 'music',
+    },
+    {
+      style: 'tearoff',
+      paper: '#ece4ce',
+      ink: '#171c18',
+      accent: '#1d4d30',
+      kicker: 'THE BAND WITHOUT PANTS · FULL CARNEGIE TARTAN',
+      headline: 'KILTIE BAND',
+      subhead: 'BRASS, WOODWINDS, SNARE & PIPES',
+      body: 'No audition required! Kilts, sporrans, and sheet music supplied. Rehearsing promenade marches with the CMU Pipe Band along Deck 1.',
+      footer: 'Rehearsals Tue & Thu 5:00 PM · All majors',
+      tearText: 'KILTIE TUE 5PM',
+      icon: 'music',
+    },
+    {
+      style: 'poster_bold',
+      paper: '#f5ded8',
+      ink: '#211210',
+      accent: '#a61c1c',
+      kicker: 'CHINESE STUDENTS ASSOCIATION (CSA)',
+      headline: 'MOON FESTIVAL',
+      subhead: 'DUMPLING NIGHT & LANTERN RIDDLES',
+      body: 'Hand-folded pork and chive dumplings, lotus-seed mooncakes, brush calligraphy tables, and oolong tea. Co-hosted with ASA.',
+      footer: 'Saturday 7:00 PM · Porter Hall Lounge',
+      icon: 'lantern',
+    },
+    {
+      style: 'zine',
+      paper: '#f6d8ae',
+      ink: '#24140e',
+      accent: '#9c3316',
+      kicker: 'SPANISH & LATINE STUDENT ASSOC. · TARTAN SALSA',
+      headline: 'NOCHE LATINA',
+      subhead: 'SALSA, BACHATA & EMPANADAS',
+      body: 'Beginner partner-work lesson at 7:30 PM, open social dance floor until midnight, café con leche, and warm guava pastries. No partner needed.',
+      footer: 'SALSA × Tartan Salsa · Friday 7:30 PM',
+      icon: 'music',
+    },
+    {
+      style: 'tearoff',
+      paper: '#dcd6ea',
+      ink: '#171424',
+      accent: '#462673',
+      kicker: 'INDEPENDENT MUSICIANS ORGANIZATION',
+      headline: 'CMU IMO JAM',
+      subhead: 'OPEN MIC & BAND MATCHMAKING',
+      body: 'Shared drum kit, Rhodes electric piano, vocal mics, and tube amps in the lower rehearsal vault. Bring an instrument, a song, or just listen.',
+      footer: 'IMO · Fridays 8:00 PM · Basement Studio',
+      tearText: 'IMO OPEN MIC 8PM',
+      icon: 'music',
+    },
+    {
+      style: 'literary',
+      paper: '#e7ecf2',
+      ink: '#15202e',
+      accent: '#234975',
+      kicker: 'COUNTERPOINT × CMU SAANS × ORIGINALS',
+      headline: 'ACAPITTSBURGH',
+      subhead: 'UNAMPLIFIED GUASTAVINO VAULT CONCERT',
+      body: 'Treble, contemporary, and South Asian fusion a cappella sung live beneath Baker Hall’s herringbone tile whispering arch.',
+      footer: 'Friday 8:00 PM · Baker East Rotunda · Free',
+      icon: 'music',
+    },
+    {
+      style: 'literary',
+      paper: '#ece7db',
+      ink: '#1a1815',
+      accent: '#782222',
+      kicker: 'CMU PARLIAMENTARY DEBATE · APDA CIRCUIT',
+      headline: 'PUBLIC DEBATE',
+      subhead: 'MOTION: THIS HOUSE WOULD RETURN TO EARTH',
+      body: 'Exhibition round followed by floor speeches from the gallery and beginner case-writing workshop. No prior debate experience necessary.',
+      footer: 'Tuesdays 7:00 PM · Baker Hall 136A',
+      icon: 'book',
+    },
+    {
+      style: 'grid',
+      paper: '#d6e5ee',
+      ink: '#121e28',
+      accent: '#185478',
+      kicker: 'GAME CREATION SOCIETY · EST. 2004',
+      headline: 'GCS RELEASE',
+      subhead: 'SEMESTER INDIE GAME SHOWCASE',
+      body: 'Playtest a dozen student-built games—puzzle worlds, chiptune scores, shaders, and branching mysteries. Team pitches for next term at 6 PM.',
+      footer: 'gamecreation.org · Playtests Open All Evening',
+      icon: 'diamond',
+    },
+    {
+      style: 'playbill',
+      paper: '#1b1716',
+      ink: '#efe6d2',
+      accent: '#c93b2b',
+      kicker: 'ACTIVITIES BOARD · AB FILMS ARCHIVE',
+      headline: '35MM CINEMA',
+      subhead: 'WEEKEND MIDNIGHT DOUBLE FEATURE',
+      body: 'Projected from archival 35mm carbon-arc reels in Porter 100: Metropolis (1927) & Le Voyage dans la Lune (1902) with live organ score.',
+      footer: 'Fri & Sat 11:30 PM · Porter Hall 100 · Free w/ ID',
+      icon: 'film',
+    },
+    {
+      style: 'poster_bold',
+      paper: '#efe0ec',
+      ink: '#221324',
+      accent: '#7a2568',
+      kicker: 'CMU QUEER & ALLY ALLIANCE · SOHO LOUNGE',
+      headline: 'CMU PRISM',
+      subhead: 'ZINE NIGHT, TEA & BOOK SWAP',
+      body: 'Risograph zine stapling, button press, herbal tea, and queer sci-fi lending library. Drop in to study, chat, or hang out between classes.',
+      footer: 'PRISM · Open Lounge Hours Wed 6:00 PM',
+      icon: 'diamond',
+    },
+    {
+      style: 'notice',
+      paper: '#dfe7f2',
+      ink: '#132036',
+      accent: '#1d4380',
+      kicker: 'ALPHA PHI OMEGA · KAPPA CHAPTER (EST. 1929)',
+      headline: 'APhiO SERVICE',
+      subhead: 'CAMPUS BOOK DRIVE & FUNNEL CAKES',
+      body: 'Leadership, Friendship & Service. Donate used textbooks outside Baker 160 all week—plus hot powdered-sugar funnel cakes Friday night!',
+      footer: 'apo.org · Co-ed Service Fraternity · Open Rush',
+      icon: 'book',
+    },
+    {
+      style: 'tearoff',
+      paper: '#d8ead2',
+      ink: '#132416',
+      accent: '#236634',
+      kicker: 'CAMPUS ECOLOGY & ZERO-WASTE COLLECTIVE',
+      headline: 'SUSTAINABLE EARTH',
+      subhead: 'CLOTHING SWAP & HERB CUTTINGS',
+      body: 'Bring clean sweaters or lab coats to trade, mend torn seams at the sewing table, and pot hydroponic basil and mint cuttings for your desk.',
+      footer: 'CMU Sustainable Earth · Thursdays 4:30 PM',
+      tearText: 'PLANT SWAP THU',
+      icon: 'leaf',
+    },
+    {
+      style: 'playbill',
+      paper: '#221824',
+      ink: '#f2e6dc',
+      accent: '#d49a54',
+      kicker: 'INFRA DANCE CO. × CMU BALLROOM CLUB',
+      headline: 'SWING & WALTZ',
+      subhead: 'OPEN SOCIAL DANCE & IMPROVISATION',
+      body: 'Beginner East Coast Swing and Viennese Waltz lesson at 7 PM, followed by contemporary floorwork jam. Smooth-soled shoes recommended.',
+      footer: 'Wednesdays 7:00 PM · Porter 208 Colonnade',
+      icon: 'masks',
+    },
+    {
+      style: 'literary',
+      paper: '#efe9dc',
+      ink: '#1b1814',
+      accent: '#5c3418',
+      kicker: 'ALL UNIVERSITY ORCHESTRA & FLUTONIUM',
+      headline: 'CHAMBER NIGHT',
+      subhead: 'SYMPHONIC & WOODWIND ENSEMBLES',
+      body: 'Undergraduate, graduate, staff, and faculty musicians welcome. Sight-reading Brahms, Dvořák, and arrangements for flute choir.',
+      footer: 'AUO · Sundays 7:00 PM · Bring a music stand',
+      icon: 'music',
+    },
+    {
+      style: 'poster_bold',
+      paper: '#f7e6c4',
+      ink: '#20150e',
+      accent: '#b0411b',
+      kicker: 'TARTAN CULTURAL LEAGUE × ASIAN STUDENTS ASSOC.',
+      headline: 'NIGHT MARKET',
+      subhead: 'STREET FOOD, MAHJONG & LANTERNS',
+      body: 'Scallion pancakes, takoyaki, Thai iced tea, origami booths, and four-player Riichi & Hong Kong mahjong tables down the main corridor.',
+      footer: 'TCL × ASA · Saturday 6:30 – 10:30 PM',
+      icon: 'lantern',
+    },
   ];
 
   function drawIcon(ctx, icon, x, y, r, color) {
@@ -331,6 +550,65 @@ export function createCampusFlyerTextures() {
     } else if (icon === 'masks') {
       ctx.beginPath(); ctx.arc(x - r * 0.3, y, r * 0.45, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.1, r * 0.45, 0, Math.PI * 2); ctx.stroke();
+    } else if (icon === 'music') {
+      const nx1 = x - r * 0.38, nx2 = x + r * 0.32;
+      const ny1 = y + r * 0.38, ny2 = y + r * 0.24;
+      ctx.beginPath(); ctx.arc(nx1, ny1, r * 0.20, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(nx2, ny2, r * 0.20, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(nx1 + r * 0.17, ny1);
+      ctx.lineTo(nx1 + r * 0.17, y - r * 0.55);
+      ctx.lineTo(nx2 + r * 0.17, y - r * 0.68);
+      ctx.lineTo(nx2 + r * 0.17, ny2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(nx1 + r * 0.17, y - r * 0.36);
+      ctx.lineTo(nx2 + r * 0.17, y - r * 0.49);
+      ctx.stroke();
+    } else if (icon === 'book') {
+      const bw = r * 0.78, bh = r * 0.62;
+      ctx.beginPath();
+      ctx.moveTo(x, y - bh * 0.45);
+      ctx.lineTo(x - bw, y - bh * 0.62);
+      ctx.lineTo(x - bw, y + bh * 0.48);
+      ctx.lineTo(x, y + bh * 0.65);
+      ctx.lineTo(x + bw, y + bh * 0.48);
+      ctx.lineTo(x + bw, y - bh * 0.62);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y - bh * 0.45); ctx.lineTo(x, y + bh * 0.65); ctx.stroke();
+    } else if (icon === 'film') {
+      const fw = r * 1.45, fh = r * 1.1;
+      ctx.strokeRect(x - fw / 2, y - fh / 2, fw, fh);
+      ctx.strokeRect(x - fw * 0.30, y - fh * 0.36, fw * 0.60, fh * 0.72);
+      for (let k = -1; k <= 1; k++) {
+        ctx.fillRect(x - fw * 0.44, y + k * fh * 0.30 - 3, 6, 6);
+        ctx.fillRect(x + fw * 0.44 - 6, y + k * fh * 0.30 - 3, 6, 6);
+      }
+    } else if (icon === 'leaf') {
+      ctx.beginPath();
+      ctx.arc(x - r * 0.22, y + r * 0.18, r * 0.68, -Math.PI * 0.48, Math.PI * 0.08);
+      ctx.arc(x + r * 0.22, y - r * 0.18, r * 0.68, Math.PI * 0.52, Math.PI * 1.08);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - r * 0.42, y + r * 0.52); ctx.lineTo(x + r * 0.35, y - r * 0.38); ctx.stroke();
+    } else if (icon === 'lantern') {
+      ctx.strokeRect(x - r * 0.26, y - r * 0.76, r * 0.52, r * 0.14);
+      ctx.beginPath(); ctx.arc(x, y - r * 0.06, r * 0.56, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - r * 0.54, y - r * 0.06); ctx.lineTo(x + r * 0.54, y - r * 0.06); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y - r * 0.62); ctx.lineTo(x, y + r * 0.82); ctx.stroke();
+      ctx.strokeRect(x - r * 0.22, y + r * 0.50, r * 0.44, r * 0.12);
+    } else if (icon === 'diamond') {
+      for (const sc of [1.0, 0.56]) {
+        ctx.beginPath();
+        ctx.moveTo(x, y - r * sc);
+        ctx.lineTo(x + r * 0.78 * sc, y);
+        ctx.lineTo(x, y + r * sc);
+        ctx.lineTo(x - r * 0.78 * sc, y);
+        ctx.closePath();
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -402,6 +680,43 @@ export function createCampusFlyerTextures() {
       y = drawFittedParagraph(ctx, p.subhead, W / 2, 310, pbW, 368, 'bold', 19, sans, 1.35, 'center', 14);
       ctx.fillStyle = p.ink;
       y = drawFittedParagraph(ctx, p.body, W / 2, y + 22, pbW, bodyBottomLimit, '', 20, serif, 1.45, 'center', 14);
+    } else if (p.style === 'literary') {
+      // Letterpress broadside / chapbook layout for literary, debate & concert handbills
+      const lbW = W - 108;
+      ctx.strokeStyle = p.ink;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(30, 30, W - 60, H - 60);
+      ctx.strokeStyle = p.accent;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(38, 38, W - 76, H - 76);
+      ctx.fillStyle = p.accent;
+      drawFittedLine(ctx, p.kicker, W / 2, 82, lbW, 'bold', 13.5, sans, 'center', 9.5);
+      ctx.fillStyle = p.ink;
+      drawFittedLine(ctx, p.headline, W / 2, 148, lbW, 'bold', 50, serif, 'center', 28);
+      ctx.fillStyle = p.accent;
+      ctx.fillRect(W / 2 - 95, 168, 190, 2.5);
+      if (p.icon !== 'none') drawIcon(ctx, p.icon, W / 2, 224, 34, p.accent);
+      ctx.fillStyle = p.accent;
+      y = drawFittedParagraph(ctx, p.subhead, W / 2, p.icon !== 'none' ? 286 : 210, lbW, 352, 'italic bold', 20, serif, 1.34, 'center', 14);
+      ctx.fillStyle = p.ink;
+      y = drawFittedParagraph(ctx, p.body, W / 2, y + 24, lbW, bodyBottomLimit, '', 20.5, serif, 1.46, 'center', 14);
+    } else if (p.style === 'poster_bold') {
+      // Bold Risograph color-block banner poster for cultural festivals & showcases
+      ctx.fillStyle = p.accent;
+      ctx.fillRect(pad - 8, 42, contentW + 16, 152);
+      ctx.fillStyle = p.paper;
+      drawFittedLine(ctx, p.kicker, W / 2, 76, contentW - 16, 'bold', 14, sans, 'center', 9.5);
+      drawFittedLine(ctx, p.headline, W / 2, 156, contentW - 16, '900', 58, sans, 'center', 30);
+      ctx.fillStyle = p.ink;
+      ctx.fillRect(pad - 8, 202, contentW + 16, 4);
+      drawFittedLine(ctx, p.subhead, pad, 240, contentW, 'bold', 20.5, sans, 'left', 12);
+      ctx.fillStyle = p.accent;
+      ctx.fillRect(pad, 254, 140, 3);
+      const hasIcon = p.icon !== 'none';
+      if (hasIcon) drawIcon(ctx, p.icon, W - pad - 48, 326, 40, p.accent);
+      ctx.fillStyle = p.ink;
+      const widthForLine = (lineIdx) => (hasIcon && lineIdx < 4 ? contentW - 114 : contentW);
+      y = drawFittedParagraph(ctx, p.body, pad, 292, widthForLine, bodyBottomLimit, '', 21, sans, 1.42, 'left', 14);
     } else {
       // Modern Swiss / Photocopy left-aligned campus poster (notice, grid, zine, tearoff)
       ctx.fillStyle = p.accent;
@@ -450,9 +765,11 @@ export function createCampusFlyerTextures() {
       ctx.setLineDash([]);
       const tabs = 7;
       const tw = W / tabs;
+      const missA = Math.floor(rand() * 3);
+      const missB = 4 + Math.floor(rand() * 3);
       for (let i = 0; i < tabs; i++) {
-        // Tear off 2 random tabs for authentic lived-in campus detail!
-        if (i === 2 || i === 5) {
+        // Tear off 2 varied tabs per poster for authentic lived-in campus detail!
+        if (i === missA || i === missB) {
           ctx.fillStyle = '#3b2e22'; // wall/cork showing behind missing tab
           ctx.fillRect(i * tw + 1, tabTop + 2, tw - 2, H - tabTop);
           continue;
