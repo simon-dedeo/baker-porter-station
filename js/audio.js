@@ -1495,6 +1495,64 @@ export class SoundEngine {
     }
   }
 
+  playLeibnizReckonerAction(opIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Heavy Baroque brass carriage detent & leadscrew rack shift clunk
+    const shift = this.ctx.createOscillator();
+    const sg = this.ctx.createGain();
+    shift.type = 'sawtooth';
+    shift.frequency.setValueAtTime(210, t);
+    shift.frequency.exponentialRampToValueAtTime(68, t + 0.055);
+    sg.gain.setValueAtTime(0.065, t);
+    sg.gain.exponentialRampToValueAtTime(0.0006, t + 0.065);
+    shift.connect(sg);
+    sg.connect(this.master);
+    shift.start(t);
+    shift.stop(t + 0.07);
+
+    // 2. Stepped-drum (Staffelwalze) 9-flute heavy brass clockwork gear engagement!
+    const teeth = opIdx === 3 ? 9 : 14;
+    for (let i = 0; i < teeth; i++) {
+      const st = t + 0.075 + i * 0.044;
+      const cog = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      cog.type = 'triangle';
+      cog.frequency.setValueAtTime(780 + ((i * 137 + opIdx * 91) % 360), st);
+      cog.frequency.exponentialRampToValueAtTime(195, st + 0.026);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 920;
+      bp.Q.value = 2.1;
+      cg.gain.setValueAtTime(0.048, st);
+      cg.gain.exponentialRampToValueAtTime(0.0005, st + 0.030);
+      cog.connect(bp);
+      bp.connect(cg);
+      cg.connect(this.master);
+      cog.start(st);
+      cog.stop(st + 0.032);
+    }
+
+    // 3. Silvered Baroque Tens-Carry Warning Bell strike at end of crank revolution!
+    const bellT = t + 0.075 + teeth * 0.044 + 0.02;
+    const partials = opIdx === 3 ? [1567.98, 2349.32, 3135.96] : [1760.0, 2637.02];
+    partials.forEach((f, idx) => {
+      const bt = bellT + (opIdx === 3 && idx === 2 ? 0.11 : 0);
+      const bell = this.ctx.createOscillator();
+      const bg = this.ctx.createGain();
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(f, bt);
+      bg.gain.setValueAtTime(0.0008, bt);
+      bg.gain.linearRampToValueAtTime(idx === 0 ? 0.062 : 0.032, bt + 0.006);
+      bg.gain.exponentialRampToValueAtTime(0.0004, bt + 0.62);
+      bell.connect(bg);
+      bg.connect(this.master);
+      bell.start(bt);
+      bell.stop(bt + 0.65);
+    });
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

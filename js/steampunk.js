@@ -89,6 +89,92 @@ function makePlaqueTexture(title, subtitle) {
   return tex;
 }
 
+function makeLeibnizAccumulatorTexture(opIdx = 0) {
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = 160;
+  const ctx = c.getContext('2d');
+
+  // Burnished 17th-century Hanover gilt brass plate
+  ctx.fillStyle = '#b98b37';
+  ctx.fillRect(0, 0, 640, 160);
+  ctx.strokeStyle = '#3d280a';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(5, 5, 630, 150);
+  ctx.strokeStyle = '#efd28a';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(11, 11, 618, 138);
+
+  // Engraved Latin inscription across top frieze
+  ctx.fillStyle = '#261704';
+  ctx.font = 'bold 14px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('G. G. LEIBNITZ · MACHINA ARITHMETICA · HANNOVERAE · “CALCULEMUS!”', 320, 31);
+
+  const states = [
+    { acc: '000000711896', carries: [0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0] }, // 1679 × 424 = 711,896
+    { acc: '000078539816', carries: [0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0] }, // pi/4 Leibniz series
+    { acc: '000010110111', carries: [0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 1] }, // 1703 Dyadik binary 183
+    { acc: '000000000000', carries: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, // Cleared & carries resolved
+  ][opIdx % 4];
+
+  // 12 Porcelain Accumulator Windows + Pentagonal Carry-Warning Stars above each decade!
+  for (let i = 0; i < 12; i++) {
+    const wx = 26 + i * 49;
+    // Small pentagonal carry-status aperture
+    ctx.fillStyle = states.carries[i] ? '#b82218' : '#2a1c08';
+    ctx.beginPath();
+    ctx.arc(wx + 19, 54, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#4a3210';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Ivory-enamel result digit aperture
+    ctx.fillStyle = '#f6eed8';
+    ctx.fillRect(wx, 70, 38, 52);
+    ctx.strokeStyle = '#2d1d07';
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(wx, 70, 38, 52);
+    ctx.fillStyle = '#18120a';
+    ctx.font = 'bold 30px Georgia, serif';
+    ctx.fillText(states.acc[i], wx + 19, 107);
+
+    // Roman/Arabic decade index underneath
+    ctx.fillStyle = '#2d1d07';
+    ctx.font = 'bold 10px Georgia, serif';
+    ctx.fillText(String(12 - i), wx + 19, 138);
+  }
+  ctx.textAlign = 'left';
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeLeibnizDialTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f4ebd2';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = '#3b260b';
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(64, 64, 58, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#1d1306';
+  ctx.font = 'bold 15px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let d = 0; d < 10; d++) {
+    const a = (d / 10) * Math.PI * 2 - Math.PI * 0.5;
+    ctx.fillText(String(d), 64 + Math.cos(a) * 43, 64 + Math.sin(a) * 43);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class SteampunkPropSystem {
   constructor(worldData, building, textures) {
     this.world = worldData;
@@ -1094,44 +1180,263 @@ export class SteampunkPropSystem {
     group.add(g);
   }
 
-  // 20. LEIBNIZ STEPPED RECKONER / MECHANICAL CALCULATOR DESK
+  // 20. LEIBNIZ STEPPED RECKONER / MACHINA ARITHMETICA DESK (1672–1694)
   _buildLeibnizReckoner(x, y, z, yaw, group, animators, interactables) {
+    if (!this._leibnizPlateMats) {
+      this._leibnizPlateMats = [0, 1, 2, 3].map(
+        (o) => new THREE.MeshStandardMaterial({ map: makeLeibnizAccumulatorTexture(o), roughness: 0.36, metalness: 0.52 })
+      );
+      this._leibnizDialMat = new THREE.MeshStandardMaterial({ map: makeLeibnizDialTexture(), roughness: 0.34, metalness: 0.08 });
+    }
+
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.86, 0.78), this.mats.oak);
-    desk.position.y = 0.43;
-    g.add(desk);
-    const housing = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.28, 0.46), this.mats.brass);
-    housing.position.set(0, 1.00, 0);
-    g.add(housing);
-
-    const dials = [];
-    for (let i = 0; i < 6; i++) {
-      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 12), this.mats.gaugeFace);
-      dial.position.set(-0.38 + i * 0.15, 1.16, 0.04);
-      g.add(dial);
-      dials.push(dial);
+    // 1. Baroque Quartersawn Oak & Mahogany Stand with Turned Corner Baluster Legs!
+    const topSlab = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.06, 0.80), this.mats.oak);
+    topSlab.position.y = 0.83;
+    g.add(topSlab);
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.12, 0.70), this.mats.mahogany);
+    apron.position.y = 0.74;
+    g.add(apron);
+    for (const [lx, lz] of [[-0.63, -0.31], [0.63, -0.31], [-0.63, 0.31], [0.63, 0.31]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.032, 0.74, 12), this.mats.mahogany);
+      leg.position.set(lx, 0.37, lz);
+      g.add(leg);
+      const knop = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), this.mats.brass);
+      knop.position.set(lx, 0.46, lz);
+      g.add(knop);
     }
-    const crank = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 8), this.mats.copper);
-    crank.position.set(0.62, 1.06, 0);
-    crank.rotation.z = Math.PI / 2;
-    g.add(crank);
 
-    let cycles = 1;
-    animators.push((t, dt, boost) => {
-      dials.forEach((d, idx) => {
-        d.rotation.y += dt * (0.4 + idx * 0.22) * cycles * boost;
-      });
+    // 2. Fixed Rear Mahogany & Gilt-Brass Accumulator Frame (12 Result Windows + Silver Carry Bell!)
+    const mainCase = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.14, 0.50), this.mats.mahogany);
+    mainCase.position.set(0, 0.93, -0.02);
+    g.add(mainCase);
+
+    const rearBank = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.14, 0.18), this.mats.brass);
+    rearBank.position.set(0, 1.04, -0.15);
+    rearBank.rotation.x = 0.24;
+    g.add(rearBank);
+
+    const accumPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.22), this._leibnizPlateMats[0]);
+    accumPlate.position.set(0, 1.095, -0.092);
+    accumPlate.rotation.x = -Math.PI * 0.5 + 0.24;
+    g.add(accumPlate);
+
+    // Left-end Silvered Tens-Carry Warning Bell + Articulated Brass Striker Hammer!
+    const bellPost = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.010, 0.11, 10), this.mats.brass);
+    bellPost.position.set(-0.54, 1.12, -0.14);
+    g.add(bellPost);
+    const carryBell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.048, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      this.mats.mercury
+    );
+    carryBell.position.set(-0.54, 1.165, -0.14);
+    g.add(carryBell);
+    const bellHammer = new THREE.Group();
+    bellHammer.position.set(-0.47, 1.135, -0.14);
+    const hArm = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.006, 0.006), this.mats.brass);
+    hArm.position.x = -0.024;
+    bellHammer.add(hArm);
+    const hHead = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), this.mats.copper);
+    hHead.position.x = -0.050;
+    bellHammer.add(hHead);
+    g.add(bellHammer);
+
+    // Twin Polished Steel Carriage Slide Rails + Left Leadscrew Shift Handwheel!
+    for (const rz of [-0.01, 0.19]) {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1.16, 10), this.mats.mercury);
+      rail.rotation.z = Math.PI * 0.5;
+      rail.position.set(0, 1.005, rz);
+      g.add(rail);
+    }
+    const shiftWheel = new THREE.Group();
+    shiftWheel.position.set(-0.62, 0.96, 0.09);
+    const swRim = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.008, 8, 18), this.mats.brass);
+    swRim.rotation.y = Math.PI * 0.5;
+    shiftWheel.add(swRim);
+    const swSpoke = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.11, 0.012), this.mats.brass);
+    shiftWheel.add(swSpoke);
+    const swHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.045, 8), this.mats.mahogany);
+    swHandle.rotation.z = Math.PI * 0.5;
+    swHandle.position.set(-0.025, 0.048, 0);
+    shiftWheel.add(swHandle);
+    g.add(shiftWheel);
+
+    // 3. Shifting Front Stepped-Drum Carriage (`carriageGrp` translates ±X across decimal places!)
+    const carriageGrp = new THREE.Group();
+    carriageGrp.position.set(-0.04, 1.02, 0.09);
+    g.add(carriageGrp);
+
+    const carFrame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.085, 0.22), this.mats.brass);
+    carriageGrp.add(carFrame);
+
+    // Cutaway Dark Interior Bay + Beveled Crystal Window Exposing 8 Fluted Brass Staffelwalzen!
+    const drumWell = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.062, 0.11), this.mats.darkIron);
+    drumWell.position.set(-0.04, 0.022, -0.035);
+    carriageGrp.add(drumWell);
+
+    const steppedDrums = [];
+    const inputPointers = [];
+    for (let i = 0; i < 8; i++) {
+      const dx = -0.34 + i * 0.086;
+
+      // Leibniz Staffelwalze (Stepped Drum with progressive-length brass ribs!)
+      const drumGrp = new THREE.Group();
+      drumGrp.position.set(dx, 0.028, -0.035);
+      const arbor = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.095, 8), this.mats.mercury);
+      arbor.rotation.x = Math.PI * 0.5;
+      drumGrp.add(arbor);
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.072, 12), this.mats.copper);
+      core.rotation.x = Math.PI * 0.5;
+      drumGrp.add(core);
+      // 9 stepped longitudinal brass teeth of staggered lengths (1/9..9/9 of drum length!)
+      for (let tooth = 1; tooth <= 9; tooth++) {
+        const ang = (tooth / 9) * Math.PI * 1.55;
+        const tLen = (tooth / 9) * 0.068;
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.0045, 0.006, tLen), this.mats.brass);
+        rib.position.set(Math.cos(ang) * 0.020, Math.sin(ang) * 0.020, -0.034 + tLen * 0.5);
+        rib.rotation.z = ang;
+        drumGrp.add(rib);
+      }
+      carriageGrp.add(drumGrp);
+      steppedDrums.push(drumGrp);
+
+      // Front Engraved Enamel Setting Dial (0..9) + Blued-Steel Pointer Hand!
+      const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.008, 18), this._leibnizDialMat);
+      dial.position.set(dx, 0.046, 0.058);
+      carriageGrp.add(dial);
+      const ptrPivot = new THREE.Group();
+      ptrPivot.position.set(dx, 0.052, 0.058);
+      const ptr = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.004, 0.028), this.mats.darkIron);
+      ptr.position.z = -0.011;
+      ptrPivot.add(ptr);
+      carriageGrp.add(ptrPivot);
+      inputPointers.push({ grp: ptrPivot, targetRot: 0 });
+    }
+
+    const drumGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.71, 0.105), this.mats.glassTube);
+    drumGlass.rotation.x = -Math.PI * 0.5;
+    drumGlass.position.set(-0.04, 0.054, -0.035);
+    carriageGrp.add(drumGlass);
+
+    // Right-end Multiplier Quotient Wheel + Front Ebony-Handled Addition Crank (`mainCrank`)!
+    const multWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.012, 20), this._leibnizDialMat);
+    multWheel.position.set(0.35, 0.048, 0.02);
+    carriageGrp.add(multWheel);
+
+    const mainCrank = new THREE.Group();
+    mainCrank.position.set(0.35, 0.062, 0.02);
+    const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.010, 0.016), this.mats.brass);
+    crankArm.position.set(0.034, 0.006, 0);
+    mainCrank.add(crankArm);
+    const crankGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.009, 0.046, 10), this.mats.mahogany);
+    crankGrip.position.set(0.068, 0.032, 0);
+    mainCrank.add(crankGrip);
+    carriageGrp.add(mainCrank);
+
+    const calcModes = [
+      {
+        carriageX: -0.06,
+        digits: [0, 0, 0, 0, 1, 6, 7, 9],
+        turns: 2,
+        msg: 'Leibniz Stepped Reckoner [Hanover Multiplicatio `1,679 × 424`]: Eight fluted brass *Staffelwalzen* mesh in unison, advancing the accumulator to `711,896` and chiming the silver tens-carry bell!',
+      },
+      {
+        carriageX: 0.05,
+        digits: [0, 7, 8, 5, 3, 9, 8, 2],
+        turns: -2,
+        msg: 'Leibniz Stepped Reckoner [Series Leibnitiana `π/4 = 1 − 1/3 + 1/5 − 1/7…`]: Subtractive crank strokes illuminate three crimson pentagonal carry-warning stars at `0.78539816`!',
+      },
+      {
+        carriageX: -0.14,
+        digits: [1, 0, 1, 1, 0, 1, 1, 1],
+        turns: 3,
+        msg: 'Leibniz Stepped Reckoner [1703 *Arithmétique Binaire* · `10110111₂`]: Dials snap to pure `1` and `0` (*Omnibus ex nihilo ducendis sufficit unum*), foreshadowing CMU’s digital era!',
+      },
+      {
+        carriageX: 0.0,
+        digits: [0, 0, 0, 0, 0, 0, 0, 0],
+        turns: 1,
+        msg: 'Leibniz Stepped Reckoner [*“Calculemus!”* — Decade Reset & Carry Resolution]: Leadscrew handwheel centers the carriage and resolves all pentagonal carry stars to `000000000000`!',
+      },
+    ];
+
+    // Initialize dials to mode 0
+    calcModes[0].digits.forEach((d, idx) => {
+      inputPointers[idx].targetRot = -(d / 10) * Math.PI * 2;
+      inputPointers[idx].grp.rotation.y = inputPointers[idx].targetRot;
     });
+
+    let opIdx = 0;
+    let opTimer = 0;
+    const OP_DUR = 1.25;
+    let targetCarX = -0.06;
+    let baseCrankRot = 0;
+
+    animators.push((t, dt = 0.016, boost = 1) => {
+      const m = calcModes[opIdx];
+      // Smooth carriage slide along polished steel rails + proportional leadscrew wheel turn
+      const prevX = carriageGrp.position.x;
+      carriageGrp.position.x += (targetCarX - carriageGrp.position.x) * Math.min(1, dt * 7.5);
+      shiftWheel.rotation.x += (carriageGrp.position.x - prevX) * 28.0;
+
+      // Smoothly snap 8 enamel input pointers to current digits
+      for (const ip of inputPointers) {
+        ip.grp.rotation.y += (ip.targetRot - ip.grp.rotation.y) * Math.min(1, dt * 10.0);
+      }
+
+      if (opTimer > 0) {
+        opTimer = Math.max(0, opTimer - dt);
+        const p = 1.0 - opTimer / OP_DUR;
+        const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+
+        // Turn main ebony crank + multiplier wheel + all 8 cutaway fluted brass Staffelwalzen!
+        mainCrank.rotation.y = baseCrankRot - ease * Math.PI * 2 * m.turns;
+        multWheel.rotation.y = mainCrank.rotation.y * 0.25;
+        for (let i = 0; i < steppedDrums.length; i++) {
+          steppedDrums[i].rotation.z = ease * Math.PI * 2 * Math.abs(m.turns) * (m.turns < 0 ? -1 : 1) + i * 0.35;
+        }
+
+        // Strike the silvered tens-carry bell near end of crank stroke!
+        bellHammer.rotation.z = (p > 0.76 && p < 0.92) ? Math.sin(((p - 0.76) / 0.16) * Math.PI) * 0.38 : 0;
+      } else {
+        // Subtle horological idle shimmer on rightmost stepped drum if machineryBoost elevated
+        steppedDrums[7].rotation.z += dt * 0.35 * (boost - 1);
+        bellHammer.rotation.z = 0;
+      }
+    });
+
     interactables.push({
-      x, y: y + 1.1, z, radius: 2.5,
-      label: 'Turn Stepped Reckoner Crank',
+      x, y: y + 1.08, z, radius: 2.5,
+      inspectObj: g,
+      label: 'Turn Leibniz Stepped Reckoner Crank',
+      customInspect: {
+        fyOffset: 1.02,
+        pitch: -0.24,
+        dist: 0.92,
+        kicker: 'G. W. LEIBNIZ · STAFFELWALZE MACHINA ARITHMETICA (1672–1694)',
+        title: 'Leibniz Stepped Reckoner (“Calculemus!”)',
+        operateLabel: 'Shift Carriage & Crank Drums [Space]',
+      },
       action: (sound) => {
-        cycles = cycles === 1 ? 3.5 : 1;
-        sound.playLeverClunk();
-        return 'Number drums stepped through a calculation cycle.';
+        opIdx = (opIdx + 1) % calcModes.length;
+        const m = calcModes[opIdx];
+        accumPlate.material = this._leibnizPlateMats[opIdx];
+        targetCarX = m.carriageX;
+        baseCrankRot = mainCrank.rotation.y;
+        m.digits.forEach((d, idx) => {
+          inputPointers[idx].targetRot = -(d / 10) * Math.PI * 2;
+        });
+        opTimer = OP_DUR;
+
+        if (sound && typeof sound.playLeibnizReckonerAction === 'function') {
+          sound.playLeibnizReckonerAction(opIdx);
+        } else if (sound) {
+          sound.playLeverClunk();
+        }
+        return m.msg;
       },
     });
     group.add(g);
