@@ -4760,6 +4760,90 @@ function makeVacuumGaugeTexture() {
   return tex;
 }
 
+function makeSpectrophotometerScaleTexture(assayIdx = 0) {
+  const W = 512, H = 224;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Ivory Spectronic 20 / Beckman DU mirrored meter face
+  ctx.fillStyle = '#f6f2e4';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#262b32';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+
+  const assays = [
+    { wl: '410 nm', tag: 'SORET BAND · CYTOCHROME c', color: '#8a2be2', peakX: 0.24 },
+    { wl: '663 nm', tag: 'CHLOROPHYLL a Qy PEAK', color: '#dc2626', peakX: 0.78 },
+    { wl: '260 nm', tag: 'DNA / RNA 260/280 RATIO', color: '#0ea5e9', peakX: 0.14 },
+    { wl: '589 nm', tag: '100% T BLANK CALIBRATION', color: '#eab308', peakX: 0.58 },
+  ][assayIdx % 4];
+
+  // Upper % Transmittance (0..100 black) & Lower Absorbance (inf..0 crimson) arc scales!
+  const cx = 186, cy = 208;
+  // Anti-parallax silver mirror arc band
+  ctx.strokeStyle = '#b8c4d0';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 134, -Math.PI * 0.78, -Math.PI * 0.22);
+  ctx.stroke();
+
+  ctx.font = 'bold 11px "Courier New", monospace';
+  ctx.textAlign = 'center';
+  for (let tPct = 0; tPct <= 100; tPct += 10) {
+    const a = -Math.PI * 0.78 + (tPct / 100) * Math.PI * 0.56;
+    const x1 = cx + Math.cos(a) * 142, y1 = cy + Math.sin(a) * 142;
+    const x2 = cx + Math.cos(a) * 156, y2 = cy + Math.sin(a) * 156;
+    ctx.strokeStyle = '#181c22';
+    ctx.lineWidth = tPct % 20 === 0 ? 2 : 1.2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    if (tPct % 20 === 0) {
+      ctx.fillStyle = '#181c22';
+      ctx.fillText(String(tPct), cx + Math.cos(a) * 170, cy + Math.sin(a) * 170);
+    }
+  }
+  ctx.fillStyle = '#181c22';
+  ctx.fillText('% TRANSMITTANCE', cx, 22);
+  ctx.fillStyle = '#b42018';
+  ctx.fillText('OPTICAL DENSITY (ABSORBANCE)', cx, 108);
+
+  // Right-side Illuminated Wavelength Drum & Spectral Absorption Curve Window!
+  ctx.fillStyle = '#10161d';
+  ctx.fillRect(356, 16, 140, 192);
+  ctx.strokeStyle = '#6c7682';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(356, 16, 140, 192);
+
+  ctx.fillStyle = assays.color;
+  ctx.fillRect(366, 26, 120, 32);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 19px "Courier New", monospace';
+  ctx.fillText(assays.wl, 426, 49);
+
+  // Spectral scan curve inside dark CRT/chart window
+  ctx.strokeStyle = '#66f7ff';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let x = 0; x <= 116; x += 2) {
+    const u = x / 116;
+    const d1 = (u - assays.peakX) / 0.13;
+    const d2 = (u - (assays.peakX + 0.28)) / 0.18;
+    const abs = assayIdx === 3 ? 0.06 : (Math.exp(-d1 * d1) * 0.85 + Math.exp(-d2 * d2) * 0.32);
+    const py = 168 - abs * 84;
+    if (x === 0) ctx.moveTo(368 + x, py); else ctx.lineTo(368 + x, py);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#d8e6f2';
+  ctx.font = 'bold 9.5px "Courier New", monospace';
+  ctx.fillText(assays.tag.slice(0, 18), 426, 194);
+  ctx.textAlign = 'left';
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -4796,6 +4880,7 @@ export class AntiquitySystem {
     this.wheatstoneTopMat = new THREE.MeshStandardMaterial({ map: makeWheatstoneTopTexture(), roughness: 0.42, metalness: 0.16 });
     this.galvScaleMat = new THREE.MeshBasicMaterial({ map: makeGalvanometerScaleTexture() });
     this.vacGaugeMat = new THREE.MeshBasicMaterial({ map: makeVacuumGaugeTexture() });
+    this.spectroScaleMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeSpectrophotometerScaleTexture(a) }));
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
     this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
@@ -9326,46 +9411,210 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.80, 0.72), this.mats.oak);
+    // 1. Analytical Biochemistry Oak Bench + Wooden Rack of 5 Colored Reagent Tubes!
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.80, 0.74), this.mats.oak);
     bench.position.y = 0.40;
     g.add(bench);
 
-    // Left: Beckman/Bausch & Lomb style UV-Vis Spectrophotometer with cuvette chimney & glowing λ scale
-    const specBody = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.22, 0.38), this.beigePlastic);
-    specBody.position.set(-0.24, 0.91, 0);
-    g.add(specBody);
-    const cuvetteHatch = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.16), this.charcoalKey);
-    cuvetteHatch.position.set(-0.14, 1.04, 0.04);
-    g.add(cuvetteHatch);
-    const meter = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.09), this.mats.plasmaCyan);
-    meter.position.set(-0.26, 0.94, 0.193);
-    g.add(meter);
+    const tubeRack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.06), this.mats.mahogany);
+    tubeRack.position.set(-0.48, 0.84, -0.22);
+    g.add(tubeRack);
+    const tubeCols = ['#e03444', '#28b862', '#3282f6', '#eab308', '#a855f7'];
+    for (let rt = 0; rt < 5; rt++) {
+      const tt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.008, 0.008, 0.11, 8),
+        new THREE.MeshBasicMaterial({ color: tubeCols[rt] })
+      );
+      tt.position.set(-0.55 + rt * 0.036, 0.87, -0.22);
+      g.add(tt);
+    }
 
-    // Right: Domed clinical/chemistry rotor centrifuge with spinning sample spider inside glass porthole!
-    const centBase = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.23, 0.24, 16), this.tekBlue);
-    centBase.position.set(0.30, 0.92, 0);
+    // 2. Left (-X): Bausch & Lomb Spectronic 20 / Beckman DU Grating UV-Vis Spectrophotometer!
+    const specBody = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.19, 0.38), this.beigePlastic);
+    specBody.position.set(-0.24, 0.895, 0.02);
+    g.add(specBody);
+    const meterHood = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.22), this.beigePlastic);
+    meterHood.position.set(-0.24, 1.01, -0.03);
+    meterHood.rotation.x = -0.34;
+    g.add(meterHood);
+
+    let assayIdx = 0;
+    const meterFace = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.16), this.spectroScaleMats[0]);
+    meterFace.position.set(-0.24, 1.028, 0.082);
+    meterFace.rotation.x = -0.34;
+    g.add(meterFace);
+
+    // Sweeping Physical Absorbance / %T Meter Needle (`specNeedle`)!
+    const specNeedle = new THREE.Group();
+    specNeedle.position.set(-0.30, 0.968, 0.106);
+    specNeedle.rotation.x = -0.34;
+    const snBlade = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.11, 0.003), this.acornRedKey);
+    snBlade.position.y = 0.052;
+    specNeedle.add(snBlade);
+    g.add(specNeedle);
+
+    // 4-Place Quartz Cuvette Indexing Carousel inside Sample Well + Hinged Light-Tight Hatch (`hatchPivot`)!
+    const wellBox = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.05, 0.13), this.charcoalKey);
+    wellBox.position.set(-0.08, 0.995, 0.12);
+    g.add(wellBox);
+
+    const cuvetteTurret = new THREE.Group();
+    cuvetteTurret.position.set(-0.08, 1.015, 0.12);
+    const cuvColors = ['#d92648', '#22c55e', '#38bdf8', '#f8fafc'];
+    for (let c = 0; c < 4; c++) {
+      const a = (c / 4) * Math.PI * 2;
+      const cuv = new THREE.Mesh(
+        new THREE.BoxGeometry(0.016, 0.046, 0.016),
+        new THREE.MeshBasicMaterial({ color: cuvColors[c] })
+      );
+      cuv.position.set(Math.cos(a) * 0.032, 0.01, Math.sin(a) * 0.032);
+      cuvetteTurret.add(cuv);
+    }
+    g.add(cuvetteTurret);
+
+    const hatchPivot = new THREE.Group();
+    hatchPivot.position.set(-0.08, 1.022, 0.058); // rear hinge
+    const cuvetteHatch = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.022, 0.135), this.charcoalKey);
+    cuvetteHatch.position.set(0, 0.008, 0.062);
+    hatchPivot.add(cuvetteHatch);
+    const hatchKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.018, 10), this.mats.mercury);
+    hatchKnob.position.set(0, 0.024, 0.105);
+    hatchPivot.add(hatchKnob);
+    g.add(hatchPivot);
+
+    // Front Zero / 100%T Knobs + Right-Flank Knurled Wavelength Cam Drum (`waveKnob`)!
+    const zeroKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.022, 0.024, 12), this.charcoalKey);
+    zeroKnob.rotation.x = Math.PI * 0.5;
+    zeroKnob.position.set(-0.42, 0.88, 0.22);
+    g.add(zeroKnob);
+    const waveKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.032, 16), this.mats.mercury);
+    waveKnob.rotation.z = Math.PI * 0.5;
+    waveKnob.position.set(0.045, 0.91, 0.08);
+    g.add(waveKnob);
+
+    // 3. Right (+X): Domed Swinging-Bucket Clinical Centrifuge with 6 Centrifugal-Swing Sample Tubes!
+    const centBase = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.23, 0.22, 20), this.tekBlue);
+    centBase.position.set(0.32, 0.91, 0.02);
     g.add(centBase);
-    const spider = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 6), this.mats.brass);
-    spider.position.set(0.30, 1.05, 0);
-    g.add(spider);
-    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.46), this.glassSplitter);
-    lid.position.set(0.30, 1.03, 0);
+    const bowlRim = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.014, 8, 24), this.mats.mercury);
+    bowlRim.rotation.x = Math.PI * 0.5;
+    bowlRim.position.set(0.32, 1.02, 0.02);
+    g.add(bowlRim);
+
+    const rotorHub = new THREE.Group();
+    rotorHub.position.set(0.32, 1.045, 0.02);
+    g.add(rotorHub);
+    const centerBoss = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.045, 14), this.mats.brass);
+    rotorHub.add(centerBoss);
+
+    const buckets = [];
+    for (let b = 0; b < 6; b++) {
+      const ang = (b / 6) * Math.PI * 2;
+      const spokeGrp = new THREE.Group();
+      spokeGrp.rotation.y = ang;
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.010, 0.014), this.mats.brass);
+      arm.position.x = 0.045;
+      spokeGrp.add(arm);
+
+      // Trunnion hinge at r = 0.085: swings outward from vertical (0) to ~78° horizontal (-1.36 rad) at high RPM!
+      const bucketPivot = new THREE.Group();
+      bucketPivot.position.set(0.086, 0, 0);
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.068, 10), this.mats.mercury);
+      sleeve.position.y = -0.030;
+      bucketPivot.add(sleeve);
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.014, 0.012, 10),
+        b % 2 === 0 ? this.crimsonSeal : this.tekBlue
+      );
+      cap.position.y = 0.006;
+      bucketPivot.add(cap);
+      spokeGrp.add(bucketPivot);
+      rotorHub.add(spokeGrp);
+      buckets.push(bucketPivot);
+    }
+
+    const lid = new THREE.Mesh(
+      new THREE.SphereGeometry(0.195, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.48),
+      this.glassSplitter
+    );
+    lid.position.set(0.32, 1.02, 0.02);
     g.add(lid);
 
-    let rpm = 1.5;
-    animators.push((t, dt, boost) => {
-      spider.rotation.y += dt * rpm * boost;
+    const assays = [
+      {
+        rpm: 11.5,
+        needleRot: -0.42, // A = 1.18 (low %T)
+        hatchOpen: false,
+        waveRot: 0.0,
+        msg: 'Centrifuge & UV-Vis Spectrophotometer [`λ = 410 nm` Soret Band · `4,200 RPM`]: Swinging-bucket trunnions fly out to `78°` horizontal while Cytochrome c peaks at `A = 1.18`!',
+      },
+      {
+        rpm: 14.2,
+        needleRot: -0.18, // A = 0.84
+        hatchOpen: false,
+        waveRot: 1.6,
+        msg: 'Centrifuge & UV-Vis Spectrophotometer [`λ = 663 nm` Chlorophyll a · `5,600 RPM`]: Chloroplast fraction pellets cleanly as the grating monochromator locks onto the red `Q_y` absorption peak (`A = 0.84`)!',
+      },
+      {
+        rpm: 16.5,
+        needleRot: 0.08,  // A = 0.62
+        hatchOpen: false,
+        waveRot: -1.4,
+        msg: 'Centrifuge & UV-Vis Spectrophotometer [`λ = 260 nm` Deuterium UV · `12,000 RPM`]: Quartz cuvette scan reports nucleic-acid purity ratio `A₂₆₀/A₂₈₀ = 1.86`!',
+      },
+      {
+        rpm: 0.0,
+        needleRot: 0.56,  // 100% Transmittance (A = 0.000)
+        hatchOpen: true,
+        waveRot: 0.7,
+        msg: 'Centrifuge & UV-Vis Spectrophotometer [Dynamic Brake `0 RPM` · `100% T` Blank]: Rotor halts — all 6 swinging tubes droop back to vertical as the cuvette chimney hatch opens for sample exchange!',
+      },
+    ];
+
+    let curRpm = 2.0;
+
+    animators.push((t, dt = 0.016, boost = 1) => {
+      const as = assays[assayIdx];
+      curRpm += (as.rpm - curRpm) * Math.min(1, dt * 2.8);
+      rotorHub.rotation.y += dt * curRpm * boost;
+
+      // Physics-based centrifugal swing angle: tan(theta) = omega^2 * r / g -> smooth 0..1.36 rad outward swing!
+      const gRatio = (curRpm * curRpm) * 0.028;
+      const swingOut = Math.atan(gRatio) * 0.92;
+      for (const bp of buckets) {
+        bp.rotation.z = swingOut; // swings bottom of tube radially outward (+X in spoke local space)!
+      }
+
+      // Smoothly animate spectrophotometer needle, wavelength cam drum, 4-cuvette turret & hinged hatch!
+      specNeedle.rotation.z += (as.needleRot - specNeedle.rotation.z) * Math.min(1, dt * 6.5);
+      waveKnob.rotation.x += (as.waveRot - waveKnob.rotation.x) * Math.min(1, dt * 6.5);
+      const targetTurret = -(assayIdx / 4) * Math.PI * 2;
+      cuvetteTurret.rotation.y += (targetTurret - cuvetteTurret.rotation.y) * Math.min(1, dt * 7.5);
+      const targetHatch = as.hatchOpen ? -0.95 : 0.0;
+      hatchPivot.rotation.x += (targetHatch - hatchPivot.rotation.x) * Math.min(1, dt * 8.0);
     });
 
     interactables.push({
       x, y: y + 1.02, z, radius: 2.5,
+      inspectObj: g,
       label: 'Run Centrifuge & Scan Spectrophotometer',
+      customInspect: {
+        fyOffset: 0.98,
+        pitch: -0.22,
+        dist: 0.94,
+        kicker: 'ANALYTICAL BIOCHEMISTRY · GRATING UV-VIS MONOCHROMATOR & SWINGING-BUCKET ROTOR',
+        title: 'Spectronic UV-Vis & Clinical Centrifuge',
+        operateLabel: 'Scan Wavelength / Spin Rotor [Space]',
+      },
       action: (sound) => {
-        rpm = rpm < 3.0 ? 11.0 : 1.5;
-        sound.playLeverClunk();
-        return rpm > 3.0
-          ? 'Centrifuge rotor spools to 4,200 RPM while monochromator locks onto the 589.3 nm Sodium D-doublet absorption line.'
-          : 'Centrifuge brake engaged — cuvette absorbance steady at A = 0.412.';
+        assayIdx = (assayIdx + 1) % assays.length;
+        meterFace.material = this.spectroScaleMats[assayIdx];
+        if (sound && typeof sound.playSpectrophotometerAction === 'function') {
+          sound.playSpectrophotometerAction(assayIdx);
+        } else if (sound) {
+          sound.playLeverClunk();
+        }
+        return assays[assayIdx].msg;
       },
     });
     group.add(g);

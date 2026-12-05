@@ -2010,6 +2010,60 @@ export class SoundEngine {
     }
   }
 
+  playSpectrophotometerAction(assayIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Quartz cuvette turret index click + sample hatch latch
+    const det = this.ctx.createOscillator();
+    const dg = this.ctx.createGain();
+    det.type = 'triangle';
+    det.frequency.setValueAtTime(1480, t);
+    det.frequency.exponentialRampToValueAtTime(290, t + 0.026);
+    dg.gain.setValueAtTime(0.052, t);
+    dg.gain.exponentialRampToValueAtTime(0.0006, t + 0.030);
+    det.connect(dg);
+    dg.connect(this.master);
+    det.start(t);
+    det.stop(t + 0.032);
+
+    // 2. Centrifuge rotor turbine spool-up (modes 0..2) or dynamic brake spool-down (mode 3)!
+    const wh = this.ctx.createOscillator();
+    const wg = this.ctx.createGain();
+    wh.type = 'sawtooth';
+    const startF = assayIdx === 3 ? 520 : 165;
+    const endF = assayIdx === 3 ? 95 : (380 + assayIdx * 95);
+    wh.frequency.setValueAtTime(startF, t + 0.04);
+    wh.frequency.exponentialRampToValueAtTime(endF, t + 0.58);
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(startF * 2, t + 0.04);
+    bp.frequency.exponentialRampToValueAtTime(endF * 2, t + 0.58);
+    bp.Q.value = 3.4;
+    wg.gain.setValueAtTime(0.0008, t + 0.04);
+    wg.gain.linearRampToValueAtTime(0.034, t + 0.12);
+    wg.gain.exponentialRampToValueAtTime(0.0004, t + 0.62);
+    wh.connect(bp);
+    bp.connect(wg);
+    wg.connect(this.master);
+    wh.start(t + 0.04);
+    wh.stop(t + 0.65);
+
+    // 3. Monochromator grating stepper & photomultiplier peak lock chime
+    const lockF = [659.25, 523.25, 880.0, 440.0][assayIdx % 4];
+    const pm = this.ctx.createOscillator();
+    const pg = this.ctx.createGain();
+    pm.type = 'sine';
+    pm.frequency.setValueAtTime(lockF, t + 0.24);
+    pg.gain.setValueAtTime(0.0008, t + 0.24);
+    pg.gain.linearRampToValueAtTime(0.030, t + 0.26);
+    pg.gain.exponentialRampToValueAtTime(0.0004, t + 0.56);
+    pm.connect(pg);
+    pg.connect(this.master);
+    pm.start(t + 0.24);
+    pm.stop(t + 0.58);
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;
