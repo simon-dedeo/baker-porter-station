@@ -2314,8 +2314,12 @@ export class BuildingEngine {
 
       const targetBuckets = isRot319 ? rotBuckets : mainBuckets;
       const shellH = room.is219Suite ? 7.62 : 4.39;
+      const innerH = room.is219Suite ? 7.42 : 4.20;
+      const hasShellWindows = (room.edges || []).some((e) => e.exterior && e.len >= 1.45);
+      const baseWallMat = this._pickWallMat(room, false);
+      const extWallMat = this._pickWallMat(room, true);
 
-      // 1. Stepped Terracotta Roof Cap & Underside Stone Soffit
+      // 1. Stepped Terracotta Roof Cap, Underside Stone Soffit & Windowed Room Interior Slab/Ceiling
       const shape = new THREE.Shape();
       shape.moveTo(pts[0][0], -pts[0][1]);
       for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], -pts[i][1]);
@@ -2355,6 +2359,87 @@ export class BuildingEngine {
 
       const cX = room.center ? room.center[0] : pts[0][0];
       const cZ = room.center ? room.center[1] : pts[0][1];
+
+      // Real interior floor, ceiling & silhouette furnishings inside every windowed perimeter room on other stories!
+      if (hasShellWindows) {
+        const inFloorBias = room.spaceType === 'corridor' ? 0.014 : 0.008;
+        const inFloorGeo = new THREE.ShapeGeometry(shape);
+        inFloorGeo.rotateX(-Math.PI / 2);
+        const ifPos = inFloorGeo.attributes.position;
+        const ifUv = inFloorGeo.attributes.uv;
+        for (let i = 0; i < ifPos.count; i++) {
+          const vx = ifPos.getX(i);
+          const vz = ifPos.getZ(i);
+          ifPos.setY(i, baseY + this.getSlopeY(vx) + inFloorBias);
+          ifUv.setXY(i, vx * 0.34, vz * 0.34);
+        }
+        inFloorGeo.computeVertexNormals();
+        if (floorId === '1' || floorId === '2') {
+          const { outside: keptInFloor } = splitGeoByXZBox(inFloorGeo, 139.50, 155.10, -5.75, 1.82);
+          if (keptInFloor) pushBucket(targetBuckets, this._pickFloorMat(room), keptInFloor);
+        } else {
+          pushBucket(targetBuckets, this._pickFloorMat(room), inFloorGeo);
+        }
+
+        const inCeilGeo = new THREE.ShapeGeometry(shape);
+        inCeilGeo.rotateX(Math.PI / 2);
+        const icPos = inCeilGeo.attributes.position;
+        const icUv = inCeilGeo.attributes.uv;
+        for (let i = 0; i < icPos.count; i++) {
+          const vx = icPos.getX(i);
+          const vz = -icPos.getZ(i);
+          icPos.setZ(i, vz);
+          icPos.setY(i, baseY + this.getSlopeY(vx) + innerH - (room.spaceType === 'corridor' ? 0.006 : 0.0));
+          icUv.setXY(i, vx * 0.32, vz * 0.32);
+        }
+        const icIdx = inCeilGeo.index.array;
+        for (let i = 0; i < icIdx.length; i += 3) {
+          const tmp = icIdx[i + 1];
+          icIdx[i + 1] = icIdx[i + 2];
+          icIdx[i + 2] = tmp;
+        }
+        inCeilGeo.computeVertexNormals();
+        if (floorId === '1' || floorId === '2') {
+          const { outside: keptInCeil } = splitGeoByXZBox(inCeilGeo, 139.50, 155.10, -5.75, 1.82);
+          if (keptInCeil) pushBucket(targetBuckets, this._pickCeilingMat(room), keptInCeil);
+        } else {
+          pushBucket(targetBuckets, this._pickCeilingMat(room), inCeilGeo);
+        }
+
+        // Lightweight merged interior desk + warm banker's lamp / classroom slate visible through courtyard windows!
+        if (
+          room.areaSqFt >= 115 &&
+          room.spaceType !== 'corridor' &&
+          room.spaceType !== 'stairway' &&
+          room.spaceType !== 'restroom' &&
+          !room.is219Suite &&
+          this.pointInPoly(cX, cZ, pts) &&
+          !(room.holes && room.holes.some((h) => this.pointInPoly(cX, cZ, h)))
+        ) {
+          let minWallD = Infinity;
+          for (const ed of (room.edges || [])) {
+            const edx = ed.x2 - ed.x1, edz = ed.z2 - ed.z1;
+            const l2 = edx * edx + edz * edz || 1e-9;
+            const proj = Math.max(0, Math.min(1, ((cX - ed.x1) * edx + (cZ - ed.z1) * edz) / l2));
+            const wd = Math.hypot(cX - (ed.x1 + edx * proj), cZ - (ed.z1 + edz * proj));
+            if (wd < minWallD) minWallD = wd;
+          }
+          if (minWallD >= 0.92) {
+            const fyC = baseY + this.getSlopeY(cX);
+            const deskYaw = ((Math.abs(Math.round(cX * 7 + cZ * 13)) % 4) * Math.PI) * 0.5;
+            pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(cX, fyC + 0.39, cZ, 1.26, 0.76, 0.66, deskYaw));
+            pushBucket(targetBuckets, 'brassTrim', makeOrientedBox(cX + 0.32, fyC + 0.90, cZ - 0.10, 0.04, 0.26, 0.04, deskYaw));
+            const lBulb = new THREE.SphereGeometry(0.085, 8, 6);
+            lBulb.translate(cX + 0.32, fyC + 1.04, cZ - 0.10);
+            pushBucket(targetBuckets, 'milkGlassGlobe', lBulb);
+            if (room.spaceType === 'classroom' && minWallD >= 1.45) {
+              pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(cX - 0.85, fyC + 1.38, cZ, 0.08, 1.15, 1.55, deskYaw));
+              pushBucket(targetBuckets, 'slateWall', makeOrientedBox(cX - 0.83, fyC + 1.52, cZ, 0.10, 0.82, 1.42, deskYaw));
+            }
+          }
+        }
+      }
+
       const allowRoomSoffit = !isRot319 && !this._hasTallRoomBelowAt(fIdx, cX, cZ);
       if (allowRoomSoffit) {
         const sofGeo = new THREE.ShapeGeometry(shape);
@@ -2379,9 +2464,38 @@ export class BuildingEngine {
         }
       }
 
-      // 2. Outward-Facing Hornbostel Brick & Limestone Facades, Warm-Lit Windows & Foundation Cradle
-      for (const edge of (room.edges || [])) {
-        if (edge.len < 0.08) continue;
+      // 2. Outward-Facing Hornbostel Brick & Limestone Facades, Transparent Windows & Windowed Room Interiors
+      const roomEdges = room.edges || [];
+      for (let ei = 0; ei < roomEdges.length; ei++) {
+        const edge = roomEdges[ei];
+        const nextEdge = roomEdges[(ei + 1) % roomEdges.length];
+        if (hasShellWindows && nextEdge) {
+          const gapDx = nextEdge.x1 - edge.x2;
+          const gapDz = nextEdge.z1 - edge.z2;
+          const gapLen = Math.hypot(gapDx, gapDz);
+          if (gapLen > 0.004 && gapLen < 0.50) {
+            let gInx = -gapDz / gapLen;
+            let gInz = gapDx / gapLen;
+            const gmx = (edge.x2 + nextEdge.x1) * 0.5;
+            const gmz = (edge.z2 + nextEdge.z1) * 0.5;
+            if (
+              !this.pointInPoly(gmx + gInx * 0.02, gmz + gInz * 0.02, pts) &&
+              this.pointInPoly(gmx - gInx * 0.02, gmz - gInz * 0.02, pts)
+            ) {
+              gInx = -gInx;
+              gInz = -gInz;
+            }
+            const gy1 = baseY + this.getSlopeY(edge.x2);
+            const gy2 = baseY + this.getSlopeY(nextEdge.x1);
+            pushBucket(
+              targetBuckets,
+              (edge.exterior || nextEdge.exterior) ? extWallMat : baseWallMat,
+              makeSlopedQuad(edge.x2, edge.z2, gy1, gy1 + innerH, nextEdge.x1, nextEdge.z1, gy2, gy2 + innerH, gInx, gInz, 0.26, 1.0 / innerH)
+            );
+          }
+        }
+
+        if (edge.len < 0.004) continue;
         const { x1, z1, x2, z2, len } = edge;
         const eMidX = (x1 + x2) * 0.5;
         const eMidZ = (z1 + z2) * 0.5;
@@ -2396,11 +2510,124 @@ export class BuildingEngine {
           outNx = -outNx;
           outNz = -outNz;
         }
+        const inx = -outNx;
+        const inz = -outNz;
+        const dx = (x2 - x1) / len;
+        const dz = (z2 - z1) / len;
+        const angleY = Math.atan2(-dz, dx);
+        const yAt = (t) => baseY + this.getSlopeY(x1 + (x2 - x1) * t);
 
         if (!edge.exterior) {
-          if ((floorId === '1' || floorId === '2') && eMidX > 139.4 && eMidX < 155.15 && eMidZ > -5.8 && eMidZ < 1.85) {
-            continue;
+          const insideAtriumBox = (floorId === '1' || floorId === '2') && eMidX > 139.4 && eMidX < 155.15 && eMidZ > -5.8 && eMidZ < 1.85;
+
+          // Build inward-facing room walls + framed interior doors & recessed hallway depth for windowed rooms!
+          if (hasShellWindows && !insideAtriumBox && len >= 0.03) {
+            const neighborRoom = edge.neighbor != null ? flObj.rooms[edge.neighbor] : null;
+            if (room.is219Suite && neighborRoom && neighborRoom.is219Suite) {
+              pushBucket(
+                targetBuckets,
+                'suite219Wall',
+                makeSlopedQuad(x1, z1, yAt(0) + 5.65, yAt(0) + innerH, x2, z2, yAt(1) + 5.65, yAt(1) + innerH, inx, inz, 0.25, 0.25)
+              );
+            } else {
+              const rawOps = [];
+              for (const op of (edge.openings || [])) {
+                const halfW = Math.min(op.width * 0.5, len * 0.46);
+                const s0 = Math.max(0.04, op.t * len - halfW);
+                const s1 = Math.min(len - 0.04, op.t * len + halfW);
+                if (s1 - s0 >= 0.62) rawOps.push({ s0, s1, kind: op.kind });
+              }
+              rawOps.sort((a, b) => a.s0 - b.s0);
+              const mOps = [];
+              for (const it of rawOps) {
+                if (mOps.length > 0 && it.s0 <= mOps[mOps.length - 1].s1 + 0.12) {
+                  mOps[mOps.length - 1].s1 = Math.max(mOps[mOps.length - 1].s1, it.s1);
+                } else {
+                  mOps.push({ ...it });
+                }
+              }
+
+              let curS = 0;
+              const iSpans = [];
+              for (const mo of mOps) {
+                if (mo.s0 - curS > 0.005) iSpans.push({ s: curS, e: mo.s0, solid: true });
+                iSpans.push({ s: mo.s0, e: mo.s1, solid: false, kind: mo.kind });
+                curS = mo.s1;
+              }
+              if (len - curS > 0.005) iSpans.push({ s: curS, e: len, solid: true });
+
+              for (const sp of iSpans) {
+                const ts = sp.s / len, te = sp.e / len;
+                const sx = x1 + dx * sp.s, sz = z1 + dz * sp.s;
+                const ex = x1 + dx * sp.e, ez = z1 + dz * sp.e;
+                if (sp.solid) {
+                  pushBucket(
+                    targetBuckets,
+                    baseWallMat,
+                    makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + innerH, ex, ez, yAt(te), yAt(te) + innerH, inx, inz, 0.26, 1.0 / innerH)
+                  );
+                } else {
+                  const isRestDoor = room.spaceType === 'restroom' || Boolean(neighborRoom && neighborRoom.spaceType === 'restroom');
+                  const openH = isRestDoor ? 2.58 : (sp.kind === 'arch' ? 3.25 : 2.58);
+                  const ow = sp.e - sp.s;
+                  const mx = (sx + ex) * 0.5, mz = (sz + ez) * 0.5;
+                  const my = baseY + this.getSlopeY(mx);
+
+                  pushBucket(
+                    targetBuckets,
+                    baseWallMat,
+                    makeSlopedQuad(sx, sz, yAt(ts) + openH, yAt(ts) + innerH, ex, ez, yAt(te) + openH, yAt(te) + innerH, inx, inz, 0.26, 1.0 / innerH, 0, openH / innerH)
+                  );
+                  pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(mx + outNx * 0.09, my + openH + 0.04, mz + outNz * 0.09, ow + 0.14, 0.14, 0.22, angleY));
+                  pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(sx + outNx * 0.09, my + openH * 0.5, sz + outNz * 0.09, 0.10, openH + 0.04, 0.22, angleY));
+                  pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(ex + outNx * 0.09, my + openH * 0.5, ez + outNz * 0.09, 0.10, openH + 0.04, 0.22, angleY));
+
+                  if (isRestDoor) {
+                    pushBucket(targetBuckets, 'restroomDoorWood', makeOrientedBox(mx + outNx * 0.08, my + (openH - 0.06) * 0.5, mz + outNz * 0.08, ow - 0.08, openH - 0.06, 0.04, angleY));
+                  } else {
+                    if (sp.kind === 'door' && ow <= 2.40) {
+                      pushBucket(
+                        targetBuckets,
+                        'slidingDoorGlass',
+                        makeSlopedQuad(
+                          sx + outNx * 0.07, sz + outNz * 0.07, yAt(ts) + 0.08, yAt(ts) + openH - 0.04,
+                          ex + outNx * 0.07, ez + outNz * 0.07, yAt(te) + 0.08, yAt(te) + openH - 0.04,
+                          inx, inz, 1, 1
+                        )
+                      );
+                      pushBucket(targetBuckets, 'brassTrim', makeOrientedBox(mx + outNx * 0.07, my + openH * 0.5, mz + outNz * 0.07, 0.045, openH - 0.08, 0.05, angleY));
+                      pushBucket(targetBuckets, 'brassTrim', makeOrientedBox(mx + outNx * 0.07, my + openH * 0.44, mz + outNz * 0.07, ow - 0.08, 0.04, 0.045, angleY));
+                    }
+                    // Watertight recessed corridor backdrop 0.52m behind the interior doorway!
+                    const recD = 0.52;
+                    const backWallMat = neighborRoom ? this._pickWallMat(neighborRoom, false) : 'plasterWall';
+                    pushBucket(
+                      targetBuckets,
+                      backWallMat,
+                      makeSlopedQuad(
+                        sx + outNx * recD, sz + outNz * recD, yAt(ts), yAt(ts) + openH + 0.08,
+                        ex + outNx * recD, ez + outNz * recD, yAt(te), yAt(te) + openH + 0.08,
+                        inx, inz, 0.26, 1.0 / innerH
+                      )
+                    );
+                    pushBucket(
+                      targetBuckets,
+                      backWallMat,
+                      makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + openH + 0.08, sx + outNx * recD, sz + outNz * recD, yAt(ts), yAt(ts) + openH + 0.08, dx, dz, 0.26, 1.0 / innerH)
+                    );
+                    pushBucket(
+                      targetBuckets,
+                      backWallMat,
+                      makeSlopedQuad(ex + outNx * recD, ez + outNz * recD, yAt(te), yAt(te) + openH + 0.08, ex, ez, yAt(te), yAt(te) + openH + 0.08, -dx, -dz, 0.26, 1.0 / innerH)
+                    );
+                    pushBucket(targetBuckets, 'terrazzoFloor', makeOrientedBox(mx + outNx * (recD * 0.5), my + 0.008, mz + outNz * (recD * 0.5), ow + 0.08, 0.02, recD + 0.06, angleY));
+                  }
+                }
+              }
+            }
           }
+
+          if (insideAtriumBox || len < 0.08) continue;
           // Split into exposed courtyard/outer runs vs true interior wall-cavity runs!
           const expRuns = this._extractExposedRuns(flObj, room, x1, z1, x2, z2, outNx, outNz);
           for (const er of expRuns) {
@@ -2432,6 +2659,9 @@ export class BuildingEngine {
           ((room.id === '259' && Math.abs(eMidZ + 7.22) < 0.25 && eMidX > 139.4 && eMidX < 152.0) ||
            (room.id === '260' && Math.abs(eMidZ - 1.83) < 0.25 && eMidX > 139.0 && eMidX < 152.5))
         ) {
+          if (hasShellWindows) {
+            pushBucket(targetBuckets, baseWallMat, makeSlopedQuad(x1, z1, yAt(0), yAt(0) + innerH, x2, z2, yAt(1), yAt(1) + innerH, inx, inz, 0.26, 1.0 / innerH));
+          }
           continue;
         }
         // Skip Floor 2 balcony inner edge inside Atrium
@@ -2446,11 +2676,6 @@ export class BuildingEngine {
           eMidZ < 1.95;
         const edgeBuckets = isAtriumEastPortal ? atrBuckets : targetBuckets;
 
-        const dx = (x2 - x1) / len;
-        const dz = (z2 - z1) / len;
-        const angleY = Math.atan2(-dz, dx);
-        const yAt = (t) => baseY + this.getSlopeY(x1 + (x2 - x1) * t);
-
         const ox1 = x1 + outNx * 0.03, oz1 = z1 + outNz * 0.03;
         const ox2 = x2 + outNx * 0.03, oz2 = z2 + outNz * 0.03;
 
@@ -2460,6 +2685,7 @@ export class BuildingEngine {
           const sillH = 0.72;
           const winTop = room.is219Suite ? 5.6 : 3.38;
 
+          // Outward brick apron & spandrel
           pushBucket(
             edgeBuckets,
             'exteriorBrickWall',
@@ -2469,6 +2695,17 @@ export class BuildingEngine {
             edgeBuckets,
             'exteriorBrickWall',
             makeSlopedQuad(ox1, oz1, yAt(0) + winTop, yAt(0) + shellH, ox2, oz2, yAt(1) + winTop, yAt(1) + shellH, outNx, outNz, 0.35, 0.35)
+          );
+          // Inward room sill wall & lintel
+          pushBucket(
+            edgeBuckets,
+            extWallMat,
+            makeSlopedQuad(x1, z1, yAt(0), yAt(0) + sillH, x2, z2, yAt(1), yAt(1) + sillH, inx, inz, 0.35, 0.35)
+          );
+          pushBucket(
+            edgeBuckets,
+            extWallMat,
+            makeSlopedQuad(x1, z1, yAt(0) + winTop, yAt(0) + innerH, x2, z2, yAt(1) + winTop, yAt(1) + innerH, inx, inz, 0.35, 0.35)
           );
 
           let cursor = 0;
@@ -2489,30 +2726,51 @@ export class BuildingEngine {
                   outNx, outNz, 0.35, 0.35
                 )
               );
+              pushBucket(
+                edgeBuckets,
+                extWallMat,
+                makeSlopedQuad(
+                  x1 + dx * cursor, z1 + dz * cursor, yAt(t0) + sillH, yAt(t0) + winTop,
+                  x1 + dx * winStart, z1 + dz * winStart, yAt(t1) + sillH, yAt(t1) + winTop,
+                  inx, inz, 0.35, 0.35
+                )
+              );
             }
 
             const wMid = (winStart + winEnd) * 0.5;
             const wWidth = winEnd - winStart;
             const wyBase = yAt(wMid / len);
-            const wxRec = x1 + dx * wMid - outNx * 0.06;
-            const wzRec = z1 + dz * wMid - outNz * 0.06;
+            const wxFrame = x1 + dx * wMid + outNx * 0.06;
+            const wzFrame = z1 + dz * wMid + outNz * 0.06;
 
-            // Warm softly-lit recessed window pane + dark-bronze mullions + projecting carved stone sill
-            pushBucket(
-              edgeBuckets,
-              'exteriorWindowGlow',
-              makeSlopedQuad(
-                x1 + dx * winStart - outNx * 0.06, z1 + dz * winStart - outNz * 0.06, yAt(t1) + sillH, yAt(t1) + winTop,
-                x1 + dx * winEnd - outNx * 0.06, z1 + dz * winEnd - outNz * 0.06, yAt(t2) + sillH, yAt(t2) + winTop,
-                outNx, outNz, 1, 1
-              )
-            );
-            pushBucket(edgeBuckets, 'darkBronzeMullion', makeOrientedBox(wxRec + outNx * 0.02, wyBase + (sillH + winTop) * 0.5, wzRec + outNz * 0.02, 0.065, winTop - sillH, 0.10, angleY));
-            pushBucket(edgeBuckets, 'darkBronzeMullion', makeOrientedBox(wxRec + outNx * 0.02, wyBase + sillH + (winTop - sillH) * 0.68, wzRec + outNz * 0.02, wWidth, 0.055, 0.10, angleY));
+            // Real transparent glass pane + brass sill/header/mullions/jambs + carved outer stone sill + cast-iron radiator!
+            pushBucket(edgeBuckets, 'brassTrim', makeOrientedBox(wxFrame, wyBase + sillH, wzFrame, wWidth + 0.12, 0.09, 0.24, angleY));
             pushBucket(
               edgeBuckets,
               'corniceStone',
-              makeOrientedBox(x1 + dx * wMid + outNx * 0.14, wyBase + sillH - 0.04, z1 + dz * wMid + outNz * 0.14, wWidth + 0.24, 0.10, 0.22, angleY)
+              makeOrientedBox(x1 + dx * wMid + outNx * 0.16, wyBase + sillH - 0.045, z1 + dz * wMid + outNz * 0.16, wWidth + 0.26, 0.10, 0.24, angleY)
+            );
+            pushBucket(edgeBuckets, 'brassTrim', makeOrientedBox(wxFrame, wyBase + winTop, wzFrame, wWidth + 0.12, 0.10, 0.24, angleY));
+            pushBucket(edgeBuckets, 'brassTrim', makeOrientedBox(wxFrame, wyBase + (sillH + winTop) * 0.5, wzFrame, 0.065, winTop - sillH, 0.16, angleY));
+            pushBucket(edgeBuckets, 'brassTrim', makeOrientedBox(wxFrame, wyBase + sillH + (winTop - sillH) * 0.68, wzFrame, wWidth, 0.055, 0.14, angleY));
+            for (const s of [winStart, winEnd]) {
+              const ts = s / len;
+              pushBucket(edgeBuckets, 'brassTrim', makeOrientedBox(x1 + dx * s + outNx * 0.05, yAt(ts) + (sillH + winTop) * 0.5, z1 + dz * s + outNz * 0.05, 0.07, winTop - sillH, 0.20, angleY));
+            }
+            if (wWidth >= 1.2 && b % 2 === 0) {
+              const radX = x1 + dx * wMid + inx * 0.14;
+              const radZ = z1 + dz * wMid + inz * 0.14;
+              pushBucket(edgeBuckets, 'radiatorIron', makeOrientedBox(radX, wyBase + 0.34, radZ, Math.min(1.05, wWidth * 0.65), 0.56, 0.16, angleY));
+              pushBucket(edgeBuckets, 'brassTrim', makeOrientedBox(radX, wyBase + 0.63, radZ, Math.min(1.10, wWidth * 0.68), 0.04, 0.18, angleY));
+            }
+            pushBucket(
+              edgeBuckets,
+              'windowGlass',
+              makeSlopedQuad(
+                x1 + dx * winStart + outNx * 0.06, z1 + dz * winStart + outNz * 0.06, yAt(t1) + sillH, yAt(t1) + winTop,
+                x1 + dx * winEnd + outNx * 0.06, z1 + dz * winEnd + outNz * 0.06, yAt(t2) + sillH, yAt(t2) + winTop,
+                outNx, outNz, 1, 1
+              )
             );
 
             cursor = winEnd;
@@ -2528,17 +2786,37 @@ export class BuildingEngine {
                 outNx, outNz, 0.35, 0.35
               )
             );
+            pushBucket(
+              edgeBuckets,
+              extWallMat,
+              makeSlopedQuad(
+                x1 + dx * cursor, z1 + dz * cursor, yAt(tc) + sillH, yAt(tc) + winTop,
+                x2, z2, yAt(1) + sillH, yAt(1) + winTop,
+                inx, inz, 0.35, 0.35
+              )
+            );
           }
         } else {
-          pushBucket(
-            edgeBuckets,
-            'exteriorBrickWall',
-            makeSlopedQuad(ox1, oz1, yAt(0) - 0.02, yAt(0) + shellH, ox2, oz2, yAt(1) - 0.02, yAt(1) + shellH, outNx, outNz, 0.35, 0.35)
-          );
+          if (len >= 0.08) {
+            pushBucket(
+              edgeBuckets,
+              'exteriorBrickWall',
+              makeSlopedQuad(ox1, oz1, yAt(0) - 0.02, yAt(0) + shellH, ox2, oz2, yAt(1) - 0.02, yAt(1) + shellH, outNx, outNz, 0.35, 0.35)
+            );
+          }
+          if (hasShellWindows) {
+            pushBucket(
+              edgeBuckets,
+              extWallMat,
+              makeSlopedQuad(x1, z1, yAt(0), yAt(0) + innerH, x2, z2, yAt(1), yAt(1) + innerH, inx, inz, 0.35, 0.35)
+            );
+          }
         }
 
-        emitShellCorniceParapetAndPlinth(edgeBuckets, x1, z1, x2, z2, outNx, outNz, shellH);
-        pushShellFacadeSeg(x1, z1, x2, z2, outNx, outNz, shellH, true, edgeBuckets);
+        if (len >= 0.08) {
+          emitShellCorniceParapetAndPlinth(edgeBuckets, x1, z1, x2, z2, outNx, outNz, shellH);
+          pushShellFacadeSeg(x1, z1, x2, z2, outNx, outNz, shellH, true, edgeBuckets);
+        }
       }
     }
 
