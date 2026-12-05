@@ -2139,6 +2139,31 @@ export class BuildingEngine {
     return Boolean(this.findRoomAt(order[fIdx + 1], x, z));
   }
 
+  _isParapetBlockedByUpperStory(fIdx, x, z, sdx, sdz, outNx, outNz) {
+    const order = ['B', 'A', '1', '2', '3', '4'];
+    if (fIdx + 1 >= order.length) return false;
+    const upId = order[fIdx + 1];
+    // 1. Direct overlap, flush upper exterior wall, or masonry-thickness offset (< 1.25m outward / 0.65m inward)
+    for (const d of [-0.65, -0.36, -0.12, 0.0, 0.22, 0.52, 0.88, 1.25]) {
+      if (this.findRoomAt(upId, x + outNx * d, z + outNz * d)) return true;
+    }
+    for (const s of [-0.32, 0.32]) {
+      if (this.findRoomAt(upId, x + sdx * s, z + sdz * s)) return true;
+    }
+    // 2. Sandwiched inside an interior wall cavity, monumental archway threshold, or column shaft on upId
+    const dirs = [[1, 0], [0, 1], [0.7071, 0.7071], [0.7071, -0.7071]];
+    for (const [ux, uz] of dirs) {
+      let pos = false;
+      let neg = false;
+      for (const r of [0.45, 0.90, 1.35, 1.85]) {
+        if (!pos && this.findRoomAt(upId, x + ux * r, z + uz * r)) pos = true;
+        if (!neg && this.findRoomAt(upId, x - ux * r, z - uz * r)) neg = true;
+        if (pos && neg) return true;
+      }
+    }
+    return false;
+  }
+
   _hasTallRoomBelowAt(fIdx, x, z) {
     const order = ['B', 'A', '1', '2', '3', '4'];
     if (fIdx <= 0) return false;
@@ -2220,29 +2245,62 @@ export class BuildingEngine {
       gCap.setIndex(dotC < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
       pushBucket(edgeBuckets, 'corniceStone', gCap);
 
-      // 2. Stepped terrace roof parapet coping where no next upper story covers this roof edge!
-      if (
-        sLen >= 0.12 &&
-        !this._hasNextUpperStoryAt(fIdx, sMidX - outNx * 0.45, sMidZ - outNz * 0.45) &&
-        !this._hasNextUpperStoryAt(fIdx, sMidX + outNx * 0.35, sMidZ + outNz * 0.35)
-      ) {
-        const px1 = ax1 + outNx * 0.12, pz1 = az1 + outNz * 0.12;
-        const px2 = ax2 + outNx * 0.12, pz2 = az2 + outNz * 0.12;
-        const ix1 = ax1 - outNx * 0.10, iz1 = az1 - outNz * 0.10;
-        const ix2 = ax2 - outNx * 0.10, iz2 = az2 - outNz * 0.10;
-        const pBot0 = y0 + shellH - 0.01, pTop0 = y0 + shellH + 0.20;
-        const pBot1 = y1 + shellH - 0.01, pTop1 = y1 + shellH + 0.20;
-        pushBucket(edgeBuckets, 'corniceStone', makeSlopedQuad(px1, pz1, pBot0, pTop0, px2, pz2, pBot1, pTop1, outNx, outNz, 0.32, 0.32));
-        pushBucket(edgeBuckets, 'corniceStone', makeSlopedQuad(ix1, iz1, pBot0, pTop0, ix2, iz2, pBot1, pTop1, -outNx, -outNz, 0.32, 0.32));
-        const gPCap = new THREE.BufferGeometry();
-        const pPC = new Float32Array([ix1, pTop0, iz1, ix2, pTop1, iz2, px2, pTop1, pz2, px1, pTop0, pz1]);
-        const nPC = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
-        const uvPC = new Float32Array([0, 0, sLen * 0.3, 0, sLen * 0.3, 0.2, 0, 0.2]);
-        gPCap.setAttribute('position', new THREE.BufferAttribute(pPC, 3));
-        gPCap.setAttribute('normal', new THREE.BufferAttribute(nPC, 3));
-        gPCap.setAttribute('uv', new THREE.BufferAttribute(uvPC, 2));
-        gPCap.setIndex(dotC < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
-        pushBucket(edgeBuckets, 'corniceStone', gPCap);
+      // 2. Stepped terrace roof parapet coping ONLY on exposed sub-spans where no upper story covers this roof edge!
+      if (sLen >= 0.12) {
+        const pSteps = fIdx + 1 >= order.length ? 1 : Math.max(1, Math.ceil(sLen / 0.35));
+        let runStart = -1;
+        const emitParapetSpan = (u0, u1) => {
+          const subLen = (u1 - u0) * sLen;
+          if (subLen < 0.12) return;
+          const sax1 = ax1 + (ax2 - ax1) * u0, saz1 = az1 + (az2 - az1) * u0;
+          const sax2 = ax1 + (ax2 - ax1) * u1, saz2 = az1 + (az2 - az1) * u1;
+          const sy0 = baseY + this.getSlopeY(sax1);
+          const sy1 = baseY + this.getSlopeY(sax2);
+          const px1 = sax1 + outNx * 0.12, pz1 = saz1 + outNz * 0.12;
+          const px2 = sax2 + outNx * 0.12, pz2 = saz2 + outNz * 0.12;
+          const ix1 = sax1 - outNx * 0.10, iz1 = saz1 - outNz * 0.10;
+          const ix2 = sax2 - outNx * 0.10, iz2 = saz2 - outNz * 0.10;
+          const pBot0 = sy0 + shellH - 0.01, pTop0 = sy0 + shellH + 0.20;
+          const pBot1 = sy1 + shellH - 0.01, pTop1 = sy1 + shellH + 0.20;
+          pushBucket(edgeBuckets, 'corniceStone', makeSlopedQuad(px1, pz1, pBot0, pTop0, px2, pz2, pBot1, pTop1, outNx, outNz, 0.32, 0.32));
+          pushBucket(edgeBuckets, 'corniceStone', makeSlopedQuad(ix1, iz1, pBot0, pTop0, ix2, iz2, pBot1, pTop1, -outNx, -outNz, 0.32, 0.32));
+          const gPCap = new THREE.BufferGeometry();
+          const pPC = new Float32Array([ix1, pTop0, iz1, ix2, pTop1, iz2, px2, pTop1, pz2, px1, pTop0, pz1]);
+          const nPC = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+          const uvPC = new Float32Array([0, 0, subLen * 0.3, 0, subLen * 0.3, 0.2, 0, 0.2]);
+          gPCap.setAttribute('position', new THREE.BufferAttribute(pPC, 3));
+          gPCap.setAttribute('normal', new THREE.BufferAttribute(nPC, 3));
+          gPCap.setAttribute('uv', new THREE.BufferAttribute(uvPC, 2));
+          gPCap.setIndex(dotC < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+          pushBucket(edgeBuckets, 'corniceStone', gPCap);
+        };
+        for (let k = 0; k < pSteps; k++) {
+          const u0 = k / pSteps;
+          const um = (k + 0.5) / pSteps;
+          const u1 = (k + 1) / pSteps;
+          const x0 = ax1 + (ax2 - ax1) * u0, z0 = az1 + (az2 - az1) * u0;
+          const x1s = ax1 + (ax2 - ax1) * u1, z1s = az1 + (az2 - az1) * u1;
+          const upId = fIdx + 1 < order.length ? order[fIdx + 1] : null;
+          const blocked =
+            upId != null && (
+              this._isParapetBlockedByUpperStory(fIdx, ax1 + (ax2 - ax1) * um, az1 + (az2 - az1) * um, sdx, sdz, outNx, outNz) ||
+              this._isParapetBlockedByUpperStory(fIdx, x0, z0, sdx, sdz, outNx, outNz) ||
+              this._isParapetBlockedByUpperStory(fIdx, x1s, z1s, sdx, sdz, outNx, outNz) ||
+              Boolean(this.findRoomAt(upId, x0 + outNx * 0.14, z0 + outNz * 0.14)) ||
+              Boolean(this.findRoomAt(upId, x0 - outNx * 0.12, z0 - outNz * 0.12)) ||
+              Boolean(this.findRoomAt(upId, x1s + outNx * 0.14, z1s + outNz * 0.14)) ||
+              Boolean(this.findRoomAt(upId, x1s - outNx * 0.12, z1s - outNz * 0.12))
+            );
+          if (!blocked) {
+            if (runStart < 0) runStart = k;
+          } else if (runStart >= 0) {
+            emitParapetSpan(runStart / pSteps, k / pSteps);
+            runStart = -1;
+          }
+        }
+        if (runStart >= 0) {
+          emitParapetSpan(runStart / pSteps, 1.0);
+        }
       }
 
       // 3. Lowest-story battered rusticated stone foundation & riveted orbital station cradle!
