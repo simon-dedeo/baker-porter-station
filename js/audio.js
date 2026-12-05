@@ -1931,6 +1931,85 @@ export class SoundEngine {
     });
   }
 
+  playVacuumPumpAction(regime = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Ground-brass stopcock quarter-turn valve clunk
+    const vlv = this.ctx.createOscillator();
+    const vg = this.ctx.createGain();
+    vlv.type = 'triangle';
+    vlv.frequency.setValueAtTime(520, t);
+    vlv.frequency.exponentialRampToValueAtTime(145, t + 0.04);
+    vg.gain.setValueAtTime(0.055, t);
+    vg.gain.exponentialRampToValueAtTime(0.0006, t + 0.045);
+    vlv.connect(vg);
+    vg.connect(this.master);
+    vlv.start(t);
+    vlv.stop(t + 0.05);
+
+    if (regime === 3) {
+      // Atmospheric N2 bleed hiss + now-audible bell clapper ringing through 760 Torr gas!
+      this.playSteamHiss(0.09);
+      [1174.66, 2349.32].forEach((f, idx) => {
+        const st = t + 0.18;
+        const bell = this.ctx.createOscillator();
+        const bg = this.ctx.createGain();
+        bell.type = 'sine';
+        bell.frequency.setValueAtTime(f, st);
+        bg.gain.setValueAtTime(0.0008, st);
+        bg.gain.linearRampToValueAtTime(idx === 0 ? 0.045 : 0.022, st + 0.008);
+        bg.gain.exponentialRampToValueAtTime(0.0004, st + 0.55);
+        bell.connect(bg);
+        bg.connect(this.master);
+        bell.start(st);
+        bell.stop(st + 0.58);
+      });
+      return;
+    }
+
+    // 2. Welch Duo-Seal rotary oil-vane pump rhythmic flap-valve chug!
+    const chugs = 9;
+    for (let i = 0; i < chugs; i++) {
+      const st = t + 0.055 + i * 0.062;
+      const chug = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      chug.type = 'sawtooth';
+      chug.frequency.setValueAtTime(135 - i * 3, st);
+      chug.frequency.exponentialRampToValueAtTime(52, st + 0.042);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 380;
+      cg.gain.setValueAtTime(0.042, st);
+      cg.gain.exponentialRampToValueAtTime(0.0005, st + 0.048);
+      chug.connect(lp);
+      lp.connect(cg);
+      cg.connect(this.master);
+      chug.start(st);
+      chug.stop(st + 0.05);
+    }
+
+    // 3. Regime 1: High-voltage Paschen glow-discharge 120 Hz plasma hum & crackle!
+    if (regime === 1) {
+      const hum = this.ctx.createOscillator();
+      const hg = this.ctx.createGain();
+      hum.type = 'sawtooth';
+      hum.frequency.setValueAtTime(120, t + 0.08);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 720;
+      bp.Q.value = 3.0;
+      hg.gain.setValueAtTime(0.0008, t + 0.08);
+      hg.gain.linearRampToValueAtTime(0.036, t + 0.14);
+      hg.gain.exponentialRampToValueAtTime(0.0004, t + 0.62);
+      hum.connect(bp);
+      bp.connect(hg);
+      hg.connect(this.master);
+      hum.start(t + 0.08);
+      hum.stop(t + 0.65);
+    }
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

@@ -4720,6 +4720,46 @@ function makeGalvanometerScaleTexture() {
   return tex;
 }
 
+function makeVacuumGaugeTexture() {
+  const S = 256;
+  const c = makeCanvas(S, S);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f6efd8';
+  ctx.fillRect(0, 0, S, S);
+  ctx.strokeStyle = '#3a2a12';
+  ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(128, 128, 118, 0, Math.PI * 2); ctx.stroke();
+
+  // Crimson high-vacuum sector arc
+  ctx.strokeStyle = '#b4221a';
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(128, 128, 92, Math.PI * 0.75, Math.PI * 1.28); ctx.stroke();
+
+  const marks = ['1e-4', '50mT', '0.8T', '10T', '100', '760'];
+  ctx.fillStyle = '#1b1d22';
+  ctx.font = 'bold 13px "Courier New", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  marks.forEach((lbl, idx) => {
+    const a = -Math.PI * 0.75 + (idx / (marks.length - 1)) * Math.PI * 1.5;
+    const tx = 128 + Math.sin(a) * 76, ty = 128 - Math.cos(a) * 76;
+    ctx.fillText(lbl, tx, ty);
+    ctx.strokeStyle = '#1b1d22';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(128 + Math.sin(a) * 95, 128 - Math.cos(a) * 95);
+    ctx.lineTo(128 + Math.sin(a) * 108, 128 - Math.cos(a) * 108);
+    ctx.stroke();
+  });
+  ctx.font = 'bold 12px Georgia, serif';
+  ctx.fillText('TORR / mmHg', 128, 168);
+  ctx.fillText('WELCH VACUUM', 128, 186);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -4755,6 +4795,7 @@ export class AntiquitySystem {
     this.tachiNixieMats = [0, 1, 2, 3, 4].map((t) => new THREE.MeshBasicMaterial({ map: makeNixieChronoscopeTexture(t) }));
     this.wheatstoneTopMat = new THREE.MeshStandardMaterial({ map: makeWheatstoneTopTexture(), roughness: 0.42, metalness: 0.16 });
     this.galvScaleMat = new THREE.MeshBasicMaterial({ map: makeGalvanometerScaleTexture() });
+    this.vacGaugeMat = new THREE.MeshBasicMaterial({ map: makeVacuumGaugeTexture() });
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
     this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
@@ -8541,64 +8582,249 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const table = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.80, 0.70), this.mats.oak);
+    // 1. Oak Vacuum Physics Table + Brass Manifold, Stopcocks, Mercury U-Tube Manometer & Pirani Gauge!
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.80, 0.72), this.mats.oak);
     table.position.y = 0.40;
     g.add(table);
 
-    // Heavy machined brass vacuum baseplate + stopcock manifold
-    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.045, 20), this.mats.brass);
-    plate.position.set(-0.18, 0.822, 0);
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.25, 0.045, 24), this.mats.brass);
+    plate.position.set(-0.22, 0.822, 0);
     g.add(plate);
 
-    // Tall glass bell jar enclosing a 4-vane Crookes light-mill rotor!
+    // Copper evacuation line connecting bell-jar baseplate to Welch rotary pump + 2 T-handle brass stopcocks!
+    const vacPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.44, 10), this.mats.copper);
+    vacPipe.rotation.z = Math.PI * 0.5;
+    vacPipe.position.set(0.02, 0.835, 0.14);
+    g.add(vacPipe);
+
+    const makeStopcock = (sx, sz) => {
+      const vGrp = new THREE.Group();
+      vGrp.position.set(sx, 0.858, sz);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.028, 8), this.mats.brass);
+      vGrp.add(stem);
+      const tBar = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.052, 8), this.crimsonSeal);
+      tBar.rotation.z = Math.PI * 0.5;
+      tBar.position.y = 0.014;
+      vGrp.add(tBar);
+      g.add(vGrp);
+      return vGrp;
+    };
+    const pumpValve = makeStopcock(-0.02, 0.14);
+    const ventValve = makeStopcock(-0.18, 0.21);
+
+    // Brass-cased Bourdon / Pirani Compound Vacuum Dial Gauge (+Z front center)
+    const gaugeCase = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.028, 18), this.mats.brass);
+    gaugeCase.rotation.x = Math.PI * 0.5;
+    gaugeCase.position.set(0.04, 0.94, 0.16);
+    g.add(gaugeCase);
+    const gaugeFace = new THREE.Mesh(new THREE.CircleGeometry(0.054, 18), this.vacGaugeMat);
+    gaugeFace.position.set(0.04, 0.94, 0.175);
+    g.add(gaugeFace);
+    const gaugeNeedle = new THREE.Group();
+    gaugeNeedle.position.set(0.04, 0.94, 0.177);
+    const gnBar = new THREE.Mesh(new THREE.BoxGeometry(0.0035, 0.042, 0.003), this.acornRedKey);
+    gnBar.position.y = 0.016;
+    gaugeNeedle.add(gnBar);
+    g.add(gaugeNeedle);
+
+    // Vertical Glass U-Tube Mercury Manometer behind manifold (`hgLeft`, `hgRight`)!
+    const manometerBoard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.016), this.mats.mahogany);
+    manometerBoard.position.set(0.02, 0.97, -0.18);
+    g.add(manometerBoard);
+    const hgLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8), this.mats.mercury);
+    hgLeft.position.set(0.002, 0.95, -0.168);
+    g.add(hgLeft);
+    const hgRight = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8), this.mats.mercury);
+    hgRight.position.set(0.038, 0.95, -0.168);
+    g.add(hgRight);
+
+    // 2. Tall Borosilicate Glass Bell Jar Enclosing Two-Sided Crookes Radiometer + Paschen Plasma Column!
     const rotor = new THREE.Group();
-    rotor.position.set(-0.18, 0.99, 0);
+    rotor.position.set(-0.22, 0.985, 0);
     g.add(rotor);
-    const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.24, 6), this.mats.brass);
+    const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.007, 0.23, 8), this.mats.brass);
     rotor.add(needle);
     for (let v = 0; v < 4; v++) {
       const a = (v / 4) * Math.PI * 2;
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.004, 0.004), this.mats.copper);
-      arm.position.set(Math.cos(a) * 0.055, 0.05, Math.sin(a) * 0.055);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.0035, 0.0035), this.mats.copper);
+      arm.position.set(Math.cos(a) * 0.048, 0.048, Math.sin(a) * 0.048);
       arm.rotation.y = -a;
       rotor.add(arm);
-      const vane = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.048, 0.038), v % 2 === 0 ? this.charcoalKey : this.petWhiteSteel);
-      vane.position.set(Math.cos(a) * 0.10, 0.05, Math.sin(a) * 0.10);
-      vane.rotation.y = -a;
-      rotor.add(vane);
+
+      // True two-sided Crookes mica vane: lampblack absorbing face + mirror-silvered face back-to-back!
+      const vaneGrp = new THREE.Group();
+      vaneGrp.position.set(Math.cos(a) * 0.092, 0.048, Math.sin(a) * 0.092);
+      vaneGrp.rotation.y = -a;
+      const blackSide = new THREE.Mesh(new THREE.BoxGeometry(0.0025, 0.044, 0.036), this.charcoalKey);
+      blackSide.position.x = 0.0014;
+      vaneGrp.add(blackSide);
+      const silverSide = new THREE.Mesh(new THREE.BoxGeometry(0.0025, 0.044, 0.036), this.mats.mercury);
+      silverSide.position.x = -0.0014;
+      vaneGrp.add(silverSide);
+      rotor.add(vaneGrp);
     }
 
-    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.20, 0.34, 18, 1, true), this.glassSplitter);
-    jar.position.set(-0.18, 1.01, 0);
+    // Striated Violet-Rose Paschen Glow-Discharge Plasma Column (`paschenGrp`) inside the Bell Jar!
+    const paschenGrp = new THREE.Group();
+    paschenGrp.position.set(-0.22, 1.03, 0);
+    const paschenMat = new THREE.MeshBasicMaterial({ color: '#d858ff', transparent: true, opacity: 0.52 });
+    const cathodeMat = new THREE.MeshBasicMaterial({ color: '#68c8ff', transparent: true, opacity: 0.48 });
+    for (let s = 0; s < 5; s++) {
+      const stria = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.022, 18), s === 0 ? cathodeMat : paschenMat);
+      stria.position.y = -0.11 + s * 0.056;
+      paschenGrp.add(stria);
+    }
+    paschenGrp.visible = false;
+    g.add(paschenGrp);
+
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.195, 0.34, 22, 1, true), this.glassSplitter);
+    jar.position.set(-0.22, 1.01, 0);
     g.add(jar);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), this.glassSplitter);
-    dome.position.set(-0.18, 1.18, 0);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.185, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), this.glassSplitter);
+    dome.position.set(-0.22, 1.18, 0);
     g.add(dome);
+    // Top Brass High-Voltage Electrode Sphere & Feedthrough Rod!
+    const hvFinial = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 12), this.mats.brass);
+    hvFinial.position.set(-0.22, 1.385, 0);
+    g.add(hvFinial);
+    const hvStem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.08, 8), this.mats.brass);
+    hvStem.position.set(-0.22, 1.34, 0);
+    g.add(hvStem);
 
-    // Belt-driven rotary oil roughing pump (+X)
-    const pump = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.22, 0.24), this.tekBlue);
-    pump.position.set(0.26, 0.91, 0);
-    g.add(pump);
-    const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.024, 16), this.mats.darkIron);
-    pulley.rotation.x = Math.PI / 2;
-    pulley.position.set(0.26, 0.94, 0.135);
-    g.add(pulley);
+    // Focused Tungsten Radiometer Illuminator Lamp on Far Left (-0.49)
+    const spotLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.046, 0.11, 12), this.mats.brass);
+    spotLamp.rotation.z = Math.PI * 0.5;
+    spotLamp.position.set(-0.48, 1.03, 0.08);
+    g.add(spotLamp);
+    const lampLensMat = new THREE.MeshBasicMaterial({ color: '#ffe498' });
+    const lampLens = new THREE.Mesh(new THREE.CircleGeometry(0.032, 12), lampLensMat);
+    lampLens.rotation.y = Math.PI * 0.5;
+    lampLens.position.set(-0.422, 1.03, 0.08);
+    g.add(lampLens);
 
-    let spinRate = 1.4;
-    animators.push((t, dt, boost) => {
-      rotor.rotation.y += dt * spinRate * boost;
-      pulley.rotation.z -= dt * spinRate * 1.6 * boost;
+    // 3. Welch "Duo-Seal" Belt-Driven Rotary Oil Vacuum Pump (+X) with Spoked Flywheel & Motor Pulley!
+    const pumpBlock = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), this.tekBlue);
+    pumpBlock.position.set(0.24, 0.91, -0.02);
+    g.add(pumpBlock);
+    const motorCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.19, 16), this.charcoalKey);
+    motorCyl.rotation.z = Math.PI * 0.5;
+    motorCyl.position.set(0.45, 0.89, -0.02);
+    g.add(motorCyl);
+
+    // 6-Spoke Cast-Iron Pump Flywheel (`bigPulley`) + Small Motor Sheave (`motorPulley`) + V-Belt!
+    const bigPulley = new THREE.Group();
+    bigPulley.position.set(0.24, 0.95, 0.115);
+    const bpRim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.012, 8, 22), this.mats.darkIron);
+    bigPulley.add(bpRim);
+    for (let sp = 0; sp < 3; sp++) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.014, 0.012), this.mats.darkIron);
+      spoke.rotation.z = (sp / 3) * Math.PI;
+      bigPulley.add(spoke);
+    }
+    g.add(bigPulley);
+
+    const motorPulley = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.024, 14), this.mats.brass);
+    motorPulley.rotation.x = Math.PI * 0.5;
+    motorPulley.position.set(0.45, 0.89, 0.115);
+    g.add(motorPulley);
+
+    // Upper & lower V-belt spans linking motor sheave to Duo-Seal flywheel
+    for (const [by, rotZ] of [[0.995, -0.32], [0.865, 0.24]]) {
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.009, 0.014), this.charcoalKey);
+      belt.position.set(0.35, by, 0.115);
+      belt.rotation.z = rotZ;
+      g.add(belt);
+    }
+
+    const regimes = [
+      {
+        vaneSpeed: 7.5,
+        pumpSpeed: 6.5,
+        gaugeRot: 0.72,  // 50 millitorr
+        hgDiff: 0.01,    // equalized!
+        paschen: false,
+        pumpOpen: true,
+        msg: 'Welch Duo-Seal Vacuum Rig [`50 millitorr` · Maxwell Thermal Creep Peak]: Roughing valve opened — thermal transpiration across the black-and-silver mica edges spins the Crookes radiometer briskly!',
+      },
+      {
+        vaneSpeed: 4.8,
+        pumpSpeed: 5.0,
+        gaugeRot: 0.28,  // 0.8 Torr Paschen minimum
+        hgDiff: 0.02,
+        paschen: true,
+        pumpOpen: true,
+        msg: 'Welch Duo-Seal Vacuum Rig [`0.8 Torr` · Paschen Glow Discharge]: Top HV finial energized — striated violet-rose positive-column plasma & blue Faraday cathode glow ignite inside the bell jar!',
+      },
+      {
+        vaneSpeed: -1.65, // REVERSED by Nichols & Hull photon radiation pressure!
+        pumpSpeed: 8.2,
+        gaugeRot: 1.22,  // 10^-4 Torr hard vacuum!
+        hgDiff: 0.0,
+        paschen: false,
+        pumpOpen: true,
+        msg: 'Welch Duo-Seal Vacuum Rig [`10⁻⁴ Torr` · Nichols & Hull Radiation-Pressure Reversal!]: Residual gas evacuated — pure photon momentum recoil off the mirror-silvered faces reverses the Crookes rotor!',
+      },
+      {
+        vaneSpeed: 0.35,
+        pumpSpeed: 0.0,
+        gaugeRot: -1.18, // 760 Torr atmosphere
+        hgDiff: 0.065,   // 760 mmHg column difference!
+        paschen: false,
+        pumpOpen: false,
+        msg: 'Welch Duo-Seal Vacuum Rig [`760 Torr` Dry-N₂ Bleed]: Vent stopcock opened — viscous gas drag brakes the Crookes vanes while sound propagation returns inside the bell jar!',
+      },
+    ];
+
+    let regimeIdx = 3; // start vented so first press pumps down to 50 mTorr!
+    let curVaneSpeed = 0.35;
+    let curPumpSpeed = 0.0;
+
+    animators.push((t, dt = 0.016, boost = 1) => {
+      const rg = regimes[regimeIdx];
+      curVaneSpeed += (rg.vaneSpeed - curVaneSpeed) * Math.min(1, dt * 3.8);
+      curPumpSpeed += (rg.pumpSpeed - curPumpSpeed) * Math.min(1, dt * 4.5);
+
+      rotor.rotation.y += dt * curVaneSpeed * boost;
+      bigPulley.rotation.z -= dt * curPumpSpeed * boost;
+      motorPulley.rotation.z -= dt * curPumpSpeed * 2.75 * boost;
+
+      // Stopcock quarter-turn angles + Pirani gauge needle + U-tube mercury columns!
+      pumpValve.rotation.y += ((rg.pumpOpen ? 0 : Math.PI * 0.5) - pumpValve.rotation.y) * Math.min(1, dt * 8.0);
+      ventValve.rotation.y += ((rg.pumpOpen ? Math.PI * 0.5 : 0) - ventValve.rotation.y) * Math.min(1, dt * 8.0);
+      gaugeNeedle.rotation.z += (rg.gaugeRot - gaugeNeedle.rotation.z) * Math.min(1, dt * 6.5);
+
+      hgLeft.scale.y = 1.0 - rg.hgDiff * 4.5;
+      hgRight.scale.y = 1.0 + rg.hgDiff * 4.5;
+
+      // Striated Paschen glow-discharge shimmer in Regime 1!
+      paschenGrp.visible = rg.paschen;
+      if (rg.paschen) {
+        paschenMat.opacity = 0.42 + 0.18 * Math.sin(t * 28.0);
+        cathodeMat.opacity = 0.40 + 0.16 * Math.cos(t * 22.0);
+      }
+      lampLensMat.color.setHex(regimeIdx === 2 ? 0xfff8d0 : 0xffdf88);
     });
 
     interactables.push({
       x, y: y + 1.05, z, radius: 2.4,
+      inspectObj: g,
       label: 'Open Rotary Vacuum Pump Valve',
+      customInspect: {
+        fyOffset: 1.02,
+        pitch: -0.18,
+        dist: 0.94,
+        kicker: 'WELCH DUO-SEAL PUMP · CROOKES RADIOMETER & PASCHEN PLASMA BELL JAR',
+        title: 'Rotary Vacuum Bell-Jar & Radiometer Rig',
+        operateLabel: 'Cycle Vacuum / Plasma / Vent [Space]',
+      },
       action: (sound) => {
-        spinRate = spinRate < 2.0 ? 5.2 : 1.4;
-        sound.playSteamHiss(0.08);
-        return spinRate > 2.0
-          ? 'Bell jar pumped down to 50 millitorr — thermal creep spins the black-and-silver Crookes radiometer vanes briskly!'
-          : 'Dry nitrogen bled into bell jar — viscous drag slows the radiometer rotor.';
+        regimeIdx = (regimeIdx + 1) % regimes.length;
+        if (sound && typeof sound.playVacuumPumpAction === 'function') {
+          sound.playVacuumPumpAction(regimeIdx);
+        } else if (sound) {
+          sound.playSteamHiss(0.08);
+        }
+        return regimes[regimeIdx].msg;
       },
     });
     group.add(g);
