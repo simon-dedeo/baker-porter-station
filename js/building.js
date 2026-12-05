@@ -597,6 +597,41 @@ export class BuildingEngine {
     const lightAnchors = []; // positions for warm corridor sconces
     const wallFixtures = []; // { x, z, nx, nz, halfSpan, kind } for corkboards, wall flyers & sconces
     const roomOpenings = new Map(); // room.id -> [{ x, z, width, partnerType, outNx, outNz }]
+    const facadeSegs = [];   // outward-facing exterior/courtyard segments for watertight seam & corner sealing
+    const pushFacadeSeg = (ax1, az1, ax2, az2, outNx, outNz, topH, isExt, bMap = null) => {
+      const cdx = ax2 - ax1;
+      const cdz = az2 - az1;
+      if (Math.hypot(cdx, cdz) < 0.04) return;
+      if (cdz * outNx - cdx * outNz < 0) {
+        facadeSegs.push({ sx: ax2, sz: az2, ex: ax1, ez: az1, outNx, outNz, topH, isExt, bMap });
+      } else {
+        facadeSegs.push({ sx: ax1, sz: az1, ex: ax2, ez: az2, outNx, outNz, topH, isExt, bMap });
+      }
+    };
+    const emitActiveStoryBeltCourses = (ax1, az1, ax2, az2, outNx, outNz, outTopH) => {
+      const sLen = Math.hypot(ax2 - ax1, az2 - az1);
+      if (sLen < 0.02) return;
+      const y0 = baseY + this.getSlopeY(ax1);
+      const y1 = baseY + this.getSlopeY(ax2);
+      const ox1 = ax1 + outNx * 0.03, oz1 = az1 + outNz * 0.03;
+      const ox2 = ax2 + outNx * 0.03, oz2 = az2 + outNz * 0.03;
+      const cx1 = ax1 + outNx * 0.15, cz1 = az1 + outNz * 0.15;
+      const cx2 = ax2 + outNx * 0.15, cz2 = az2 + outNz * 0.15;
+      const sdx = (ax2 - ax1) / sLen, sdz = (az2 - az1) / sLen;
+      const dotC = (-sdz) * outNx + sdx * outNz;
+      for (const [bBot, bTop] of [[-0.18, 0.0], [outTopH - 0.18, outTopH]]) {
+        addGeo('corniceStone', makeSlopedQuad(cx1, cz1, y0 + bBot, y0 + bTop, cx2, cz2, y1 + bBot, y1 + bTop, outNx, outNz, 0.32, 0.32));
+        const gCap = new THREE.BufferGeometry();
+        const pCap = new Float32Array([ox1, y0 + bTop, oz1, ox2, y1 + bTop, oz2, cx2, y1 + bTop, cz2, cx1, y0 + bTop, cz1]);
+        const nCap = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+        const uvCap = new Float32Array([0, 0, sLen * 0.3, 0, sLen * 0.3, 0.15, 0, 0.15]);
+        gCap.setAttribute('position', new THREE.BufferAttribute(pCap, 3));
+        gCap.setAttribute('normal', new THREE.BufferAttribute(nCap, 3));
+        gCap.setAttribute('uv', new THREE.BufferAttribute(uvCap, 2));
+        gCap.setIndex(dotC < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+        addGeo('corniceStone', gCap);
+      }
+    };
     let flyerIdx = 0;
 
     // Step 1: Mirror every interior opening onto its opposing interior wall across the cavity
@@ -1205,21 +1240,8 @@ export class BuildingEngine {
                 'exteriorBrickWall',
                 makeSlopedQuad(outX1, outZ1, yAt(0) + winTop, yAt(0) + outTopH, outX2, outZ2, yAt(1) + winTop, yAt(1) + outTopH, -inx, -inz, 0.35, 0.35)
               );
-              // Sloped limestone story belt-courses at floor level & roof level (never crossing sloped roofs!)
-              for (const [bBot, bTop] of [[-0.18, 0.0], [outTopH - 0.18, outTopH]]) {
-                const cx1 = x1 - inx * 0.15, cz1 = z1 - inz * 0.15;
-                const cx2 = x2 - inx * 0.15, cz2 = z2 - inz * 0.15;
-                addGeo('corniceStone', makeSlopedQuad(cx1, cz1, yAt(0) + bBot, yAt(0) + bTop, cx2, cz2, yAt(1) + bBot, yAt(1) + bTop, -inx, -inz, 0.32, 0.32));
-                const gCap = new THREE.BufferGeometry();
-                const pCap = new Float32Array([outX1, yAt(0) + bTop, outZ1, outX2, yAt(1) + bTop, outZ2, cx2, yAt(1) + bTop, cz2, cx1, yAt(0) + bTop, cz1]);
-                const nCap = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
-                const uvCap = new Float32Array([0, 0, len * 0.3, 0, len * 0.3, 0.15, 0, 0.15]);
-                gCap.setAttribute('position', new THREE.BufferAttribute(pCap, 3));
-                gCap.setAttribute('normal', new THREE.BufferAttribute(nCap, 3));
-                gCap.setAttribute('uv', new THREE.BufferAttribute(uvCap, 2));
-                gCap.setIndex([0, 1, 2, 0, 2, 3]);
-                addGeo('corniceStone', gCap);
-              }
+              emitActiveStoryBeltCourses(x1, z1, x2, z2, -inx, -inz, outTopH);
+              pushFacadeSeg(x1, z1, x2, z2, -inx, -inz, outTopH, true);
             }
 
             // Full-length bottom wainscot/sill wall & top lintel wall
@@ -1337,10 +1359,13 @@ export class BuildingEngine {
               makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.35, 0.35)
             );
             if (!isBakerEntrancePortal) {
+              const outTopH = roomH + 0.19;
               addGeo(
                 'exteriorBrickWall',
-                makeSlopedQuad(x1 - inx * 0.03, z1 - inz * 0.03, yAt(0) - 0.18, yAt(0) + roomH + 0.19, x2 - inx * 0.03, z2 - inz * 0.03, yAt(1) - 0.18, yAt(1) + roomH + 0.19, -inx, -inz, 0.35, 0.35)
+                makeSlopedQuad(x1 - inx * 0.03, z1 - inz * 0.03, yAt(0) - 0.18, yAt(0) + outTopH, x2 - inx * 0.03, z2 - inz * 0.03, yAt(1) - 0.18, yAt(1) + outTopH, -inx, -inz, 0.35, 0.35)
               );
+              emitActiveStoryBeltCourses(x1, z1, x2, z2, -inx, -inz, outTopH);
+              pushFacadeSeg(x1, z1, x2, z2, -inx, -inz, outTopH, true);
             }
           }
         } else {
@@ -1447,6 +1472,29 @@ export class BuildingEngine {
                 makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + roomH, ex, ez, yAt(te), yAt(te) + roomH, inx, inz, 0.26, 1.0 / roomH)
               );
               rawColliders.push({ x1: sx, z1: sz, x2: ex, z2: ez, nx: inx, nz: inz, isExt: false });
+
+              // Clad any unflagged courtyard/lightwell/outer wall segment on its exterior side with Hornbostel brick & stone cornices!
+              if (!isBakerFoyer1 && (sp.e - sp.s) >= 0.08) {
+                const outNx = -inx;
+                const outNz = -inz;
+                const outTopH = roomH + 0.19;
+                const expRuns = this._extractExposedRuns(flObj, room, sx, sz, ex, ez, outNx, outNz);
+                for (const er of expRuns) {
+                  if (!er.exposed) continue;
+                  const ey0 = baseY + this.getSlopeY(er.x1);
+                  const ey1 = baseY + this.getSlopeY(er.x2);
+                  addGeo(
+                    'exteriorBrickWall',
+                    makeSlopedQuad(
+                      er.x1 + outNx * 0.03, er.z1 + outNz * 0.03, ey0 - 0.18, ey0 + outTopH,
+                      er.x2 + outNx * 0.03, er.z2 + outNz * 0.03, ey1 - 0.18, ey1 + outTopH,
+                      outNx, outNz, 0.35, 0.35
+                    )
+                  );
+                  emitActiveStoryBeltCourses(er.x1, er.z1, er.x2, er.z2, outNx, outNz, outTopH);
+                  pushFacadeSeg(er.x1, er.z1, er.x2, er.z2, outNx, outNz, outTopH, false);
+                }
+              }
 
               // Periodically anchor corridor sconces, structural pilasters, cork bulletin boards & CMU club posters
               if (room.spaceType === 'corridor' && !isBakerFoyer1 && (sp.e - sp.s) >= 2.8) {
@@ -1757,6 +1805,20 @@ export class BuildingEngine {
       }
     }
 
+    // Seal all partition-wall facade seams & outer corner bevels on the active floor!
+    for (const br of this._chainFacadeSeamBridges(flObj, facadeSegs)) {
+      const by0 = baseY + this.getSlopeY(br.ox1);
+      const by1 = baseY + this.getSlopeY(br.ox2);
+      const topH = Math.max(br.a.topH, br.b.topH);
+      addGeo(
+        'exteriorBrickWall',
+        makeSlopedQuad(br.ox1, br.oz1, by0 - 0.18, by0 + topH, br.ox2, br.oz2, by1 - 0.18, by1 + topH, br.nx, br.nz, 0.35, 0.35)
+      );
+      if (br.rawDist >= 0.03) {
+        emitActiveStoryBeltCourses(br.a.ex, br.a.ez, br.b.sx, br.b.sz, br.nx, br.nz, topH);
+      }
+    }
+
     // Baker Hall East Double-Height Guastavino Entrance Foyer & Floor 2 English Balcony Overlook!
     if (floorId === '1' || floorId === '2') {
       this._buildBakerEastAtrium(floorId, addGeo, group, lightAnchors);
@@ -1811,6 +1873,238 @@ export class BuildingEngine {
   // Renders all non-active stories (B, A, 1, 2, 3, 4) outside exterior windows so
   // looking down or across courtyards shows the complete 6-story Hornbostel building!
   // =========================================================================
+  _ensureFloorPolyGrid(flObj) {
+    if (!flObj || flObj._polyGrid) return;
+    const CELL = 2.5;
+    const grid = new Map();
+    for (const r of (flObj.rooms || [])) {
+      const pts = r.polygon;
+      if (!pts || pts.length < 3) continue;
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        const px = pts[i][0], pz = pts[i][1];
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (pz < minZ) minZ = pz;
+        if (pz > maxZ) maxZ = pz;
+      }
+      r._bb = [minX, maxX, minZ, maxZ];
+      const gx0 = Math.floor(minX / CELL), gx1 = Math.floor(maxX / CELL);
+      const gz0 = Math.floor(minZ / CELL), gz1 = Math.floor(maxZ / CELL);
+      for (let gx = gx0; gx <= gx1; gx++) {
+        for (let gz = gz0; gz <= gz1; gz++) {
+          const key = gx * 65536 + (gz + 32768);
+          let arr = grid.get(key);
+          if (!arr) {
+            arr = [];
+            grid.set(key, arr);
+          }
+          arr.push(r);
+        }
+      }
+    }
+    flObj._polyGrid = grid;
+  }
+
+  _findRoomOnFloorAt(flObj, x, z, skipRoom = null) {
+    if (!flObj || !flObj.rooms) return null;
+    this._ensureFloorPolyGrid(flObj);
+    const key = Math.floor(x / 2.5) * 65536 + (Math.floor(z / 2.5) + 32768);
+    const arr = flObj._polyGrid.get(key);
+    if (!arr) return null;
+    for (let i = 0; i < arr.length; i++) {
+      const r = arr[i];
+      if (r === skipRoom) continue;
+      const bb = r._bb;
+      if (x < bb[0] || x > bb[1] || z < bb[2] || z > bb[3]) continue;
+      if (this.pointInPoly(x, z, r.polygon)) {
+        if (r.holes && r.holes.some((h) => this.pointInPoly(x, z, h))) continue;
+        return r;
+      }
+    }
+    return null;
+  }
+
+  // Decomposes an unflagged (!edge.exterior) wall span into exposed courtyard/outer runs
+  // versus genuine interior partition-cavity runs (recording exact cavity width to neighbor room).
+  _extractExposedRuns(flObj, room, sx, sz, ex, ez, outNx, outNz) {
+    const L = Math.hypot(ex - sx, ez - sz);
+    if (L < 0.06) return [];
+    const dx = (ex - sx) / L;
+    const dz = (ez - sz) / L;
+    const isAtriumFloor = flObj.id === '1' || flObj.id === '2';
+    const steps = Math.max(1, Math.ceil(L / 0.12));
+    const runs = [];
+    let curExposed = null;
+    let curStart = 0;
+    let maxCav = 0;
+
+    for (let k = 0; k < steps; k++) {
+      const s0 = (k / steps) * L;
+      const s1 = ((k + 1) / steps) * L;
+      const sm = (s0 + s1) * 0.5;
+      const px = sx + dx * sm;
+      const pz = sz + dz * sm;
+
+      let exposed = false;
+      let hitDist = 0.36;
+
+      if (!(isAtriumFloor && px > 139.35 && px < 155.15 && pz > -7.30 && pz < 1.92)) {
+        let firstHit = 0;
+        for (const d of [0.18, 0.52, 0.92, 1.35, 1.75]) {
+          if (this._findRoomOnFloorAt(flObj, px + outNx * d, pz + outNz * d, room)) {
+            firstHit = d;
+            break;
+          }
+        }
+        if (firstHit === 0) {
+          // Reject narrow interior alcove/jamb cracks pinched laterally within +-0.52m by rooms on BOTH sides
+          const pinched =
+            Boolean(this._findRoomOnFloorAt(flObj, px + outNx * 0.35 + dx * 0.52, pz + outNz * 0.35 + dz * 0.52)) &&
+            Boolean(this._findRoomOnFloorAt(flObj, px + outNx * 0.35 - dx * 0.52, pz + outNz * 0.35 - dz * 0.52));
+          if (!pinched) exposed = true;
+        } else {
+          hitDist = firstHit;
+        }
+      }
+
+      if (curExposed === null) {
+        curExposed = exposed;
+        curStart = s0;
+        maxCav = hitDist;
+      } else if (exposed !== curExposed) {
+        if (s0 - curStart >= 0.08) {
+          runs.push({
+            x1: sx + dx * curStart,
+            z1: sz + dz * curStart,
+            x2: sx + dx * s0,
+            z2: sz + dz * s0,
+            exposed: curExposed,
+            cavityDist: maxCav,
+          });
+        }
+        curExposed = exposed;
+        curStart = s0;
+        maxCav = hitDist;
+      } else if (hitDist > maxCav) {
+        maxCav = hitDist;
+      }
+    }
+    if (curExposed !== null && L - curStart >= 0.08) {
+      runs.push({
+        x1: sx + dx * curStart,
+        z1: sz + dz * curStart,
+        x2: ex,
+        z2: ez,
+        exposed: curExposed,
+        cavityDist: maxCav,
+      });
+    }
+    return runs;
+  }
+
+  // Canonically chains half-edge endpoints around the building hull and every courtyard hole
+  // to seal all 2cm-185cm partition-wall cross-sections, re-entrant corners, and 3cm outer corner bevels!
+  _chainFacadeSeamBridges(flObj, facadeSegs) {
+    if (!facadeSegs || facadeSegs.length < 2) return [];
+    const CELL = 2.0;
+    const startGrid = new Map();
+    for (let j = 0; j < facadeSegs.length; j++) {
+      const s = facadeSegs[j];
+      const key = Math.floor(s.sx / CELL) * 65536 + (Math.floor(s.sz / CELL) + 32768);
+      let arr = startGrid.get(key);
+      if (!arr) {
+        arr = [];
+        startGrid.set(key, arr);
+      }
+      arr.push(j);
+    }
+
+    const isAtriumFloor = flObj.id === '1' || flObj.id === '2';
+    const cands = [];
+    for (let i = 0; i < facadeSegs.length; i++) {
+      const a = facadeSegs[i];
+      const gx0 = Math.floor(a.ex / CELL);
+      const gz0 = Math.floor(a.ez / CELL);
+      for (let dgx = -1; dgx <= 1; dgx++) {
+        for (let dgz = -1; dgz <= 1; dgz++) {
+          const arr = startGrid.get((gx0 + dgx) * 65536 + (gz0 + dgz + 32768));
+          if (!arr) continue;
+          for (let k = 0; k < arr.length; k++) {
+            const j = arr[k];
+            if (i === j) continue;
+            const b = facadeSegs[j];
+            const rawDist = Math.hypot(b.sx - a.ex, b.sz - a.ez);
+            if (rawDist > 1.85) continue;
+            const ndot = a.outNx * b.outNx + a.outNz * b.outNz;
+            if (ndot < -0.15) continue;
+
+            let anx = a.outNx + b.outNx;
+            let anz = a.outNz + b.outNz;
+            const al = Math.hypot(anx, anz) || 1.0;
+            anx /= al;
+            anz /= al;
+
+            if (rawDist >= 0.025) {
+              const bmx = (a.ex + b.sx) * 0.5;
+              const bmz = (a.ez + b.sz) * 0.5;
+              if (isAtriumFloor && bmx > 139.35 && bmx < 155.15 && bmz > -7.30 && bmz < 1.92) continue;
+              if (this._findRoomOnFloorAt(flObj, bmx, bmz)) continue;
+              if (this._findRoomOnFloorAt(flObj, bmx + anx * 0.24, bmz + anz * 0.24)) continue;
+              if (rawDist > 0.45) {
+                if (this._findRoomOnFloorAt(flObj, a.ex + (b.sx - a.ex) * 0.25, a.ez + (b.sz - a.ez) * 0.25)) continue;
+                if (this._findRoomOnFloorAt(flObj, a.ex + (b.sx - a.ex) * 0.75, a.ez + (b.sz - a.ez) * 0.75)) continue;
+                if (this._findRoomOnFloorAt(flObj, bmx + anx * 0.65, bmz + anz * 0.65)) continue;
+              }
+            }
+
+            const score =
+              rawDist +
+              (1.0 - Math.max(0, ndot)) * 0.22 -
+              (a.isExt && b.isExt && rawDist > 0.02 ? 0.18 : 0.0);
+            cands.push({ score, rawDist, i, j, anx, anz });
+          }
+        }
+      }
+    }
+
+    cands.sort((u, v) => u.score - v.score);
+    const usedE = new Uint8Array(facadeSegs.length);
+    const usedS = new Uint8Array(facadeSegs.length);
+    const out = [];
+
+    for (let c = 0; c < cands.length; c++) {
+      const { rawDist, i, j, anx, anz } = cands[c];
+      if (usedE[i] || usedS[j]) continue;
+      usedE[i] = 1;
+      usedS[j] = 1;
+
+      const a = facadeSegs[i];
+      const b = facadeSegs[j];
+      const ox1 = a.ex + a.outNx * 0.03;
+      const oz1 = a.ez + a.outNz * 0.03;
+      const ox2 = b.sx + b.outNx * 0.03;
+      const oz2 = b.sz + b.outNz * 0.03;
+      const doX = ox2 - ox1;
+      const doZ = oz2 - oz1;
+      const oLen = Math.hypot(doX, doZ);
+      if (oLen < 0.008) continue;
+
+      // Skip concave corner overlaps where offset planes already intersect cleanly
+      const fwdAdvance = doZ * anx - doX * anz;
+      if (rawDist < 0.03 && fwdAdvance <= 0.004) continue;
+
+      let nx = doZ / oLen;
+      let nz = -doX / oLen;
+      if (nx * anx + nz * anz < 0) {
+        nx = -nx;
+        nz = -nz;
+      }
+      out.push({ a, b, rawDist, ox1, oz1, ox2, oz2, nx, nz });
+    }
+    return out;
+  }
+
   _hasLowerStoryAt(fIdx, x, z) {
     const order = ['B', 'A', '1', '2', '3', '4'];
     for (let k = 0; k < fIdx; k++) {
@@ -1857,6 +2151,153 @@ export class BuildingEngine {
       if (!geo) return;
       if (!bMap[matKey]) bMap[matKey] = [];
       bMap[matKey].push(geo);
+    };
+
+    const shellFacadeSegs = [];
+    const pushShellFacadeSeg = (ax1, az1, ax2, az2, outNx, outNz, shellH, isExt, bMap) => {
+      const cdx = ax2 - ax1;
+      const cdz = az2 - az1;
+      if (Math.hypot(cdx, cdz) < 0.04) return;
+      if (cdz * outNx - cdx * outNz < 0) {
+        shellFacadeSegs.push({ sx: ax2, sz: az2, ex: ax1, ez: az1, outNx, outNz, topH: shellH, isExt, bMap });
+      } else {
+        shellFacadeSegs.push({ sx: ax1, sz: az1, ex: ax2, ez: az2, outNx, outNz, topH: shellH, isExt, bMap });
+      }
+    };
+
+    const emitShellCorniceParapetAndPlinth = (edgeBuckets, ax1, az1, ax2, az2, outNx, outNz, shellH) => {
+      const sLen = Math.hypot(ax2 - ax1, az2 - az1);
+      if (sLen < 0.03) return;
+      const sdx = (ax2 - ax1) / sLen;
+      const sdz = (az2 - az1) / sLen;
+      const sAngleY = Math.atan2(-sdz, sdx);
+      const y0 = baseY + this.getSlopeY(ax1);
+      const y1 = baseY + this.getSlopeY(ax2);
+      const midY0 = (y0 + y1) * 0.5;
+      const sMidX = (ax1 + ax2) * 0.5;
+      const sMidZ = (az1 + az2) * 0.5;
+      const ox1 = ax1 + outNx * 0.03, oz1 = az1 + outNz * 0.03;
+      const ox2 = ax2 + outNx * 0.03, oz2 = az2 + outNz * 0.03;
+
+      // 1. Continuous sloped limestone story cornice along top of story
+      const cx1 = ax1 + outNx * 0.15, cz1 = az1 + outNz * 0.15;
+      const cx2 = ax2 + outNx * 0.15, cz2 = az2 + outNz * 0.15;
+      const cTop0 = y0 + shellH - 0.002;
+      const cTop1 = y1 + shellH - 0.002;
+      pushBucket(
+        edgeBuckets,
+        'corniceStone',
+        makeSlopedQuad(cx1, cz1, cTop0 - 0.18, cTop0, cx2, cz2, cTop1 - 0.18, cTop1, outNx, outNz, 0.32, 0.32)
+      );
+      const gCap = new THREE.BufferGeometry();
+      const pCap = new Float32Array([ox1, cTop0, oz1, ox2, cTop1, oz2, cx2, cTop1, cz2, cx1, cTop0, cz1]);
+      const nCap = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+      const uvCap = new Float32Array([0, 0, sLen * 0.3, 0, sLen * 0.3, 0.12, 0, 0.12]);
+      const dotC = (-sdz) * outNx + sdx * outNz;
+      gCap.setAttribute('position', new THREE.BufferAttribute(pCap, 3));
+      gCap.setAttribute('normal', new THREE.BufferAttribute(nCap, 3));
+      gCap.setAttribute('uv', new THREE.BufferAttribute(uvCap, 2));
+      gCap.setIndex(dotC < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+      pushBucket(edgeBuckets, 'corniceStone', gCap);
+
+      // 2. Stepped terrace roof parapet coping where no next upper story covers this roof edge!
+      if (
+        sLen >= 0.12 &&
+        !this._hasNextUpperStoryAt(fIdx, sMidX - outNx * 0.45, sMidZ - outNz * 0.45) &&
+        !this._hasNextUpperStoryAt(fIdx, sMidX + outNx * 0.35, sMidZ + outNz * 0.35)
+      ) {
+        const px1 = ax1 + outNx * 0.12, pz1 = az1 + outNz * 0.12;
+        const px2 = ax2 + outNx * 0.12, pz2 = az2 + outNz * 0.12;
+        const ix1 = ax1 - outNx * 0.10, iz1 = az1 - outNz * 0.10;
+        const ix2 = ax2 - outNx * 0.10, iz2 = az2 - outNz * 0.10;
+        const pBot0 = y0 + shellH - 0.01, pTop0 = y0 + shellH + 0.20;
+        const pBot1 = y1 + shellH - 0.01, pTop1 = y1 + shellH + 0.20;
+        pushBucket(edgeBuckets, 'corniceStone', makeSlopedQuad(px1, pz1, pBot0, pTop0, px2, pz2, pBot1, pTop1, outNx, outNz, 0.32, 0.32));
+        pushBucket(edgeBuckets, 'corniceStone', makeSlopedQuad(ix1, iz1, pBot0, pTop0, ix2, iz2, pBot1, pTop1, -outNx, -outNz, 0.32, 0.32));
+        const gPCap = new THREE.BufferGeometry();
+        const pPC = new Float32Array([ix1, pTop0, iz1, ix2, pTop1, iz2, px2, pTop1, pz2, px1, pTop0, pz1]);
+        const nPC = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+        const uvPC = new Float32Array([0, 0, sLen * 0.3, 0, sLen * 0.3, 0.2, 0, 0.2]);
+        gPCap.setAttribute('position', new THREE.BufferAttribute(pPC, 3));
+        gPCap.setAttribute('normal', new THREE.BufferAttribute(nPC, 3));
+        gPCap.setAttribute('uv', new THREE.BufferAttribute(uvPC, 2));
+        gPCap.setIndex(dotC < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+        pushBucket(edgeBuckets, 'corniceStone', gPCap);
+      }
+
+      // 3. Lowest-story battered rusticated stone foundation & riveted orbital station cradle!
+      if (sLen >= 0.12 && !this._hasLowerStoryAt(fIdx, sMidX - outNx * 0.45, sMidZ - outNz * 0.45)) {
+        const fndH = 1.25;
+        const bx1 = ax1 + outNx * 0.38, bz1 = az1 + outNz * 0.38;
+        const bx2 = ax2 + outNx * 0.38, bz2 = az2 + outNz * 0.38;
+        const gPlinth = new THREE.BufferGeometry();
+        const pPl = new Float32Array([
+          bx1, y0 - fndH, bz1,
+          bx2, y1 - fndH, bz2,
+          ox2, y1, oz2,
+          ox1, y0, oz1,
+        ]);
+        const nPl = new Float32Array([outNx, 0.26, outNz, outNx, 0.26, outNz, outNx, 0.26, outNz, outNx, 0.26, outNz]);
+        const uvPl = new Float32Array([0, 0, sLen * 0.28, 0, sLen * 0.28, 0.4, 0, 0.4]);
+        gPlinth.setAttribute('position', new THREE.BufferAttribute(pPl, 3));
+        gPlinth.setAttribute('normal', new THREE.BufferAttribute(nPl, 3));
+        gPlinth.setAttribute('uv', new THREE.BufferAttribute(uvPl, 2));
+        gPlinth.setIndex(dotC < 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]);
+        pushBucket(edgeBuckets, 'hullPlinthDouble', gPlinth);
+
+        pushBucket(
+          edgeBuckets,
+          'radiatorIron',
+          makeOrientedBox(sMidX + outNx * 0.26, midY0 - fndH - 0.11, sMidZ + outNz * 0.26, sLen + 0.16, 0.22, 0.56, sAngleY)
+        );
+        pushBucket(
+          edgeBuckets,
+          'brassTrim',
+          makeOrientedBox(sMidX + outNx * 0.52, midY0 - fndH - 0.08, sMidZ + outNz * 0.52, sLen + 0.18, 0.08, 0.08, sAngleY)
+        );
+      }
+    };
+
+    const emitHorizontalCavityStrip = (edgeBuckets, ax1, az1, ax2, az2, extNx, extNz, extDepth, shellH, includeSoffit, roofBiasY = -0.012) => {
+      const sLen = Math.hypot(ax2 - ax1, az2 - az1);
+      if (sLen < 0.03) return;
+      const y1R = baseY + this.getSlopeY(ax1) + shellH + roofBiasY;
+      const y2R = baseY + this.getSlopeY(ax2) + shellH + roofBiasY;
+      const dxB = ax2 - ax1, dzB = az2 - az1;
+      const crossY = dzB * extNx - dxB * extNz;
+
+      const gBr = new THREE.BufferGeometry();
+      const pBr = new Float32Array([
+        ax1 - extNx * 0.05, y1R, az1 - extNz * 0.05,
+        ax2 - extNx * 0.05, y2R, az2 - extNz * 0.05,
+        ax2 + extNx * extDepth, y2R, az2 + extNz * extDepth,
+        ax1 + extNx * extDepth, y1R, az1 + extNz * extDepth,
+      ]);
+      const nBr = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+      const uvBr = new Float32Array([0, 0, sLen * 0.28, 0, sLen * 0.28, extDepth * 0.28, 0, extDepth * 0.28]);
+      gBr.setAttribute('position', new THREE.BufferAttribute(pBr, 3));
+      gBr.setAttribute('normal', new THREE.BufferAttribute(nBr, 3));
+      gBr.setAttribute('uv', new THREE.BufferAttribute(uvBr, 2));
+      gBr.setIndex(crossY >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+      pushBucket(edgeBuckets, 'exteriorRoofTile', gBr);
+
+      if (includeSoffit) {
+        const y1S = baseY + this.getSlopeY(ax1) - 0.042;
+        const y2S = baseY + this.getSlopeY(ax2) - 0.042;
+        const gSf = new THREE.BufferGeometry();
+        const pSf = new Float32Array([
+          ax1 - extNx * 0.05, y1S, az1 - extNz * 0.05,
+          ax2 - extNx * 0.05, y2S, az2 - extNz * 0.05,
+          ax2 + extNx * extDepth, y2S, az2 + extNz * extDepth,
+          ax1 + extNx * extDepth, y1S, az1 + extNz * extDepth,
+        ]);
+        const nSf = new Float32Array([0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0]);
+        gSf.setAttribute('position', new THREE.BufferAttribute(pSf, 3));
+        gSf.setAttribute('normal', new THREE.BufferAttribute(nSf, 3));
+        gSf.setAttribute('uv', new THREE.BufferAttribute(uvBr, 2));
+        gSf.setIndex(crossY >= 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]);
+        pushBucket(edgeBuckets, 'hullFoundationStone', gSf);
+      }
     };
 
     for (const room of flObj.rooms) {
@@ -1914,7 +2355,8 @@ export class BuildingEngine {
 
       const cX = room.center ? room.center[0] : pts[0][0];
       const cZ = room.center ? room.center[1] : pts[0][1];
-      if (!isRot319 && !this._hasTallRoomBelowAt(fIdx, cX, cZ)) {
+      const allowRoomSoffit = !isRot319 && !this._hasTallRoomBelowAt(fIdx, cX, cZ);
+      if (allowRoomSoffit) {
         const sofGeo = new THREE.ShapeGeometry(shape);
         sofGeo.rotateX(Math.PI / 2);
         const sPos = sofGeo.attributes.position;
@@ -1940,35 +2382,49 @@ export class BuildingEngine {
       // 2. Outward-Facing Hornbostel Brick & Limestone Facades, Warm-Lit Windows & Foundation Cradle
       for (const edge of (room.edges || [])) {
         if (edge.len < 0.08) continue;
-        if (!edge.exterior) {
-          // Bridge interior CAD wall-cavity gaps on stepped lower roofs so zero cracks appear when looking down!
-          const { x1, z1, x2, z2, len, nx, nz } = edge;
-          const eMidX = (x1 + x2) * 0.5;
-          const eMidZ = (z1 + z2) * 0.5;
-          if ((floorId === '1' || floorId === '2') && eMidX > 139.4 && eMidZ > -5.8 && eMidZ < 1.85) continue;
-          const y1R = baseY + this.getSlopeY(x1) + shellH - 0.012;
-          const y2R = baseY + this.getSlopeY(x2) + shellH - 0.012;
-          const gBr = new THREE.BufferGeometry();
-          const pBr = new Float32Array([
-            x1 - nx * 0.05, y1R, z1 - nz * 0.05,
-            x2 - nx * 0.05, y2R, z2 - nz * 0.05,
-            x2 + nx * 0.42, y2R, z2 + nz * 0.42,
-            x1 + nx * 0.42, y1R, z1 + nz * 0.42,
-          ]);
-          const nBr = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
-          const uvBr = new Float32Array([0, 0, len * 0.28, 0, len * 0.28, 0.14, 0, 0.14]);
-          const dxB = x2 - x1, dzB = z2 - z1;
-          const crossY = dzB * nx - dxB * nz;
-          gBr.setAttribute('position', new THREE.BufferAttribute(pBr, 3));
-          gBr.setAttribute('normal', new THREE.BufferAttribute(nBr, 3));
-          gBr.setAttribute('uv', new THREE.BufferAttribute(uvBr, 2));
-          gBr.setIndex(crossY >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
-          pushBucket(targetBuckets, 'exteriorRoofTile', gBr);
-          continue;
-        }
         const { x1, z1, x2, z2, len } = edge;
         const eMidX = (x1 + x2) * 0.5;
         const eMidZ = (z1 + z2) * 0.5;
+
+        // Guarantee outward-pointing normal (away from room.polygon)
+        let outNx = edge.nx;
+        let outNz = edge.nz;
+        if (
+          this.pointInPoly(eMidX + outNx * 0.06, eMidZ + outNz * 0.06, pts) &&
+          !this.pointInPoly(eMidX - outNx * 0.06, eMidZ - outNz * 0.06, pts)
+        ) {
+          outNx = -outNx;
+          outNz = -outNz;
+        }
+
+        if (!edge.exterior) {
+          if ((floorId === '1' || floorId === '2') && eMidX > 139.4 && eMidX < 155.15 && eMidZ > -5.8 && eMidZ < 1.85) {
+            continue;
+          }
+          // Split into exposed courtyard/outer runs vs true interior wall-cavity runs!
+          const expRuns = this._extractExposedRuns(flObj, room, x1, z1, x2, z2, outNx, outNz);
+          for (const er of expRuns) {
+            if (er.exposed) {
+              const ey0 = baseY + this.getSlopeY(er.x1);
+              const ey1 = baseY + this.getSlopeY(er.x2);
+              pushBucket(
+                targetBuckets,
+                'exteriorBrickWall',
+                makeSlopedQuad(
+                  er.x1 + outNx * 0.03, er.z1 + outNz * 0.03, ey0 - 0.02, ey0 + shellH,
+                  er.x2 + outNx * 0.03, er.z2 + outNz * 0.03, ey1 - 0.02, ey1 + shellH,
+                  outNx, outNz, 0.35, 0.35
+                )
+              );
+              emitShellCorniceParapetAndPlinth(targetBuckets, er.x1, er.z1, er.x2, er.z2, outNx, outNz, shellH);
+              pushShellFacadeSeg(er.x1, er.z1, er.x2, er.z2, outNx, outNz, shellH, false, targetBuckets);
+            } else {
+              const bridgeDepth = Math.min(1.15, er.cavityDist * 0.62 + 0.08);
+              emitHorizontalCavityStrip(targetBuckets, er.x1, er.z1, er.x2, er.z2, outNx, outNz, bridgeDepth, shellH, allowRoomSoffit, -0.012);
+            }
+          }
+          continue;
+        }
 
         // Skip Floor 2's interior Atrium-backing walls (259 & 260 face the Atrium interior, not exterior space)
         if (
@@ -1989,17 +2445,6 @@ export class BuildingEngine {
           eMidZ > -5.85 &&
           eMidZ < 1.95;
         const edgeBuckets = isAtriumEastPortal ? atrBuckets : targetBuckets;
-
-        // Guarantee outward-pointing normal (into space / courtyard)
-        let outNx = edge.nx;
-        let outNz = edge.nz;
-        if (
-          this.pointInPoly(eMidX + outNx * 0.06, eMidZ + outNz * 0.06, pts) &&
-          !this.pointInPoly(eMidX - outNx * 0.06, eMidZ - outNz * 0.06, pts)
-        ) {
-          outNx = -outNx;
-          outNz = -outNz;
-        }
 
         const dx = (x2 - x1) / len;
         const dz = (z2 - z1) / len;
@@ -2092,89 +2537,29 @@ export class BuildingEngine {
           );
         }
 
-        // Continuous sloped limestone story cornice along top of story (strictly sloped with getSlopeY so it never crosses roofGeo!)
-        {
-          const cx1 = x1 + outNx * 0.15, cz1 = z1 + outNz * 0.15;
-          const cx2 = x2 + outNx * 0.15, cz2 = z2 + outNz * 0.15;
-          const cTop0 = yAt(0) + shellH - 0.002;
-          const cTop1 = yAt(1) + shellH - 0.002;
-          pushBucket(
-            edgeBuckets,
-            'corniceStone',
-            makeSlopedQuad(cx1, cz1, cTop0 - 0.18, cTop0, cx2, cz2, cTop1 - 0.18, cTop1, outNx, outNz, 0.32, 0.32)
-          );
-          const gCap = new THREE.BufferGeometry();
-          const pCap = new Float32Array([ox1, cTop0, oz1, ox2, cTop1, oz2, cx2, cTop1, cz2, cx1, cTop0, cz1]);
-          const nCap = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
-          const uvCap = new Float32Array([0, 0, len * 0.3, 0, len * 0.3, 0.12, 0, 0.12]);
-          const dotC = (-dz) * outNx + dx * outNz;
-          gCap.setAttribute('position', new THREE.BufferAttribute(pCap, 3));
-          gCap.setAttribute('normal', new THREE.BufferAttribute(nCap, 3));
-          gCap.setAttribute('uv', new THREE.BufferAttribute(uvCap, 2));
-          gCap.setIndex(dotC < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
-          pushBucket(edgeBuckets, 'corniceStone', gCap);
-        }
+        emitShellCorniceParapetAndPlinth(edgeBuckets, x1, z1, x2, z2, outNx, outNz, shellH);
+        pushShellFacadeSeg(x1, z1, x2, z2, outNx, outNz, shellH, true, edgeBuckets);
+      }
+    }
 
-        const midY0 = (yAt(0) + yAt(1)) * 0.5;
-        // Stepped terrace roof parapet coping where no next upper story covers this roof edge!
-        if (
-          len >= 0.45 &&
-          !this._hasNextUpperStoryAt(fIdx, eMidX - outNx * 0.45, eMidZ - outNz * 0.45) &&
-          !this._hasNextUpperStoryAt(fIdx, eMidX + outNx * 0.35, eMidZ + outNz * 0.35)
-        ) {
-          const px1 = x1 + outNx * 0.12, pz1 = z1 + outNz * 0.12;
-          const px2 = x2 + outNx * 0.12, pz2 = z2 + outNz * 0.12;
-          const ix1 = x1 - outNx * 0.10, iz1 = z1 - outNz * 0.10;
-          const ix2 = x2 - outNx * 0.10, iz2 = z2 - outNz * 0.10;
-          const pBot0 = yAt(0) + shellH - 0.01, pTop0 = yAt(0) + shellH + 0.20;
-          const pBot1 = yAt(1) + shellH - 0.01, pTop1 = yAt(1) + shellH + 0.20;
-          pushBucket(edgeBuckets, 'corniceStone', makeSlopedQuad(px1, pz1, pBot0, pTop0, px2, pz2, pBot1, pTop1, outNx, outNz, 0.32, 0.32));
-          pushBucket(edgeBuckets, 'corniceStone', makeSlopedQuad(ix1, iz1, pBot0, pTop0, ix2, iz2, pBot1, pTop1, -outNx, -outNz, 0.32, 0.32));
-          const gPCap = new THREE.BufferGeometry();
-          const pPC = new Float32Array([ix1, pTop0, iz1, ix2, pTop1, iz2, px2, pTop1, pz2, px1, pTop0, pz1]);
-          const nPC = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
-          const uvPC = new Float32Array([0, 0, len * 0.3, 0, len * 0.3, 0.2, 0, 0.2]);
-          const dotP = (-dz) * outNx + dx * outNz;
-          gPCap.setAttribute('position', new THREE.BufferAttribute(pPC, 3));
-          gPCap.setAttribute('normal', new THREE.BufferAttribute(nPC, 3));
-          gPCap.setAttribute('uv', new THREE.BufferAttribute(uvPC, 2));
-          gPCap.setIndex(dotP < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
-          pushBucket(edgeBuckets, 'corniceStone', gPCap);
-        }
-
-        // Lowest-story battered rusticated stone foundation & riveted orbital station cradle!
-        if (len >= 0.45 && !this._hasLowerStoryAt(fIdx, eMidX - outNx * 0.45, eMidZ - outNz * 0.45)) {
-          const fndH = 1.25;
-          const bx1 = x1 + outNx * 0.38, bz1 = z1 + outNz * 0.38;
-          const bx2 = x2 + outNx * 0.38, bz2 = z2 + outNz * 0.38;
-          const gPlinth = new THREE.BufferGeometry();
-          const pPl = new Float32Array([
-            bx1, yAt(0) - fndH, bz1,
-            bx2, yAt(1) - fndH, bz2,
-            ox2, yAt(1), oz2,
-            ox1, yAt(0), oz1,
-          ]);
-          const nPl = new Float32Array([outNx, 0.26, outNz, outNx, 0.26, outNz, outNx, 0.26, outNz, outNx, 0.26, outNz]);
-          const uvPl = new Float32Array([0, 0, len * 0.28, 0, len * 0.28, 0.4, 0, 0.4]);
-          const dotW = (-dz) * outNx + dx * outNz;
-          gPlinth.setAttribute('position', new THREE.BufferAttribute(pPl, 3));
-          gPlinth.setAttribute('normal', new THREE.BufferAttribute(nPl, 3));
-          gPlinth.setAttribute('uv', new THREE.BufferAttribute(uvPl, 2));
-          gPlinth.setIndex(dotW < 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]);
-          pushBucket(edgeBuckets, 'hullPlinthDouble', gPlinth);
-
-          // Underside cap of foundation plinth + dark-iron & brass orbital rim girder
-          pushBucket(
-            edgeBuckets,
-            'radiatorIron',
-            makeOrientedBox(eMidX + outNx * 0.26, midY0 - fndH - 0.11, eMidZ + outNz * 0.26, len + 0.16, 0.22, 0.56, angleY)
-          );
-          pushBucket(
-            edgeBuckets,
-            'brassTrim',
-            makeOrientedBox(eMidX + outNx * 0.52, midY0 - fndH - 0.08, eMidZ + outNz * 0.52, len + 0.18, 0.08, 0.08, angleY)
-          );
-        }
+    // 3. Seal all partition-wall facade seams, outer corner bevels & roof/soffit corner cavities!
+    for (const br of this._chainFacadeSeamBridges(flObj, shellFacadeSegs)) {
+      const bMap = br.a.bMap || mainBuckets;
+      const shellH = Math.max(br.a.topH, br.b.topH);
+      const by0 = baseY + this.getSlopeY(br.ox1);
+      const by1 = baseY + this.getSlopeY(br.ox2);
+      pushBucket(
+        bMap,
+        'exteriorBrickWall',
+        makeSlopedQuad(br.ox1, br.oz1, by0 - 0.02, by0 + shellH, br.ox2, br.oz2, by1 - 0.02, by1 + shellH, br.nx, br.nz, 0.35, 0.35)
+      );
+      if (br.rawDist >= 0.03) {
+        emitShellCorniceParapetAndPlinth(bMap, br.a.ex, br.a.ez, br.b.sx, br.b.sz, br.nx, br.nz, shellH);
+        const bmx = (br.a.ex + br.b.sx) * 0.5;
+        const bmz = (br.a.ez + br.b.sz) * 0.5;
+        const inDepth = Math.min(1.35, Math.max(0.55, br.rawDist * 0.85));
+        const allowSof = (bMap !== rotBuckets) && !this._hasTallRoomBelowAt(fIdx, bmx - br.nx * 0.3, bmz - br.nz * 0.3);
+        emitHorizontalCavityStrip(bMap, br.a.ex, br.a.ez, br.b.sx, br.b.sz, -br.nx, -br.nz, inDepth, shellH, allowSof, -0.015);
       }
     }
 
@@ -3408,12 +3793,6 @@ export class BuildingEngine {
   findRoomAt(floorId, x, z) {
     const fl = this.world.floors.find((f) => f.id === floorId);
     if (!fl || !fl.rooms) return null;
-    for (const r of fl.rooms) {
-      if (this.pointInPoly(x, z, r.polygon)) {
-        if (r.holes && r.holes.some((h) => this.pointInPoly(x, z, h))) continue;
-        return r;
-      }
-    }
-    return null;
+    return this._findRoomOnFloorAt(fl, x, z);
   }
 }
