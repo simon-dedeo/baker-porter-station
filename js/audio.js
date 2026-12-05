@@ -2064,6 +2064,102 @@ export class SoundEngine {
     pm.stop(t + 0.58);
   }
 
+  playMagneticTapeAction(mode = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Vacuum-column pneumatic suction thump + capstan pinch solenoid
+    this.playSteamHiss(0.055);
+    const cap = this.ctx.createOscillator();
+    const cg = this.ctx.createGain();
+    cap.type = 'triangle';
+    cap.frequency.setValueAtTime(680, t);
+    cap.frequency.exponentialRampToValueAtTime(160, t + 0.035);
+    cg.gain.setValueAtTime(0.055, t);
+    cg.gain.exponentialRampToValueAtTime(0.0006, t + 0.04);
+    cap.connect(cg);
+    cg.connect(this.master);
+    cap.start(t);
+    cap.stop(t + 0.045);
+
+    // 2. Classic 9-track IBM/DEC start-stop inter-record-gap (IRG) servo zip bursts!
+    const isRewind = mode === 3;
+    const bursts = isRewind ? 1 : 5;
+    for (let b = 0; b < bursts; b++) {
+      const st = t + 0.06 + b * 0.095;
+      const dur = isRewind ? 0.52 : 0.068;
+      const srv = this.ctx.createOscillator();
+      const sg = this.ctx.createGain();
+      srv.type = 'sawtooth';
+      srv.frequency.setValueAtTime(isRewind ? 260 : 310 + (b % 2) * 90, st);
+      srv.frequency.linearRampToValueAtTime(isRewind ? 740 : 480, st + dur * 0.7);
+      srv.frequency.exponentialRampToValueAtTime(210, st + dur);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = isRewind ? 950 : 680;
+      bp.Q.value = 2.6;
+      sg.gain.setValueAtTime(0.0008, st);
+      sg.gain.linearRampToValueAtTime(0.034, st + 0.015);
+      sg.gain.exponentialRampToValueAtTime(0.0005, st + dur);
+      srv.connect(bp);
+      bp.connect(sg);
+      sg.connect(this.master);
+      srv.start(st);
+      srv.stop(st + dur + 0.01);
+    }
+  }
+
+  playPunchCabinetAction(drawerIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Chrome thumb-latch release click
+    const latch = this.ctx.createOscillator();
+    const lg = this.ctx.createGain();
+    latch.type = 'triangle';
+    latch.frequency.setValueAtTime(1550, t);
+    latch.frequency.exponentialRampToValueAtTime(360, t + 0.022);
+    lg.gain.setValueAtTime(0.048, t);
+    lg.gain.exponentialRampToValueAtTime(0.0006, t + 0.025);
+    latch.connect(lg);
+    lg.connect(this.master);
+    latch.start(t);
+    latch.stop(t + 0.028);
+
+    // 2. Heavy steel ball-bearing suspension slide roll
+    const roll = this.ctx.createOscillator();
+    const rg = this.ctx.createGain();
+    roll.type = 'sawtooth';
+    roll.frequency.setValueAtTime(92 + (drawerIdx % 2) * 14, t + 0.03);
+    roll.frequency.linearRampToValueAtTime(128, t + 0.28);
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 320;
+    rg.gain.setValueAtTime(0.0008, t + 0.03);
+    rg.gain.linearRampToValueAtTime(0.036, t + 0.09);
+    rg.gain.exponentialRampToValueAtTime(0.0005, t + 0.34);
+    roll.connect(lp);
+    lp.connect(rg);
+    rg.connect(this.master);
+    roll.start(t + 0.03);
+    roll.stop(t + 0.36);
+
+    // 3. Thumb-riffle across packed 80-column manila card tops
+    for (let r = 0; r < 6; r++) {
+      const st = t + 0.26 + r * 0.024;
+      const card = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      card.type = 'triangle';
+      card.frequency.setValueAtTime(1850 + r * 140, st);
+      cg.gain.setValueAtTime(0.018, st);
+      cg.gain.exponentialRampToValueAtTime(0.0004, st + 0.016);
+      card.connect(cg);
+      cg.connect(this.master);
+      card.start(st);
+      card.stop(st + 0.018);
+    }
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

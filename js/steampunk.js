@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=54';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=25';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=72';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=73';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -847,7 +847,7 @@ export class SteampunkPropSystem {
       return;
     }
     if (kind === 'tapeRack') {
-      this.antiquities.buildMagneticTapeRack(cx, cy, cz, yaw, group, interactables, rand);
+      this.antiquities.buildMagneticTapeRack(cx, cy, cz, yaw, group, interactables, rand, animators);
       return;
     }
     if (kind === 'andrewWS') {
@@ -863,7 +863,7 @@ export class SteampunkPropSystem {
       return;
     }
     if (kind === 'punchCabinet') {
-      this.antiquities.buildPunchCardCabinet(cx, cy, cz, yaw, group, interactables);
+      this.antiquities.buildPunchCardCabinet(cx, cy, cz, yaw, group, interactables, animators);
       return;
     }
     if (kind === 'pet2001') {
@@ -3490,7 +3490,7 @@ export class SteampunkPropSystem {
           } else if (kind === 23) {
             this.antiquities.buildPDP11Rack(px, py, pz, faceYaw, group, animators, interactables);
           } else if (kind === 24) {
-            this.antiquities.buildMagneticTapeRack(px, py, pz, faceYaw, group, interactables, rand);
+            this.antiquities.buildMagneticTapeRack(px, py, pz, faceYaw, group, interactables, rand, animators);
           } else if (kind === 25 && !edge.exterior) {
             const ceilH = this.world.bounds?.ceilingHeight || 4.2;
             this.antiquities.buildDiagramScreen(wallX, py, wallZ, faceYaw, 'wall', curSlot % 15, ceilH, group, interactables);
@@ -3501,7 +3501,7 @@ export class SteampunkPropSystem {
           } else if (kind === 28) {
             this.antiquities.buildTachistoscopeRig(px, py, pz, faceYaw, group, animators, interactables);
           } else if (kind === 29) {
-            this.antiquities.buildPunchCardCabinet(px, py, pz, faceYaw, group, interactables);
+            this.antiquities.buildPunchCardCabinet(px, py, pz, faceYaw, group, interactables, animators);
           } else if (kind === 30) {
             this.antiquities.buildCommodorePET(px, py, pz, faceYaw, group, animators, interactables);
           } else if (kind === 31) {

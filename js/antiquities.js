@@ -4844,6 +4844,70 @@ function makeSpectrophotometerScaleTexture(assayIdx = 0) {
   return tex;
 }
 
+function makeTapeReelHubTexture(idx = 0) {
+  const S = 256;
+  const c = makeCanvas(S, S);
+  const ctx = c.getContext('2d');
+  const cx = 128, cy = 128;
+
+  const themes = [
+    { flange: '#cfc9ba', ring: '#e8b422', title: 'IPL-V CHESS', sub: 'CMU-10A · 1600 BPI' },
+    { flange: '#345a7c', ring: '#d8342a', title: 'SPICE LISP', sub: 'FAHLMAN · 6250 BPI' },
+    { flange: '#8e2824', ring: '#34c868', title: 'C.mmp HYDRA', sub: '16xPDP-11 DUMP' },
+    { flange: '#424852', ring: '#42b8f5', title: 'W3VC SATURN', sub: 'ORBITAL TELEMETRY' },
+  ][idx % 4];
+
+  // Dark ferric-oxide wound magnetic tape pack underneath
+  ctx.fillStyle = '#1b1410';
+  ctx.fillRect(0, 0, S, S);
+  ctx.strokeStyle = '#36261d';
+  ctx.lineWidth = 2;
+  for (let r = 46; r <= 116; r += 8) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // Brushed aluminum / colored acrylic 3-window 10.5" reel flange!
+  ctx.fillStyle = themes.flange;
+  ctx.beginPath(); ctx.arc(cx, cy, 122, 0, Math.PI * 2); ctx.fill();
+
+  // Cut 3 radial trapezoidal inspection windows revealing the dark oxide tape pack!
+  ctx.fillStyle = '#1d1511';
+  for (let w = 0; w < 3; w++) {
+    const a0 = (w / 3) * Math.PI * 2 - 0.34;
+    const a1 = a0 + 0.68;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 108, a0, a1);
+    ctx.arc(cx, cy, 56, a1, a0, true);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Center NAB/IBM hub + bright plastic WRITE-ENABLE ring + paper archive sticker!
+  ctx.strokeStyle = themes.ring;
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(cx, cy, 46, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.fillStyle = '#f6f0dc';
+  ctx.fillRect(cx - 42, cy - 38, 84, 24);
+  ctx.strokeStyle = '#222';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(cx - 42, cy - 38, 84, 24);
+  ctx.fillStyle = '#14161a';
+  ctx.font = 'bold 9.5px "Courier New", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(themes.title, cx, cy - 27);
+  ctx.font = '8px "Courier New", monospace';
+  ctx.fillText(themes.sub, cx, cy - 17);
+
+  ctx.fillStyle = '#111317';
+  ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill();
+  ctx.textAlign = 'left';
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // =========================================================================
 // 4. ANTIQUITY, VINTAGE COMPUTING & CORRESPONDENCE BUILDER
 // =========================================================================
@@ -4881,6 +4945,7 @@ export class AntiquitySystem {
     this.galvScaleMat = new THREE.MeshBasicMaterial({ map: makeGalvanometerScaleTexture() });
     this.vacGaugeMat = new THREE.MeshBasicMaterial({ map: makeVacuumGaugeTexture() });
     this.spectroScaleMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeSpectrophotometerScaleTexture(a) }));
+    this.tapeReelMats = [0, 1, 2, 3].map((r) => new THREE.MeshStandardMaterial({ map: makeTapeReelHubTexture(r), roughness: 0.44, metalness: 0.28 }));
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
     this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
     this.tekVectorMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
@@ -6583,43 +6648,186 @@ export class AntiquitySystem {
   // -------------------------------------------------------------------------
   // L. 9-TRACK ARCHIVAL MAGNETIC TAPE CANNISTER RACK
   // -------------------------------------------------------------------------
-  buildMagneticTapeRack(x, y, z, yaw, group, interactables, rand) {
+  buildMagneticTapeRack(x, y, z, yaw, group, interactables, rand = () => 0.5, animators = null) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.56, 0.36), this.mats.darkIron);
-    frame.position.y = 0.78;
+    // 1. Twin-Section Data-Center 9-Track Magnetic Tape Library + Built-In Vacuum-Column Verifier!
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.04, 1.62, 0.42), this.mats.darkIron);
+    frame.position.y = 0.81;
     g.add(frame);
 
-    const reelColors = [this.crimsonSeal, this.tekBlue, this.pdpOchre, this.beigePlastic];
+    // Left Half (-X): 3 Wire-Divider Shelves Holding 12 Hanging 10.5" Seal-Band Tape Canisters!
+    const canisterColors = [this.crimsonSeal, this.tekBlue, this.pdpOchre, this.beigePlastic];
+    const pullableReels = [];
     for (let shelf = 0; shelf < 3; shelf++) {
-      const sy = 0.36 + shelf * 0.44;
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.03, 0.34), this.mats.brass);
-      bar.position.y = sy - 0.16;
+      const sy = 0.36 + shelf * 0.46;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.024, 0.38), this.mats.brass);
+      bar.position.set(-0.23, sy - 0.16, 0.02);
       g.add(bar);
-      for (let slot = 0; slot < 6; slot++) {
-        const rx = -0.35 + slot * 0.14;
+      for (let slot = 0; slot < 4; slot++) {
+        const rx = -0.42 + slot * 0.12;
+        const rGrp = new THREE.Group();
+        rGrp.position.set(rx, sy, 0.04);
         const reel = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.135, 0.135, 0.036, 14),
-          reelColors[(shelf * 3 + slot) % reelColors.length]
+          new THREE.CylinderGeometry(0.132, 0.132, 0.034, 18),
+          canisterColors[(shelf * 2 + slot) % canisterColors.length]
         );
-        reel.rotation.z = Math.PI / 2 + (rand() - 0.5) * 0.06;
-        reel.position.set(rx, sy, 0.02);
-        g.add(reel);
-        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.042, 10), this.platinumPlastic);
-        hub.rotation.z = reel.rotation.z;
-        hub.position.copy(reel.position);
-        g.add(hub);
+        reel.rotation.z = Math.PI * 0.5 + (rand() - 0.5) * 0.04;
+        rGrp.add(reel);
+        const latch = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.032, 0.042), this.petWhiteSteel);
+        latch.position.set(0, 0.125, 0.045);
+        rGrp.add(latch);
+        g.add(rGrp);
+        if (slot === 2 || (shelf === 2 && slot === 0)) {
+          pullableReels.push({ grp: rGrp, curZ: 0.04, targetZ: 0.04 });
+        }
       }
+    }
+
+    // 2. Right Half (+X): IBM 2420 / DEC TU77 9-Track Vacuum-Column Verification Transport!
+    const drivePanel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.48, 0.03), this.ibmBlueSteel);
+    drivePanel.position.set(0.25, 0.81, 0.205);
+    g.add(drivePanel);
+
+    // Upper Reel Bay with Supply (Top) & Take-Up (Middle) 10.5" Open-Window Reels!
+    const reelWell = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.68, 0.02), this.charcoalKey);
+    reelWell.position.set(0.25, 1.18, 0.218);
+    g.add(reelWell);
+
+    const supplyReel = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.022, 22), this.tapeReelMats[0]);
+    supplyReel.rotation.x = Math.PI * 0.5;
+    supplyReel.position.set(0.25, 1.35, 0.232);
+    g.add(supplyReel);
+
+    const takeupReel = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.022, 22), this.tapeReelMats[1]);
+    takeupReel.rotation.x = Math.PI * 0.5;
+    takeupReel.position.set(0.25, 1.03, 0.232);
+    g.add(takeupReel);
+
+    // 9-Track Flux Read/Write Head & Capstan Block between Reels
+    const headBlock = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.055, 0.032), this.mats.mercury);
+    headBlock.position.set(0.36, 1.19, 0.232);
+    g.add(headBlock);
+
+    // Lower Twin Glass Vacuum Buffer Columns (`vacLoopL`, `vacLoopR`)!
+    const vacLoops = [];
+    for (const [vx, idx] of [[0.14, 0], [0.36, 1]]) {
+      const colWell = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.46, 0.022), this.nextMagnesium);
+      colWell.position.set(vx, 0.54, 0.218);
+      g.add(colWell);
+      const tapeLoop = new THREE.Mesh(
+        new THREE.BoxGeometry(0.052, 0.22, 0.012),
+        new THREE.MeshStandardMaterial({ color: '#3b2418', roughness: 0.5 })
+      );
+      tapeLoop.position.set(vx, 0.62, 0.228);
+      g.add(tapeLoop);
+      const colGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.45), this.glassSplitter);
+      colGlass.position.set(vx, 0.54, 0.236);
+      g.add(colGlass);
+      vacLoops.push({ mesh: tapeLoop, phase: idx * 1.9 });
+    }
+
+    // Smoked Dust Cover over Upper Reel Bay + Illuminated `ONLINE` / `6250 BPI` / `WRT PROT` Indicators!
+    const dustDoor = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.69, 0.014), this.glassSplitter);
+    dustDoor.position.set(0.25, 1.18, 0.252);
+    g.add(dustDoor);
+
+    const statusLeds = [];
+    const ledCols = ['#38f278', '#ffb830', '#48d8ff', '#ff4840'];
+    for (let li = 0; li < 4; li++) {
+      const lm = new THREE.MeshBasicMaterial({ color: ledCols[li] });
+      const btn = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.024, 0.014), lm);
+      btn.position.set(0.10 + li * 0.095, 0.81, 0.225);
+      g.add(btn);
+      statusLeds.push(lm);
+    }
+
+    const runs = [
+      {
+        reelMat: 0,
+        rate: 7.5,
+        pullIdx: 0,
+        msg: '9-Track Magnetic Tape Archive [CMU-10A `IPL-V CHESS` · `1600 BPI` PE]: Vacuum columns draw slack — verifying Newell, Shaw & Simon’s 1968 tournament game trees (`0` parity errors)!',
+      },
+      {
+        reelMat: 1,
+        rate: 9.2,
+        pullIdx: 1,
+        msg: '9-Track Magnetic Tape Archive [`SPICE LISP SYS` · `6250 BPI` GCR]: Group-Coded Recording stream verifies Scott Fahlman’s Common Lisp core image & Whole-Earth bboard backup!',
+      },
+      {
+        reelMat: 2,
+        rate: 6.8,
+        pullIdx: 2,
+        msg: '9-Track Magnetic Tape Archive [`C.mmp / HYDRA` · `16×PDP-11` Crash Dump]: Inter-record-gap stepper reads Bill Wulf’s capability-kernel crossbar trace!',
+      },
+      {
+        reelMat: 3,
+        rate: -14.0,
+        pullIdx: 3,
+        msg: '9-Track Magnetic Tape Archive [`W3VC SATURN TELEMETRY` · High-Speed BOT Rewind]: Aluminum reflective Beginning-of-Tape foil marker flashes past the optical sensor!',
+      },
+    ];
+
+    let mode = 3;
+    let burstTimer = 0;
+
+    if (animators) {
+      animators.push((t, dt = 0.016, boost = 1) => {
+        if (burstTimer > 0) burstTimer = Math.max(0, burstTimer - dt);
+        const r = runs[mode];
+        // Start-stop inter-record-gap stutter during active verification, or continuous scream on rewind!
+        const irgGate = mode === 3 ? 1.0 : (Math.sin(t * 9.5) > -0.25 ? 1.0 : 0.08);
+        const spd = (burstTimer > 0 ? r.rate * 1.25 : r.rate * 0.35) * irgGate * boost;
+
+        supplyReel.rotation.y += dt * spd;
+        takeupReel.rotation.y += dt * spd * 1.16;
+
+        // Pneumatic vacuum-column tape loops bob dynamically as capstan accelerates & decelerates!
+        for (let i = 0; i < vacLoops.length; i++) {
+          const vl = vacLoops[i];
+          const bob = Math.sin(t * (burstTimer > 0 ? 14.0 : 3.2) + vl.phase) * (burstTimer > 0 ? 0.065 : 0.022);
+          vl.mesh.position.y = 0.56 + bob;
+          vl.mesh.scale.y = 1.0 - bob * 1.8;
+        }
+
+        for (const pr of pullableReels) {
+          pr.curZ += (pr.targetZ - pr.curZ) * Math.min(1, dt * 7.5);
+          pr.grp.position.z = pr.curZ;
+        }
+        statusLeds[1].color.setHex(irgGate > 0.5 ? 0xffc838 : 0x583c0c);
+      });
     }
 
     interactables.push({
       x, y: y + 1.0, z, radius: 2.4,
+      inspectObj: g,
       label: 'Inspect 9-Track Magnetic Tape Archive',
+      customInspect: {
+        fyOffset: 1.02,
+        pitch: -0.06,
+        dist: 1.12,
+        kicker: 'CMU COMPUTATION CENTER · 10.5-INCH 1600/6250 BPI VACUUM-COLUMN TAPE ARCHIVE',
+        title: '9-Track Magnetic Tape Rack & Verifier',
+        operateLabel: 'Mount & Verify Next Reel [Space]',
+      },
       action: (sound) => {
-        sound.playPageTurn();
-        return '10.5-inch 9-track magnetic reels: IPL-V Chess Runs, CMU-10A TOPS-10 Backups, Spice Lisp Images, and W3VC Orbital Recordings.';
+        mode = (mode + 1) % runs.length;
+        const r = runs[mode];
+        supplyReel.material = this.tapeReelMats[r.reelMat];
+        pullableReels.forEach((pr, idx) => {
+          pr.targetZ = idx === (r.pullIdx % pullableReels.length) ? 0.13 : 0.04;
+        });
+        burstTimer = 1.35;
+
+        if (sound && typeof sound.playMagneticTapeAction === 'function') {
+          sound.playMagneticTapeAction(mode);
+        } else if (sound) {
+          sound.playPageTurn();
+        }
+        return r.msg;
       },
     });
     group.add(g);
@@ -7164,57 +7372,145 @@ export class AntiquitySystem {
   // -------------------------------------------------------------------------
   // Q. 20-DRAWER STEEL 80-COLUMN PUNCH-CARD FILE CABINET & OPEN DECK TRAY
   // -------------------------------------------------------------------------
-  buildPunchCardCabinet(x, y, z, yaw, group, interactables) {
+  buildPunchCardCabinet(x, y, z, yaw, group, interactables, animators = null) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Tall olive-grey heavy steel tabulating card file cabinet (2 columns x 10 drawers)
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.78, 1.48, 0.64), this.oliveCabinet);
+    // 1. Wright Line 20-Drawer Heavy Steel 80-Column Tabulating Card File Cabinet (2 cols × 10 rows)
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.80, 1.48, 0.64), this.oliveCabinet);
     body.position.y = 0.74;
     g.add(body);
 
+    // 4 interactive ball-bearing suspension drawers at varied rows/columns!
+    const activeSlots = [
+      { row: 8, col: 0, stripeMat: this.crimsonSeal, cardMat: 1 },
+      { row: 6, col: 1, stripeMat: this.ibmBlueSteel, cardMat: 2 },
+      { row: 4, col: 0, stripeMat: this.pdpOchre, cardMat: 3 },
+      { row: 7, col: 1, stripeMat: this.pdpPurple, cardMat: 0 },
+    ];
+    const slidingDrawers = [];
+
     for (let row = 0; row < 10; row++) {
       for (let col = 0; col < 2; col++) {
-        // Leave row 6 right drawer pulled halfway out showing packed 80-column cards!
-        const pulled = (row === 6 && col === 1) ? 0.28 : 0;
-        const dx = col === 0 ? -0.18 : 0.18;
+        const dx = col === 0 ? -0.185 : 0.185;
         const dy = 0.12 + row * 0.135;
-        const front = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.115, 0.025), this.oliveCabinet);
-        front.position.set(dx, dy, 0.325 + pulled);
-        g.add(front);
-        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.024), this.mats.brass);
-        handle.position.set(dx, dy, 0.345 + pulled);
-        g.add(handle);
-        if (pulled > 0) {
-          const tray = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.095, 0.30), this.manilaMat);
-          tray.position.set(dx, dy + 0.005, 0.18 + pulled * 0.5);
-          g.add(tray);
-          // Classic diagonal crimson marker stripe across top of card deck (to spot out-of-order cards!)
-          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.006, 0.28), this.crimsonSeal);
-          stripe.position.set(dx, dy + 0.056, 0.18 + pulled * 0.5);
+        const slotIdx = activeSlots.findIndex((s) => s.row === row && s.col === col);
+
+        const dGrp = new THREE.Group();
+        const initPull = slotIdx === 1 ? 0.30 : 0.0;
+        dGrp.position.set(dx, dy, initPull);
+
+        const front = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.116, 0.024), this.oliveCabinet);
+        front.position.z = 0.325;
+        dGrp.add(front);
+        // Brass card-label holder + ivory index card + chrome bail pull!
+        const lblFrame = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.036, 0.008), this.mats.brass);
+        lblFrame.position.set(-0.075, 0.012, 0.338);
+        dGrp.add(lblFrame);
+        const lblPaper = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.024), this.petWhiteSteel);
+        lblPaper.position.set(-0.075, 0.012, 0.343);
+        dGrp.add(lblPaper);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.020, 0.026), this.mats.mercury);
+        handle.position.set(0.085, 0.0, 0.344);
+        dGrp.add(handle);
+
+        if (slotIdx >= 0) {
+          const spec = activeSlots[slotIdx];
+          // Steel suspension cradle + 2,000-card packed manila deck + diagonal sequence-check marker stripe!
+          const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.088, 0.36), this.mats.darkIron);
+          cradle.position.set(0, -0.008, 0.13);
+          dGrp.add(cradle);
+          const tray = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.092, 0.33), this.manilaMat);
+          tray.position.set(0, 0.006, 0.14);
+          dGrp.add(tray);
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.005, 0.31), spec.stripeMat);
+          stripe.position.set(0, 0.054, 0.14);
           stripe.rotation.y = 0.42;
-          g.add(stripe);
+          dGrp.add(stripe);
+
+          // Rising EBCDIC-punched inspection card (`popCard`) lifted out of the deck for reading!
+          const popCard = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.188, 0.083),
+            this.ibm029CardMats[spec.cardMat]
+          );
+          popCard.position.set(0, slotIdx === 1 ? 0.078 : 0.025, 0.22);
+          popCard.rotation.x = -0.18;
+          dGrp.add(popCard);
+
+          slidingDrawers.push({
+            slotIdx,
+            grp: dGrp,
+            popCard,
+            curZ: initPull,
+            targetZ: initPull,
+            curCardY: slotIdx === 1 ? 0.078 : 0.025,
+            targetCardY: slotIdx === 1 ? 0.078 : 0.025,
+          });
         }
+        g.add(dGrp);
       }
     }
+    slidingDrawers.sort((a, b) => a.slotIdx - b.slotIdx);
 
-    // Loose V-block tray of punched cards resting on top of cabinet
+    // 2. Top V-Block Sorting Tray + Brass 80-Column Card Gauge Ruler!
     const topTray = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.42), this.mats.darkIron);
-    topTray.position.set(-0.14, 1.525, 0);
+    topTray.position.set(-0.15, 1.525, 0);
     topTray.rotation.y = 0.16;
     g.add(topTray);
     const deck = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.095, 0.36), this.manilaMat);
-    deck.position.set(-0.14, 1.545, 0);
+    deck.position.set(-0.15, 1.545, 0);
     deck.rotation.y = 0.16;
     g.add(deck);
+    const cardGauge = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.005, 0.065), this.mats.brass);
+    cardGauge.position.set(0.18, 1.485, 0.12);
+    cardGauge.rotation.y = -0.22;
+    g.add(cardGauge);
+
+    const drawerNotes = [
+      'Punch-Card File [Drawer 02 · `IPL-V LOGIC THEORIST`]: 2,000 Hollerith cards with unbroken crimson diagonal stripe — lifted sample card `J100 9-1 10H0` from Simon & Newell’s 1956 proof deck!',
+      'Punch-Card File [Drawer 08 · `PORTER FORTRAN IV ZETA`]: Ball-bearing suspension glides open — cobalt-striped numerical quadrature deck (`CALL ZETA0(0.5D0, 14.134725D0)`)!',
+      'Punch-Card File [Drawer 11 · `CARNEGIE TECH IT & ALGOL`]: Alan Perlis’s IBM 650 Internal Translator & Epigram header deck — ochre sorting stripe intact!',
+      'Punch-Card File [Drawer 06 · `CMU-360/67 SYSTEM JCL`]: Master `//BAKER219 JOB` batch control deck with brass follower compressor locked tight!',
+    ];
+
+    let activeIdx = 1;
+
+    if (animators) {
+      animators.push((t, dt = 0.016) => {
+        for (const sd of slidingDrawers) {
+          sd.curZ += (sd.targetZ - sd.curZ) * Math.min(1, dt * 7.0);
+          sd.grp.position.z = sd.curZ;
+          sd.curCardY += (sd.targetCardY - sd.curCardY) * Math.min(1, dt * 8.0);
+          sd.popCard.position.y = sd.curCardY;
+        }
+      });
+    }
 
     interactables.push({
       x, y: y + 1.15, z, radius: 2.4,
+      inspectObj: g,
       label: 'Inspect 80-Column Punch-Card File Cabinet',
+      customInspect: {
+        fyOffset: 1.06,
+        pitch: -0.14,
+        dist: 1.04,
+        kicker: 'WRIGHT LINE TABULATING ARCHIVE · 40,000-CARD BALL-BEARING STEEL FILE',
+        title: '20-Drawer 80-Column Punch-Card File Cabinet',
+        operateLabel: 'Roll Open Next Card Drawer [Space]',
+      },
       action: (sound) => {
-        sound.playPageTurn();
-        return '2,000-card steel file drawers labeled “IPL-V CHESS”, “IT COMPILER (IBM 650)”, and “BAKER 232 ANOVA DECK” — crimson diagonal sorting stripes intact.';
+        activeIdx = (activeIdx + 1) % slidingDrawers.length;
+        slidingDrawers.forEach((sd, idx) => {
+          sd.targetZ = idx === activeIdx ? 0.32 : 0.0;
+          sd.targetCardY = idx === activeIdx ? 0.088 : 0.022;
+        });
+        if (sound && typeof sound.playPunchCabinetAction === 'function') {
+          sound.playPunchCabinetAction(activeIdx);
+        } else if (sound) {
+          sound.playPageTurn();
+        }
+        return drawerNotes[activeIdx];
       },
     });
     group.add(g);
