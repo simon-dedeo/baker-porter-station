@@ -264,6 +264,7 @@ export class BuildingEngine {
     this.unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
     this.unitPlaneGeo = new THREE.PlaneGeometry(1, 1);
     this.builtFloors = new Map(); // floorId -> { group, colliders, doors, sconces, rooms }
+    this.builtExteriorShells = new Map(); // floorId -> { group, rotunda319Group, atriumPortalGroup }
   }
 
   // Famous Baker-Porter Hall gentle slope: East (Baker Entrance) higher, sloping smoothly down toward Porter West!
@@ -489,6 +490,31 @@ export class BuildingEngine {
         emissive: '#ffcf7c',
         emissiveIntensity: 0.62,
         roughness: 0.28,
+        side: THREE.DoubleSide,
+      }),
+      exteriorWindowGlow: new THREE.MeshStandardMaterial({
+        color: '#e6d4b0',
+        emissive: '#ffcb7d',
+        emissiveIntensity: 0.34,
+        roughness: 0.26,
+      }),
+      exteriorRoofTile: new THREE.MeshStandardMaterial({
+        map: tex.guastavinoMap,
+        color: '#9e583b',
+        roughness: 0.78,
+        metalness: 0.06,
+      }),
+      hullFoundationStone: new THREE.MeshStandardMaterial({
+        map: tex.limestoneMap,
+        color: '#9a9180',
+        roughness: 0.82,
+        metalness: 0.08,
+      }),
+      hullPlinthDouble: new THREE.MeshStandardMaterial({
+        map: tex.limestoneMap,
+        color: '#9a9180',
+        roughness: 0.82,
+        metalness: 0.08,
         side: THREE.DoubleSide,
       }),
       milkGlassGlobe: new THREE.MeshStandardMaterial({
@@ -981,6 +1007,16 @@ export class BuildingEngine {
               gapMat,
               makeSlopedQuad(x2, z2, gy1, gy1 + roomH, nextEdge.x1, nextEdge.z1, gy2, gy2 + roomH, gInx, gInz, 0.26, 1.0 / roomH)
             );
+            if (exterior || nextEdge.exterior) {
+              addGeo(
+                'exteriorBrickWall',
+                makeSlopedQuad(
+                  x2 - gInx * 0.03, z2 - gInz * 0.03, gy1 - 0.18, gy1 + roomH + 0.19,
+                  nextEdge.x1 - gInx * 0.03, nextEdge.z1 - gInz * 0.03, gy2 - 0.18, gy2 + roomH + 0.19,
+                  -gInx, -gInz, 0.35, 0.35
+                )
+              );
+            }
             rawColliders.push({
               x1: x2,
               z1: z2,
@@ -1155,6 +1191,37 @@ export class BuildingEngine {
             const sillH = isBakerEntrancePortal ? 0.25 : 0.72;
             const winTop = Math.min(roomH - 0.32, isBakerEntrancePortal ? 3.55 : (room.is219Suite ? 5.6 : 3.38));
 
+            // Outward-facing masonry facade (apron, window piers, top spandrel & stone belt-courses) so looking
+            // across any courtyard at another wing of the active floor shows solid brick & stone from outside too!
+            if (!isBakerEntrancePortal) {
+              const outX1 = x1 - inx * 0.03, outZ1 = z1 - inz * 0.03;
+              const outX2 = x2 - inx * 0.03, outZ2 = z2 - inz * 0.03;
+              const outTopH = roomH + 0.19;
+              addGeo(
+                'exteriorBrickWall',
+                makeSlopedQuad(outX1, outZ1, yAt(0) - 0.18, yAt(0) + sillH, outX2, outZ2, yAt(1) - 0.18, yAt(1) + sillH, -inx, -inz, 0.35, 0.35)
+              );
+              addGeo(
+                'exteriorBrickWall',
+                makeSlopedQuad(outX1, outZ1, yAt(0) + winTop, yAt(0) + outTopH, outX2, outZ2, yAt(1) + winTop, yAt(1) + outTopH, -inx, -inz, 0.35, 0.35)
+              );
+              // Sloped limestone story belt-courses at floor level & roof level (never crossing sloped roofs!)
+              for (const [bBot, bTop] of [[-0.18, 0.0], [outTopH - 0.18, outTopH]]) {
+                const cx1 = x1 - inx * 0.15, cz1 = z1 - inz * 0.15;
+                const cx2 = x2 - inx * 0.15, cz2 = z2 - inz * 0.15;
+                addGeo('corniceStone', makeSlopedQuad(cx1, cz1, yAt(0) + bBot, yAt(0) + bTop, cx2, cz2, yAt(1) + bBot, yAt(1) + bTop, -inx, -inz, 0.32, 0.32));
+                const gCap = new THREE.BufferGeometry();
+                const pCap = new Float32Array([outX1, yAt(0) + bTop, outZ1, outX2, yAt(1) + bTop, outZ2, cx2, yAt(1) + bTop, cz2, cx1, yAt(0) + bTop, cz1]);
+                const nCap = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+                const uvCap = new Float32Array([0, 0, len * 0.3, 0, len * 0.3, 0.15, 0, 0.15]);
+                gCap.setAttribute('position', new THREE.BufferAttribute(pCap, 3));
+                gCap.setAttribute('normal', new THREE.BufferAttribute(nCap, 3));
+                gCap.setAttribute('uv', new THREE.BufferAttribute(uvCap, 2));
+                gCap.setIndex([0, 1, 2, 0, 2, 3]);
+                addGeo('corniceStone', gCap);
+              }
+            }
+
             // Full-length bottom wainscot/sill wall & top lintel wall
             addGeo(
               extWallMat,
@@ -1173,7 +1240,7 @@ export class BuildingEngine {
               const t1 = winStart / len;
               const t2 = winEnd / len;
 
-              // Solid masonry pier before this window
+              // Solid masonry pier before this window (both inward & outward faces!)
               if (winStart - cursor > 0.002) {
                 addGeo(
                   extWallMat,
@@ -1183,9 +1250,19 @@ export class BuildingEngine {
                     inx, inz, 0.35, 0.35
                   )
                 );
+                if (!isBakerEntrancePortal) {
+                  addGeo(
+                    'exteriorBrickWall',
+                    makeSlopedQuad(
+                      x1 + dx * cursor - inx * 0.03, z1 + dz * cursor - inz * 0.03, yAt(t0) + sillH, yAt(t0) + winTop,
+                      x1 + dx * winStart - inx * 0.03, z1 + dz * winStart - inz * 0.03, yAt(t1) + sillH, yAt(t1) + winTop,
+                      -inx, -inz, 0.35, 0.35
+                    )
+                  );
+                }
               }
 
-              // Window bay: deep brass sill, brass header, vertical astragal mullion, translucent tinted starship glass!
+              // Window bay: deep brass sill, carved outer stone sill, brass header, vertical astragal mullion, translucent starship glass!
               const wMid = (winStart + winEnd) * 0.5;
               const wWidth = winEnd - winStart;
               const tm = wMid / len;
@@ -1193,8 +1270,14 @@ export class BuildingEngine {
               const wx = x1 + dx * wMid - inx * 0.06;
               const wz = z1 + dz * wMid - inz * 0.06;
 
-              // Brass window sill & header
+              // Brass window sill, carved outer limestone sill ledge & header
               addGeo('brassTrim', makeOrientedBox(wx, wyBase + sillH, wz, wWidth + 0.12, 0.09, 0.24, angleY));
+              if (!isBakerEntrancePortal) {
+                addGeo(
+                  'corniceStone',
+                  makeOrientedBox(x1 + dx * wMid - inx * 0.16, wyBase + sillH - 0.045, z1 + dz * wMid - inz * 0.16, wWidth + 0.26, 0.10, 0.24, angleY)
+                );
+              }
               addGeo('brassTrim', makeOrientedBox(wx, wyBase + winTop, wz, wWidth + 0.12, 0.10, 0.24, angleY));
               // Center vertical brass mullion & horizontal transom bar (Victorian observatory style!)
               addGeo('brassTrim', makeOrientedBox(wx, wyBase + (sillH + winTop) * 0.5, wz, 0.065, winTop - sillH, 0.16, angleY));
@@ -1225,7 +1308,7 @@ export class BuildingEngine {
 
               cursor = winEnd;
             }
-            // Trailing masonry pier
+            // Trailing masonry pier (both inward & outward faces!)
             if (len - cursor > 0.002) {
               const tc = cursor / len;
               addGeo(
@@ -1236,13 +1319,29 @@ export class BuildingEngine {
                   inx, inz, 0.35, 0.35
                 )
               );
+              if (!isBakerEntrancePortal) {
+                addGeo(
+                  'exteriorBrickWall',
+                  makeSlopedQuad(
+                    x1 + dx * cursor - inx * 0.03, z1 + dz * cursor - inz * 0.03, yAt(tc) + sillH, yAt(tc) + winTop,
+                    x2 - inx * 0.03, z2 - inz * 0.03, yAt(1) + sillH, yAt(1) + winTop,
+                    -inx, -inz, 0.35, 0.35
+                  )
+                );
+              }
             }
           } else {
-            // Short exterior corner wall
+            // Short exterior corner wall (both inward & outward faces!)
             addGeo(
               extWallMat,
               makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.35, 0.35)
             );
+            if (!isBakerEntrancePortal) {
+              addGeo(
+                'exteriorBrickWall',
+                makeSlopedQuad(x1 - inx * 0.03, z1 - inz * 0.03, yAt(0) - 0.18, yAt(0) + roomH + 0.19, x2 - inx * 0.03, z2 - inz * 0.03, yAt(1) - 0.18, yAt(1) + roomH + 0.19, -inx, -inz, 0.35, 0.35)
+              );
+            }
           }
         } else {
           // INTERIOR WALL — Special soaring open brass colonnade inside the 219 Suite Orb Sanctuary!
@@ -1705,6 +1804,418 @@ export class BuildingEngine {
     };
     this.builtFloors.set(floorId, built);
     return built;
+  }
+
+  // =========================================================================
+  // MULTI-STORY EXTERIOR FACADE, STEPPED TERRACOTTA ROOFS & ORBITAL FOUNDATION HULL
+  // Renders all non-active stories (B, A, 1, 2, 3, 4) outside exterior windows so
+  // looking down or across courtyards shows the complete 6-story Hornbostel building!
+  // =========================================================================
+  _hasLowerStoryAt(fIdx, x, z) {
+    const order = ['B', 'A', '1', '2', '3', '4'];
+    for (let k = 0; k < fIdx; k++) {
+      if (this.findRoomAt(order[k], x, z)) return true;
+    }
+    return false;
+  }
+
+  _hasNextUpperStoryAt(fIdx, x, z) {
+    const order = ['B', 'A', '1', '2', '3', '4'];
+    if (fIdx + 1 >= order.length) return false;
+    return Boolean(this.findRoomAt(order[fIdx + 1], x, z));
+  }
+
+  _hasTallRoomBelowAt(fIdx, x, z) {
+    const order = ['B', 'A', '1', '2', '3', '4'];
+    if (fIdx <= 0) return false;
+    const rb = this.findRoomAt(order[fIdx - 1], x, z);
+    return Boolean(rb && (rb.is219Suite || rb.spaceType === 'auditorium'));
+  }
+
+  buildExteriorShell(floorId) {
+    if (this.builtExteriorShells.has(floorId)) {
+      return this.builtExteriorShells.get(floorId);
+    }
+    const flObj = this.world.floors.find((f) => f.id === floorId);
+    if (!flObj || !flObj.rooms) return null;
+
+    const order = ['B', 'A', '1', '2', '3', '4'];
+    const fIdx = order.indexOf(floorId);
+    const baseY = flObj.baseY;
+
+    const rootGroup = new THREE.Group();
+    rootGroup.name = `ExteriorShell_${floorId}`;
+    const mainGroup = new THREE.Group();
+    const rotunda319Group = new THREE.Group();
+    const atriumGroup = new THREE.Group();
+    rootGroup.add(mainGroup, rotunda319Group, atriumGroup);
+
+    const mainBuckets = {};
+    const rotBuckets = {};
+    const atrBuckets = {};
+    const pushBucket = (bMap, matKey, geo) => {
+      if (!geo) return;
+      if (!bMap[matKey]) bMap[matKey] = [];
+      bMap[matKey].push(geo);
+    };
+
+    for (const room of flObj.rooms) {
+      const pts = room.polygon;
+      if (!pts || pts.length < 3) continue;
+
+      const isRot319 =
+        floorId === '3' &&
+        room.center &&
+        room.center[0] >= -126.6 &&
+        room.center[0] <= -106.4 &&
+        room.center[1] >= -12.6 &&
+        room.center[1] <= 7.4;
+
+      const targetBuckets = isRot319 ? rotBuckets : mainBuckets;
+      const shellH = room.is219Suite ? 7.62 : 4.39;
+
+      // 1. Stepped Terracotta Roof Cap & Underside Stone Soffit
+      const shape = new THREE.Shape();
+      shape.moveTo(pts[0][0], -pts[0][1]);
+      for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], -pts[i][1]);
+      shape.closePath();
+      if (room.holes) {
+        for (const hPts of room.holes) {
+          if (!hPts || hPts.length < 3) continue;
+          const hp = new THREE.Path();
+          hp.moveTo(hPts[0][0], -hPts[0][1]);
+          for (let i = 1; i < hPts.length; i++) hp.lineTo(hPts[i][0], -hPts[i][1]);
+          hp.closePath();
+          shape.holes.push(hp);
+        }
+      }
+
+      // Micro-bias corridor roof slightly (-4mm) below room roofs so overlapping CAD threshold polygons never Z-fight!
+      const roofBias = room.spaceType === 'corridor' ? -0.009 : -0.004;
+      const roofGeo = new THREE.ShapeGeometry(shape);
+      roofGeo.rotateX(-Math.PI / 2);
+      const rPos = roofGeo.attributes.position;
+      const rUv = roofGeo.attributes.uv;
+      for (let i = 0; i < rPos.count; i++) {
+        const vx = rPos.getX(i);
+        const vz = rPos.getZ(i);
+        rPos.setY(i, baseY + this.getSlopeY(vx) + shellH + roofBias);
+        rUv.setXY(i, vx * 0.28, vz * 0.28);
+      }
+      roofGeo.computeVertexNormals();
+
+      if (floorId === '1' || floorId === '2') {
+        const { inside: atrRoof, outside: mainRoof } = splitGeoByXZBox(roofGeo, 139.50, 155.10, -5.75, 1.82);
+        if (mainRoof) pushBucket(targetBuckets, 'exteriorRoofTile', mainRoof);
+        if (atrRoof && floorId === '2') pushBucket(atrBuckets, 'exteriorRoofTile', atrRoof);
+      } else {
+        pushBucket(targetBuckets, 'exteriorRoofTile', roofGeo);
+      }
+
+      const cX = room.center ? room.center[0] : pts[0][0];
+      const cZ = room.center ? room.center[1] : pts[0][1];
+      if (!isRot319 && !this._hasTallRoomBelowAt(fIdx, cX, cZ)) {
+        const sofGeo = new THREE.ShapeGeometry(shape);
+        sofGeo.rotateX(Math.PI / 2);
+        const sPos = sofGeo.attributes.position;
+        const sUv = sofGeo.attributes.uv;
+        const nArrS = new Float32Array(sPos.count * 3);
+        for (let i = 0; i < sPos.count; i++) {
+          const vx = sPos.getX(i);
+          const vz = -sPos.getZ(i);
+          sPos.setZ(i, vz);
+          sPos.setY(i, baseY + this.getSlopeY(vx) - 0.045);
+          sUv.setXY(i, vx * 0.25, vz * 0.25);
+          nArrS[i * 3 + 1] = -1;
+        }
+        sofGeo.setAttribute('normal', new THREE.BufferAttribute(nArrS, 3));
+        if (floorId === '2') {
+          const { outside: mainSof } = splitGeoByXZBox(sofGeo, 139.50, 155.10, -5.75, 1.82);
+          if (mainSof) pushBucket(targetBuckets, 'hullFoundationStone', mainSof);
+        } else {
+          pushBucket(targetBuckets, 'hullFoundationStone', sofGeo);
+        }
+      }
+
+      // 2. Outward-Facing Hornbostel Brick & Limestone Facades, Warm-Lit Windows & Foundation Cradle
+      for (const edge of (room.edges || [])) {
+        if (edge.len < 0.08) continue;
+        if (!edge.exterior) {
+          // Bridge interior CAD wall-cavity gaps on stepped lower roofs so zero cracks appear when looking down!
+          const { x1, z1, x2, z2, len, nx, nz } = edge;
+          const eMidX = (x1 + x2) * 0.5;
+          const eMidZ = (z1 + z2) * 0.5;
+          if ((floorId === '1' || floorId === '2') && eMidX > 139.4 && eMidZ > -5.8 && eMidZ < 1.85) continue;
+          const y1R = baseY + this.getSlopeY(x1) + shellH - 0.012;
+          const y2R = baseY + this.getSlopeY(x2) + shellH - 0.012;
+          const gBr = new THREE.BufferGeometry();
+          const pBr = new Float32Array([
+            x1 - nx * 0.05, y1R, z1 - nz * 0.05,
+            x2 - nx * 0.05, y2R, z2 - nz * 0.05,
+            x2 + nx * 0.42, y2R, z2 + nz * 0.42,
+            x1 + nx * 0.42, y1R, z1 + nz * 0.42,
+          ]);
+          const nBr = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+          const uvBr = new Float32Array([0, 0, len * 0.28, 0, len * 0.28, 0.14, 0, 0.14]);
+          const dxB = x2 - x1, dzB = z2 - z1;
+          const crossY = dzB * nx - dxB * nz;
+          gBr.setAttribute('position', new THREE.BufferAttribute(pBr, 3));
+          gBr.setAttribute('normal', new THREE.BufferAttribute(nBr, 3));
+          gBr.setAttribute('uv', new THREE.BufferAttribute(uvBr, 2));
+          gBr.setIndex(crossY >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+          pushBucket(targetBuckets, 'exteriorRoofTile', gBr);
+          continue;
+        }
+        const { x1, z1, x2, z2, len } = edge;
+        const eMidX = (x1 + x2) * 0.5;
+        const eMidZ = (z1 + z2) * 0.5;
+
+        // Skip Floor 2's interior Atrium-backing walls (259 & 260 face the Atrium interior, not exterior space)
+        if (
+          floorId === '2' &&
+          ((room.id === '259' && Math.abs(eMidZ + 7.22) < 0.25 && eMidX > 139.4 && eMidX < 152.0) ||
+           (room.id === '260' && Math.abs(eMidZ - 1.83) < 0.25 && eMidX > 139.0 && eMidX < 152.5))
+        ) {
+          continue;
+        }
+        // Skip Floor 2 balcony inner edge inside Atrium
+        if (floorId === '2' && eMidX > 138.8 && eMidX < 140.2 && eMidZ > -5.75 && eMidZ < 1.82) {
+          continue;
+        }
+
+        const isAtriumEastPortal =
+          (floorId === '1' || floorId === '2') &&
+          eMidX > 153.0 &&
+          eMidZ > -5.85 &&
+          eMidZ < 1.95;
+        const edgeBuckets = isAtriumEastPortal ? atrBuckets : targetBuckets;
+
+        // Guarantee outward-pointing normal (into space / courtyard)
+        let outNx = edge.nx;
+        let outNz = edge.nz;
+        if (
+          this.pointInPoly(eMidX + outNx * 0.06, eMidZ + outNz * 0.06, pts) &&
+          !this.pointInPoly(eMidX - outNx * 0.06, eMidZ - outNz * 0.06, pts)
+        ) {
+          outNx = -outNx;
+          outNz = -outNz;
+        }
+
+        const dx = (x2 - x1) / len;
+        const dz = (z2 - z1) / len;
+        const angleY = Math.atan2(-dz, dx);
+        const yAt = (t) => baseY + this.getSlopeY(x1 + (x2 - x1) * t);
+
+        const ox1 = x1 + outNx * 0.03, oz1 = z1 + outNz * 0.03;
+        const ox2 = x2 + outNx * 0.03, oz2 = z2 + outNz * 0.03;
+
+        if (len >= 1.45) {
+          const bayCount = Math.max(1, Math.floor((len - 0.35) / 2.25));
+          const baySpan = (len - 0.4) / bayCount;
+          const sillH = 0.72;
+          const winTop = room.is219Suite ? 5.6 : 3.38;
+
+          pushBucket(
+            edgeBuckets,
+            'exteriorBrickWall',
+            makeSlopedQuad(ox1, oz1, yAt(0) - 0.02, yAt(0) + sillH, ox2, oz2, yAt(1) - 0.02, yAt(1) + sillH, outNx, outNz, 0.35, 0.35)
+          );
+          pushBucket(
+            edgeBuckets,
+            'exteriorBrickWall',
+            makeSlopedQuad(ox1, oz1, yAt(0) + winTop, yAt(0) + shellH, ox2, oz2, yAt(1) + winTop, yAt(1) + shellH, outNx, outNz, 0.35, 0.35)
+          );
+
+          let cursor = 0;
+          for (let b = 0; b < bayCount; b++) {
+            const winStart = 0.2 + b * baySpan + 0.14;
+            const winEnd = 0.2 + (b + 1) * baySpan - 0.14;
+            const t0 = cursor / len;
+            const t1 = winStart / len;
+            const t2 = winEnd / len;
+
+            if (winStart - cursor > 0.002) {
+              pushBucket(
+                edgeBuckets,
+                'exteriorBrickWall',
+                makeSlopedQuad(
+                  ox1 + dx * cursor, oz1 + dz * cursor, yAt(t0) + sillH, yAt(t0) + winTop,
+                  ox1 + dx * winStart, oz1 + dz * winStart, yAt(t1) + sillH, yAt(t1) + winTop,
+                  outNx, outNz, 0.35, 0.35
+                )
+              );
+            }
+
+            const wMid = (winStart + winEnd) * 0.5;
+            const wWidth = winEnd - winStart;
+            const wyBase = yAt(wMid / len);
+            const wxRec = x1 + dx * wMid - outNx * 0.06;
+            const wzRec = z1 + dz * wMid - outNz * 0.06;
+
+            // Warm softly-lit recessed window pane + dark-bronze mullions + projecting carved stone sill
+            pushBucket(
+              edgeBuckets,
+              'exteriorWindowGlow',
+              makeSlopedQuad(
+                x1 + dx * winStart - outNx * 0.06, z1 + dz * winStart - outNz * 0.06, yAt(t1) + sillH, yAt(t1) + winTop,
+                x1 + dx * winEnd - outNx * 0.06, z1 + dz * winEnd - outNz * 0.06, yAt(t2) + sillH, yAt(t2) + winTop,
+                outNx, outNz, 1, 1
+              )
+            );
+            pushBucket(edgeBuckets, 'darkBronzeMullion', makeOrientedBox(wxRec + outNx * 0.02, wyBase + (sillH + winTop) * 0.5, wzRec + outNz * 0.02, 0.065, winTop - sillH, 0.10, angleY));
+            pushBucket(edgeBuckets, 'darkBronzeMullion', makeOrientedBox(wxRec + outNx * 0.02, wyBase + sillH + (winTop - sillH) * 0.68, wzRec + outNz * 0.02, wWidth, 0.055, 0.10, angleY));
+            pushBucket(
+              edgeBuckets,
+              'corniceStone',
+              makeOrientedBox(x1 + dx * wMid + outNx * 0.14, wyBase + sillH - 0.04, z1 + dz * wMid + outNz * 0.14, wWidth + 0.24, 0.10, 0.22, angleY)
+            );
+
+            cursor = winEnd;
+          }
+          if (len - cursor > 0.002) {
+            const tc = cursor / len;
+            pushBucket(
+              edgeBuckets,
+              'exteriorBrickWall',
+              makeSlopedQuad(
+                ox1 + dx * cursor, oz1 + dz * cursor, yAt(tc) + sillH, yAt(tc) + winTop,
+                ox2, oz2, yAt(1) + sillH, yAt(1) + winTop,
+                outNx, outNz, 0.35, 0.35
+              )
+            );
+          }
+        } else {
+          pushBucket(
+            edgeBuckets,
+            'exteriorBrickWall',
+            makeSlopedQuad(ox1, oz1, yAt(0) - 0.02, yAt(0) + shellH, ox2, oz2, yAt(1) - 0.02, yAt(1) + shellH, outNx, outNz, 0.35, 0.35)
+          );
+        }
+
+        // Continuous sloped limestone story cornice along top of story (strictly sloped with getSlopeY so it never crosses roofGeo!)
+        {
+          const cx1 = x1 + outNx * 0.15, cz1 = z1 + outNz * 0.15;
+          const cx2 = x2 + outNx * 0.15, cz2 = z2 + outNz * 0.15;
+          const cTop0 = yAt(0) + shellH - 0.002;
+          const cTop1 = yAt(1) + shellH - 0.002;
+          pushBucket(
+            edgeBuckets,
+            'corniceStone',
+            makeSlopedQuad(cx1, cz1, cTop0 - 0.18, cTop0, cx2, cz2, cTop1 - 0.18, cTop1, outNx, outNz, 0.32, 0.32)
+          );
+          const gCap = new THREE.BufferGeometry();
+          const pCap = new Float32Array([ox1, cTop0, oz1, ox2, cTop1, oz2, cx2, cTop1, cz2, cx1, cTop0, cz1]);
+          const nCap = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+          const uvCap = new Float32Array([0, 0, len * 0.3, 0, len * 0.3, 0.12, 0, 0.12]);
+          const dotC = (-dz) * outNx + dx * outNz;
+          gCap.setAttribute('position', new THREE.BufferAttribute(pCap, 3));
+          gCap.setAttribute('normal', new THREE.BufferAttribute(nCap, 3));
+          gCap.setAttribute('uv', new THREE.BufferAttribute(uvCap, 2));
+          gCap.setIndex(dotC < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+          pushBucket(edgeBuckets, 'corniceStone', gCap);
+        }
+
+        const midY0 = (yAt(0) + yAt(1)) * 0.5;
+        // Stepped terrace roof parapet coping where no next upper story covers this roof edge!
+        if (
+          len >= 0.45 &&
+          !this._hasNextUpperStoryAt(fIdx, eMidX - outNx * 0.45, eMidZ - outNz * 0.45) &&
+          !this._hasNextUpperStoryAt(fIdx, eMidX + outNx * 0.35, eMidZ + outNz * 0.35)
+        ) {
+          const px1 = x1 + outNx * 0.12, pz1 = z1 + outNz * 0.12;
+          const px2 = x2 + outNx * 0.12, pz2 = z2 + outNz * 0.12;
+          const ix1 = x1 - outNx * 0.10, iz1 = z1 - outNz * 0.10;
+          const ix2 = x2 - outNx * 0.10, iz2 = z2 - outNz * 0.10;
+          const pBot0 = yAt(0) + shellH - 0.01, pTop0 = yAt(0) + shellH + 0.20;
+          const pBot1 = yAt(1) + shellH - 0.01, pTop1 = yAt(1) + shellH + 0.20;
+          pushBucket(edgeBuckets, 'corniceStone', makeSlopedQuad(px1, pz1, pBot0, pTop0, px2, pz2, pBot1, pTop1, outNx, outNz, 0.32, 0.32));
+          pushBucket(edgeBuckets, 'corniceStone', makeSlopedQuad(ix1, iz1, pBot0, pTop0, ix2, iz2, pBot1, pTop1, -outNx, -outNz, 0.32, 0.32));
+          const gPCap = new THREE.BufferGeometry();
+          const pPC = new Float32Array([ix1, pTop0, iz1, ix2, pTop1, iz2, px2, pTop1, pz2, px1, pTop0, pz1]);
+          const nPC = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
+          const uvPC = new Float32Array([0, 0, len * 0.3, 0, len * 0.3, 0.2, 0, 0.2]);
+          const dotP = (-dz) * outNx + dx * outNz;
+          gPCap.setAttribute('position', new THREE.BufferAttribute(pPC, 3));
+          gPCap.setAttribute('normal', new THREE.BufferAttribute(nPC, 3));
+          gPCap.setAttribute('uv', new THREE.BufferAttribute(uvPC, 2));
+          gPCap.setIndex(dotP < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+          pushBucket(edgeBuckets, 'corniceStone', gPCap);
+        }
+
+        // Lowest-story battered rusticated stone foundation & riveted orbital station cradle!
+        if (len >= 0.45 && !this._hasLowerStoryAt(fIdx, eMidX - outNx * 0.45, eMidZ - outNz * 0.45)) {
+          const fndH = 1.25;
+          const bx1 = x1 + outNx * 0.38, bz1 = z1 + outNz * 0.38;
+          const bx2 = x2 + outNx * 0.38, bz2 = z2 + outNz * 0.38;
+          const gPlinth = new THREE.BufferGeometry();
+          const pPl = new Float32Array([
+            bx1, yAt(0) - fndH, bz1,
+            bx2, yAt(1) - fndH, bz2,
+            ox2, yAt(1), oz2,
+            ox1, yAt(0), oz1,
+          ]);
+          const nPl = new Float32Array([outNx, 0.26, outNz, outNx, 0.26, outNz, outNx, 0.26, outNz, outNx, 0.26, outNz]);
+          const uvPl = new Float32Array([0, 0, len * 0.28, 0, len * 0.28, 0.4, 0, 0.4]);
+          const dotW = (-dz) * outNx + dx * outNz;
+          gPlinth.setAttribute('position', new THREE.BufferAttribute(pPl, 3));
+          gPlinth.setAttribute('normal', new THREE.BufferAttribute(nPl, 3));
+          gPlinth.setAttribute('uv', new THREE.BufferAttribute(uvPl, 2));
+          gPlinth.setIndex(dotW < 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]);
+          pushBucket(edgeBuckets, 'hullPlinthDouble', gPlinth);
+
+          // Underside cap of foundation plinth + dark-iron & brass orbital rim girder
+          pushBucket(
+            edgeBuckets,
+            'radiatorIron',
+            makeOrientedBox(eMidX + outNx * 0.26, midY0 - fndH - 0.11, eMidZ + outNz * 0.26, len + 0.16, 0.22, 0.56, angleY)
+          );
+          pushBucket(
+            edgeBuckets,
+            'brassTrim',
+            makeOrientedBox(eMidX + outNx * 0.52, midY0 - fndH - 0.08, eMidZ + outNz * 0.52, len + 0.18, 0.08, 0.08, angleY)
+          );
+        }
+      }
+    }
+
+    const flushInto = (bMap, grp) => {
+      for (const [matKey, list] of Object.entries(bMap)) {
+        const merged = mergeGeometries(list);
+        if (!merged) continue;
+        const m = new THREE.Mesh(merged, this.materials[matKey]);
+        m.frustumCulled = false;
+        grp.add(m);
+      }
+    };
+    flushInto(mainBuckets, mainGroup);
+    flushInto(rotBuckets, rotunda319Group);
+    flushInto(atrBuckets, atriumGroup);
+
+    const entry = { id: floorId, group: rootGroup, rotunda319Group, atriumGroup };
+    this.builtExteriorShells.set(floorId, entry);
+    return entry;
+  }
+
+  getExteriorHullGroupForFloor(activeFloorId) {
+    if (!this.exteriorHullRoot) {
+      this.exteriorHullRoot = new THREE.Group();
+      this.exteriorHullRoot.name = 'StationExteriorHull';
+    }
+    for (const fid of ['B', 'A', '1', '2', '3', '4']) {
+      const flObj = this.world.floors.find((f) => f.id === fid);
+      if (!flObj || !flObj.rooms) continue;
+      let shell = this.builtExteriorShells.get(fid);
+      if (!shell) {
+        shell = this.buildExteriorShell(fid);
+        if (shell) this.exteriorHullRoot.add(shell.group);
+      }
+      if (shell) {
+        shell.group.visible = fid !== activeFloorId;
+        shell.rotunda319Group.visible = activeFloorId !== '2';
+        shell.atriumGroup.visible = activeFloorId !== '1' && activeFloorId !== '2';
+      }
+    }
+    return this.exteriorHullRoot;
   }
 
   // =========================================================================

@@ -241,6 +241,154 @@ function makeCardSorterRailTexture(modeIdx = 0) {
   return tex;
 }
 
+function makeVUMeterPanelTexture(modeIdx = 0) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 144;
+  const ctx = c.getContext('2d');
+
+  // Brushed charcoal-silver Ampex 351 studio meter bridge
+  ctx.fillStyle = '#1f2328';
+  ctx.fillRect(0, 0, 512, 144);
+  ctx.strokeStyle = '#9aa3ad';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(4, 4, 504, 136);
+
+  const states = [
+    { ips: '7.5 IPS · PLAY',   cnt: '0418', lamp: '#4ade80' },
+    { ips: '15 IPS · MASTER',  cnt: '1294', lamp: '#fbbf24' },
+    { ips: 'FFWD · SHUTTLE',   cnt: '2860', lamp: '#38bdf8' },
+    { ips: 'STOP · BRAKED',    cnt: '2860', lamp: '#ef4444' },
+  ][modeIdx % 4];
+
+  // Twin backlit warm-amber VU meter windows (CH 1 LEFT / CH 2 RIGHT)
+  for (let ch = 0; ch < 2; ch++) {
+    const mx = 18 + ch * 174;
+    ctx.fillStyle = modeIdx === 3 ? '#6b5a3c' : '#f7dca0';
+    ctx.fillRect(mx, 16, 156, 86);
+    ctx.strokeStyle = '#111418';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(mx, 16, 156, 86);
+
+    // -20..0 dB black scale arc & +1..+3 dB red overload arc
+    ctx.strokeStyle = '#1c1917';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(mx + 78, 94, 56, -Math.PI * 0.80, -Math.PI * 0.34);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#b91c1c';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(mx + 78, 94, 56, -Math.PI * 0.34, -Math.PI * 0.18);
+    ctx.stroke();
+
+    ctx.fillStyle = '#1c1917';
+    ctx.font = 'bold 10px "Helvetica Neue", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('-20', mx + 32, 62);
+    ctx.fillText('-7', mx + 60, 44);
+    ctx.fillText('0', mx + 98, 43);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillText('+3', mx + 126, 56);
+    ctx.fillStyle = '#292524';
+    ctx.font = 'bold 13px Georgia, serif';
+    ctx.fillText('VU', mx + 78, 76);
+  }
+
+  // Right-side 4-digit footage counter + transport status badge
+  ctx.fillStyle = '#101317';
+  ctx.fillRect(368, 16, 126, 86);
+  ctx.strokeStyle = '#c8a048';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(368, 16, 126, 86);
+  ctx.fillStyle = states.lamp;
+  ctx.font = 'bold 11px "Courier New", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(states.ips, 431, 36);
+
+  for (let d = 0; d < 4; d++) {
+    const dx = 381 + d * 25;
+    ctx.fillStyle = '#1e242c';
+    ctx.fillRect(dx, 48, 21, 34);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 20px "Courier New", monospace';
+    ctx.fillText(states.cnt[d], dx + 10.5, 72);
+  }
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 11px "Courier New", monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('AMPEX MODEL 351 · ¼-INCH MAGNETIC RECORDER · CMU ARCHIVE', 18, 126);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeShortwaveDialTexture(bandIdx = 0) {
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = 192;
+  const ctx = c.getContext('2d');
+
+  const active = bandIdx !== 3;
+  ctx.fillStyle = active ? '#132229' : '#0d1114';
+  ctx.fillRect(0, 0, 640, 192);
+  ctx.strokeStyle = '#c9a050';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 632, 184);
+
+  const bands = [
+    { name: 'BAND A · AMATEUR CW/SSB', scale: ['3.5', '7.0', '14.0', '14.205 W3VC', '21.0', '28.5 MHz'], color: '#5eead4' },
+    { name: 'BAND B · CAMPUS CARRIER', scale: ['87.9', '88.1', '88.3 WRCT', '89.3', '90.5', '91.5 MHz'], color: '#fcd34d' },
+    { name: 'BAND C · DEEP-SPACE H-I', scale: ['1418', '1419', '1420.405 ζ', '1421', '1422', '1424 MHz'], color: '#67e8f9' },
+  ];
+
+  bands.forEach((b, row) => {
+    const ry = 42 + row * 42;
+    const isSel = bandIdx === row;
+    ctx.strokeStyle = isSel ? b.color : 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = isSel ? 2.5 : 1.2;
+    ctx.beginPath();
+    ctx.moveTo(26, ry);
+    ctx.lineTo(614, ry);
+    ctx.stroke();
+
+    for (let t = 0; t <= 24; t++) {
+      const tx = 26 + (t / 24) * 588;
+      ctx.beginPath();
+      ctx.moveTo(tx, ry - (t % 4 === 0 ? 7 : 3.5));
+      ctx.lineTo(tx, ry + (t % 4 === 0 ? 7 : 3.5));
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = isSel ? b.color : 'rgba(203, 213, 225, 0.45)';
+    ctx.font = isSel ? 'bold 12px "Courier New", monospace' : '11px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    b.scale.forEach((lbl, k) => {
+      const lx = 48 + (k / (b.scale.length - 1)) * 544;
+      ctx.fillText(lbl, lx, ry - 10);
+    });
+  });
+
+  const statusTxt = [
+    'LOCKED: 14.205 MHz USB · W3VC CARNEGIE TECH RADIO CLUB (EST. 1913)',
+    'LOCKED: 88.3 MHz FM · WRCT PITTSBURGH ORBITAL RELAY TRANSPONDER',
+    'INTERCEPT: 1420.405 MHz · RIEMANNIAN PRIME-HARMONIC TELEMETRY',
+    'RECEIVER MUTED · B+ PLATE STANDBY · SQUELCH CLOSED',
+  ][bandIdx % 4];
+
+  ctx.fillStyle = active ? '#fef08a' : '#64748b';
+  ctx.font = 'bold 12px "Courier New", monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(statusTxt, 24, 170);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class SteampunkPropSystem {
   constructor(worldData, building, textures) {
     this.world = worldData;
@@ -2730,41 +2878,177 @@ export class SteampunkPropSystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const table = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.82, 0.58), this.mats.oak);
-    table.position.y = 0.41;
+    if (!this._vuPanelMats) {
+      this._vuPanelMats = [0, 1, 2, 3].map(
+        (m) => new THREE.MeshStandardMaterial({
+          map: makeVUMeterPanelTexture(m),
+          emissive: m === 3 ? '#1a140c' : '#ffcf7c',
+          emissiveMap: makeVUMeterPanelTexture(m),
+          emissiveIntensity: m === 3 ? 0.08 : 0.42,
+          roughness: 0.32,
+          metalness: 0.18,
+        })
+      );
+    }
+
+    // Studio oak console table + lower tape reel storage shelf
+    const table = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.80, 0.60), this.mats.oak);
+    table.position.y = 0.40;
     g.add(table);
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.46, 0.34), this.mats.darkIron);
-    chassis.position.set(0, 1.05, 0);
+
+    // Sloped Ampex 351 quarter-inch studio transport & meter bridge
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.50, 0.36), this.mats.darkIron);
+    chassis.position.set(0, 1.05, -0.02);
     g.add(chassis);
-    // Twin spinning magnetic tape reels
-    const reelL = new THREE.Mesh(this.geos.gearSmall, this.mats.brass);
-    reelL.position.set(-0.20, 1.12, 0.19);
-    const reelR = new THREE.Mesh(this.geos.gearSmall, this.mats.brass);
-    reelR.position.set(0.20, 1.12, 0.19);
-    g.add(reelL, reelR);
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), this.mats.plasmaAmber);
-    lamp.position.set(0, 0.90, 0.18);
+    const facePlate = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.34, 0.02), this.mats.mercury);
+    facePlate.position.set(0, 1.11, 0.165);
+    g.add(facePlate);
+
+    // Upper twin-VU meter bridge
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.20, 0.24), this.mats.darkIron);
+    bridge.position.set(0, 1.38, -0.05);
+    g.add(bridge);
+    const vuPanel = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.18), this._vuPanelMats[0]);
+    vuPanel.position.set(0, 1.38, 0.072);
+    g.add(vuPanel);
+
+    // 3D swinging VU meter needles over left & right VU windows
+    const vuNeedleGeo = new THREE.BoxGeometry(0.005, 0.075, 0.005);
+    vuNeedleGeo.translate(0, 0.036, 0);
+    const vuNeedleL = new THREE.Mesh(vuNeedleGeo, this.mats.darkIron);
+    vuNeedleL.position.set(-0.225, 1.325, 0.078);
+    const vuNeedleR = new THREE.Mesh(vuNeedleGeo, this.mats.darkIron);
+    vuNeedleR.position.set(0.018, 1.325, 0.078);
+    g.add(vuNeedleL, vuNeedleR);
+
+    // Twin 10.5-inch NAB 3-slot reels with ferric-oxide magnetic tape pancakes
+    const makeNABReel = (rx) => {
+      const rg = new THREE.Group();
+      rg.position.set(rx, 1.15, 0.185);
+      const tapePack = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.018, 20), this.mats.mahogany);
+      tapePack.rotation.x = Math.PI * 0.5;
+      rg.add(tapePack);
+      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.006, 24), this.mats.mercury);
+      flange.rotation.x = Math.PI * 0.5;
+      flange.position.z = 0.010;
+      rg.add(flange);
+      for (let s = 0; s < 3; s++) {
+        const a = (s * Math.PI * 2) / 3;
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.11, 0.009), this.mats.darkIron);
+        spoke.position.set(Math.cos(a) * 0.075, Math.sin(a) * 0.075, 0.012);
+        spoke.rotation.z = a + Math.PI * 0.5;
+        rg.add(spoke);
+      }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.026, 14), this.mats.brass);
+      hub.rotation.x = Math.PI * 0.5;
+      hub.position.z = 0.008;
+      rg.add(hub);
+      g.add(rg);
+      return rg;
+    };
+    const reelL = makeNABReel(-0.21);
+    const reelR = makeNABReel(0.21);
+
+    // Magnetic head shield block, spring tension arms & solenoid pinch roller
+    const headBlock = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.075, 0.05), this.mats.brass);
+    headBlock.position.set(0, 0.96, 0.19);
+    g.add(headBlock);
+
+    const pinchArm = new THREE.Group();
+    pinchArm.position.set(0.13, 0.96, 0.19);
+    const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.03, 14), this.mats.darkIron);
+    roller.rotation.x = Math.PI * 0.5;
+    pinchArm.add(roller);
+    g.add(pinchArm);
+
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), this.mats.plasmaAmber);
+    lamp.position.set(0.32, 0.90, 0.18);
     g.add(lamp);
 
-    let playing = true;
-    animators.push((t, dt) => {
-      if (!playing) return;
-      reelL.rotation.z -= dt * 2.2;
-      reelR.rotation.z -= dt * 2.2;
+    // 4 mechanical transport piano keys
+    const keyMeshes = [];
+    for (let k = 0; k < 4; k++) {
+      const km = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.026, 0.045), k === 0 ? this.mats.brass : this.mats.darkIron);
+      km.position.set(-0.26 + k * 0.068, 0.89, 0.19);
+      g.add(km);
+      keyMeshes.push(km);
+    }
+
+    const deckModes = [
+      {
+        speed: 2.2,
+        playing: true,
+        pinchY: 0.975,
+        desc: '7½ IPS PLAYBACK — Reproducing Baker Hall colloquium tape (“Models of Bounded Rationality,” Reel #14). Dual VU meters peaking cleanly at -2 VU.',
+      },
+      {
+        speed: 4.4,
+        playing: true,
+        pinchY: 0.975,
+        desc: '15 IPS STUDIO MASTER — High-speed archival symposium reel (“20 Questions with Nature,” May 1972). Extended high-frequency response engaged.',
+      },
+      {
+        speed: 13.5,
+        playing: true,
+        pinchY: 0.945,
+        desc: 'FAST-FORWARD SHUTTLE — Pinch roller lifted for high-speed reel spooling across index markers; tape counter advancing rapidly.',
+      },
+      {
+        speed: 0.0,
+        playing: false,
+        pinchY: 0.935,
+        desc: 'TRANSPORT STOPPED — Solenoid brakes engaged on both 10.5-inch NAB reels; playback head muted and VU meters resting at -20 dB.',
+      },
+    ];
+
+    let modeIdx = 0;
+    let curSpeed = deckModes[0].speed;
+
+    animators.push((t, dt = 0.016, boost = 1) => {
+      const target = deckModes[modeIdx];
+      curSpeed += (target.speed - curSpeed) * Math.min(1, dt * 6.5);
+      if (Math.abs(curSpeed) > 0.01) {
+        reelL.rotation.z -= dt * curSpeed * boost;
+        reelR.rotation.z -= dt * curSpeed * 1.08 * boost;
+      }
+      pinchArm.position.y += (target.pinchY - pinchArm.position.y) * Math.min(1, dt * 10);
+      lamp.visible = target.playing;
+      if (target.playing) {
+        const vuModL = -0.35 + 0.52 * Math.abs(Math.sin(t * (modeIdx === 2 ? 17.0 : 6.3) + x));
+        const vuModR = -0.38 + 0.50 * Math.abs(Math.cos(t * (modeIdx === 2 ? 19.0 : 5.4) + z));
+        vuNeedleL.rotation.z = -vuModL;
+        vuNeedleR.rotation.z = -vuModR;
+      } else {
+        vuNeedleL.rotation.z += (0.58 - vuNeedleL.rotation.z) * Math.min(1, dt * 8);
+        vuNeedleR.rotation.z += (0.58 - vuNeedleR.rotation.z) * Math.min(1, dt * 8);
+      }
     });
+
     const beacon = { x, z, kind: 'lecture', radius: 22, active: true };
     soundBeacons.push(beacon);
 
-    interactables.push({
-      x, y: y + 1.1, z, radius: 2.6,
-      label: `Toggle ${label}`,
-      action: (sound) => {
-        playing = !playing;
-        beacon.active = playing;
-        sound.playLeverClunk();
-        return playing ? 'Magnetic lecture tape resumed.' : 'Magnetic lecture tape paused.';
+    const item = {
+      x, y: y + 1.12, z, radius: 2.6,
+      label: `Operate ${label} (Ampex 351 Reel-to-Reel)`,
+      customInspect: {
+        kicker: 'MAGNETIC AUDIO ARCHIVE · ¼-INCH REEL DECK',
+        title: `Ampex 351 Studio Recorder — ${label}`,
+        operateLabel: 'Cycle Transport [Space]',
       },
-    });
+      action: (sound) => {
+        modeIdx = (modeIdx + 1) % deckModes.length;
+        const m = deckModes[modeIdx];
+        beacon.active = m.playing;
+        vuPanel.material = this._vuPanelMats[modeIdx];
+        keyMeshes.forEach((km, idx) => {
+          km.position.y = idx === modeIdx ? 0.878 : 0.892;
+        });
+        if (sound?.playReelTapeDeckAction) sound.playReelTapeDeckAction(modeIdx);
+        else sound?.playLeverClunk();
+        return m.desc;
+      },
+    };
+    interactables.push(item);
     group.add(g);
   }
 
@@ -2773,37 +3057,146 @@ export class SteampunkPropSystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.84, 0.62), this.mats.darkIron);
-    desk.position.y = 0.42;
+    if (!this._swDialMats) {
+      this._swDialMats = [0, 1, 2, 3].map(
+        (b) => new THREE.MeshStandardMaterial({
+          map: makeShortwaveDialTexture(b),
+          emissive: b === 3 ? '#0a1216' : '#7dd3fc',
+          emissiveMap: makeShortwaveDialTexture(b),
+          emissiveIntensity: b === 3 ? 0.06 : 0.58,
+          roughness: 0.25,
+          metalness: 0.14,
+        })
+      );
+    }
+
+    // Steel operator desk + receiver cabinet
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.82, 0.62), this.mats.darkIron);
+    desk.position.y = 0.41;
     g.add(desk);
-    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.44, 0.38), this.mats.darkIron);
-    receiver.position.set(0, 1.06, 0);
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.04, 0.66), this.mats.oak);
+    deskTop.position.y = 0.83;
+    g.add(deskTop);
+
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.44, 0.38), this.mats.darkIron);
+    receiver.position.set(-0.06, 1.07, -0.03);
     g.add(receiver);
-    const dial = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.14), this.mats.plasmaCyan);
-    dial.position.set(-0.12, 1.10, 0.20);
+
+    // Illuminated multi-band slide-rule frequency dial + moving red vernier pointer
+    const dial = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.16), this._swDialMats[0]);
+    dial.position.set(-0.16, 1.15, 0.163);
     g.add(dial);
-    const speaker = new THREE.Mesh(new THREE.CircleGeometry(0.13, 14), this.mats.brass);
-    speaker.position.set(0.26, 1.06, 0.20);
+
+    const dialPointer = new THREE.Mesh(
+      new THREE.BoxGeometry(0.008, 0.15, 0.012),
+      new THREE.MeshBasicMaterial({ color: '#ef4444' })
+    );
+    dialPointer.position.set(-0.12, 1.15, 0.169);
+    g.add(dialPointer);
+
+    // 6E5 glowing green "Magic Eye" tuning indicator tube + S-meter gauge
+    const magicEye = new THREE.Mesh(
+      new THREE.CircleGeometry(0.024, 14),
+      new THREE.MeshBasicMaterial({ color: '#4ade80' })
+    );
+    magicEye.position.set(0.16, 1.20, 0.164);
+    g.add(magicEye);
+
+    const sMeterBack = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.065), this.mats.parchment);
+    sMeterBack.position.set(0.27, 1.19, 0.163);
+    g.add(sMeterBack);
+    const sNeedleGeo = new THREE.BoxGeometry(0.004, 0.048, 0.004);
+    sNeedleGeo.translate(0, 0.022, 0);
+    const sNeedle = new THREE.Mesh(sNeedleGeo, this.mats.darkIron);
+    sNeedle.position.set(0.27, 1.162, 0.167);
+    g.add(sNeedle);
+
+    // Louvered brass speaker cabinet + weighted main tuning & bandspread flywheels
+    const spkCabinet = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.28), this.mats.mahogany);
+    spkCabinet.position.set(0.46, 1.01, 0.01);
+    g.add(spkCabinet);
+    const speaker = new THREE.Mesh(new THREE.CircleGeometry(0.095, 16), this.mats.brass);
+    speaker.position.set(0.46, 1.02, 0.153);
     g.add(speaker);
-    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 1.25, 6), this.mats.brass);
-    antenna.position.set(0.36, 1.82, -0.08);
+
+    const mainKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.032, 18), this.mats.brass);
+    mainKnob.rotation.x = Math.PI * 0.5;
+    mainKnob.position.set(-0.24, 0.94, 0.175);
+    const bandKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.040, 0.030, 18), this.mats.mercury);
+    bandKnob.rotation.x = Math.PI * 0.5;
+    bandKnob.position.set(-0.06, 0.94, 0.175);
+    g.add(mainKnob, bandKnob);
+
+    // Brass CW straight telegraph key on the desktop + whip antenna
+    const cwBase = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.018, 0.16), this.mats.brass);
+    cwBase.position.set(0.32, 0.86, 0.22);
+    g.add(cwBase);
+    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.016, 1.25, 8), this.mats.brass);
+    antenna.position.set(-0.42, 1.84, -0.14);
     g.add(antenna);
 
-    let on = true;
-    animators.push((t) => {
-      dial.visible = on && Math.sin(t * 14 + x) > -0.85;
+    const bands = [
+      {
+        on: true,
+        ptrX: -0.11,
+        sAngle: -0.32,
+        eyeColor: '#4ade80',
+        desc: '14.205 MHz (20m Amateur Band) — Locked onto W3VC Carnegie Tech Radio Club beacon (founded 1913): CW carrier “CQ DE W3VC PGH/ORBITAL K” at S8.',
+      },
+      {
+        on: true,
+        ptrX: -0.18,
+        sAngle: -0.45,
+        eyeColor: '#fde047',
+        desc: '88.3 MHz (Campus Relay Band) — WRCT Pittsburgh automated orbital transponder rebroadcasting archival campus music & station weather telemetry.',
+      },
+      {
+        on: true,
+        ptrX: -0.03,
+        sAngle: -0.62,
+        eyeColor: '#38bdf8',
+        desc: '1420.405 MHz (21 cm Hydrogen Line) — Intercepting Riemannian prime-harmonic phase bursts! S-Meter pinned at S9+20 dB.',
+      },
+      {
+        on: false,
+        ptrX: -0.36,
+        sAngle: 0.48,
+        eyeColor: '#1e293b',
+        desc: 'STANDBY / SQUELCH CLOSED — B+ plate supply muted and RF front-end grounded.',
+      },
+    ];
+
+    let bandIdx = 0;
+    animators.push((t, dt = 0.016) => {
+      const b = bands[bandIdx];
+      dialPointer.position.x += (b.ptrX - dialPointer.position.x) * Math.min(1, dt * 7.5);
+      const flutter = b.on ? Math.sin(t * (bandIdx === 2 ? 19.0 : 8.5) + x) * 0.08 : 0;
+      sNeedle.rotation.z += ((b.sAngle + flutter) - sNeedle.rotation.z) * Math.min(1, dt * 8.0);
+      magicEye.scale.setScalar(b.on ? 0.88 + 0.14 * Math.sin(t * 11.0) : 0.65);
     });
+
     const beacon = { x, z, kind: 'radio', radius: 26, active: true };
     soundBeacons.push(beacon);
 
     interactables.push({
       x, y: y + 1.1, z, radius: 2.6,
-      label: 'Tune Shortwave Receiver',
+      label: 'Tune Shortwave Receiver (W3VC / WRCT)',
+      customInspect: {
+        kicker: 'W3VC & WRCT COMMUNICATIONS · SUPERHETERODYNE RECEIVER',
+        title: 'Multi-Band Shortwave & Deep-Space Receiver',
+        operateLabel: 'Tune Next Band [Space]',
+      },
       action: (sound) => {
-        on = !on;
-        beacon.active = on;
-        sound.playSteamHiss(0.06);
-        return on ? 'Shortwave receiver scanning WRCT / W3VC bands.' : 'Shortwave receiver muted.';
+        bandIdx = (bandIdx + 1) % bands.length;
+        const b = bands[bandIdx];
+        beacon.active = b.on;
+        dial.material = this._swDialMats[bandIdx];
+        magicEye.material.color.set(b.eyeColor);
+        mainKnob.rotation.y += 0.85;
+        bandKnob.rotation.y -= 1.35;
+        if (sound?.playShortwaveTuneAction) sound.playShortwaveTuneAction(bandIdx);
+        else sound?.playSteamHiss(0.06);
+        return b.desc;
       },
     });
     group.add(g);

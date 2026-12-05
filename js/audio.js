@@ -2160,6 +2160,112 @@ export class SoundEngine {
     }
   }
 
+  playReelTapeDeckAction(modeIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Heavy Ampex solenoid pinch-roller clunk
+    const sol = this.ctx.createOscillator();
+    const sg = this.ctx.createGain();
+    sol.type = 'triangle';
+    sol.frequency.setValueAtTime(modeIdx === 3 ? 115 : 165, t);
+    sol.frequency.exponentialRampToValueAtTime(48, t + 0.055);
+    sg.gain.setValueAtTime(0.11, t);
+    sg.gain.exponentialRampToValueAtTime(0.0006, t + 0.065);
+    sol.connect(sg);
+    sg.connect(this.master);
+    sol.start(t);
+    sol.stop(t + 0.07);
+
+    if (modeIdx === 3) return; // Braked stop
+
+    // 2. Capstan / fast-forward tape shuttle chirp ("monkey chatter" on FFWD)
+    const dur = modeIdx === 2 ? 0.52 : 0.30;
+    const baseF = modeIdx === 2 ? 780 : (modeIdx === 1 ? 340 : 210);
+    for (let k = 0; k < (modeIdx === 2 ? 6 : 3); k++) {
+      const st = t + 0.06 + k * 0.065;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = modeIdx === 2 ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(baseF + (k % 3) * 145, st);
+      osc.frequency.linearRampToValueAtTime(baseF * 1.28, st + 0.055);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = modeIdx === 2 ? 1450 : 620;
+      bp.Q.value = 3.2;
+      g.gain.setValueAtTime(0.038, st);
+      g.gain.exponentialRampToValueAtTime(0.0005, st + 0.062);
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(this.master);
+      osc.start(st);
+      osc.stop(st + 0.068);
+    }
+    void dur;
+  }
+
+  playShortwaveTuneAction(bandIdx = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // Rotary bandswitch detent click
+    const clk = this.ctx.createOscillator();
+    const cg = this.ctx.createGain();
+    clk.type = 'square';
+    clk.frequency.setValueAtTime(620, t);
+    clk.frequency.exponentialRampToValueAtTime(140, t + 0.025);
+    cg.gain.setValueAtTime(0.065, t);
+    cg.gain.exponentialRampToValueAtTime(0.0005, t + 0.03);
+    clk.connect(cg);
+    cg.connect(this.master);
+    clk.start(t);
+    clk.stop(t + 0.035);
+
+    if (bandIdx === 3) return; // Standby squelch closed
+
+    // Superheterodyne whistle sweep + CW / carrier lock
+    const het = this.ctx.createOscillator();
+    const hg = this.ctx.createGain();
+    het.type = 'sine';
+    if (bandIdx === 0) {
+      // W3VC 14.205 MHz heterodyne zero-beat + CW "V" (...-)
+      het.frequency.setValueAtTime(1680, t + 0.03);
+      het.frequency.exponentialRampToValueAtTime(680, t + 0.22);
+      hg.gain.setValueAtTime(0.042, t + 0.03);
+      hg.gain.exponentialRampToValueAtTime(0.0005, t + 0.24);
+      const cwTimes = [[0.26, 0.045], [0.33, 0.045], [0.40, 0.045], [0.47, 0.13]];
+      for (const [st, d] of cwTimes) {
+        const cw = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        cw.type = 'sine';
+        cw.frequency.value = 680;
+        g.gain.setValueAtTime(0.048, t + st);
+        g.gain.exponentialRampToValueAtTime(0.0006, t + st + d);
+        cw.connect(g);
+        g.connect(this.master);
+        cw.start(t + st);
+        cw.stop(t + st + d + 0.01);
+      }
+    } else if (bandIdx === 1) {
+      // WRCT 88.3 FM stereo pilot lock chord
+      het.frequency.setValueAtTime(980, t + 0.03);
+      het.frequency.linearRampToValueAtTime(440, t + 0.20);
+      hg.gain.setValueAtTime(0.04, t + 0.03);
+      hg.gain.exponentialRampToValueAtTime(0.0005, t + 0.36);
+    } else {
+      // 1420.405 MHz Riemannian prime-harmonic triplet
+      het.frequency.setValueAtTime(1420, t + 0.03);
+      het.frequency.setValueAtTime(1760, t + 0.16);
+      het.frequency.setValueAtTime(2130, t + 0.29);
+      hg.gain.setValueAtTime(0.048, t + 0.03);
+      hg.gain.exponentialRampToValueAtTime(0.0005, t + 0.45);
+    }
+    het.connect(hg);
+    hg.connect(this.master);
+    het.start(t + 0.03);
+    het.stop(t + 0.48);
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

@@ -4,9 +4,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=54';
 import { createSolarSystem } from './solarSystem.js?v=25';
-import { BuildingEngine } from './building.js?v=75';
-import { SteampunkPropSystem } from './steampunk.js?v=75';
-import { SoundEngine } from './audio.js?v=73';
+import { BuildingEngine } from './building.js?v=76';
+import { SteampunkPropSystem } from './steampunk.js?v=76';
+import { SoundEngine } from './audio.js?v=76';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
@@ -450,10 +450,28 @@ class BakerPorterGame {
 
       this.clock = new THREE.Clock();
       this._animate();
+      this._initExteriorHull();
     } catch (err) {
       statusEl.textContent = `Error loading floor plans: ${err.message}`;
       this.telemetry.send('asset_error', { target: 'world_init', msg: String(err?.message || err) });
       console.error(err);
+    }
+  }
+
+  _initExteriorHull() {
+    Promise.all(['B', 'A', '1', '2', '3', '4'].map((f) => this.ensureFloorLoaded(f)))
+      .then(() => {
+        this._allFloorsLoadedForHull = true;
+        this._syncExteriorHull();
+      })
+      .catch(() => {});
+  }
+
+  _syncExteriorHull() {
+    if (!this._allFloorsLoadedForHull || !this.activeFloorId) return;
+    const hull = this.building.getExteriorHullGroupForFloor(this.activeFloorId);
+    if (hull && !hull.parent) {
+      this.scene.add(hull);
     }
   }
 
@@ -518,6 +536,7 @@ class BakerPorterGame {
 
       this.scene.add(this.activeBuilding.group);
       this.scene.add(this.activeProps.group);
+      this._syncExteriorHull();
 
       if (this.shadows) this.shadows.onFloorChanged();
 
