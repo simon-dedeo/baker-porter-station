@@ -3009,37 +3009,75 @@ function makePET2001ScreenTexture(prog = 0) {
 }
 
 function makeChladniSandTexture(mode = 0) {
-  const S = 256;
+  const S = 320;
   const c = makeCanvas(S, S);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#14161a';
-  ctx.fillRect(0, 0, S, S);
-  const pairs = [[3, 2], [4, 1], [5, 3]];
-  const [n, m] = pairs[mode % pairs.length];
-  const img = ctx.getImageData(0, 0, S, S);
+  const img = ctx.createImageData(S, S);
   const d = img.data;
+
+  // Modes 0..3: Ernst Chladni symmetric (+1) & antisymmetric (-1) square-plate eigenmodes; Mode 4: scattered airborne sand!
+  const specs = [
+    [3, 2, -1], // (3,2) antisymmetric hyperbolic cross (587.3 Hz D5)
+    [4, 1,  1], // (4,1) symmetric four-petal star rosette (784.0 Hz G5)
+    [5, 2, -1], // (5,2) octagonal cathedral lattice (1046.5 Hz C6)
+    [6, 3,  1], // (6,3) Chladni 1787 filigree mandala (1396.9 Hz F6)
+  ];
+
   for (let py = 0; py < S; py++) {
     const y = py / (S - 1);
     for (let px = 0; px < S; px++) {
       const x = px / (S - 1);
-      const amp = Math.abs(
-        Math.cos(n * Math.PI * x) * Math.cos(m * Math.PI * y) -
-        Math.cos(m * Math.PI * x) * Math.cos(n * Math.PI * y)
-      );
-      if (amp < 0.14) {
-        const sand = 1.0 - amp / 0.14;
-        const idx = (py * S + px) * 4;
-        d[idx] = Math.min(255, Math.round(45 + 205 * sand));
-        d[idx + 1] = Math.min(255, Math.round(38 + 172 * sand));
-        d[idx + 2] = Math.min(255, Math.round(28 + 92 * sand));
-        d[idx + 3] = 255;
+      const idx = (py * S + px) * 4;
+      // Subtle circular brushed dark-bronze / blued-steel plate texture
+      const dx = x - 0.5, dy = y - 0.5;
+      const rad = Math.hypot(dx, dy);
+      const brush = Math.sin(rad * 190.0) * 4;
+      let rCol = 24 + brush, gCol = 25 + brush, bCol = 30 + brush;
+
+      // Pseudo-random grain hash for realistic granular quartz sand!
+      const grainHash = ((px * 73856093) ^ (py * 19349663) ^ (mode * 83492791)) >>> 0;
+      const uRand = (grainHash & 1023) / 1023;
+
+      if (mode === 4) {
+        // Transient agitation cloud while bow excites plate!
+        if (uRand > 0.74) {
+          rCol = 236; gCol = 204; bCol = 132;
+        }
+      } else {
+        const [n, m, sym] = specs[mode % 4];
+        const wave =
+          Math.cos(n * Math.PI * x) * Math.cos(m * Math.PI * y) +
+          sym * Math.cos(m * Math.PI * x) * Math.cos(n * Math.PI * y);
+        const amp = Math.abs(wave);
+        const thresh = 0.165;
+        if (amp < thresh) {
+          const density = Math.pow(1.0 - amp / thresh, 1.35);
+          if (density > uRand * 0.62) {
+            const sparkle = 0.86 + 0.14 * uRand;
+            rCol = Math.min(255, Math.round((70 + 185 * density) * sparkle));
+            gCol = Math.min(255, Math.round((58 + 158 * density) * sparkle));
+            bCol = Math.min(255, Math.round((36 + 94 * density) * sparkle));
+          }
+        }
       }
+
+      d[idx] = rCol;
+      d[idx + 1] = gCol;
+      d[idx + 2] = bCol;
+      d[idx + 3] = 255;
     }
   }
   ctx.putImageData(img, 0, 0);
-  ctx.strokeStyle = '#b99345';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, S - 4, S - 4);
+
+  // Beveled polished brass plate rim & center clamping bolt ring
+  ctx.strokeStyle = '#c89e48';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, S - 6, S - 6);
+  ctx.beginPath();
+  ctx.arc(S * 0.5, S * 0.5, 9, 0, Math.PI * 2);
+  ctx.fillStyle = '#c89e48';
+  ctx.fill();
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -4528,7 +4566,7 @@ export class AntiquitySystem {
     this.tekVectorMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
     this.petScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture(p) }));
     this.petScreenMat = this.petScreenMats[0];
-    this.chladniMats = [0, 1, 2].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.62, metalness: 0.25 }));
+    this.chladniMats = [0, 1, 2, 3, 4].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.58, metalness: 0.24 }));
     this.nextScreenMats = [0, 1, 2, 3].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
     this.cloudTrackMats = [0, 1, 2].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
     this.lispScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
@@ -6999,54 +7037,189 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.80, 0.76), this.mats.mahogany);
+    // 1. Mahogany Acoustics Bench + Brass-Rimmed Quartz Sand Catch Tray!
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.80, 0.78), this.mats.mahogany);
     bench.position.y = 0.40;
     g.add(bench);
 
-    // Heavy cast-iron pedestal clamping the center of the vibrating square brass plate
-    const clampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.06, 12), this.mats.darkIron);
-    clampBase.position.set(-0.12, 0.83, 0);
+    const catchTray = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.022, 0.62), this.charcoalKey);
+    catchTray.position.set(-0.18, 0.811, 0);
+    g.add(catchTray);
+    const trayRim = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.026, 0.64), this.mats.brass);
+    trayRim.position.set(-0.18, 0.808, 0);
+    g.add(trayRim);
+
+    // 2. Heavy Cast-Iron & Brass Center Clamping Pedestal + Vibrating 0.50m Square Chladni Plate!
+    const clampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.145, 0.055, 16), this.mats.darkIron);
+    clampBase.position.set(-0.18, 0.845, 0);
     g.add(clampBase);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.20, 10), this.mats.brass);
-    post.position.set(-0.12, 0.94, 0);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.20, 12), this.mats.brass);
+    post.position.set(-0.18, 0.95, 0);
     g.add(post);
 
     let mode = 0;
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.012, 0.48), this.chladniMats[0]);
-    plate.position.set(-0.12, 1.04, 0);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.010, 0.50), this.chladniMats[0]);
+    plate.position.set(-0.18, 1.055, 0);
     g.add(plate);
 
-    // Rosined horsehair bow + brass sand shaker resting beside the Chladni plate
-    const bow = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.58, 6), this.mats.oak);
-    bow.rotation.z = Math.PI / 2;
-    bow.rotation.y = 0.28;
-    bow.position.set(0.28, 0.82, 0.16);
-    g.add(bow);
-    const shaker = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.12, 10), this.mats.brass);
-    shaker.position.set(0.36, 0.86, -0.14);
-    g.add(shaker);
+    const centerNut = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.018, 12), this.mats.brass);
+    centerNut.position.set(-0.18, 1.066, 0);
+    g.add(centerNut);
 
-    let ringUntil = 0;
-    animators.push((t) => {
-      if (t < ringUntil) {
-        plate.position.y = 1.04 + Math.sin(t * 55.0) * 0.003;
+    // Sliding Brass Edge Nodal-Finger Damper (`nodalClamp`) along North edge to select eigenmode (n, m)!
+    const nodalClamp = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.028, 0.032), this.mats.copper);
+    nodalClamp.position.set(-0.10, 1.058, -0.252);
+    g.add(nodalClamp);
+
+    // 20 3D Leaping Golden Quartz Sand Motes that dance above antinodes during bow excitation!
+    const sandMat = new THREE.MeshBasicMaterial({ color: '#f5d482' });
+    const sandMotes = [];
+    for (let sm = 0; sm < 20; sm++) {
+      const mote = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.006), sandMat);
+      const sx = -0.18 + (((sm * 73) % 19) / 18 - 0.5) * 0.42;
+      const sz = (((sm * 137) % 17) / 16 - 0.5) * 0.42;
+      mote.position.set(sx, 1.063, sz);
+      mote.visible = false;
+      g.add(mote);
+      sandMotes.push({ mesh: mote, baseX: sx, baseZ: sz, phase: sm * 0.91 });
+    }
+
+    // 3. Articulated Pernambuco Violin Bow (`bowGrp`: Stick + Ebony Frog + White Horsehair Ribbon)!
+    const bowGrp = new THREE.Group();
+    bowGrp.position.set(0.16, 0.84, 0.22); // resting horizontally on bench when idle
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.007, 0.56, 8), this.mats.oak);
+    bowGrp.add(stick);
+    const frog = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.036, 0.026), this.nextMagnesium);
+    frog.position.set(0, -0.24, 0.012);
+    bowGrp.add(frog);
+    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.50, 0.008), this.petWhiteSteel);
+    hair.position.set(0, 0.01, 0.018);
+    bowGrp.add(hair);
+    bowGrp.rotation.set(0, 0.25, Math.PI * 0.5);
+    g.add(bowGrp);
+
+    // 4. Companion Koenig / HP 200CD Wide-Range Audio Oscillator + Quartz Sand Shaker & Rosin Cake!
+    const oscBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.24), this.oliveCabinet);
+    oscBox.position.set(0.35, 0.91, -0.12);
+    g.add(oscBox);
+    const freqDial = new THREE.Group();
+    freqDial.position.set(0.35, 0.92, 0.006);
+    const dialPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.014, 20), this.petWhiteSteel);
+    dialPlate.rotation.x = Math.PI * 0.5;
+    freqDial.add(dialPlate);
+    const dialKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.028, 14), this.charcoalKey);
+    dialKnob.rotation.x = Math.PI * 0.5;
+    dialKnob.position.z = 0.012;
+    freqDial.add(dialKnob);
+    const dialPtr = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.056, 0.020), this.crimsonSeal);
+    dialPtr.position.set(0, 0.024, 0.008);
+    freqDial.add(dialPtr);
+    g.add(freqDial);
+
+    const shaker = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.11, 14), this.mats.brass);
+    shaker.position.set(0.42, 0.855, 0.18);
+    g.add(shaker);
+    const rosin = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.022, 12), this.pdpOchre);
+    rosin.position.set(0.31, 0.812, 0.22);
+    g.add(rosin);
+
+    const eigenmodes = [
+      {
+        clampX: -0.10,
+        dialRot: -0.75,
+        msg: 'Chladni Resonance Plate [Eigenmode `(3, 2)` · `587.33 Hz` (D5)]: Rosined horsehair bow excites the plate edge — leaping quartz sand settles into crisp hyperbolic nodal curves!',
+      },
+      {
+        clampX: -0.26,
+        dialRot: -0.20,
+        msg: 'Chladni Resonance Plate [Eigenmode `(4, 1)+` · `783.99 Hz` (G5)]: Nodal clamp shifts — quartz grains dance out of the antinodes into a four-petal star rosette!',
+      },
+      {
+        clampX: -0.05,
+        dialRot: 0.35,
+        msg: 'Chladni Resonance Plate [Eigenmode `(5, 2)` · `1,046.5 Hz` (C6)]: Higher Kirchhoff overtone carves an octagonal cathedral lattice across the bronze plate!',
+      },
+      {
+        clampX: -0.31,
+        dialRot: 0.95,
+        msg: 'Chladni Resonance Plate [Eigenmode `(6, 3)+` · `1,396.9 Hz` (F6)]: Ernst Chladni’s 1787 filigree mandala locks across 18 nodal compartments!',
+      },
+    ];
+
+    let bowTimer = 0;
+    const BOW_DUR = 1.55;
+    let targetClampX = -0.10;
+    let targetDialRot = -0.75;
+
+    animators.push((t, dt = 0.016) => {
+      nodalClamp.position.x += (targetClampX - nodalClamp.position.x) * Math.min(1, dt * 8.5);
+      freqDial.rotation.z += (targetDialRot - freqDial.rotation.z) * Math.min(1, dt * 8.5);
+
+      if (bowTimer > 0) {
+        bowTimer = Math.max(0, bowTimer - dt);
+        const elapsed = BOW_DUR - bowTimer;
+
+        // First 0.26s: show scattered airborne sand cloud (`chladniMats[4]`), then snap into crisp eigenmode!
+        plate.material = elapsed < 0.26 ? this.chladniMats[4] : this.chladniMats[mode];
+        plate.position.y = 1.055 + Math.sin(t * 62.0) * 0.0024 * (bowTimer / BOW_DUR);
+
+        // Lift violin bow vertically against right plate rim (x = +0.072) and draw rosined down-bow stroke!
+        if (elapsed < 0.72) {
+          const stroke = elapsed / 0.72;
+          bowGrp.position.set(0.075, 1.16 - stroke * 0.22, 0.06);
+          bowGrp.rotation.set(0.06, 0, 0.08);
+        } else {
+          // Return bow smoothly to bench rest
+          bowGrp.position.x += (0.16 - bowGrp.position.x) * Math.min(1, dt * 7.0);
+          bowGrp.position.y += (0.84 - bowGrp.position.y) * Math.min(1, dt * 7.0);
+          bowGrp.position.z += (0.22 - bowGrp.position.z) * Math.min(1, dt * 7.0);
+          bowGrp.rotation.z += (Math.PI * 0.5 - bowGrp.rotation.z) * Math.min(1, dt * 7.0);
+        }
+
+        // Bounce 20 3D quartz sand motes above the vibrating plate during first 0.65s!
+        const sandActive = elapsed < 0.65;
+        const amp = sandActive ? (1.0 - elapsed / 0.65) : 0;
+        for (const sm of sandMotes) {
+          sm.mesh.visible = sandActive;
+          if (sandActive) {
+            sm.mesh.position.y = 1.063 + Math.abs(Math.sin(t * 28.0 + sm.phase)) * 0.042 * amp;
+          }
+        }
+      } else {
+        plate.material = this.chladniMats[mode];
+        plate.position.y = 1.055;
+        bowGrp.position.set(0.16, 0.84, 0.22);
+        bowGrp.rotation.set(0, 0.25, Math.PI * 0.5);
+        for (const sm of sandMotes) sm.mesh.visible = false;
       }
     });
 
-    const labels = [
-      'Chladni eigenmode (3,2) bowed at 587.3 Hz (D5) — fine golden sand migrates into crisp hyperbolic nodal curves.',
-      'Chladni eigenmode (4,1) bowed at 784.0 Hz (G5) — sand leaps away from antinodes into a four-lobed cross.',
-      'Chladni eigenmode (5,3) bowed at 1,174.7 Hz (D6) — intricate filigree symmetry forms across the brass plate.',
-    ];
     interactables.push({
       x, y: y + 1.05, z, radius: 2.5,
+      inspectObj: g,
       label: 'Bow Chladni Acoustic Resonance Plate',
+      customInspect: {
+        fyOffset: 1.00,
+        pitch: -0.32,
+        dist: 0.90,
+        kicker: 'ERNST CHLADNI · BIHARMONIC SQUARE-PLATE NODAL EIGENMODES (1787)',
+        title: 'Chladni Acoustic Resonance Plate & Violin Bow',
+        operateLabel: 'Draw Rosined Bow Stroke [Space]',
+      },
       action: (sound) => {
-        mode = (mode + 1) % this.chladniMats.length;
-        plate.material = this.chladniMats[mode];
-        ringUntil = performance.now() * 0.001 + 1.8;
-        sound.playTuningFork(mode === 0 ? 587.33 : (mode === 1 ? 783.99 : 1174.66));
-        return labels[mode];
+        mode = (mode + 1) % eigenmodes.length;
+        const em = eigenmodes[mode];
+        targetClampX = em.clampX;
+        targetDialRot = em.dialRot;
+        plate.material = this.chladniMats[4]; // scatter sand immediately on bow strike!
+        bowTimer = BOW_DUR;
+
+        if (sound && typeof sound.playChladniPlateAction === 'function') {
+          sound.playChladniPlateAction(mode);
+        } else if (sound) {
+          sound.playTuningFork(587.33);
+        }
+        return em.msg;
       },
     });
     group.add(g);

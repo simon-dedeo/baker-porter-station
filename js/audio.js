@@ -1777,6 +1777,65 @@ export class SoundEngine {
     latch.stop(stResp + 0.17);
   }
 
+  playChladniPlateAction(mode = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    const fundamentals = [587.33, 783.99, 1046.50, 1396.91]; // D5, G5, C6, F6
+    const f0 = fundamentals[mode % fundamentals.length];
+
+    // 1. Rosined horsehair violin-bow edge-friction attack swell
+    const bow = this.ctx.createOscillator();
+    const bg = this.ctx.createGain();
+    bow.type = 'sawtooth';
+    bow.frequency.setValueAtTime(f0 * 0.994, t);
+    bow.frequency.linearRampToValueAtTime(f0, t + 0.18);
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = f0 * 2.0;
+    bp.Q.value = 4.5;
+    bg.gain.setValueAtTime(0.0008, t);
+    bg.gain.linearRampToValueAtTime(0.036, t + 0.14);
+    bg.gain.exponentialRampToValueAtTime(0.0004, t + 0.42);
+    bow.connect(bp);
+    bp.connect(bg);
+    bg.connect(this.master);
+    bow.start(t);
+    bow.stop(t + 0.45);
+
+    // 2. Singing Kirchhoff square-plate eigenmode resonance (fundamental + inharmonic plate partials!)
+    [1.0, 2.004, 2.756].forEach((ratio, idx) => {
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f0 * ratio, t + 0.05);
+      const peak = idx === 0 ? 0.068 : idx === 1 ? 0.022 : 0.012;
+      const decay = idx === 0 ? 1.55 : 0.85;
+      og.gain.setValueAtTime(0.0008, t + 0.05);
+      og.gain.linearRampToValueAtTime(peak, t + 0.22);
+      og.gain.exponentialRampToValueAtTime(0.0004, t + decay);
+      osc.connect(og);
+      og.connect(this.master);
+      osc.start(t + 0.05);
+      osc.stop(t + decay + 0.04);
+    });
+
+    // 3. Crystalline quartz sand skittering & settling onto nodal lines
+    for (let s = 0; s < 9; s++) {
+      const st = t + 0.08 + s * 0.038;
+      const grain = this.ctx.createOscillator();
+      const gg = this.ctx.createGain();
+      grain.type = 'triangle';
+      grain.frequency.setValueAtTime(3400 + ((s * 431 + mode * 199) % 1400), st);
+      gg.gain.setValueAtTime(0.012, st);
+      gg.gain.exponentialRampToValueAtTime(0.0004, st + 0.024);
+      grain.connect(gg);
+      gg.connect(this.master);
+      grain.start(st);
+      grain.stop(st + 0.026);
+    }
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;
