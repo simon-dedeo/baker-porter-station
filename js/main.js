@@ -4,8 +4,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=54';
 import { createSolarSystem } from './solarSystem.js?v=25';
-import { BuildingEngine } from './building.js?v=74';
-import { SteampunkPropSystem } from './steampunk.js?v=73';
+import { BuildingEngine } from './building.js?v=75';
+import { SteampunkPropSystem } from './steampunk.js?v=75';
 import { SoundEngine } from './audio.js?v=73';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
@@ -461,7 +461,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=54`)
+      const p = fetch(`data/floor_${floorId}.json?v=75`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -979,7 +979,10 @@ class BakerPorterGame {
       const infoEl = document.getElementById('fullmap-hover-info');
       if (r) {
         const tag = r.is219Suite ? '219 Suite · ' : '';
-        infoEl.textContent = `${tag}Room ${r.id} · ${this._prettyType(r.spaceType)} · ${r.dept} (${r.areaSqFt} sf)`;
+        const dClean = (!r.dept || r.dept === 'Classroom' || /enrollment/i.test(r.dept))
+          ? (r.spaceType === 'classroom' ? 'University Classroom' : 'Classroom')
+          : r.dept;
+        infoEl.textContent = `${tag}Room ${r.id} · ${this._prettyType(r.spaceType)} · ${dClean} (${r.areaSqFt} sf)`;
       } else {
         infoEl.textContent = 'Exterior — Solar System';
       }
@@ -1146,7 +1149,9 @@ class BakerPorterGame {
     st.orbitPitch = 0;
     st.zoomMul = 1.0;
 
-    const deptLabel = item.customInspect?.kicker || (this.currentRoom?.dept ? `CLOSE-UP · ${this.currentRoom.dept.toUpperCase()}` : 'CLOSE-UP INSPECTION');
+    const rawRmDept = this.currentRoom?.dept || '';
+    const cleanRmDept = /enrollment/i.test(rawRmDept) ? 'Classroom' : rawRmDept;
+    const deptLabel = item.customInspect?.kicker || (cleanRmDept ? `CLOSE-UP · ${cleanRmDept.toUpperCase()}` : 'CLOSE-UP INSPECTION');
     document.getElementById('inspect-kicker').textContent = deptLabel;
     document.getElementById('inspect-title').textContent = item.customInspect?.title || this._cleanInspectTitle(lbl);
     document.getElementById('inspect-desc').textContent = statusMsg || 'Inspecting station apparatus up close.';
@@ -1787,7 +1792,10 @@ class BakerPorterGame {
         document.getElementById('hud-room').textContent = `Room ${r.id}`;
       }
       document.getElementById('hud-type').textContent = this._prettyType(r.spaceType);
-      document.getElementById('hud-dept').textContent = r.dept || 'Baker–Porter Common';
+      const isGenClassroom = r.dept === 'Classroom' || /enrollment/i.test(r.dept || '');
+      document.getElementById('hud-dept').textContent = isGenClassroom
+        ? 'University Classroom'
+        : (r.dept || 'Baker–Porter Common');
     } else {
       document.getElementById('hud-room').textContent = 'Baker–Porter Corridor';
       document.getElementById('hud-type').textContent = 'Hallway';

@@ -615,7 +615,8 @@ export class SteampunkPropSystem {
     if (dept.includes('psychology') || dept.includes('neuroscience')) return 'psychology';
     if (dept.includes('social & decision')) return 'sds';
     if (dept.includes('architecture') || dept.includes('design')) return 'architecture';
-    if (dept.includes('dean') || dept.includes('provost') || dept.includes('registrar') || dept.includes('enrollment')) return 'dietrich';
+    if (dept === 'classroom' || dept.includes('enrollment')) return 'dietrich';
+    if (dept.includes('dean') || dept.includes('provost') || dept.includes('registrar')) return 'dietrich';
     if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('network') || dept.includes('cluster') || dept.includes('cabling') || dept.includes('telecom') || dept.includes('fms')) return 'engineering';
     return 'dietrich';
   }
@@ -745,7 +746,8 @@ export class SteampunkPropSystem {
       const entry = this._drawUniqueQuote(tKey);
       if (entry) {
         const theme = rand() > 0.45 ? 'amber' : 'cyan';
-        const deptTitle = room.dept || 'Baker–Porter Archive';
+        const isGenCls = dept === 'classroom' || dept.includes('enrollment');
+        const deptTitle = isGenCls ? 'University Classroom' : (room.dept || 'Baker–Porter Archive');
         if (doorDist < 1.80 || rand() < 0.60) {
           const screenStyle = rand() < 0.52 ? 'suspended' : 'stanchion';
           const ceilH = this.world.bounds?.ceilingHeight || 4.2;
@@ -769,6 +771,7 @@ export class SteampunkPropSystem {
       else if (dept.includes('psychology') || dept.includes('neuroscience')) kind = pick(['lispMachine', 'tachistoscope', 'spectroBench', 'nextCube', 'pet2001', 'chladni', 'andrewWS', 'vt100']);
       else if (dept.includes('social & decision')) kind = pick(['curtaCase', 'lispMachine', 'nextCube', 'keypunch', 'andrewWS', 'pet2001', 'punchCabinet', 'vt100', 'reckoner']);
       else if (dept.includes('architecture') || dept.includes('design')) kind = pick(['curtaCase', 'nextCube', 'flatFile', 'tek4014', 'macClassic', 'archiveBoxes', 'polyhedron', 'wardianCase']);
+      else if (dept === 'classroom' || dept.includes('enrollment')) kind = pick(['chalkboard:0', 'chalkboard:1', 'chalkboard:2', 'andrewWS', 'vt100', 'macClassic', 'appleIIe', 'pet2001', 'curtaCase']);
       else if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('fms')) kind = pick(['paperTape', 'spectroBench', 'cloudChamber', 'bellJar', 'keypunch', 'wheatstone', 'chladni', 'tek4014', 'pdp11']);
       else kind = pick(['lispMachine', 'curtaCase', 'spectroBench', 'paperTape', 'nextCube', 'cloudChamber', 'keypunch', 'bellJar', 'pet2001', 'chladni', 'wheatstone', 'flatFile']);
     } else if (dept.includes('philosophy')) {
@@ -789,7 +792,17 @@ export class SteampunkPropSystem {
       kind = pick(['curtaCase', 'lispMachine', 'nextCube', 'keypunch', 'andrewWS', 'punchCabinet', 'tachistoscope', 'diagram:0', 'diagram:3', 'diagram:11', 'archiveBoxes', 'portrait:lycos_baker_spider', 'portrait:ibm650_porter', 'portrait:herbert_simon', 'portrait:richard_cyert', 'balance', 'reckoner', 'galton']);
     } else if (dept.includes('architecture') || dept.includes('design')) {
       kind = pick(['curtaCase', 'nextCube', 'flatFile', 'tek4014', 'andrewWS', 'diagram:2', 'diagram:14', 'portrait:baker_guastavino_rotunda', 'portrait:hornbostel_colonnade', 'portrait:henry_hornbostel', 'portrait:mach_microkernel_lab', 'archiveBoxes', 'drafting', 'foucault', 'wardianCase', 'art:orb_219_blueprint']);
-    } else if (dept.includes('dean') || dept.includes('provost') || dept.includes('registrar') || dept.includes('enrollment')) {
+    } else if (dept === 'classroom' || dept.includes('enrollment')) {
+      kind = pick([
+        'rollingChalk:0', 'rollingChalk:1', 'rollingChalk:2',
+        'chalkboard:0', 'chalkboard:1', 'chalkboard:2',
+        'podium', 'tapeDeck',
+        'diagram:0', 'diagram:3', 'diagram:5', 'diagram:11', 'diagram:12',
+        'andrewWS', 'vt100', 'macClassic', 'appleIIe', 'pet2001',
+        'galton', 'orrery', 'polyhedron', 'chladni',
+        'portrait:herbert_simon', 'portrait:allen_newell', 'portrait:alan_perlis', 'portrait:humanities_seminar', 'portrait:tetrad_causal_seminar',
+      ]);
+    } else if (dept.includes('dean') || dept.includes('provost') || dept.includes('registrar')) {
       kind = pick(['curtaCase', 'nextCube', 'flatFile', 'andrewWS', 'punchCabinet', 'macClassic', 'diagram:14', 'archiveBoxes', 'portrait:andrew_baker_cluster', 'portrait:baker_guastavino_rotunda', 'portrait:humanities_seminar', 'portrait:richard_cyert', 'portrait:arthur_hamerschlag', 'clock', 'cardCatalog', 'teaSamovar']);
     } else if (dept.includes('mechanical') || dept.includes('electrical')) {
       kind = pick(['spectroBench', 'paperTape', 'cloudChamber', 'bellJar', 'wheatstone', 'chladni', 'tek4014', 'pdp11', 'diagram:6', 'diagram:9', 'diagram:13', 'portrait:dante_volcano_walker', 'portrait:navlab5_no_hands', 'portrait:w3vc_radio_shack', 'portrait:porter_materials_press', 'portrait:zener_metallurgy', 'portrait:otto_stern_beam', 'gearTower', 'seismograph']);
@@ -947,6 +960,8 @@ export class SteampunkPropSystem {
       this.setpieces.buildChalkboardEasel(cx, cy, cz, doorYaw, Number(kind.slice(11)), group, interactables);
     } else if (kind.startsWith('rollingChalk:')) {
       this._buildRollingChalkboard(cx, cy, cz, doorYaw, Number(kind.slice(13)), group, animators, interactables);
+    } else if (kind === 'podium') {
+      this._buildLecturePodium(cx, cy, cz, doorYaw, group, animators, interactables);
     } else if (kind === 'cardCatalog') {
       this._buildCardCatalogCabinet(cx, cy, cz, yaw, group, interactables, rand);
     } else if (kind === 'teaSamovar') {
@@ -976,7 +991,8 @@ export class SteampunkPropSystem {
     else if (kind === 'pneumatic') this.setpieces.buildPneumaticDispatchTerminal(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
     else if (kind === 'telegraph') this.setpieces.buildTelegraphDesk(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
     else if (kind === 'tapeDeck') {
-      this._buildTapeDeck(cx, cy, cz, yaw, `${room.dept || 'Archive'} Recorded Lecture`, group, animators, interactables, soundBeacons);
+      const tdDept = (dept === 'classroom' || dept.includes('enrollment')) ? 'Classroom' : (room.dept || 'Archive');
+      this._buildTapeDeck(cx, cy, cz, yaw, `${tdDept} Recorded Lecture`, group, animators, interactables, soundBeacons);
     } else if (kind === 'radioConsole') {
       this._buildRadioConsole(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
     } else if (kind === 'polyhedron') this._buildPhilosophyPolyhedron(cx, cy, cz, yaw, group, animators, interactables);
@@ -2142,7 +2158,7 @@ export class SteampunkPropSystem {
     group.add(g);
   }
 
-  // 12. DEAN / PROVOST / REGISTRAR / ENROLLMENT: Tall Grandfather Pendulum Clock
+  // 12. DEAN / PROVOST / REGISTRAR: Tall Grandfather Pendulum Clock
   _buildGrandfatherClock(x, y, z, yaw, group, animators, interactables) {
     const g = new THREE.Group();
     g.position.set(x, y, z);

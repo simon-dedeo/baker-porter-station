@@ -534,7 +534,7 @@ export class BuildingEngine {
     if (room.spaceType === 'lab' || d.includes('civil') || d.includes('mechanical') || d.includes('electrical')) return 'interiorBrickWall';
     if (d.includes('statistics') || d.includes('social & decision') || d.includes('psychology') || d.includes('neuroscience')) return 'sageWall';
     if (d.includes('architecture') || d.includes('design')) return 'galleryWall';
-    if (d.includes('dean') || d.includes('provost') || d.includes('registrar') || d.includes('enrollment')) return 'crimsonWall';
+    if (d.includes('dean') || d.includes('registrar') || (d.includes('provost') && !d.includes('enrollment'))) return 'crimsonWall';
     if (d.includes('languages') || d.includes('cluster') || d.includes('network')) return 'slateWall';
     return 'plasterWall';
   }
@@ -2645,7 +2645,9 @@ export class BuildingEngine {
 
   _normalizeDeptName(dept) {
     if (!dept) return '';
-    if (dept.toLowerCase().includes('pghbusiness')) return 'Business Administration';
+    const dl = dept.toLowerCase();
+    if (dl.includes('pghbusiness')) return 'Business Administration';
+    if (dl.includes('enrollment')) return 'Classroom';
     return dept.trim();
   }
 
@@ -2697,14 +2699,20 @@ export class BuildingEngine {
       h ^= keyStr.charCodeAt(i);
       h = Math.imul(h, 16777619) >>> 0;
     }
+    const normTargetDept = this._normalizeDeptName(target.dept);
+    const isGeneralClassroom = normTargetDept === 'Classroom';
     const isSpecialAmenity = target.spaceType === 'restroom' || target.spaceType === 'food';
     const isFeaturedSpace = ['classroom', 'auditorium', 'lab', 'conference', 'lounge', 'meeting'].includes(target.spaceType);
-    const threshold = target.spaceType === 'restroom' ? 100 : (isSpecialAmenity ? 90 : (fromCorridor ? (isFeaturedSpace ? 56 : 36) : 12));
+    const threshold = target.spaceType === 'restroom'
+      ? 100
+      : (isSpecialAmenity ? 90 : (isGeneralClassroom ? (fromCorridor ? 80 : 35) : (fromCorridor ? (isFeaturedSpace ? 56 : 36) : 12)));
     if ((h % 100) >= threshold) return null;
 
     const dept = target.spaceType === 'restroom'
       ? 'Public Rest Room'
-      : (target.spaceType === 'food' ? 'Food Facility' : this._normalizeDeptName(target.dept));
+      : (target.spaceType === 'food'
+          ? 'Food Facility'
+          : (isGeneralClassroom && target.spaceType === 'auditorium' ? 'Lecture Auditorium' : normTargetDept));
     const rawId = String(target.id || '').split('_')[0];
     const hasCleanId = Boolean(rawId && !rawId.includes('-'));
     const cx = Array.isArray(target.center) ? target.center[0] : 0;
@@ -2723,7 +2731,9 @@ export class BuildingEngine {
       restroom: 'STATION LAVATORY',
       food: 'PROVISIONS & REFRESHMENTS',
     };
-    const subtitle = target.is219Suite ? 'SUITE 219 OBSERVATORY' : (roleMap[target.spaceType] || 'DEPARTMENT SUITE');
+    const subtitle = target.is219Suite
+      ? 'SUITE 219 OBSERVATORY'
+      : (isGeneralClassroom && target.spaceType === 'auditorium' ? 'UNIVERSITY CLASSROOM' : (roleMap[target.spaceType] || 'DEPARTMENT SUITE'));
     return { header, dept, subtitle };
   }
 
