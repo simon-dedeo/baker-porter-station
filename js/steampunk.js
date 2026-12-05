@@ -700,7 +700,6 @@ export class SteampunkPropSystem {
       this._buildInteractiveLever(138.85, yAt(138.85), 1.66, Math.PI, 'Corridor Regulator Lever', group, animators, interactables);
 
       // Evacuation clutter placed west of the balcony bridge along the main Baker corridor spine
-      this._buildAbandonedSpacesuit(134.8, yAt(134.8), -4.55, 0.12, group);
       this._buildEvacuationLuggage(136.4, yAt(136.4), 1.05, Math.PI - 0.15, group, rand);
       this._buildEvacuationBarrier(124.2, yAt(124.2), -0.35, Math.PI + 0.12, group, animators, soundBeacons, false);
       this._buildSpilledBookCart(126.8, yAt(126.8), -5.35, 0.15, group, rand);
@@ -3459,70 +3458,6 @@ export class SteampunkPropSystem {
     group.add(g);
   }
 
-  _buildAbandonedSpacesuit(x, y, z, yaw, group) {
-    // Discarded canvas-and-brass EVA spacesuit slumped against the corridor wall + tilted glass bubble helmet!
-    const g = new THREE.Group();
-    g.position.set(x, y, z);
-    g.rotation.y = yaw;
-
-    // Slumped canvas torso & backpack life-support canisters
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.74, 12), this.mats.suitCanvas);
-    torso.position.set(0, 0.38, -0.05);
-    torso.rotation.x = 0.28;
-    g.add(torso);
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.44), this.mats.suitAccent);
-    strap.position.set(0, 0.44, -0.02);
-    g.add(strap);
-    // Chest telemetry pack with glowing amber indicator
-    const chestPack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.20, 0.12), this.mats.darkIron);
-    chestPack.position.set(0, 0.48, 0.24);
-    g.add(chestPack);
-    const statusDot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), this.mats.plasmaAmber);
-    statusDot.position.set(0.06, 0.50, 0.31);
-    g.add(statusDot);
-
-    for (const sx of [-0.12, 0.12]) {
-      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.58, 10), this.mats.copper);
-      tank.position.set(sx, 0.42, -0.34);
-      tank.rotation.x = 0.24;
-      g.add(tank);
-    }
-    // Outstretched slumped arms & boots
-    for (const sx of [-0.30, 0.30]) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.58, 8), this.mats.suitCanvas);
-      arm.position.set(sx, 0.26, 0.16);
-      arm.rotation.x = 1.15;
-      arm.rotation.z = sx * 0.8;
-      g.add(arm);
-    }
-    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.64, 8), this.mats.suitCanvas);
-    legL.position.set(-0.14, 0.09, 0.38);
-    legL.rotation.x = Math.PI / 2;
-    legL.rotation.z = 0.22;
-    g.add(legL);
-    const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.64, 8), this.mats.suitCanvas);
-    legR.position.set(0.18, 0.09, 0.34);
-    legR.rotation.x = Math.PI / 2;
-    legR.rotation.z = -0.34;
-    g.add(legR);
-
-    // Brass neck collar ring + discarded glass bubble helmet resting beside the suit!
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.032, 8, 18), this.mats.brass);
-    collar.rotation.x = Math.PI / 2 + 0.28;
-    collar.position.set(0, 0.75, 0.04);
-    g.add(collar);
-
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), this.mats.glassTube);
-    helmet.position.set(0.48, 0.22, 0.28);
-    g.add(helmet);
-    const helmetRim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.028, 8, 16), this.mats.brass);
-    helmetRim.position.set(0.48, 0.10, 0.34);
-    helmetRim.rotation.x = 1.1;
-    g.add(helmetRim);
-
-    group.add(g);
-  }
-
   _buildAbandonedLabCart(x, y, z, yaw, group) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
@@ -3949,7 +3884,7 @@ export class SteampunkPropSystem {
     const spawnZ = this.world.spawn.z;
     let slot = Math.floor(rand() * 10);
 
-    const TALL_FLOOR_KINDS = new Set([1, 8, 10, 12, 13, 14, 16, 23, 24, 29, 38, 41]);
+    const TALL_FLOOR_KINDS = new Set([8, 10, 12, 13, 14, 16, 23, 24, 29, 38, 41]);
 
     for (const edge of room.edges) {
       if (edge.len < 2.6) continue;
@@ -4060,7 +3995,7 @@ export class SteampunkPropSystem {
           if (kind === 0) {
             this._buildAbandonedBoxes(px, py, pz, faceYaw + jitter, group, rand);
           } else if (kind === 1) {
-            this._buildAbandonedSpacesuit(px, py, pz, faceYaw + jitter * 0.6, group);
+            this._buildEvacuationLuggage(px, py, pz, faceYaw + jitter, group, rand);
           } else if (kind === 2) {
             this._buildEvacuationLuggage(px, py, pz, faceYaw + jitter, group, rand);
           } else if (kind === 3) {

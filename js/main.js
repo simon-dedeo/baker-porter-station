@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=86';
 import { createSolarSystem } from './solarSystem.js?v=82';
 import { BuildingEngine } from './building.js?v=86';
-import { SteampunkPropSystem } from './steampunk.js?v=86';
+import { SteampunkPropSystem } from './steampunk.js?v=87';
 import { SoundEngine } from './audio.js?v=81';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
 import { ShadowVisitorSystem, UsageTelemetry } from './shadows.js?v=41';
@@ -1116,7 +1116,7 @@ class BakerPorterGame {
       box.min.y - floorY < 0.25 &&
       totalH >= 0.96 &&
       totalH <= 1.74 &&
-      !/Cabinet|Flat-File|Catalog|Sorter|Rack|PDP-11|Samovar|Clock|Relay|Diorama|Lounge|Spacesuit/i.test(lbl)
+      !/Cabinet|Flat-File|Catalog|Sorter|Rack|PDP-11|Samovar|Clock|Relay|Diorama|Lounge/i.test(lbl)
     ) {
       // Desktop computers, CRTs, oscilloscopes & benchtop scientific apparatus: frame the instrument above the tabletop!
       const deskY = floorY + 0.68;

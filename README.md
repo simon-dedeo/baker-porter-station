@@ -34,7 +34,7 @@ You wake at the Baker Hall ground-floor entrance. Explore the halls on foot.
   microscopes, switchboards, and pipe organs. Rooms also hold magic-lantern projectors that
   show pre-20th-century public-domain texts.
 - **Environmental storytelling.** The halls are littered with things left behind in the
-  evacuation: spacesuits, luggage, and crates. Field journals carry the story. Student-club
+  evacuation: steamer trunks, luggage, and crates. Field journals carry the story. Student-club
   notices hang on the corkboards, among them CMU KGB, the Go Club, WRCT, and the
   **CMU Lean Club**. A toppled sculpture of **ζ(½ + it)** lies near the entrance, and flyers
   for *Making Math* are scattered across the floor.
