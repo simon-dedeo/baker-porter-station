@@ -1166,6 +1166,93 @@ export class SoundEngine {
     });
   }
 
+  playNeXTcubeAction(view = 0, ejectsMO = false) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Crisp NeXT two-button microswitch click
+    const click = this.ctx.createOscillator();
+    const cg = this.ctx.createGain();
+    click.type = 'triangle';
+    click.frequency.setValueAtTime(1650, t);
+    click.frequency.exponentialRampToValueAtTime(340, t + 0.016);
+    cg.gain.setValueAtTime(0.055, t);
+    cg.gain.exponentialRampToValueAtTime(0.0006, t + 0.018);
+    click.connect(cg);
+    cg.connect(this.master);
+    click.start(t);
+    click.stop(t + 0.02);
+
+    // 2. Canon 256 MB Magneto-Optical cartridge servo & voice-coil laser sled seek burst
+    if (ejectsMO) {
+      const spin = this.ctx.createOscillator();
+      const sg = this.ctx.createGain();
+      spin.type = 'sawtooth';
+      spin.frequency.setValueAtTime(210, t + 0.02);
+      spin.frequency.linearRampToValueAtTime(490, t + 0.24);
+      spin.frequency.exponentialRampToValueAtTime(360, t + 0.42);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'bandpass';
+      lp.frequency.value = 680;
+      lp.Q.value = 3.2;
+      sg.gain.setValueAtTime(0.0008, t + 0.02);
+      sg.gain.linearRampToValueAtTime(0.032, t + 0.08);
+      sg.gain.exponentialRampToValueAtTime(0.0005, t + 0.44);
+      spin.connect(lp);
+      lp.connect(sg);
+      sg.connect(this.master);
+      spin.start(t + 0.02);
+      spin.stop(t + 0.45);
+
+      for (let s = 0; s < 5; s++) {
+        const st = t + 0.14 + s * 0.042;
+        const sled = this.ctx.createOscillator();
+        const lg = this.ctx.createGain();
+        sled.type = 'square';
+        sled.frequency.setValueAtTime(1180 + (s % 3) * 310, st);
+        lg.gain.setValueAtTime(0.018, st);
+        lg.gain.exponentialRampToValueAtTime(0.0005, st + 0.026);
+        sled.connect(lg);
+        lg.connect(this.master);
+        sled.start(st);
+        sled.stop(st + 0.028);
+      }
+    }
+
+    // 3. Motorola DSP56001 MusicKit 2-operator FM glass marimba / warm fifth chime
+    const chords = [
+      [293.66, 440.00, 659.25], // Mach 2.5: D4 - A4 - E5 open fifths
+      [329.63, 493.88, 739.99], // Mathematica: E4 - B4 - F#5
+      [261.63, 392.00, 587.33], // Interface Builder: C4 - G4 - D5
+      [349.23, 523.25, 783.99], // Digital Librarian / Webster: F4 - C5 - G5
+    ];
+    const notes = chords[view % chords.length];
+    notes.forEach((f, i) => {
+      const st = t + (ejectsMO ? 0.16 : 0.035) + i * 0.055;
+      const car = this.ctx.createOscillator();
+      const mod = this.ctx.createOscillator();
+      const mg = this.ctx.createGain();
+      const out = this.ctx.createGain();
+      car.type = 'sine';
+      mod.type = 'sine';
+      car.frequency.setValueAtTime(f, st);
+      mod.frequency.setValueAtTime(f * 2.0, st);
+      mg.gain.setValueAtTime(f * 0.85, st);
+      mg.gain.exponentialRampToValueAtTime(1.0, st + 0.28);
+      out.gain.setValueAtTime(0.0008, st);
+      out.gain.linearRampToValueAtTime(0.048, st + 0.012);
+      out.gain.exponentialRampToValueAtTime(0.0005, st + 0.52);
+      mod.connect(mg);
+      mg.connect(car.frequency);
+      car.connect(out);
+      out.connect(this.master);
+      mod.start(st);
+      car.start(st);
+      mod.stop(st + 0.55);
+      car.stop(st + 0.55);
+    });
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;

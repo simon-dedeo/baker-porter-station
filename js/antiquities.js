@@ -2799,79 +2799,334 @@ function makeChladniSandTexture(mode = 0) {
 }
 
 function makeNeXTScreenTexture(view = 0) {
-  const W = 512, H = 384;
+  const W = 640, H = 480;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
-  // Classic 2-bit 4-greyscale NeXTSTEP MegaPixel desktop
-  ctx.fillStyle = '#55585c';
+  // Authentic 2-bit 4-greyscale NeXTSTEP MegaPixel palette: #000000, #555555, #aaaaaa, #ffffff
+  const BLK = '#0a0b0d', DKG = '#55585c', LTG = '#aeb3b8', WHT = '#f3f5f7';
+
+  // Helper: classic NeXTSTEP 3D bevelled grey tile / button
+  const drawBevel = (bx, by, bw, bh, fill = LTG, pressed = false) => {
+    ctx.fillStyle = fill;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = pressed ? BLK : WHT;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(bx + bw, by + 1); ctx.lineTo(bx + 1, by + 1); ctx.lineTo(bx + 1, by + bh);
+    ctx.stroke();
+    ctx.strokeStyle = pressed ? WHT : BLK;
+    ctx.beginPath();
+    ctx.moveTo(bx + bw - 1, by + 1); ctx.lineTo(bx + bw - 1, by + bh - 1); ctx.lineTo(bx + 1, by + bh - 1);
+    ctx.stroke();
+  };
+
+  // Helper: NeXTSTEP window with jet-black titlebar, left miniaturize & right close bevel buttons, and left vertical scroller
+  const drawWindow = (wx, wy, ww, wh, title, withScroller = true) => {
+    ctx.fillStyle = BLK;
+    ctx.fillRect(wx + 3, wy + 3, ww, wh); // subtle drop shadow
+    ctx.fillStyle = WHT;
+    ctx.fillRect(wx, wy, ww, wh);
+    ctx.strokeStyle = BLK;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(wx, wy, ww, wh);
+    // Black title bar
+    ctx.fillStyle = BLK;
+    ctx.fillRect(wx, wy, ww, 24);
+    drawBevel(wx + 4, wy + 4, 15, 15, LTG);
+    drawBevel(wx + ww - 19, wy + 4, 15, 15, LTG);
+    // Mini "X" in close button
+    ctx.strokeStyle = BLK;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(wx + ww - 15, wy + 8); ctx.lineTo(wx + ww - 8, wy + 15);
+    ctx.moveTo(wx + ww - 8, wy + 8); ctx.lineTo(wx + ww - 15, wy + 15);
+    ctx.stroke();
+    ctx.fillStyle = WHT;
+    ctx.font = 'bold 12px "Helvetica Neue", "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, wx + ww * 0.5, wy + 16);
+    ctx.textAlign = 'left';
+    if (withScroller) {
+      ctx.fillStyle = DKG;
+      ctx.fillRect(wx + 1, wy + 24, 16, wh - 25);
+      drawBevel(wx + 2, wy + 38, 14, 54, LTG);
+      drawBevel(wx + 2, wy + wh - 31, 14, 14, LTG);
+      drawBevel(wx + 2, wy + wh - 16, 14, 14, LTG);
+    }
+  };
+
+  // 50% grey MegaPixel desktop background with subtle 2x2 stipple
+  ctx.fillStyle = DKG;
   ctx.fillRect(0, 0, W, H);
-  // Right vertical Dock of 48x48 bevelled tiles
-  for (let d = 0; d < 6; d++) {
-    const dy = 14 + d * 56;
-    ctx.fillStyle = '#adb2b8';
-    ctx.fillRect(450, dy, 48, 48);
-    ctx.strokeStyle = '#1b1d20';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(450, dy, 48, 48);
-    ctx.fillStyle = '#23262a';
-    ctx.font = 'bold 11px "Courier New", monospace';
-    ctx.fillText(['NeXT', 'Mach', 'Lisp', 'Mail', ' Math', ' 219'][d], 456, dy + 29);
+
+  // Right-edge NeXTSTEP Application Dock (7 iconic 54x54 3D bevelled tiles)
+  const dockLabels = ['NeXT', 'Worksp', 'Term', 'Math', 'IB.nib', 'Webstr', 'Recycl'];
+  const activeDock = view === 0 ? 2 : view === 1 ? 3 : view === 2 ? 4 : 5;
+  for (let d = 0; d < 7; d++) {
+    const dx = W - 62, dy = 10 + d * 64;
+    drawBevel(dx, dy, 54, 54, LTG);
+    ctx.fillStyle = BLK;
+    if (d === 0) {
+      // Tilted NeXT cube silhouette
+      ctx.save();
+      ctx.translate(dx + 27, dy + 24);
+      ctx.rotate(-0.46);
+      ctx.fillRect(-11, -11, 22, 22);
+      ctx.fillStyle = WHT;
+      ctx.font = 'bold 8px sans-serif';
+      ctx.fillText('NeXT', -10, 3);
+      ctx.restore();
+    } else if (d === 3) {
+      // Mathematica stellated star polygon
+      ctx.strokeStyle = BLK;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let p = 0; p < 10; p++) {
+        const a = (p / 10) * Math.PI * 2 - Math.PI * 0.5;
+        const r = p % 2 === 0 ? 15 : 6;
+        const px = dx + 27 + Math.cos(a) * r, py = dy + 23 + Math.sin(a) * r;
+        if (p === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = BLK;
+      ctx.strokeRect(dx + 13, dy + 9, 28, 24);
+      ctx.fillStyle = DKG;
+      ctx.fillRect(dx + 16, dy + 12, 22, 18);
+    }
+    ctx.fillStyle = BLK;
+    ctx.font = 'bold 9px "Trebuchet MS", sans-serif';
+    ctx.fillText(dockLabels[d], dx + 6, dy + 46);
+    // Ellipsis (...) hidden-running indicator on non-running tiles; solid dot on active
+    if (d !== 0 && d !== activeDock && d !== 6) {
+      ctx.fillText('...', dx + 40, dy + 50);
+    }
   }
-  // Top-left vertical tear-off menu
-  ctx.fillStyle = '#c8cdd2';
-  ctx.fillRect(14, 14, 114, 152);
-  ctx.strokeRect(14, 14, 114, 152);
-  ctx.fillStyle = '#141618';
-  ctx.fillRect(14, 14, 114, 22);
-  ctx.fillStyle = '#f2f4f6';
-  ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-  ctx.fillText('Workspace', 22, 29);
-  ctx.fillStyle = '#141618';
-  ['Info...', 'Browser', 'Terminal', 'Mathematica', 'Hide', 'Log Out'].forEach((m, i) => {
-    ctx.fillText(m, 22, 52 + i * 20);
+
+  // Top-left vertical NeXTSTEP main menu
+  const menuTitle = ['Terminal', 'Mathematica', 'IntfBuilder', 'Librarian'][view % 4];
+  const menuItems =
+    view === 0 ? ['Info...', 'Shell', 'Processes', 'Edit', 'Format', 'Windows', 'Hide', 'Quit'] :
+    view === 1 ? ['Info...', 'Action', 'Cell', 'Graph', 'Find', 'Windows', 'Hide', 'Quit'] :
+    view === 2 ? ['Info...', 'Document', 'Layout', 'Palettes', 'Test Iface', 'Windows', 'Hide', 'Quit'] :
+                 ['Info...', 'Targets', 'Search', 'Webster', 'Services', 'Windows', 'Hide', 'Quit'];
+  ctx.fillStyle = BLK;
+  ctx.fillRect(10, 10, 118, 22 + menuItems.length * 20);
+  ctx.fillStyle = WHT;
+  ctx.font = 'bold 12px "Helvetica Neue", sans-serif';
+  ctx.fillText(menuTitle, 18, 25);
+  menuItems.forEach((mi, idx) => {
+    const my = 32 + idx * 20;
+    drawBevel(11, my, 116, 19, idx === 1 ? WHT : LTG);
+    ctx.fillStyle = BLK;
+    ctx.font = '11px "Helvetica Neue", sans-serif';
+    ctx.fillText(mi, 18, my + 14);
+    if (idx >= 1 && idx <= 5) ctx.fillText('>', 114, my + 14);
   });
 
-  // Main black-titlebar Terminal / Mathematica window
-  const wx = 142, wy = 34, ww = 292, wh = 318;
-  ctx.fillStyle = '#e5e8eb';
-  ctx.fillRect(wx, wy, ww, wh);
-  ctx.strokeRect(wx, wy, ww, wh);
-  ctx.fillStyle = '#111315';
-  ctx.fillRect(wx, wy, ww, 24);
-  ctx.fillStyle = '#f4f6f8';
-  ctx.font = 'bold 12px "Courier New", monospace';
-  if (view % 2 === 0) {
-    ctx.fillText('Terminal — CMU Mach 2.5 #04', wx + 12, wy + 16);
-    ctx.fillStyle = '#15181b';
+  if (view % 4 === 0) {
+    // VIEW 0: CMU Mach 2.5 Microkernel Terminal + DSP56001 / IPC Load Strip
+    drawWindow(140, 18, 424, 326, 'Terminal — /NextApps/MachKernel (ttyp1)');
+    ctx.fillStyle = BLK;
+    ctx.font = 'bold 11.5px "Courier New", monospace';
     const lines = [
-      'NeXT Mach 2.5 (CMU-CS/Baker)',
+      'NeXT Mach 2.5 #04 (CARNEGIE MELLON / BAKER-CUBE)',
+      'Copyright (c) 1988-1991 Carnegie Mellon Univ.',
       'baker-cube% hostinfo',
-      'Mach kernel version 2.5:',
-      '  MC68040 CPU + DSP56001',
-      '  Optical Disk: SHAKESPEARE',
-      'baker-cube% ping suite219',
-      '64 bytes: t1=14.1347 ms',
-      '64 bytes: t2=21.0220 ms',
-      '64 bytes: t3=25.0108 ms',
-      'baker-cube% _',
+      'Mach kernel version 2.5 (Rashid / Tevanian):',
+      '  1 Motorola MC68040 CPU @ 25 MHz, 32 MB RAM',
+      '  1 Motorola DSP56001 @ 25 MHz (24-bit SRAM)',
+      '  Optical Disk0: 256MB Canon MO [BAKER_ARCH_91]',
+      'baker-cube% mach_port_status suite219_ipc',
+      'port 0x0219: RECEIVE+SEND, 4 harmonic rights',
+      '  relay[0..3] phase_lock = {14.1347, 21.0220}',
+      '  vm_pageout: 0 faults, msg_seqno = 10000912',
+      'baker-cube% gdb -k /mach /dev/kmem',
+      '(gdb) x/2i _ipc_mqueue_send+16  =>  trap #3',
     ];
-    lines.forEach((ln, i) => ctx.fillText(ln, wx + 12, wy + 48 + i * 25));
-  } else {
-    ctx.fillText('Mathematica — ZetaZero.ma', wx + 12, wy + 16);
-    ctx.fillStyle = '#15181b';
-    ctx.fillText('In[1]:= N[Zeta[1/2 + 14.134725 I]]', wx + 10, wy + 52);
-    ctx.fillText('Out[1]= 0. + 0. I', wx + 10, wy + 78);
-    ctx.fillText('In[2]:= ParametricPlot[Critical]', wx + 10, wy + 108);
-    ctx.strokeStyle = '#15181b';
+    lines.forEach((ln, i) => ctx.fillText(ln, 166, 62 + i * 21));
+    ctx.fillRect(474, 314, 8, 12);
+
+    // Lower-left Mach CPU & DSP56001 Monitor mini-window
+    drawWindow(14, 358, 548, 108, 'Mach 2.5 IPC & Motorola DSP56001 Harmonic Monitor', false);
+    ctx.fillStyle = BLK;
+    ctx.fillRect(26, 390, 340, 64);
+    ctx.strokeStyle = WHT;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    for (let k = 0; k <= 180; k++) {
-      const a = (k / 180) * Math.PI * 5;
-      const r = 14 + (k / 180) * 68;
-      const px = wx + 146 + Math.cos(a) * r;
-      const py = wy + 220 + Math.sin(a * 1.3) * (r * 0.72);
+    for (let x = 0; x <= 330; x += 3) {
+      const y = 422 - Math.sin(x * 0.085) * 18 * Math.cos(x * 0.022) - (x % 36 === 0 ? 8 : 0);
+      if (x === 0) ctx.moveTo(30 + x, y); else ctx.lineTo(30 + x, y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = BLK;
+    ctx.font = 'bold 11px "Courier New", monospace';
+    ctx.fillText('IPC msg/s:  4,820', 382, 408);
+    ctx.fillText('DSP56001 : 78% FFT', 382, 428);
+    ctx.fillText('MO Laser : LOCKED', 382, 448);
+  } else if (view % 4 === 1) {
+    // VIEW 1: Stephen Wolfram's Mathematica 1.2 Notebook (Display PostScript Curves + Cell Brackets)
+    drawWindow(138, 16, 426, 448, 'Mathematica 1.2 — /Optical/BakerSuite219/ZetaCritical.ma');
+    ctx.fillStyle = BLK;
+    ctx.font = 'bold 11.5px "Courier New", monospace';
+    ctx.fillText('In[1]:= ZetaZeroes = {14.134725, 21.022040, 25.010858};', 164, 62);
+    ctx.fillText('In[2]:= N[Abs[Zeta[1/2 + I * ZetaZeroes[[1]]]], 16]', 164, 86);
+    ctx.font = '11.5px "Courier New", monospace';
+    ctx.fillText('Out[2]= 0.000000000000000', 164, 108);
+    ctx.font = 'bold 11.5px "Courier New", monospace';
+    ctx.fillText('In[3]:= ParametricPlot[{Re[Zeta[1/2+I t]], Im[Zeta[1/2+I t]]},', 164, 136);
+    ctx.fillText('          {t, 0, 31}, PlotPoints -> 400]', 164, 154);
+
+    // Crisp Display PostScript Gram-point / Riemann-Siegel spiral plot box
+    ctx.strokeStyle = DKG;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(168, 168, 366, 248);
+    // Axes through origin (cx=336, cy=294)
+    const ox = 336, oy = 294;
+    ctx.beginPath();
+    ctx.moveTo(176, oy); ctx.lineTo(526, oy);
+    ctx.moveTo(ox, 176); ctx.lineTo(ox, 408);
+    ctx.stroke();
+    // Multi-loop critical-line petal curves passing cleanly through origin!
+    ctx.strokeStyle = BLK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let k = 0; k <= 360; k++) {
+      const t = (k / 360) * 30.8;
+      const zMag = Math.sin(t * 0.443) * (36 + t * 3.1);
+      const px = ox + zMag * Math.cos(t * 0.62);
+      const py = oy - zMag * Math.sin(t * 0.62) * 0.72;
       if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
+    ctx.fillStyle = BLK;
+    ctx.beginPath(); ctx.arc(ox, oy, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '10px "Courier New", monospace';
+    ctx.fillText('Re[Zeta(1/2 + i t)]', 404, oy - 6);
+    ctx.fillText('Out[3]= -Graphics-  (Display PostScript · 1120x832)', 166, 438);
+
+    // Iconic right-side Mathematica blue/black hierarchical cell brackets
+    for (const [cy1, cy2] of [[48, 70], [74, 114], [122, 444], [46, 448]]) {
+      const bx = cy1 === 46 ? 556 : 548;
+      ctx.strokeStyle = BLK;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(bx - 5, cy1); ctx.lineTo(bx, cy1); ctx.lineTo(bx, cy2); ctx.lineTo(bx - 5, cy2);
+      ctx.stroke();
+    }
+  } else if (view % 4 === 2) {
+    // VIEW 2: NeXTSTEP Interface Builder (Suite219Control.nib + Palettes + Target/Action Wire!)
+    drawWindow(138, 16, 266, 128, 'Palettes — Views / Controls', false);
+    ['Button', 'Slider', 'TextField', 'Matrix', 'SoundView', 'Custom'].forEach((p, idx) => {
+      const px = 150 + (idx % 3) * 84, py = 48 + Math.floor(idx / 3) * 42;
+      drawBevel(px, py, 76, 32, LTG);
+      ctx.fillStyle = BLK;
+      ctx.font = 'bold 10px "Helvetica Neue", sans-serif';
+      ctx.fillText(p, px + 8, py + 20);
+    });
+
+    // Inspector panel on right
+    drawWindow(412, 16, 152, 232, 'Button Inspector', false);
+    ctx.fillStyle = BLK;
+    ctx.font = 'bold 10.5px "Helvetica Neue", sans-serif';
+    ctx.fillText('Connections (Outlets)', 422, 54);
+    drawBevel(422, 62, 132, 72, LTG, true);
+    ctx.fillStyle = BLK;
+    ctx.font = '10px "Courier New", monospace';
+    ctx.fillText('Target:', 428, 78);
+    ctx.fillText(' HarmonicCtrl', 428, 92);
+    ctx.fillText('Action:', 428, 110);
+    ctx.fillText(' lockPhase:', 428, 124);
+    drawBevel(422, 148, 62, 24, LTG);
+    drawBevel(492, 148, 62, 24, WHT);
+    ctx.fillStyle = BLK;
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('Disconnect', 426, 164);
+    ctx.fillText('Connect', 501, 164);
+
+    // Live .nib window being wired up + Suite219.nib document window
+    drawWindow(138, 158, 266, 206, 'Panel — Suite 219 Harmonic Array', false);
+    for (let s = 0; s < 4; s++) {
+      const sx = 156 + s * 42;
+      drawBevel(sx, 192, 22, 110, DKG, true);
+      drawBevel(sx + 2, 210 + (s % 2) * 28, 18, 20, LTG);
+      ctx.fillStyle = BLK;
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('R' + (s + 1), sx + 4, 318);
+    }
+    drawBevel(322, 196, 72, 28, WHT);
+    drawBevel(322, 234, 72, 28, LTG);
+    ctx.fillStyle = BLK;
+    ctx.font = 'bold 10px "Helvetica Neue", sans-serif';
+    ctx.fillText('Lock Phase', 330, 214);
+    ctx.fillText('Vent Coil', 334, 252);
+
+    // Nib object suitcase window at bottom
+    drawWindow(138, 376, 426, 88, 'Suite219Control.nib — File\'s Owner & Objects', false);
+    ['File\'s Owner', 'First Resp.', 'HarmonicCtrl', 'DSP56kPort'].forEach((ob, idx) => {
+      const ox = 152 + idx * 102;
+      drawBevel(ox, 408, 90, 44, idx === 2 ? WHT : LTG);
+      ctx.fillStyle = BLK;
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillText(ob, ox + 8, 434);
+    });
+
+    // Iconic NeXTSTEP Interface Builder black target-action wire with diamond endpoints!
+    ctx.strokeStyle = BLK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(358, 210);
+    ctx.lineTo(395, 210);
+    ctx.lineTo(395, 408);
+    ctx.stroke();
+    ctx.fillStyle = BLK;
+    ctx.fillRect(354, 206, 8, 8);
+    ctx.fillRect(391, 404, 8, 8);
+  } else {
+    // VIEW 3: Digital Librarian (Shakespeare) + Digital Webster (256 MB Optical Cartridge)
+    drawWindow(138, 16, 426, 206, 'Digital Librarian — /NextLibrary/Literature/Shakespeare');
+    drawBevel(164, 48, 294, 24, WHT, true);
+    drawBevel(466, 48, 84, 24, LTG);
+    ctx.fillStyle = BLK;
+    ctx.font = 'bold 11px "Courier New", monospace';
+    ctx.fillText('Find: "ten thousand" AND "stars"', 172, 64);
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('Search MO', 478, 64);
+    ctx.font = '11px "Courier New", monospace';
+    const hits = [
+      '0.98  The Tempest — Act I, Scene II (Prospero\'s Cell)',
+      '0.91  Hamlet — Act II, Scene II ("infinite space")',
+      '0.84  Henry VI, Part 1 — Act I, Scene I ("comet")',
+      '0.79  Baker_Porter_Log.txt — "Ten Thousand Years AD"',
+    ];
+    hits.forEach((h, i) => {
+      if (i === 0) {
+        ctx.fillStyle = LTG;
+        ctx.fillRect(164, 82, 386, 20);
+      }
+      ctx.fillStyle = BLK;
+      ctx.fillText(h, 168, 96 + i * 24);
+    });
+    ctx.font = 'italic 11px Georgia, serif';
+    ctx.fillText('"What seest thou else in the dark backward and abysm of time?"', 168, 202);
+
+    // Digital Webster Ninth New Collegiate Dictionary window below
+    drawWindow(138, 234, 426, 230, 'Webster — Merriam-Webster Ninth New Collegiate');
+    ctx.fillStyle = BLK;
+    ctx.font = 'bold 15px Georgia, serif';
+    ctx.fillText('lab·y·rinth  \\ˈla-bə-ˌrinth\\  n', 166, 274);
+    ctx.font = '11.5px Georgia, serif';
+    const defs = [
+      '[ME laberinthe, fr. L labyrinthus, fr. Gk labyrinthos]',
+      '1 a : a place constructed of or full of intricate passage-',
+      '      ways and blind alleys (as Hornbostel\'s Baker-Porter',
+      '      corridor junction between Floors 1 and A)',
+      '  b : something extremely complex or tortuous in structure:',
+      '      "an ant\'s path across a windswept beach" (H. Simon)',
+      '2 : the internal ear or its bony or membranous part.',
+    ];
+    defs.forEach((ln, i) => ctx.fillText(ln, 166, 298 + i * 21));
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -3330,7 +3585,7 @@ export class AntiquitySystem {
     this.petScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture(p) }));
     this.petScreenMat = this.petScreenMats[0];
     this.chladniMats = [0, 1, 2].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.62, metalness: 0.25 }));
-    this.nextScreenMats = [0, 1].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
+    this.nextScreenMats = [0, 1, 2, 3].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
     this.cloudTrackMats = [0, 1, 2].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
     this.lispScreenMats = [0, 1].map((p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
     this.nextMagnesium = new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.38, metalness: 0.42 });
@@ -5768,50 +6023,221 @@ export class AntiquitySystem {
       g.add(leg);
     }
 
-    // Iconic 12" × 12" × 12" (0.305 m) matte-black die-cast magnesium NeXTcube on right!
-    const cube = new THREE.Mesh(new THREE.BoxGeometry(0.305, 0.305, 0.305), this.nextMagnesium);
-    cube.position.set(0.34, 0.93, -0.04);
-    cube.rotation.y = -0.14;
-    g.add(cube);
-    const moSlot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.010, 0.015), this.mats.darkIron);
-    moSlot.position.set(0.32, 0.99, 0.11);
-    moSlot.rotation.y = -0.14;
-    g.add(moSlot);
+    // 1. Iconic 12" × 12" × 12" (0.305 m) matte-black die-cast magnesium NeXTcube on right!
+    const cubeGrp = new THREE.Group();
+    cubeGrp.position.set(0.34, 0.928, -0.04);
+    cubeGrp.rotation.y = -0.16;
+    g.add(cubeGrp);
 
-    // 17-inch MegaPixel Display on cast-aluminum easel stand (-X)
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.10, 0.20), this.nextMagnesium);
-    stand.position.set(-0.14, 0.825, -0.06);
-    g.add(stand);
-    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.37, 0.28), this.nextMagnesium);
-    mon.position.set(-0.14, 1.05, -0.04);
+    const cube = new THREE.Mesh(new THREE.BoxGeometry(0.305, 0.305, 0.305), this.nextMagnesium);
+    cubeGrp.add(cube);
+
+    // Frogdesign horizontal cooling ribs along cube flanks + subtle front seam groove
+    for (let r = 0; r < 5; r++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.309, 0.006, 0.27), this.charcoalKey);
+      rib.position.set(0, -0.09 + r * 0.045, -0.005);
+      cubeGrp.add(rib);
+    }
+    const frontGroove = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.004, 0.006), this.mats.darkIron);
+    frontGroove.position.set(0, 0.032, 0.152);
+    cubeGrp.add(frontGroove);
+
+    // Paul Rand's 28°-tilted 4-color NeXT jewel badge on upper-left front face!
+    const randBadge = new THREE.Group();
+    randBadge.position.set(-0.098, 0.098, 0.154);
+    randBadge.rotation.z = -0.49; // 28 degrees
+    const badgeBack = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.028, 0.005), this.charcoalKey);
+    randBadge.add(badgeBack);
+    const quadSpecs = [
+      [-0.006,  0.006, '#2b72ff'], // N (blue)
+      [ 0.006,  0.006, '#e83828'], // e (red)
+      [-0.006, -0.006, '#58c834'], // X (chartreuse green)
+      [ 0.006, -0.006, '#f2c418'], // T (yellow)
+    ];
+    for (const [qx, qy, qc] of quadSpecs) {
+      const qm = new THREE.Mesh(
+        new THREE.BoxGeometry(0.009, 0.009, 0.006),
+        new THREE.MeshBasicMaterial({ color: qc })
+      );
+      qm.position.set(qx, qy, 0.001);
+      randBadge.add(qm);
+    }
+    cubeGrp.add(randBadge);
+
+    // Canon 256 MB Magneto-Optical drive slot + sliding removable MO cartridge + optical laser seek LED!
+    const moSlot = new THREE.Mesh(new THREE.BoxGeometry(0.152, 0.014, 0.012), this.mats.darkIron);
+    moSlot.position.set(0.042, 0.072, 0.150);
+    cubeGrp.add(moSlot);
+
+    const moCart = new THREE.Group();
+    moCart.position.set(0.042, 0.072, 0.122); // seated flush inside drive by default
+    const cartBody = new THREE.Mesh(new THREE.BoxGeometry(0.136, 0.008, 0.115), this.charcoalKey);
+    moCart.add(cartBody);
+    const cartShutter = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.009, 0.036), this.mats.mercury);
+    cartShutter.position.set(0.008, 0, -0.032);
+    moCart.add(cartShutter);
+    const cartLabel = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.0092, 0.026), this.petWhiteSteel);
+    cartLabel.position.set(0, 0, 0.036);
+    moCart.add(cartLabel);
+    cubeGrp.add(moCart);
+
+    const moLedMat = new THREE.MeshBasicMaterial({ color: '#1f6a34' });
+    const moLed = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.005, 0.006), moLedMat);
+    moLed.position.set(0.126, 0.072, 0.154);
+    cubeGrp.add(moLed);
+
+    // 2. 17-inch MegaPixel Display (1120×832 2-bit greyscale) on cantilevered twin-arm easel stand (-X)
+    for (const rx of [-0.24, -0.04]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.016, 0.24), this.mats.mercury);
+      rail.position.set(rx, 0.783, -0.05);
+      g.add(rail);
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.11, 0.028), this.nextMagnesium);
+      strut.position.set(rx, 0.835, -0.10);
+      strut.rotation.x = 0.22;
+      g.add(strut);
+    }
+
+    const monPivot = new THREE.Group();
+    monPivot.position.set(-0.14, 1.055, -0.04);
+    g.add(monPivot);
+
+    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.37, 0.26), this.nextMagnesium);
     mon.rotation.x = -0.06;
-    g.add(mon);
+    monPivot.add(mon);
+
+    // Built-in MegaPixel SoundBox speaker slot grille along lower bezel
+    const spkSlot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 0.010), this.mats.darkIron);
+    spkSlot.position.set(0, -0.162, 0.128);
+    spkSlot.rotation.x = -0.06;
+    monPivot.add(spkSlot);
 
     let view = 0;
     const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.30), this.nextScreenMats[0]);
-    crt.position.set(-0.14, 1.05, 0.103);
+    crt.position.set(0, 0.012, 0.133);
     crt.rotation.x = -0.06;
-    g.add(crt);
+    monPivot.add(crt);
 
-    // Black NeXT keyboard & sleek two-button mouse
-    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.024, 0.15), this.nextMagnesium);
-    kb.position.set(-0.14, 0.79, 0.21);
+    // 3. Sculpted NeXT Non-ADB Keyboard (with top power/brightness bar) + Sleek Two-Button NeXT Mouse!
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.024, 0.155), this.nextMagnesium);
+    kb.position.set(-0.15, 0.79, 0.205);
     kb.rotation.x = 0.08;
     g.add(kb);
-    const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.022, 0.098), this.nextMagnesium);
-    mouse.position.set(0.16, 0.788, 0.22);
-    g.add(mouse);
+
+    const keyRows = [];
+    for (let kr = 0; kr < 4; kr++) {
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(kr === 3 ? 0.27 : 0.38, 0.010, 0.020),
+        this.charcoalKey
+      );
+      strip.position.set(-0.15, 0.805 - kr * 0.002, 0.160 + kr * 0.027);
+      strip.rotation.x = 0.08;
+      g.add(strip);
+      keyRows.push(strip);
+    }
+    const pwrLed = new THREE.Mesh(
+      new THREE.BoxGeometry(0.010, 0.005, 0.008),
+      new THREE.MeshBasicMaterial({ color: '#38e868' })
+    );
+    pwrLed.position.set(0.02, 0.808, 0.142);
+    g.add(pwrLed);
+
+    const mousePad = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.005, 0.21), this.charcoalKey);
+    mousePad.position.set(0.16, 0.777, 0.215);
+    g.add(mousePad);
+
+    const mouseGrp = new THREE.Group();
+    mouseGrp.position.set(0.16, 0.791, 0.22);
+    mouseGrp.rotation.y = -0.10;
+    const mouseBody = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.020, 0.098), this.nextMagnesium);
+    mouseGrp.add(mouseBody);
+    const leftBtn = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.006, 0.036), this.charcoalKey);
+    leftBtn.position.set(-0.015, 0.011, -0.028);
+    mouseGrp.add(leftBtn);
+    const rightBtn = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.006, 0.036), this.charcoalKey);
+    rightBtn.position.set(0.015, 0.011, -0.028);
+    mouseGrp.add(rightBtn);
+    g.add(mouseGrp);
+
+    const workspaces = [
+      {
+        ejectsMO: false,
+        msg: 'NeXTcube [CMU Mach 2.5 Microkernel · Terminal.app]: Rick Rashid & Avie Tevanian’s Mach 2.5 IPC ports report 4 harmonic rights locked on Suite 219 while the Motorola DSP56001 runs live FFTs.',
+      },
+      {
+        ejectsMO: true,
+        msg: 'NeXTcube [Mathematica 1.2 · ZetaCritical.ma]: 256 MB Canon Magneto-Optical disk spins up Display PostScript critical-line curves verifying ζ(1/2 + 14.134725 i) = 0.',
+      },
+      {
+        ejectsMO: false,
+        msg: 'NeXTcube [Interface Builder · Suite219Control.nib]: Live Target/Action wire connects the [Lock Phase] button directly to `HarmonicCtrl`’s `lockPhase:` Objective-C selector!',
+      },
+      {
+        ejectsMO: true,
+        msg: 'NeXTcube [Digital Librarian & Digital Webster]: Full-text optical search pulls Prospero’s “dark backward and abysm of time” alongside Webster’s Ninth entry for “labyrinth”!',
+      },
+    ];
+
+    let opTimer = 0;
+    let moAnim = 0;
+
+    animators.push((t, dt = 0.016) => {
+      if (opTimer > 0) opTimer = Math.max(0, opTimer - dt);
+      if (moAnim > 0) moAnim = Math.max(0, moAnim - dt);
+
+      // Canon 256 MB Magneto-Optical cartridge eject-peek & load-in stroke
+      const targetMoZ = moAnim > 0.62 ? 0.192 : 0.122;
+      moCart.position.z += (targetMoZ - moCart.position.z) * Math.min(1, dt * 13.5);
+
+      // Optical laser seek LED flickers amber/emerald during seeks, steady dim green at idle
+      if (opTimer > 0.15) {
+        moLedMat.color.setHex(((Math.floor(t * 28) & 1) === 0) ? 0xffb830 : 0x42ff78);
+      } else {
+        moLedMat.color.setHex(((Math.floor(t * 2.2) & 3) === 0) ? 0x35d468 : 0x1a5c2e);
+      }
+
+      // Smooth two-button NeXT mouse glide, button click, keyboard ripple & subtle MegaPixel swivel
+      if (opTimer > 0) {
+        const u = opTimer / 1.15;
+        mouseGrp.position.x = 0.16 + Math.sin(t * 8.8) * 0.025 * u;
+        mouseGrp.position.z = 0.22 + Math.cos(t * 6.9) * 0.022 * u;
+        leftBtn.position.y = 0.011 - (opTimer > 0.90 ? 0.003 : 0);
+        rightBtn.position.y = 0.011 - (view === 2 && opTimer > 0.72 && opTimer < 0.92 ? 0.003 : 0);
+        monPivot.rotation.y = Math.sin(u * Math.PI) * 0.035;
+      } else {
+        leftBtn.position.y = 0.011;
+        rightBtn.position.y = 0.011;
+        monPivot.rotation.y = 0;
+      }
+
+      for (let kr = 0; kr < keyRows.length; kr++) {
+        const dip = opTimer > 0.35 ? Math.max(0, Math.sin(t * 27.0 + kr * 1.6)) * 0.0024 : 0;
+        keyRows[kr].position.y = (0.805 - kr * 0.002) - dip;
+      }
+    });
 
     interactables.push({
       x, y: y + 1.06, z, radius: 2.5,
+      inspectObj: g,
       label: 'Inspect NeXTcube Workstation (CMU Mach 2.5)',
+      customInspect: {
+        fyOffset: 0.97,
+        pitch: -0.09,
+        dist: 0.90,
+        kicker: 'CMU MACH 2.5 MICROKERNEL · MC68040 + DSP56001',
+        title: 'NeXTcube Workstation (NeXTSTEP 2.1)',
+        operateLabel: 'Switch Display PostScript Workspace [Space]',
+      },
       action: (sound) => {
         view = (view + 1) % this.nextScreenMats.length;
         crt.material = this.nextScreenMats[view];
-        sound.playClockTick();
-        return view === 0
-          ? 'NeXTcube (MC68040 · CMU Mach 2.5 microkernel): magneto-optical drive spins — pinging Suite 219 harmonic nodes.'
-          : 'NeXTcube: switched Display PostScript workspace to Mathematica critical-line notebook.';
+        opTimer = 1.15;
+        if (workspaces[view].ejectsMO) moAnim = 1.20;
+        if (sound && typeof sound.playNeXTcubeAction === 'function') {
+          sound.playNeXTcubeAction(view, workspaces[view].ejectsMO);
+        } else if (sound) {
+          sound.playClockTick();
+        }
+        return workspaces[view].msg;
       },
     });
     group.add(g);
