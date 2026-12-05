@@ -1551,65 +1551,197 @@ function makeBBCMicroScreenTexture(mode = 0) {
 }
 
 function makeOscilloscopeTexture(mode = 0) {
-  const S = 256;
-  const c = makeCanvas(S, S);
+  const W = 512, H = 416;
+  const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#061a14';
-  ctx.fillRect(0, 0, S, S);
 
-  // Graticule grid + ticks
-  ctx.strokeStyle = 'rgba(90, 210, 165, 0.28)';
+  // Deep P31 aluminized phosphor screen background
+  ctx.fillStyle = '#041610';
+  ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(W * 0.5, H * 0.5, 24, W * 0.5, H * 0.5, W * 0.56);
+  glow.addColorStop(0, 'rgba(36, 128, 88, 0.20)');
+  glow.addColorStop(1, 'rgba(3, 16, 11, 0.92)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Authentic 10 × 8 division Tektronix internal graticule + 0.2-div center crosshair ticks!
+  const gx0 = 26, gy0 = 28, gw = W - 52, gh = H - 56;
+  ctx.strokeStyle = 'rgba(92, 205, 158, 0.26)';
   ctx.lineWidth = 1;
-  for (let i = 1; i < 8; i++) {
-    const p = (i / 8) * S;
-    ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(S, p); ctx.stroke();
+  for (let i = 0; i <= 10; i++) {
+    const px = gx0 + (i / 10) * gw;
+    ctx.beginPath(); ctx.moveTo(px, gy0); ctx.lineTo(px, gy0 + gh); ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(120, 235, 190, 0.48)';
+  for (let j = 0; j <= 8; j++) {
+    const py = gy0 + (j / 8) * gh;
+    ctx.beginPath(); ctx.moveTo(gx0, py); ctx.lineTo(gx0 + gw, py); ctx.stroke();
+  }
+
+  // Center axes with 0.2-div precision sub-ticks
+  const cx = gx0 + gw * 0.5, cy = gy0 + gh * 0.5;
+  ctx.strokeStyle = 'rgba(130, 240, 192, 0.52)';
   ctx.beginPath();
-  ctx.moveTo(S / 2, 0); ctx.lineTo(S / 2, S);
-  ctx.moveTo(0, S / 2); ctx.lineTo(S, S / 2);
+  ctx.moveTo(cx, gy0); ctx.lineTo(cx, gy0 + gh);
+  ctx.moveTo(gx0, cy); ctx.lineTo(gx0 + gw, cy);
+  for (let st = 0; st <= 50; st++) {
+    const tx = gx0 + (st / 50) * gw;
+    ctx.moveTo(tx, cy - 4); ctx.lineTo(tx, cy + 4);
+  }
+  for (let st = 0; st <= 40; st++) {
+    const ty = gy0 + (st / 40) * gh;
+    ctx.moveTo(cx - 4, ty); ctx.lineTo(cx + 4, ty);
+  }
   ctx.stroke();
 
-  // Glowing P31 green trace
-  ctx.shadowColor = '#58ffbe';
-  ctx.shadowBlur = 10;
-  ctx.strokeStyle = '#7effcc';
-  ctx.lineWidth = 2.8;
-  ctx.beginPath();
-  if (mode === 0) {
-    // 3:4 Lissajous figure
-    for (let i = 0; i <= 240; i++) {
-      const a = (i / 240) * Math.PI * 2;
-      const x = S * 0.5 + Math.sin(3 * a + 0.52) * (S * 0.36);
-      const y = S * 0.5 + Math.sin(4 * a) * (S * 0.36);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-  } else if (mode === 1) {
-    // Dual-trace damped harmonic + square sync
-    for (let x = 12; x < S - 12; x++) {
-      const u = (x - 12) / (S - 24);
-      const y = S * 0.36 + Math.sin(u * Math.PI * 10) * Math.exp(-u * 1.6) * 44;
-      if (x === 12) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
+  // Tektronix optical CRT fiber-optic readout legends at top & bottom of graticule!
+  const readouts = [
+    ['CH1 50mV~', 'CH2 50mV~', 'X-Y  3:4 LOCK', 'ΔΦ 30.0°'],
+    ['CH1 200mV', 'CH2 1.0V ', 'ALT  500µs   ', 'TRIG\'D CH2'],
+    ['ADD 100mV', 'INV OFF  ', 'A    100µs   ', 'f0 21.02kHz'],
+    ['CH1 500mV', 'DLY 14.1µ', 'B    2.0µs   ', 'EYE LOCK'],
+  ][mode % 4];
+  ctx.fillStyle = '#9effd6';
+  ctx.font = 'bold 13px "Courier New", monospace';
+  ctx.fillText(readouts[0], gx0 + 8, 20);
+  ctx.fillText(readouts[1], gx0 + 150, 20);
+  ctx.fillText(readouts[2], gx0 + 8, H - 10);
+  ctx.fillText(readouts[3], gx0 + 298, H - 10);
+
+  const strokePhosphor = (drawPath, coreW = 2.4) => {
+    ctx.save();
+    ctx.shadowColor = '#3cffaa';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = 'rgba(80, 255, 178, 0.55)';
+    ctx.lineWidth = coreW * 2.2;
     ctx.beginPath();
-    for (let x = 12; x < S - 12; x++) {
-      const u = (x - 12) / (S - 24);
-      const sq = Math.sin(u * Math.PI * 6) >= 0 ? -18 : 18;
-      const y = S * 0.72 + sq;
-      if (x === 12) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
+    drawPath();
+    ctx.stroke();
+
+    ctx.shadowBlur = 3;
+    ctx.strokeStyle = '#d4ffec';
+    ctx.lineWidth = coreW;
+    ctx.beginPath();
+    drawPath();
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  if (mode % 4 === 0) {
+    // MODE 0: X–Y 3:4 Lissajous Phase-Locked Knot
+    strokePhosphor(() => {
+      for (let i = 0; i <= 360; i++) {
+        const a = (i / 360) * Math.PI * 2;
+        const px = cx + Math.sin(3 * a + 0.5236) * (gw * 0.39);
+        const py = cy + Math.sin(4 * a) * (gh * 0.40);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+    }, 2.5);
+  } else if (mode % 4 === 1) {
+    // MODE 1: Dual-Trace ALT — CH1 Underdamped RLC Impulse + CH2 1 kHz PROBE ADJ Square Wave!
+    strokePhosphor(() => {
+      for (let x = 0; x <= gw; x += 2) {
+        const u = x / gw;
+        const burst = u < 0.5 ? u * 2 : (u - 0.5) * 2;
+        const py = gy0 + gh * 0.27 - Math.sin(burst * Math.PI * 9) * Math.exp(-burst * 3.4) * (gh * 0.21);
+        if (x === 0) ctx.moveTo(gx0 + x, py); else ctx.lineTo(gx0 + x, py);
+      }
+    }, 2.3);
+    strokePhosphor(() => {
+      for (let x = 0; x <= gw; x += 2) {
+        const u = x / gw;
+        const sq = Math.sin(u * Math.PI * 4) >= 0 ? -1 : 1;
+        const py = gy0 + gh * 0.74 + sq * (gh * 0.13);
+        if (x === 0) ctx.moveTo(gx0 + x, py); else ctx.lineTo(gx0 + x, py);
+      }
+    }, 2.2);
+  } else if (mode % 4 === 2) {
+    // MODE 2: Modulated Critical-Line Beat Packet (Carrier + Symmetric Envelope)
+    strokePhosphor(() => {
+      for (let x = 0; x <= gw; x += 1.5) {
+        const u = (x - gw * 0.5) / (gw * 0.38);
+        const env = Math.exp(-u * u * 2.1) * (0.68 + 0.32 * Math.cos(u * 5.2));
+        const py = cy + env * Math.sin(x * 0.44) * (gh * 0.39);
+        if (x === 0) ctx.moveTo(gx0 + x, py); else ctx.lineTo(gx0 + x, py);
+      }
+    }, 2.1);
   } else {
-    // Prime-harmonic beat packet
-    for (let x = 10; x < S - 10; x++) {
-      const u = (x - S * 0.5) / (S * 0.4);
-      const env = Math.exp(-u * u * 2.4);
-      const y = S * 0.5 + env * (Math.sin(x * 0.41) * 48 + Math.cos(x * 0.67) * 32);
-      if (x === 10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    // MODE 3: Delayed B-Sweep High-Speed Differential Manchester Eye Diagram!
+    for (let pat = 0; pat < 8; pat++) {
+      const b0 = (pat & 1) ? 1 : -1;
+      const b1 = (pat & 2) ? 1 : -1;
+      const b2 = (pat & 4) ? 1 : -1;
+      strokePhosphor(() => {
+        for (let x = 0; x <= gw; x += 4) {
+          const u = (x / gw) * 2.0; // two unit intervals across screen
+          const s0 = b0 * Math.tanh((1.0 - Math.abs(u - 0.5) * 2.2) * 2.4);
+          const s1 = b1 * Math.tanh((1.0 - Math.abs(u - 1.0) * 2.2) * 2.4);
+          const s2 = b2 * Math.tanh((1.0 - Math.abs(u - 1.5) * 2.2) * 2.4);
+          const val = u < 1.0 ? (b0 * Math.cos(u * Math.PI) * 0.5 + b1 * 0.5) : (b1 * Math.cos((u - 1) * Math.PI) * 0.5 + b2 * 0.5);
+          const eye = Math.tanh((val + 0.18 * (s0 + s1 + s2)) * 1.9);
+          const py = cy - eye * (gh * 0.30);
+          if (x === 0) ctx.moveTo(gx0 + x, py); else ctx.lineTo(gx0 + x, py);
+        }
+      }, 1.6);
     }
   }
-  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeScopeFrontPanelTexture() {
+  const W = 512, H = 300;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d');
+
+  // Brushed anodized Tektronix silver-platinum front panel
+  ctx.fillStyle = '#d4d3c8';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#2d4b62';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+
+  // Tektronix 465B section dividers on right half (x = 248..500)
+  ctx.strokeStyle = '#4a525a';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(252, 14, 122, 272); // VERTICAL
+  ctx.strokeRect(380, 14, 118, 272); // HORIZONTAL & TRIGGER
+  ctx.fillStyle = '#254258';
+  ctx.fillRect(252, 14, 122, 20);
+  ctx.fillRect(380, 14, 118, 20);
+
+  ctx.fillStyle = '#f4f6f8';
+  ctx.font = 'bold 10px "Helvetica Neue", sans-serif';
+  ctx.fillText('VERTICAL · 100 MHz', 262, 28);
+  ctx.fillText('A / B TIME & TRIG', 392, 28);
+
+  ctx.fillStyle = '#1b2026';
+  ctx.font = 'bold 11px "Helvetica Neue", sans-serif';
+  ctx.fillText('TEKTRONIX  465B', 22, 26);
+  ctx.font = 'bold 9px "Courier New", monospace';
+  ctx.fillText('CH 1 VOLTS/DIV', 268, 52);
+  ctx.fillText('CH 2 VOLTS/DIV', 268, 134);
+  ctx.fillText('A/B SEC/DIV', 402, 52);
+  ctx.fillText('TRIG LEVEL', 406, 134);
+  ctx.fillText('PROBE ADJ 1kHz', 142, 280);
+  ctx.fillText('POWER', 24, 280);
+
+  // Calibrated radial tick dials around the 6 knob positions!
+  const knobCenters = [
+    [312, 86], [312, 168], [312, 236],
+    [438, 86], [438, 168], [438, 236],
+  ];
+  ctx.strokeStyle = '#23282e';
+  ctx.lineWidth = 1.2;
+  for (const [kx, ky] of knobCenters) {
+    for (let a = -2.3; a <= 2.3; a += 0.46) {
+      ctx.beginPath();
+      ctx.moveTo(kx + Math.sin(a) * 22, ky - Math.cos(a) * 22);
+      ctx.lineTo(kx + Math.sin(a) * 29, ky - Math.cos(a) * 29);
+      ctx.stroke();
+    }
+  }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -4081,7 +4213,8 @@ export class AntiquitySystem {
     this.bbcScreenMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture(m) }));
     this.bbcScreenMat = this.bbcScreenMats[0];
     this.vt100ScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
-    this.scopeMats = [0, 1, 2].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
+    this.scopeMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
+    this.scopePanelMat = new THREE.MeshStandardMaterial({ map: makeScopeFrontPanelTexture(), roughness: 0.46, metalness: 0.24 });
     this.fringeMats = [0, 1, 2].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
     this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
     this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
@@ -4732,82 +4865,200 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Steel laboratory rolling scope cart
-    const topShelf = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.04, 0.58), this.mats.oak);
+    // 1. Tektronix Scope-Mobile Rolling Lab Cart + Lower Shelf Wavetek Function Generator!
+    const topShelf = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.04, 0.58), this.mats.oak);
     topShelf.position.y = 0.82;
     g.add(topShelf);
     const lowShelf = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.035, 0.54), this.mats.darkIron);
     lowShelf.position.y = 0.28;
     g.add(lowShelf);
     for (const [lx, lz] of [[-0.34, -0.25], [0.34, -0.25], [-0.34, 0.25], [0.34, 0.25]]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.82, 8), this.mats.darkIron);
-      leg.position.set(lx, 0.41, lz);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.80, 10), this.mats.darkIron);
+      leg.position.set(lx, 0.42, lz);
       g.add(leg);
+      const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.020, 12), this.charcoalKey);
+      caster.rotation.z = Math.PI * 0.5;
+      caster.position.set(lx, 0.026, lz);
+      g.add(caster);
     }
 
-    // Tektronix-blue anodized scope chassis tilted slightly upward toward viewer
+    // Companion Function Generator on lower cart shelf feeding CH1 / CH2
+    const funcGen = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.30), this.beigePlastic);
+    funcGen.position.set(-0.08, 0.36, 0.02);
+    g.add(funcGen);
+    const freqReadout = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.042), this.mats.plasmaAmber);
+    freqReadout.position.set(-0.16, 0.37, 0.172);
+    g.add(freqReadout);
+
+    // 2. Tektronix 465B 100 MHz Dual-Trace Portable Lab Oscilloscope on Chrome Tilt Bail!
+    const bail = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.016, 0.18), this.mats.mercury);
+    bail.position.set(-0.04, 0.85, 0.15);
+    bail.rotation.x = 0.22;
+    g.add(bail);
+
     const scope = new THREE.Group();
-    scope.position.set(0, 0.99, 0);
-    scope.rotation.x = -0.10;
+    scope.position.set(-0.04, 1.00, 0);
+    scope.rotation.x = -0.11;
     g.add(scope);
 
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.48), this.tekBlue);
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.29, 0.48), this.tekBlue);
     scope.add(chassis);
-    const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.26, 0.018), this.platinumPlastic);
-    frontPanel.position.set(0, 0, 0.24);
+    const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(0.465, 0.272, 0.018), this.scopePanelMat);
+    frontPanel.position.set(0, 0, 0.240);
     scope.add(frontPanel);
 
-    // Left side: recessed green P31 phosphor CRT bezel
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.19, 0.045), this.charcoalKey);
-    hood.position.set(-0.095, 0.015, 0.252);
+    // Left side: recessed P31 phosphor CRT bezel + Live Sweeping Electron Beam Spot!
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.215, 0.185, 0.042), this.charcoalKey);
+    hood.position.set(-0.105, 0.015, 0.252);
     scope.add(hood);
 
     let mode = 0;
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.175, 0.165), this.scopeMats[0]);
-    screen.position.set(-0.095, 0.015, 0.276);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.192, 0.156), this.scopeMats[0]);
+    screen.position.set(-0.105, 0.015, 0.275);
     scope.add(screen);
 
-    // Right side: rotary Volts/Div, Time/Div & Trigger knobs + BNC jacks
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 2; c++) {
-        const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.023, 0.026, 10), this.charcoalKey);
-        knob.rotation.x = Math.PI / 2;
-        knob.position.set(0.065 + c * 0.085, 0.075 - r * 0.065, 0.258);
-        scope.add(knob);
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.030, 8), this.mats.brass);
-        cap.rotation.x = Math.PI / 2;
-        cap.position.set(0.065 + c * 0.085, 0.075 - r * 0.065, 0.262);
-        scope.add(cap);
-      }
-    }
+    const beamSpot = new THREE.Mesh(
+      new THREE.CircleGeometry(0.0055, 10),
+      new THREE.MeshBasicMaterial({ color: '#eafff5' })
+    );
+    beamSpot.position.set(-0.105, 0.015, 0.277);
+    scope.add(beamSpot);
 
-    // Coiled BNC probe cable loop resting on shelf
-    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.011, 6, 18), this.charcoalKey);
-    coil.rotation.x = Math.PI / 2;
-    coil.position.set(0.24, 0.85, 0.16);
-    g.add(coil);
-
-    const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), this.mats.plasmaCyan);
-    jewel.position.set(-0.18, -0.095, 0.255);
-    scope.add(jewel);
-
-    animators.push((t) => {
-      jewel.scale.setScalar(0.88 + 0.22 * Math.sin(t * 6.0 + x));
+    // 6 Concentric Tektronix Attenuator & Timebase Turret Knobs (Grey Skirt + Red CAL Vernier + White Pointer!)
+    const knobs = [];
+    const knobCoords = [
+      [0.052, 0.056], [0.052, -0.018], [0.052, -0.082],
+      [0.165, 0.056], [0.165, -0.018], [0.165, -0.082],
+    ];
+    knobCoords.forEach(([kx, ky], idx) => {
+      const kGrp = new THREE.Group();
+      kGrp.position.set(kx, ky, 0.254);
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.023, 0.022, 14), this.charcoalKey);
+      skirt.rotation.x = Math.PI * 0.5;
+      kGrp.add(skirt);
+      const vernier = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.030, 12), this.acornRedKey);
+      vernier.rotation.x = Math.PI * 0.5;
+      vernier.position.z = 0.005;
+      kGrp.add(vernier);
+      const ptr = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.012, 0.026), this.petWhiteSteel);
+      ptr.position.set(0, 0.014, 0.002);
+      kGrp.add(ptr);
+      scope.add(kGrp);
+      knobs.push({ grp: kGrp, targetZ: (idx - 2.5) * 0.35 });
     });
 
-    const modeNames = [
-      '3:4 Lissajous Phase Lock',
-      'Dual-Trace Damped Reed & Sync Square Wave',
-      'Modulated Riemannian Zeta Carrier Packet',
+    // Vertical Mode Pushbutton Strip (CH1 / ADD / ALT / CHOP / X-Y)
+    const modeBtns = [];
+    for (let b = 0; b < 4; b++) {
+      const btn = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.011, 0.018), this.petWhiteSteel);
+      btn.position.set(0.024 + b * 0.020, 0.102, 0.254);
+      scope.add(btn);
+      modeBtns.push(btn);
+    }
+
+    // 3 Silver Bayonet BNC Input Connectors (CH 1, CH 2, EXT TRIG) along lower-right apron
+    for (let bj = 0; bj < 3; bj++) {
+      const bnc = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.024, 12), this.mats.mercury);
+      bnc.rotation.x = Math.PI * 0.5;
+      bnc.position.set(0.042 + bj * 0.072, -0.118, 0.256);
+      scope.add(bnc);
+    }
+
+    // TRIG'D emerald LED & Power emerald jewel
+    const trigLedMat = new THREE.MeshBasicMaterial({ color: '#3dff88' });
+    const trigLed = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 6), trigLedMat);
+    trigLed.position.set(0.205, 0.098, 0.252);
+    scope.add(trigLed);
+
+    const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), this.mats.plasmaCyan);
+    jewel.position.set(-0.195, -0.108, 0.254);
+    scope.add(jewel);
+
+    // Coiled BNC coaxial cable & two Tektronix 10× hook-tip probes resting on cart right!
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.009, 8, 20), this.charcoalKey);
+    coil.rotation.x = Math.PI * 0.5;
+    coil.position.set(0.26, 0.848, 0.12);
+    g.add(coil);
+    for (let pr = 0; pr < 2; pr++) {
+      const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.15, 8), this.tekBlue);
+      probe.rotation.x = Math.PI * 0.5;
+      probe.rotation.z = pr === 0 ? 0.24 : -0.16;
+      probe.position.set(0.25 + pr * 0.035, 0.848, 0.14);
+      g.add(probe);
+    }
+
+    const sweepModes = [
+      {
+        angles: [-0.6, -0.6, 0.0, 1.35, 0.0, 0.4],
+        msg: 'Tektronix 465B Oscilloscope [X–Y Mode · 3:4 Lissajous Phase Lock]: CH1 (`14.13 kHz`) and CH2 (`18.85 kHz`) lock into a stationary 3:4 harmonic knot!',
+      },
+      {
+        angles: [0.35, -0.85, 0.2, -0.45, 0.3, -0.2],
+        msg: 'Tektronix 465B Oscilloscope [ALT Dual-Trace · 500 µs/div]: CH1 captures Suite 219’s underdamped RLC ringdown above CH2’s `1 kHz PROBE ADJ` square calibrator!',
+      },
+      {
+        angles: [-0.25, 0.55, -0.4, -0.95, 0.65, 0.1],
+        msg: 'Tektronix 465B Oscilloscope [ADD Algebraic Sum · 100 µs/div]: Critical-line AM/FM beat wavepacket modulated at `f₀ = 21.022 kHz`!',
+      },
+      {
+        angles: [0.80, 0.80, 0.0, -1.45, -0.5, 0.75],
+        msg: 'Tektronix 465B Oscilloscope [B Delayed Sweep · 2.0 µs/div Eye Diagram]: Wide-open differential Manchester eye pattern confirms clean coaxial telemetry!',
+      },
     ];
+
+    let flashTimer = 0;
+
+    animators.push((t, dt = 0.016) => {
+      if (flashTimer > 0) flashTimer = Math.max(0, flashTimer - dt);
+
+      // Smoothly snap rotary attenuator & timebase knobs + active mode button
+      for (const kn of knobs) {
+        kn.grp.rotation.z += (kn.targetZ - kn.grp.rotation.z) * Math.min(1, dt * 11.0);
+      }
+      modeBtns.forEach((btn, idx) => {
+        btn.position.z = idx === mode ? 0.248 : 0.254;
+      });
+
+      // Live racing P31 electron beam spot tracing the active graticule waveform!
+      if (mode === 0) {
+        const a = t * 4.2;
+        beamSpot.position.x = -0.105 + Math.sin(3 * a + 0.5236) * 0.068;
+        beamSpot.position.y = 0.015 + Math.sin(4 * a) * 0.054;
+      } else {
+        const u = (t * (mode === 3 ? 2.6 : 1.5)) % 1.0;
+        beamSpot.position.x = -0.188 + u * 0.166;
+        beamSpot.position.y = 0.015 + Math.sin(u * Math.PI * 8) * (mode === 1 ? 0.028 : 0.036);
+      }
+
+      trigLedMat.color.setHex(flashTimer > 0.2 && ((Math.floor(t * 24) & 1) === 0) ? 0xaaffd4 : 0x2fd872);
+      jewel.scale.setScalar(0.92 + 0.12 * Math.sin(t * 5.0 + x));
+    });
+
     interactables.push({
       x, y: y + 1.05, z, radius: 2.5,
+      inspectObj: g,
       label: 'Adjust Dual-Trace Oscilloscope Sweep',
+      customInspect: {
+        fyOffset: 0.99,
+        pitch: -0.10,
+        dist: 0.78,
+        kicker: 'TEKTRONIX 465B · 100 MHZ DUAL-TRACE ANALOG CATHODE-RAY OSCILLOSCOPE',
+        title: 'Dual-Trace Oscilloscope & Scope-Mobile Cart',
+        operateLabel: 'Step Timebase / Mode Turret [Space]',
+      },
       action: (sound) => {
         mode = (mode + 1) % this.scopeMats.length;
         screen.material = this.scopeMats[mode];
-        sound.playLeverClunk();
-        return `Oscilloscope timebase switched: ${modeNames[mode]}.`;
+        sweepModes[mode].angles.forEach((ang, idx) => {
+          knobs[idx].targetZ = ang;
+        });
+        flashTimer = 0.65;
+        if (sound && typeof sound.playOscilloscopeAction === 'function') {
+          sound.playOscilloscopeAction(mode);
+        } else if (sound) {
+          sound.playLeverClunk();
+        }
+        return sweepModes[mode].msg;
       },
     });
     group.add(g);

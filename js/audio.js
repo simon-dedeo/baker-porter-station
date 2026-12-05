@@ -1627,6 +1627,54 @@ export class SoundEngine {
     hum.stop(t + dur + 0.06);
   }
 
+  playOscilloscopeAction(mode = 0) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+
+    // 1. Heavy Tektronix ceramic-wafer TIME/DIV rotary turret detent clack (two-stage ball bearing snap)
+    [0.0, 0.026].forEach((ofs, idx) => {
+      const st = t + ofs;
+      const det = this.ctx.createOscillator();
+      const dg = this.ctx.createGain();
+      det.type = 'triangle';
+      det.frequency.setValueAtTime(idx === 0 ? 1150 : 1820, st);
+      det.frequency.exponentialRampToValueAtTime(210, st + 0.022);
+      dg.gain.setValueAtTime(0.062, st);
+      dg.gain.exponentialRampToValueAtTime(0.0006, st + 0.025);
+      det.connect(dg);
+      dg.connect(this.master);
+      det.start(st);
+      det.stop(st + 0.028);
+    });
+
+    // 2. Audible test-point waveform monitor ping matching the selected CRT sweep mode!
+    const pairs = [
+      [440.0, 586.67, 'sine'],     // Mode 0: 3:4 Lissajous phase-locked fourth!
+      [1000.0, 500.0, 'square'],   // Mode 1: 1 kHz PROBE ADJ square-wave calibrator + damped CH1
+      [622.25, 630.5, 'sine'],     // Mode 2: Modulated beat-packet shimmer (8.25 Hz beat!)
+      [880.0, 1760.0, 'triangle'], // Mode 3: Delayed B-sweep Manchester eye-diagram lock
+    ];
+    const [f1, f2, wave] = pairs[mode % pairs.length];
+    [f1, f2].forEach((f, idx) => {
+      const st = t + 0.065;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(f, st);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 2200;
+      g.gain.setValueAtTime(0.0008, st);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.032 : 0.022, st + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0004, st + 0.36);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(this.master);
+      osc.start(st);
+      osc.stop(st + 0.38);
+    });
+  }
+
   playAchievementChime() {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime;
