@@ -702,6 +702,31 @@ export class SteampunkPropSystem {
       reservedPts.push([sx, sz]);
       this._buildOrbitalSeparationSeismograph(sx, yAt(sx), sz, -Math.PI * 0.5, group, animators, interactables);
       soundBeacons.push({ x: sx, z: sz, kind: 'hydraulic', radius: 24, active: true });
+    } else if (floorId === 'B') {
+      // Basement Level B (y = -8.8m) Porter Hall Subterranean Research Vault Landmarks:
+      // 1) Room B6 (810 sf Lab) — Otto Stern's 1933–1945 Carnegie Tech Molecular-Beam & Velocity-Selector Vacuum Bench
+      const roomB6 = flObj.rooms.find((r) => r.id === 'B6');
+      if (roomB6) {
+        landmarkRoomIds.add('B6');
+        const sx = -117.40;
+        const sz = 15.10;
+        reservedPts.push([sx, sz]);
+        this.setpieces.decorateRoomEnsemble(roomB6, -121.40, yAt(-121.40), 15.10, Math.PI * 0.5, group, rand);
+        this._buildOttoSternMolecularBeamBench(sx, yAt(sx), sz, Math.PI * 0.5, group, animators, interactables);
+        soundBeacons.push({ x: sx, z: sz, kind: 'riemann', radius: 19, active: true });
+      }
+      // 2) Room B7 (1,143 sf CEE Lab) — Harold A. Thomas Glass-Walled Hydraulic Tilting Flume & Monongahela Weir Tank
+      const roomB7 = flObj.rooms.find((r) => r.id === 'B7');
+      if (roomB7) {
+        landmarkRoomIds.add('B7');
+        const fx = -136.00;
+        const fz = 26.20;
+        reservedPts.push([fx, fz]);
+        this.setpieces.decorateRoomEnsemble(roomB7, -129.40, yAt(-129.40), 27.60, 0.0, group, rand);
+        this.setpieces.decorateRoomEnsemble(roomB7, -142.80, yAt(-142.80), 27.60, 0.0, group, rand);
+        this._buildThomasHydraulicFlume(fx, yAt(fx), fz, 0.0, group, animators, interactables);
+        soundBeacons.push({ x: fx, z: fz, kind: 'hydraulic', radius: 22, active: true });
+      }
     } else if (floorId === '4') {
       // Floor 4 Observatory Attic (y = +13.2m) Landmarks:
       // 1) Room 434 (3-sided glass West Attic Pavilion) — John A. Brashear 9-Inch Equatorial Refractor & Clockwork Governor
@@ -8037,6 +8062,463 @@ export class SteampunkPropSystem {
         const msg = qslLogs[qslIdx % qslLogs.length];
         qslIdx++;
         return msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Basement Level B Room B6 Landmark — Otto Stern's 1933–1945 Carnegie Tech Molecular-Beam
+   * & Fizeau Slotted-Disk Velocity-Selector Vacuum Bench (Nobel Prize in Physics, 1943).
+   * Built in Porter Hall's vibration-isolated subterranean basement by Otto Stern,
+   * Immanuel Estermann, and Oliver C. Simpson to measure free-atom Maxwell–Boltzmann
+   * velocity distributions and atomic/nuclear magnetic spin deflections.
+   */
+  _buildOttoSternMolecularBeamBench(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Vibration-isolated limestone optical slab on four cast-iron spring pedestals
+    for (const sx of [-1.06, 1.06]) {
+      for (const sz of [-0.28, 0.28]) {
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.13, 0.72, 10), this.mats.darkIron);
+        ped.position.set(sx, 0.36, sz);
+        const spring = new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.018, 7, 14), this.mats.copper);
+        spring.rotation.x = Math.PI * 0.5;
+        spring.position.set(sx, 0.68, sz);
+        g.add(ped, spring);
+      }
+    }
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.12, 0.84), this.mats.limestone);
+    slab.position.y = 0.78;
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.15, 0.06), this.mats.darkIron);
+    apron.position.set(0, 0.59, 0.34);
+    g.add(slab, apron);
+
+    // Engraved brass dedication plaque (+18 mm proud of iron apron face to prevent Z-fighting)
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 640;
+    pCanvas.height = 128;
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.fillStyle = '#231b11';
+    pCtx.fillRect(0, 0, 640, 128);
+    pCtx.strokeStyle = '#d4a64a';
+    pCtx.lineWidth = 5;
+    pCtx.strokeRect(5, 5, 630, 118);
+    pCtx.fillStyle = '#f5d98e';
+    pCtx.font = 'bold 19px Georgia, serif';
+    pCtx.textAlign = 'center';
+    pCtx.fillText('OTTO STERN MOLECULAR-BEAM LAB · PORTER B6 (1933–1945)', 320, 42);
+    pCtx.fillStyle = '#e5e7eb';
+    pCtx.font = 'italic 15px Georgia, serif';
+    pCtx.fillText('Direct Maxwell–Boltzmann Velocity Selector & Spin-Deflection Vacuum Bench', 320, 76);
+    pCtx.fillStyle = '#c8a048';
+    pCtx.font = 'bold 12px "Courier New", monospace';
+    pCtx.fillText('O. STERN (NOBEL 1943) · I. ESTERMANN · O. C. SIMPSON · CARNEGIE TECH', 320, 106);
+    const pTex = new THREE.CanvasTexture(pCanvas);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.68, 0.135),
+      new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.38, metalness: 0.42 })
+    );
+    plaque.position.set(0, 0.59, 0.388);
+    g.add(plaque);
+
+    // 2. Evacuated 3-Stage Molecular-Beam Line along y = 1.18
+    for (const saddleX of [-0.96, -0.34, 0.34, 0.96]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.28, 0.14), this.mats.darkIron);
+      post.position.set(saddleX, 0.98, 0);
+      g.add(post);
+    }
+
+    // Stage A (x = -0.96): Cesium/Potassium Effusion Oven Chamber + glowing pyrometer viewport
+    const ovenPot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.44, 14), this.mats.darkIron);
+    ovenPot.position.set(-0.96, 1.18, 0);
+    const ovenCap = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.035, 14), this.mats.brass);
+    ovenCap.position.set(-0.96, 1.418, 0);
+    const ovenSlit = new THREE.Mesh(new THREE.CircleGeometry(0.048, 14), this.mats.plasmaAmber);
+    ovenSlit.position.set(-0.96, 1.18, 0.168);
+    g.add(ovenPot, ovenCap, ovenSlit);
+
+    // Stage B (x = -0.34): Glass-Windowed Fizeau Toothed-Wheel Velocity Selector
+    const glassSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.50, 16), this.mats.glassTube);
+    glassSleeve.rotation.z = Math.PI * 0.5;
+    glassSleeve.position.set(-0.34, 1.18, 0);
+    g.add(glassSleeve);
+    for (const fx of [-0.605, -0.075]) {
+      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.028, 16), this.mats.brass);
+      flange.rotation.z = Math.PI * 0.5;
+      flange.position.set(fx, 1.18, 0);
+      g.add(flange);
+    }
+
+    const selectorSpin = new THREE.Group();
+    selectorSpin.position.set(-0.34, 1.18, 0);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.46, 8), this.mats.mercury);
+    shaft.rotation.z = Math.PI * 0.5;
+    selectorSpin.add(shaft);
+    for (const dx of [-0.15, 0.15]) {
+      const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.010, 18), this.mats.brass);
+      disk.rotation.z = Math.PI * 0.5;
+      disk.position.x = dx;
+      selectorSpin.add(disk);
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.024, 0.23), this.mats.copper);
+        spoke.position.x = dx;
+        spoke.rotation.x = ang;
+        selectorSpin.add(spoke);
+      }
+    }
+    g.add(selectorSpin);
+
+    // Collimated atomic-beam trace visible through the evacuated sight-glass
+    const beamRay = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.78, 8), this.mats.plasmaCyan);
+    beamRay.rotation.z = Math.PI * 0.5;
+    beamRay.position.set(0.0, 1.18, 0);
+    g.add(beamRay);
+
+    // Connecting vacuum collars between stages
+    for (const cx of [-0.74, 0.02, 0.66]) {
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.24, 12), this.mats.brass);
+      tube.rotation.z = Math.PI * 0.5;
+      tube.position.set(cx, 1.18, 0);
+      g.add(tube);
+    }
+
+    // Stage C (x = +0.34): Inhomogeneous Two-Wire Deflecting Magnet + Heavy Copper Field Coils
+    const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.30, 0.36), this.mats.darkIron);
+    yoke.position.set(0.34, 1.18, 0);
+    g.add(yoke);
+    for (const cz of [-0.14, 0.14]) {
+      const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.20, 14), this.mats.copper);
+      coil.position.set(0.34, 1.36, cz);
+      g.add(coil);
+    }
+
+    // Stage D (x = +0.96): Langmuir–Taylor Hot-Tungsten Ionization Detector & Mirror-Galvanometer Scale
+    const detBell = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.135, 0.38, 14), this.mats.brass);
+    detBell.position.set(0.96, 1.18, 0);
+    g.add(detBell);
+
+    const gCanvas = document.createElement('canvas');
+    gCanvas.width = 512;
+    gCanvas.height = 256;
+    const gCtx = gCanvas.getContext('2d');
+    gCtx.fillStyle = '#091418';
+    gCtx.fillRect(0, 0, 512, 256);
+    gCtx.strokeStyle = '#c89e46';
+    gCtx.lineWidth = 4;
+    gCtx.strokeRect(4, 4, 504, 248);
+    gCtx.fillStyle = '#f5d98e';
+    gCtx.font = 'bold 17px "Courier New", monospace';
+    gCtx.fillText('HOT-WIRE IONIZATION GALVANOMETER (pA)', 18, 32);
+    // Grid lines
+    gCtx.strokeStyle = 'rgba(94, 234, 212, 0.22)';
+    gCtx.lineWidth = 1;
+    for (let gx = 32; gx <= 480; gx += 56) {
+      gCtx.beginPath(); gCtx.moveTo(gx, 48); gCtx.lineTo(gx, 212); gCtx.stroke();
+    }
+    for (let gy = 56; gy <= 208; gy += 38) {
+      gCtx.beginPath(); gCtx.moveTo(28, gy); gCtx.lineTo(484, gy); gCtx.stroke();
+    }
+    // Dashed zero-field Maxwell-Boltzmann envelope
+    gCtx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+    gCtx.lineWidth = 2;
+    gCtx.beginPath();
+    for (let px = 0; px <= 440; px += 6) {
+      const u = (px - 220) / 72;
+      const py = 204 - 122 * Math.exp(-u * u);
+      if (px === 0) gCtx.moveTo(36 + px, py);
+      else gCtx.lineTo(36 + px, py);
+    }
+    gCtx.stroke();
+    // Solid cyan Stern-Gerlach spin-1/2 doublet curve (m_s = -1/2, +1/2)
+    gCtx.strokeStyle = '#38bdf8';
+    gCtx.lineWidth = 3;
+    gCtx.beginPath();
+    for (let px = 0; px <= 440; px += 4) {
+      const u1 = (px - 132) / 42;
+      const u2 = (px - 308) / 42;
+      const py = 204 - 116 * (Math.exp(-u1 * u1) + Math.exp(-u2 * u2));
+      if (px === 0) gCtx.moveTo(36 + px, py);
+      else gCtx.lineTo(36 + px, py);
+    }
+    gCtx.stroke();
+    gCtx.fillStyle = '#67e8f9';
+    gCtx.font = 'bold 13px "Courier New", monospace';
+    gCtx.fillText('m_s = -1/2', 118, 72);
+    gCtx.fillText('m_s = +1/2', 294, 72);
+    gCtx.fillStyle = '#fde68a';
+    gCtx.fillText('Cs-133 OVEN 460 K · VACUUM 2×10⁻⁷ mmHg', 24, 238);
+
+    const galvTex = new THREE.CanvasTexture(gCanvas);
+    galvTex.colorSpace = THREE.SRGBColorSpace;
+    const galvMat = new THREE.MeshStandardMaterial({
+      map: galvTex,
+      emissive: '#ffffff',
+      emissiveMap: galvTex,
+      emissiveIntensity: 0.52,
+      roughness: 0.34,
+    });
+    const galvBox = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.30, 0.16), this.mats.darkIron);
+    galvBox.position.set(0.96, 1.56, -0.08);
+    const galvFace = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.25), galvMat);
+    galvFace.position.set(0.96, 1.56, 0.018);
+    g.add(galvBox, galvFace);
+
+    const needlePivot = new THREE.Group();
+    needlePivot.position.set(0.96, 1.45, 0.035);
+    const needle = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.18, 0.008), this.mats.plasmaRuby);
+    needle.position.y = 0.08;
+    needlePivot.add(needle);
+    g.add(needlePivot);
+
+    // 3. Twin Rear Glass Mercury-Vapor Diffusion Pumps & Liquid-Air Cold Traps
+    for (const px of [-0.62, 0.62]) {
+      const hgBulb = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), this.mats.mercury);
+      hgBulb.position.set(px, 0.93, -0.28);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.52, 12), this.mats.glassTube);
+      col.position.set(px, 1.24, -0.28);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.03, 12), this.mats.copper);
+      cap.position.set(px, 1.515, -0.28);
+      g.add(hgBulb, col, cap);
+    }
+
+    const runs = [
+      {
+        rpm: 7.5,
+        needleAng: -0.34,
+        msg: 'STERN MOLECULAR-BEAM BENCH (RUN 1 · SPIN DOUBLET) — Inhomogeneous 12,000-Gauss field splits the collimated Cs-133 beam cleanly into m_s = −½ and +½ peaks on the hot-tungsten galvanometer.',
+      },
+      {
+        rpm: 13.5,
+        needleAng: 0.34,
+        msg: 'RUN 2 (FIZEAU VELOCITY SELECTOR · 4,800 RPM) — Slotted aluminum-brass chopper disks pass only v = 292 m/s atoms, tracing the exact 1947 Estermann–Simpson–Stern Maxwell–Boltzmann curve.',
+      },
+      {
+        rpm: 4.2,
+        needleAng: 0.0,
+        msg: 'RUN 3 (FREE-FALL GRAVITY CALIBRATION) — Zero-gradient check: aboard Baker–Porter Station, free cesium atoms deflect 0.14 mm upward against artificial hull trim, logging 0.982 g local deck gravity.',
+      },
+      {
+        rpm: 9.8,
+        needleAng: -0.18,
+        msg: 'ARCHIVAL LAB NOTE (PORTER BASEMENT, DEC. 1944) — Chalked beside the mercury cold trap in Otto Stern’s hand: “Nobel telegram arrived via Western Union; do NOT shut down the diffusion pumps before Friday’s potassium run.”',
+      },
+    ];
+    let runIdx = 0;
+    let pulseBoost = 0;
+    let curNeedle = runs[0].needleAng;
+
+    animators.push((t, dt) => {
+      pulseBoost = Math.max(0, pulseBoost - dt * 0.75);
+      const cfg = runs[runIdx % runs.length];
+      selectorSpin.rotation.x += dt * (cfg.rpm + pulseBoost * 10.0);
+      const targetAng = cfg.needleAng + 0.035 * Math.sin(t * 3.4);
+      curNeedle += (targetAng - curNeedle) * Math.min(1, dt * 4.5);
+      needlePivot.rotation.z = curNeedle;
+      const glow = 1.0 + pulseBoost * 0.85;
+      beamRay.scale.set(glow, 1.0, glow);
+      ovenSlit.scale.setScalar(1.0 + 0.08 * Math.sin(t * 6.0) + pulseBoost * 0.22);
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.25,
+      z,
+      radius: 2.8,
+      inspectObj: g,
+      label: 'Pulse Otto Stern Molecular-Beam Oven',
+      action: (sound) => {
+        runIdx = (runIdx + 1) % runs.length;
+        pulseBoost = 1.6;
+        if (sound.playMolecularBeamPulse) sound.playMolecularBeamPulse();
+        else sound.playLeverClunk();
+        return runs[runIdx].msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Basement Level B Room B7 Landmark — Prof. Harold A. Thomas Sr. Glass-Walled Hydraulic
+   * Tilting Flume & Monongahela Spillway Weir Tank (Carnegie Tech Civil & Hydraulics Lab, 1924).
+   * Features a tilting tempered-glass open channel, miniature limestone Monongahela ogee dam,
+   * sharp-crested brass V-notch weir, vernier hook-gauges, and interactive flood-wave routing.
+   */
+  _buildThomasHydraulicFlume(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Central cast-iron pivot trunnion, upstream jackscrew stand & downstream tailwater sump
+    const centerPier = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.74, 0.62), this.mats.darkIron);
+    centerPier.position.set(0, 0.37, 0);
+    const jackPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.76, 10), this.mats.darkIron);
+    jackPost.position.set(-1.26, 0.38, 0);
+    const sumpTank = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.42, 0.76, 16), this.mats.darkIron);
+    sumpTank.position.set(1.68, 0.38, 0);
+    const sumpWater = new THREE.Mesh(new THREE.CircleGeometry(0.37, 16), this.mats.leydenGlass);
+    sumpWater.rotation.x = -Math.PI * 0.5;
+    sumpWater.position.set(1.68, 0.785, 0);
+    const returnPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 2.90, 10), this.mats.copper);
+    returnPipe.rotation.z = Math.PI * 0.5;
+    returnPipe.position.set(0.20, 0.24, -0.22);
+    g.add(centerPier, jackPost, sumpTank, sumpWater, returnPipe);
+
+    // Brass slope-adjusting handwheel on upstream jackscrew
+    const handwheel = new THREE.Group();
+    handwheel.position.set(-1.26, 0.62, 0.26);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.016, 8, 18), this.mats.brass);
+    handwheel.add(rim);
+    for (let s = 0; s < 4; s++) {
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.27, 6), this.mats.brass);
+      sp.rotation.z = (s / 4) * Math.PI;
+      handwheel.add(sp);
+    }
+    g.add(handwheel);
+
+    // Engraved brass dedication plaque (+18 mm proud of central iron trunnion face)
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 640;
+    pCanvas.height = 128;
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.fillStyle = '#1d1912';
+    pCtx.fillRect(0, 0, 640, 128);
+    pCtx.strokeStyle = '#d4a64a';
+    pCtx.lineWidth = 5;
+    pCtx.strokeRect(5, 5, 630, 118);
+    pCtx.fillStyle = '#f5d98e';
+    pCtx.font = 'bold 19px Georgia, serif';
+    pCtx.textAlign = 'center';
+    pCtx.fillText('HAROLD A. THOMAS HYDRAULICS FLUME · PORTER B7', 320, 42);
+    pCtx.fillStyle = '#e5e7eb';
+    pCtx.font = 'italic 15px Georgia, serif';
+    pCtx.fillText('Stationary-Wave Flood Routing & Monongahela Spillway Model (1924)', 320, 76);
+    pCtx.fillStyle = '#c8a048';
+    pCtx.font = 'bold 12px "Courier New", monospace';
+    pCtx.fillText('DEPT. OF CIVIL ENGINEERING · CLOSED-LOOP BALLAST RECIRCULATION', 320, 106);
+    const pTex = new THREE.CanvasTexture(pCanvas);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.64, 0.128),
+      new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.38, metalness: 0.42 })
+    );
+    plaque.position.set(0, 0.46, 0.328);
+    g.add(plaque);
+
+    // 2. Tilting 3.08m Tempered-Glass Open Channel Assembly
+    const flumePivot = new THREE.Group();
+    flumePivot.position.set(0, 0.84, 0);
+    g.add(flumePivot);
+
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(3.08, 0.05, 0.52), this.mats.darkIron);
+    const headBox = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.50, 0.54), this.mats.copper);
+    headBox.position.set(-1.38, 0.25, 0);
+    flumePivot.add(bed, headBox);
+
+    for (const sz of [-0.252, 0.252]) {
+      const glassWall = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.42, 0.016), this.mats.glassTube);
+      glassWall.position.set(0.16, 0.238, sz);
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.022, 0.032), this.mats.brass);
+      topRail.position.set(0.16, 0.46, sz);
+      flumePivot.add(glassWall, topRail);
+    }
+    for (const mx of [-1.10, -0.45, 0.20, 0.85, 1.50]) {
+      for (const sz of [-0.272, 0.272]) {
+        const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.46, 0.020), this.mats.brass);
+        mullion.position.set(mx, 0.24, sz);
+        flumePivot.add(mullion);
+      }
+    }
+
+    // Miniature Limestone Monongahela Lock-and-Dam Ogee Spillway + Downstream Brass Weir Plate
+    const ogeeDam = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.19, 0.45), this.mats.limestone);
+    ogeeDam.position.set(-0.42, 0.122, 0);
+    const weirPlate = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.14, 0.45), this.mats.brass);
+    weirPlate.position.set(0.66, 0.098, 0);
+    flumePivot.add(ogeeDam, weirPlate);
+
+    // Overhead Vernier Point-Gauge Carriages
+    const gauges = [];
+    for (const gx of [-0.78, 0.22]) {
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.58), this.mats.brass);
+      bridge.position.set(gx, 0.495, 0);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 8), this.mats.mercury);
+      rod.position.set(gx, 0.42, 0);
+      flumePivot.add(bridge, rod);
+      gauges.push(rod);
+    }
+
+    // 12 Segmented Translucent Open-Channel Water Slices & Standing Hydraulic Jump Crest
+    const waterBars = [];
+    for (let i = 0; i < 12; i++) {
+      const wx = -1.06 + i * 0.225;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.215, 0.16, 0.43), this.mats.leydenGlass);
+      bar.position.set(wx, 0.12, 0);
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.014, 0.41), this.mats.plasmaCyan);
+      crest.position.set(wx, 0.215, 0);
+      flumePivot.add(bar, crest);
+      waterBars.push({ bar, crest, idx: i, wx });
+    }
+
+    const modes = [
+      {
+        slope: -0.022,
+        msg: 'THOMAS HYDRAULICS FLUME (FROUDE JUMP · Fr = 2.4) — Headgate opens: supercritical sheet over the miniature Monongahela ogee crest erupts into a foaming standing hydraulic jump at x = +0.18 m.',
+      },
+      {
+        slope: -0.042,
+        msg: 'STEEP CHUTE REGIME (PITTSBURGH FLOOD COMMISSION MODEL, 1936) — Jackscrew tilts the 3-meter channel to 4.2% grade, reproducing Prof. Harold A. Thomas’s stationary-wave pulse train down the Allegheny–Monongahela confluence.',
+      },
+      {
+        slope: -0.008,
+        msg: 'SUBCRITICAL BALLAST TRIM (Fr = 0.48) — Gentle backwater pools behind the sharp-crested brass weir; vernier hook-gauges confirm Baker–Porter Station’s lower ballast header holds steady head.',
+      },
+    ];
+    let modeIdx = 0;
+    let surgeWave = 0;
+    let curSlope = modes[0].slope;
+
+    animators.push((t, dt) => {
+      surgeWave = Math.max(0, surgeWave - dt * 0.55);
+      const goalSlope = modes[modeIdx % modes.length].slope;
+      curSlope += (goalSlope - curSlope) * Math.min(1, dt * 3.0);
+      flumePivot.rotation.z = curSlope;
+      handwheel.rotation.z += dt * (surgeWave > 0 ? 4.2 : 0.25);
+
+      for (const wb of waterBars) {
+        // Upstream reservoir high -> supercritical dip after ogee (-0.42) -> hydraulic jump (+0.05..+0.66) -> tailwater nappe
+        let baseH = wb.wx < -0.42 ? 0.22 : wb.wx < 0.08 ? 0.09 : wb.wx < 0.68 ? 0.18 : 0.11;
+        const ripple = 0.014 * Math.sin(t * 5.6 - wb.idx * 0.75);
+        const floodPulse = surgeWave * 0.085 * Math.exp(-Math.pow(wb.idx - (1.0 - surgeWave * 0.5) * 11, 2) / 6.5);
+        const h = Math.max(0.06, baseH + ripple + floodPulse);
+        wb.bar.scale.y = h / 0.16;
+        // Keep bottom strictly >= +0.032m above iron channel bed top (+0.025m) so zero Z-fighting
+        wb.bar.position.y = 0.032 + h * 0.5;
+        wb.crest.position.y = 0.032 + h + 0.012;
+      }
+      gauges[0].position.y = 0.42 + 0.02 * Math.sin(t * 2.2);
+      gauges[1].position.y = 0.39 + surgeWave * 0.05;
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.08,
+      z,
+      radius: 2.9,
+      inspectObj: g,
+      label: 'Release Hydraulic Flood-Wave Gate',
+      action: (sound) => {
+        modeIdx = (modeIdx + 1) % modes.length;
+        surgeWave = 1.8;
+        sound.playLeverClunk();
+        if (sound.playHydraulicSurge) sound.playHydraulicSurge();
+        return modes[modeIdx].msg;
       },
     });
 

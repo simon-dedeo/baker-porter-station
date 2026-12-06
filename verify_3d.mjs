@@ -157,6 +157,17 @@ if (!brashear.action(sound) || !w3vc.action(sound)) {
   throw new Error('Floor 4 landmark action failed to return log text!');
 }
 
+const bItems = props.builtFloors.get('B').interactables;
+const sternBench = bItems.find((it) => it.label === 'Pulse Otto Stern Molecular-Beam Oven');
+const thomasFlume = bItems.find((it) => it.label === 'Release Hydraulic Flood-Wave Gate');
+if (!sternBench || !thomasFlume) {
+  throw new Error('Missing Basement Level B Otto Stern Molecular-Beam Bench (B6) or Thomas Hydraulic Flume (B7)!');
+}
+if (!sternBench.action(sound) || !thomasFlume.action(sound)) {
+  throw new Error('Basement Level B landmark action failed to return log text!');
+}
+for (const fn of props.builtFloors.get('B').animators) fn(2.5, 0.016, 1.0);
+
 // 4. Verify AchievementSystem & lazy off-floor chalkboard flush
 const ach = new AchievementSystem(null, null);
 for (const fid of ALL_FLOORS) ach.onFloorArrival(fid, 'ladder_up');

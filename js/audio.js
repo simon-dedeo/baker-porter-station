@@ -2800,4 +2800,69 @@ export class SoundEngine {
       cur += dur + unit;
     }
   }
+
+  playMolecularBeamPulse() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    // 1. Fizeau slotted-disk vacuum chopper spin-up hum
+    const chop = ctx.createOscillator();
+    chop.type = 'sawtooth';
+    chop.frequency.setValueAtTime(165, t0);
+    chop.frequency.exponentialRampToValueAtTime(390, t0 + 0.42);
+    chop.frequency.exponentialRampToValueAtTime(240, t0 + 0.85);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'bandpass';
+    lp.frequency.setValueAtTime(520, t0);
+    lp.Q.value = 4.5;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.0005, t0);
+    cg.gain.linearRampToValueAtTime(0.048, t0 + 0.06);
+    cg.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.88);
+    chop.connect(lp);
+    lp.connect(cg);
+    cg.connect(this.master);
+    chop.start(t0);
+    chop.stop(t0 + 0.90);
+
+    // 2. Crisp spin-1/2 doublet galvanometer bell ping (m_s = -1/2, +1/2)
+    for (const [freq, delay] of [[783.99, 0.18], [1174.66, 0.31]]) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0 + delay);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0005, t0 + delay);
+      g.gain.linearRampToValueAtTime(0.065, t0 + delay + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0005, t0 + delay + 0.55);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t0 + delay);
+      osc.stop(t0 + delay + 0.58);
+    }
+  }
+
+  playHydraulicSurge() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    const buf = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(340, t0);
+    bp.frequency.exponentialRampToValueAtTime(920, t0 + 0.28);
+    bp.frequency.exponentialRampToValueAtTime(460, t0 + 1.15);
+    bp.Q.value = 1.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0006, t0);
+    g.gain.linearRampToValueAtTime(0.095, t0 + 0.14);
+    g.gain.exponentialRampToValueAtTime(0.0006, t0 + 1.22);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.master);
+    src.start(t0, Math.random() * 0.5);
+    src.stop(t0 + 1.25);
+  }
 }
