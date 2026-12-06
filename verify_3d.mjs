@@ -179,6 +179,20 @@ if (!logicTheorist.action(sound) || !tachisto.action(sound)) {
 }
 for (const fn of props.builtFloors.get('3').animators) fn(2.5, 0.016, 1.0);
 
+const b5Items = props.builtFloors.get('B.5').interactables;
+const gyrostat = b5Items.find((it) => it.label === 'Cage & Trim Station Attitude Gyrostat');
+const speakingTube = b5Items.find((it) => it.label === 'Blow Pneumatic Speaking-Tube Whistle');
+const aItems = props.builtFloors.get('A').interactables;
+const plutoRover = aItems.find((it) => it.label === 'Ping CMU Pluto Rover Sonar Ring (1983)');
+if (!gyrostat || !speakingTube || !plutoRover) {
+  throw new Error('Missing Mezzanine B.5 Gyrostat/Speaking-Tube or Level A CMU Pluto Rover landmarks!');
+}
+if (!gyrostat.action(sound) || !speakingTube.action(sound) || !plutoRover.action(sound)) {
+  throw new Error('Mezzanine B.5 or Level A landmark action failed to return log text!');
+}
+for (const fn of props.builtFloors.get('B.5').animators) fn(2.5, 0.016, 1.0);
+for (const fn of props.builtFloors.get('A').animators) fn(2.5, 0.016, 1.0);
+
 // 4. Verify AchievementSystem & lazy off-floor chalkboard flush
 const ach = new AchievementSystem(null, null);
 for (const fid of ALL_FLOORS) ach.onFloorArrival(fid, 'ladder_up');

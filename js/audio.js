@@ -2937,4 +2937,72 @@ export class SoundEngine {
     chrono.start(t0 + 0.05);
     chrono.stop(t0 + 0.36);
   }
+
+  playGyrostatSpinUp() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    for (const [fStart, fEnd, amp] of [
+      [110, 220, 0.055],
+      [165, 330, 0.038],
+    ]) {
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(fStart, t0);
+      osc.frequency.exponentialRampToValueAtTime(fEnd, t0 + 0.65);
+      osc.frequency.exponentialRampToValueAtTime(fStart * 1.4, t0 + 1.15);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0005, t0);
+      g.gain.linearRampToValueAtTime(amp, t0 + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.0005, t0 + 1.20);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t0);
+      osc.stop(t0 + 1.24);
+    }
+  }
+
+  playSpeakingTubeWhistle() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    // Airy brass speaking-tube call whistle + hollow copper pipe resonance
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(587.33, t0);
+    osc.frequency.linearRampToValueAtTime(659.25, t0 + 0.12);
+    osc.frequency.setValueAtTime(659.25, t0 + 0.42);
+    osc.frequency.exponentialRampToValueAtTime(523.25, t0 + 0.62);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0005, t0);
+    g.gain.linearRampToValueAtTime(0.068, t0 + 0.04);
+    g.gain.setValueAtTime(0.058, t0 + 0.42);
+    g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.68);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t0);
+    osc.stop(t0 + 0.72);
+  }
+
+  playPolaroidSonarSweep() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    // Rapid 12-transducer 1983 Polaroid ultrasonic rangefinder tick-chirp ring
+    for (let i = 0; i < 12; i++) {
+      const st = t0 + i * 0.046;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(2400 + (i % 4) * 180, st);
+      osc.frequency.exponentialRampToValueAtTime(1150, st + 0.028);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0005, st);
+      g.gain.linearRampToValueAtTime(0.045, st + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0005, st + 0.032);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(st);
+      osc.stop(st + 0.036);
+    }
+  }
 }

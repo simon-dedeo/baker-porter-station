@@ -632,6 +632,15 @@ export class SteampunkPropSystem {
         const { x: rx, z: rz } = relayEng.anchor;
         this.setpieces.buildHarmonicTuningForkRig(rx, yAt(rx), rz, 'relay_eng', 440.0, 'Level A Engineering Relay (A4)', group, animators, interactables, soundBeacons);
       }
+      // Room A7C (1,114 sf Mechanical Engineering West Bay) — Hans Moravec's 1983 CMU "Pluto" Autonomous Sonar/Stereo Rover
+      const roomA7C = flObj.rooms.find((r) => r.id === 'A7C');
+      if (roomA7C) {
+        const rx = -152.60;
+        const rz = 36.80;
+        reservedPts.push([rx, rz]);
+        this.setpieces.decorateRoomEnsemble(roomA7C, -156.40, yAt(-156.40), 39.20, -0.35, group, rand);
+        this._buildCMUPlutoAutonomousRover(rx, yAt(rx), rz, -0.35, group, animators, interactables);
+      }
       soundBeacons.push({ x: 20, z: 0, kind: 'hydraulic', radius: 55, active: true });
       soundBeacons.push({ x: -30, z: 0, kind: 'warning', radius: 48, active: true });
     } else if (floorId === '2') {
@@ -726,6 +735,26 @@ export class SteampunkPropSystem {
         this.setpieces.decorateRoomEnsemble(roomB7, -142.80, yAt(-142.80), 27.60, 0.0, group, rand);
         this._buildThomasHydraulicFlume(fx, yAt(fx), fz, 0.0, group, animators, interactables);
         soundBeacons.push({ x: fx, z: fz, kind: 'hydraulic', radius: 22, active: true });
+      }
+    } else if (floorId === 'B.5') {
+      // Mezzanine Level B.5 (y = -13.2m) Hull-Trim & Attitude Control Landmarks:
+      // 1) Room B50 (963 sf Mezzanine Gallery) — 3-Axis Cardan-Gimballed Station Attitude Gyrostat
+      const roomB50 = flObj.rooms.find((r) => r.id === 'B50');
+      if (roomB50) {
+        const gx = -102.60;
+        const gz = -24.63;
+        reservedPts.push([gx, gz]);
+        this._buildStationAttitudeGyrostat(gx, yAt(gx), gz, 0.0, group, animators, interactables);
+        soundBeacons.push({ x: gx, z: gz, kind: 'hydraulic', radius: 18, active: true });
+      }
+      // 2) Room B48 (178 sf Chief Watch-Engineer's Office) — Pneumatic Speaking-Tube & 2.65° Hornbostel Trim Desk
+      const roomB48 = flObj.rooms.find((r) => r.id === 'B48');
+      if (roomB48) {
+        landmarkRoomIds.add('B48');
+        const dx = -100.80;
+        const dz = -17.20;
+        reservedPts.push([dx, dz]);
+        this._buildChiefEngineerTrimDesk(dx, yAt(dx), dz, -1.25, group, animators, interactables);
       }
     } else if (floorId === '3') {
       // Floor 3 (y = +8.8m) SDS & Psychology Historical Landmarks:
@@ -9001,6 +9030,404 @@ export class SteampunkPropSystem {
         if (sound.playTachistoscopeShutter) sound.playTachistoscopeShutter();
         else sound.playClockTick();
         return trials[trialIdx].msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Mezzanine Level B.5 Room B50 Landmark — Baker–Porter Station 3-Axis Cardan-Gimballed
+   * Attitude Gyrostat & 2.65° Hornbostel Longitudinal Grade Stabilizer.
+   * Holds the detached 1914 masonry campus steady along Saturn's L4 ecliptic plane.
+   */
+  _buildStationAttitudeGyrostat(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Octagonal bolted cast-iron floor ring + 4 arched trunnion piers
+    const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.04, 0.16, 8), this.mats.darkIron);
+    baseRing.position.y = 0.08;
+    const brassCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.88, 0.06, 16), this.mats.brass);
+    brassCollar.position.y = 0.19;
+    g.add(baseRing, brassCollar);
+
+    for (let k = 0; k < 4; k++) {
+      const ang = (k / 4) * Math.PI * 2 + Math.PI * 0.25;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 1.24, 10), this.mats.darkIron);
+      post.position.set(Math.cos(ang) * 0.78, 0.78, Math.sin(ang) * 0.78);
+      g.add(post);
+    }
+    const eqRing = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.036, 10, 28), this.mats.darkIron);
+    eqRing.rotation.x = Math.PI * 0.5;
+    eqRing.position.y = 1.38;
+    g.add(eqRing);
+
+    // 2. Nested 3-Axis Brass & Copper Cardan Gimbals + High-RPM Bronze Flywheel Rotor
+    const outerGimbal = new THREE.Group();
+    outerGimbal.position.y = 1.38;
+    g.add(outerGimbal);
+    const outerTorus = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.026, 10, 28), this.mats.brass);
+    outerGimbal.add(outerTorus);
+
+    const innerGimbal = new THREE.Group();
+    outerGimbal.add(innerGimbal);
+    const innerTorus = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.022, 10, 24), this.mats.copper);
+    innerTorus.rotation.y = Math.PI * 0.5;
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.94, 10), this.mats.mercury);
+    innerGimbal.add(innerTorus, axle);
+
+    const rotorGroup = new THREE.Group();
+    innerGimbal.add(rotorGroup);
+    const flywheel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.14, 24), this.mats.brass);
+    const eqGlow = new THREE.Mesh(new THREE.TorusGeometry(0.348, 0.012, 8, 24), this.mats.plasmaCyan);
+    eqGlow.rotation.x = Math.PI * 0.5;
+    rotorGroup.add(flywheel, eqGlow);
+    for (let s = 0; s < 6; s++) {
+      const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), this.mats.copper);
+      const a = (s / 6) * Math.PI * 2;
+      bolt.position.set(Math.cos(a) * 0.24, 0.082, Math.sin(a) * 0.24);
+      rotorGroup.add(bolt);
+    }
+
+    // 3. Front Clinometer Console Pedestal (+Z) with CanvasTexture Readout (+18 mm proud)
+    const consolePost = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.92, 0.26), this.mats.darkIron);
+    consolePost.position.set(0, 0.46, 0.96);
+    g.add(consolePost);
+
+    const cCanvas = document.createElement('canvas');
+    cCanvas.width = 512;
+    cCanvas.height = 256;
+    const cCtx = cCanvas.getContext('2d');
+    cCtx.fillStyle = '#0b151a';
+    cCtx.fillRect(0, 0, 512, 256);
+    cCtx.strokeStyle = '#d4a64a';
+    cCtx.lineWidth = 5;
+    cCtx.strokeRect(4, 4, 504, 248);
+    cCtx.fillStyle = '#f5d98e';
+    cCtx.font = 'bold 18px Georgia, serif';
+    cCtx.textAlign = 'center';
+    cCtx.fillText('SPERRY TWIN-GIMBAL HULL GYROSTAT · B50', 256, 36);
+    cCtx.fillStyle = '#4ade80';
+    cCtx.font = 'bold 16px "Courier New", monospace';
+    cCtx.fillText('ROTOR: 14,400 RPM · PRECESSION LOCKED', 256, 74);
+    cCtx.fillStyle = '#67e8f9';
+    cCtx.fillText('HORNBOSTEL SPINE GRADE: +2.65° (1:21.6)', 256, 114);
+    cCtx.fillText('ROLL TRIM: 0.002° · YAW DRIFT: <0.01″/hr', 256, 148);
+    cCtx.fillStyle = '#fde68a';
+    cCtx.font = 'italic 14px Georgia, serif';
+    cCtx.fillText('“Keeps the spilled chalk on the ledges and the', 256, 194);
+    cCtx.fillText('tea level in the Floor 1 samovar.” — Watch Log', 256, 218);
+
+    const cTex = new THREE.CanvasTexture(cCanvas);
+    cTex.colorSpace = THREE.SRGBColorSpace;
+    const cMat = new THREE.MeshStandardMaterial({
+      map: cTex,
+      emissive: '#ffffff',
+      emissiveMap: cTex,
+      emissiveIntensity: 0.48,
+      roughness: 0.35,
+    });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.25), cMat);
+    screen.position.set(0, 0.72, 1.108);
+    g.add(screen);
+
+    const states = [
+      {
+        tiltX: 0.24,
+        tiltZ: -0.18,
+        rpm: 9.0,
+        msg: 'HULL ATTITUDE GYROSTAT (ECLIPTIC LOCK · 14,400 RPM) — Nested bronze Cardan gimbals absorb a micro-meteoroid shear impulse while holding Baker Hall’s 1914 sloping corridor steady.',
+      },
+      {
+        tiltX: -0.32,
+        tiltZ: 0.28,
+        rpm: 15.5,
+        msg: 'PRECESSION DAMPING ENGAGED — Angular-momentum rotor counters tidal torque from Saturn’s B-ring passage; deck inclination holds exact 2.65° Hornbostel grade.',
+      },
+      {
+        tiltX: 0.046,
+        tiltZ: 0.0,
+        rpm: 6.5,
+        msg: 'GIMBALS CAGED TO LOCAL DATUM — Vernier spirit levels confirm Porter Hall sits dead-level at y = −13.2 m while Baker East rises +3.85 m up the historic Schenley ravine slope.',
+      },
+    ];
+    let stIdx = 0;
+    let boost = 0;
+
+    animators.push((t, dt) => {
+      boost = Math.max(0, boost - dt * 0.7);
+      const cfg = states[stIdx % states.length];
+      rotorGroup.rotation.y += dt * (cfg.rpm + boost * 12.0);
+      outerGimbal.rotation.x = cfg.tiltX + 0.14 * Math.sin(t * 0.9);
+      outerGimbal.rotation.y = 0.22 * Math.cos(t * 0.55);
+      innerGimbal.rotation.z = cfg.tiltZ + 0.16 * Math.cos(t * 1.15);
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.25,
+      z,
+      radius: 2.9,
+      inspectObj: g,
+      label: 'Cage & Trim Station Attitude Gyrostat',
+      action: (sound) => {
+        stIdx = (stIdx + 1) % states.length;
+        boost = 1.5;
+        sound.playLeverClunk();
+        if (sound.playGyrostatSpinUp) sound.playGyrostatSpinUp();
+        return states[stIdx].msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Mezzanine Level B.5 Room B48 Landmark — Chief Hull-Trim Engineer's Watch Desk,
+   * 3-Deck Brass Pneumatic Speaking-Tube Manifold & U-Tube Mercury Slope Clinometer.
+   */
+  _buildChiefEngineerTrimDesk(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.055, 0.76), this.mats.mahogany);
+    top.position.y = 0.76;
+    const pedL = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.72, 0.68), this.mats.oak);
+    pedL.position.set(-0.52, 0.36, 0);
+    const pedR = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.72, 0.68), this.mats.oak);
+    pedR.position.set(0.52, 0.36, 0);
+    g.add(top, pedL, pedR);
+
+    // 3-Horn Brass Ship's Pneumatic Speaking-Tube Manifold (Bridge 434 / Boiler C1 / Rotunda 219)
+    const manifoldBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 14), this.mats.brass);
+    manifoldBase.position.set(-0.42, 0.808, -0.14);
+    g.add(manifoldBase);
+    const horns = [];
+    for (let h = 0; h < 3; h++) {
+      const hx = -0.54 + h * 0.12;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.34 + h * 0.05, 8), this.mats.copper);
+      stem.position.set(hx, 0.98 + h * 0.025, -0.14);
+      const bell = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.09, 12, 1, true), this.mats.brassDouble);
+      bell.position.set(hx, 1.16 + h * 0.05, -0.09);
+      bell.rotation.x = Math.PI * 0.65;
+      g.add(stem, bell);
+      horns.push(bell);
+    }
+
+    // Twin-Column Glass & Mercury Hornbostel Slope Clinometer
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.44, 0.03), this.mats.mahogany);
+    board.position.set(0.44, 1.02, -0.18);
+    g.add(board);
+    for (const [cx, hgH] of [[0.37, 0.19], [0.51, 0.27]]) {
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 10), this.mats.glassTube);
+      glass.position.set(cx, 1.02, -0.142);
+      const hg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, hgH, 8), this.mats.mercury);
+      hg.position.set(cx, 0.85 + hgH * 0.5, -0.142);
+      g.add(glass, hg);
+    }
+
+    // Open Chief Watch-Engineer's Ledger (+24 mm above desktop)
+    const ledger = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.028, 0.30), this.mats.parchment);
+    ledger.position.set(0.0, 0.804, 0.08);
+    ledger.rotation.y = 0.08;
+    g.add(ledger);
+
+    let whistlePulse = 0;
+    let callIdx = 0;
+    animators.push((t, dt) => {
+      whistlePulse = Math.max(0, whistlePulse - dt * 1.6);
+      for (let i = 0; i < horns.length; i++) {
+        const s = i === callIdx % 3 ? 1.0 + whistlePulse * 0.24 * Math.sin(t * 28.0) : 1.0;
+        horns[i].scale.setScalar(s);
+      }
+    });
+
+    const replies = [
+      'SPEAKING TUBE #1 (TO ATTIC PAVILION 434) — Brass whistle pops; ten seconds later a faint rush of cold air returns down four decks: “Brashear clock-drive holding Saturn A-ring; no hull roll.”',
+      'SPEAKING TUBE #2 (TO SUB-BASEMENT C1) — Deep reverberation from 4.4 m below: only the rhythmic 1.2 Hz throb of the steam-tunnel pressure bulkhead and bedrock seismograph drum.',
+      'SPEAKING TUBE #3 (TO SUITE 219 ROTUNDA) — Warm harmonic hum answers at 432 Hz through the polished copper riser, smelling faintly of ozone and old library bindings.',
+    ];
+
+    interactables.push({
+      x,
+      y: y + 1.02,
+      z,
+      radius: 2.5,
+      inspectObj: g,
+      label: 'Blow Pneumatic Speaking-Tube Whistle',
+      action: (sound) => {
+        const msg = replies[callIdx % replies.length];
+        callIdx++;
+        whistlePulse = 1.0;
+        if (sound.playSpeakingTubeWhistle) sound.playSpeakingTubeWhistle();
+        else sound.playClockTick();
+        return msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Level A Room A7C West High-Bay Landmark — Hans Moravec's 1983 CMU "Pluto" Autonomous
+   * Rover (Mobile Robot Lab) on a Calibration Turntable with 12-Transducer Polaroid Sonar Ring,
+   * Sliding Stereo Camera Mast, and 1985 Moravec–Elfes Bayesian Occupancy-Grid Console.
+   */
+  _buildCMUPlutoAutonomousRover(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Raised octagonal test-bay turntable platform (+45 mm thick, clear of floor bias)
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.20, 0.09, 16), this.mats.darkIron);
+    pad.position.y = 0.045;
+    const brassRim = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.018, 8, 32), this.mats.brass);
+    brassRim.rotation.x = Math.PI * 0.5;
+    brassRim.position.y = 0.095;
+    g.add(pad, brassRim);
+
+    // 2. Cylindrical 1983 CMU "Pluto" Rover Assembly
+    const rover = new THREE.Group();
+    rover.position.set(-0.18, 0.09, 0.06);
+    g.add(rover);
+
+    for (let w = 0; w < 3; w++) {
+      const wa = (w / 3) * Math.PI * 2;
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.055, 14), this.mats.darkIron);
+      wheel.position.set(Math.cos(wa) * 0.24, 0.085, Math.sin(wa) * 0.24);
+      wheel.rotation.z = Math.PI * 0.5;
+      wheel.rotation.y = -wa;
+      rover.add(wheel);
+    }
+
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.35, 0.22, 20), this.mats.darkIron);
+    skirt.position.y = 0.24;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.54, 20), this.mats.mercury);
+    body.position.y = 0.62;
+    const sonarBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.332, 0.332, 0.09, 20), this.mats.brass);
+    sonarBelt.position.y = 0.68;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 20), this.mats.copper);
+    crown.position.y = 0.91;
+    rover.add(skirt, body, sonarBelt, crown);
+
+    // Ring of 12 Gold-Foil Polaroid Ultrasonic Rangefinder Transducers around waist
+    const sonarPods = [];
+    for (let s = 0; s < 12; s++) {
+      const sa = (s / 12) * Math.PI * 2;
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.020, 10), this.mats.plasmaAmber);
+      pod.position.set(Math.cos(sa) * 0.346, 0.68, Math.sin(sa) * 0.346);
+      pod.rotation.z = Math.PI * 0.5;
+      pod.rotation.y = -sa;
+      rover.add(pod);
+      sonarPods.push(pod);
+    }
+
+    // Panning Binocular Stereo-Vision Camera Rail atop Pluto's Mast
+    const camHead = new THREE.Group();
+    camHead.position.y = 1.06;
+    rover.add(camHead);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.26, 10), this.mats.darkIron);
+    neck.position.y = -0.04;
+    const stereoBar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.038, 0.045), this.mats.brass);
+    camHead.add(neck, stereoBar);
+    for (const cx of [-0.17, 0.17]) {
+      const camBox = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.085, 0.15), this.mats.darkIron);
+      camBox.position.set(cx, 0.055, 0.03);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.05, 12), this.mats.leydenGlass);
+      lens.rotation.x = Math.PI * 0.5;
+      lens.position.set(cx, 0.055, 0.125);
+      camHead.add(camBox, lens);
+    }
+
+    // 3. Adjacent 1985 Moravec & Elfes Bayesian Sonar Occupancy-Grid Monitor Pedestal
+    const monPed = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.96, 0.36), this.mats.darkIron);
+    monPed.position.set(0.68, 0.57, -0.18);
+    g.add(monPed);
+
+    const mCanvas = document.createElement('canvas');
+    mCanvas.width = 512;
+    mCanvas.height = 320;
+    const mCtx = mCanvas.getContext('2d');
+    mCtx.fillStyle = '#071118';
+    mCtx.fillRect(0, 0, 512, 320);
+    mCtx.strokeStyle = '#d4a64a';
+    mCtx.lineWidth = 5;
+    mCtx.strokeRect(4, 4, 504, 312);
+    mCtx.fillStyle = '#f5d98e';
+    mCtx.font = 'bold 17px "Courier New", monospace';
+    mCtx.fillText('CMU ROVER “PLUTO” · MORAVEC LAB (1983)', 18, 32);
+    mCtx.fillStyle = '#67e8f9';
+    mCtx.font = '13px "Courier New", monospace';
+    mCtx.fillText('BAYESIAN SONAR OCCUPANCY GRID (ELFES 1985)', 18, 56);
+    // Occupancy grid cells (probabilistic empty=cyan, occupied=amber wall perimeter, rover=center)
+    for (let gy = 0; gy < 11; gy++) {
+      for (let gx = 0; gx < 18; gx++) {
+        const border = gy === 0 || gy === 10 || gx === 0 || gx === 17 || (gx === 12 && gy > 5);
+        const center = gx === 7 && gy === 5;
+        mCtx.fillStyle = center
+          ? '#4ade80'
+          : border
+            ? '#fbbf24'
+            : (gx + gy) % 3 === 0
+              ? 'rgba(56, 189, 248, 0.30)'
+              : 'rgba(15, 118, 110, 0.18)';
+        mCtx.fillRect(24 + gx * 25.5, 72 + gy * 17.5, 22, 14);
+      }
+    }
+    mCtx.fillStyle = '#fde68a';
+    mCtx.font = 'bold 13px "Courier New", monospace';
+    mCtx.fillText('24-PING POLAROID RING · STEREO BASELINE 34cm', 18, 294);
+
+    const mTex = new THREE.CanvasTexture(mCanvas);
+    mTex.colorSpace = THREE.SRGBColorSpace;
+    const mMat = new THREE.MeshStandardMaterial({
+      map: mTex,
+      emissive: '#ffffff',
+      emissiveMap: mTex,
+      emissiveIntensity: 0.52,
+      roughness: 0.34,
+    });
+    const monFace = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.31), mMat);
+    monFace.position.set(0.68, 0.84, 0.018);
+    g.add(monFace);
+
+    const sweeps = [
+      'CMU PLUTO ROVER (1983 · POLAROID SONAR SWEEP) — Twelve gold-foil ultrasonic transducers fire sequentially around the cylinder, updating Moravec & Elfes’s probabilistic occupancy grid of Room A7C.',
+      'SLIDING STEREO-CAMERA CORRELATION — Binocular CCD mast pans ±32° to match 9×9 feature patches, computing obstacle range before omnidirectional wheel assemblies creep 40 cm forward.',
+      'ARCHIVAL FIELD LOG (PORTER HALL -> SCHENLEY PARK, 1984) — “Rover navigated 12 meters around basement lab chairs at 2 meters per hour while VAX-11/780 crunched stereo frames over umbilical coax.”',
+      '11,984 AD AUTONOMOUS CUSTODIAN MODE — Pluto’s sonar grid faithfully marks three spilled chalk clusters, an overturned mop bucket, and zero human footsteps in Porter West Bay.',
+    ];
+    let sweepIdx = 0;
+    let pingWave = 0;
+
+    animators.push((t, dt) => {
+      pingWave = Math.max(0, pingWave - dt * 1.1);
+      rover.rotation.y = 0.45 * Math.sin(t * 0.42) + pingWave * 0.6;
+      camHead.rotation.y = 0.55 * Math.sin(t * 1.15);
+      const activePod = Math.floor((t * 14.0) % sonarPods.length);
+      for (let i = 0; i < sonarPods.length; i++) {
+        const hot = pingWave > 0 && i === activePod;
+        sonarPods[i].scale.setScalar(hot ? 1.45 : 1.0);
+      }
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.05,
+      z,
+      radius: 2.9,
+      inspectObj: g,
+      label: 'Ping CMU Pluto Rover Sonar Ring (1983)',
+      action: (sound) => {
+        const msg = sweeps[sweepIdx % sweeps.length];
+        sweepIdx++;
+        pingWave = 1.4;
+        if (sound.playPolaroidSonarSweep) sound.playPolaroidSonarSweep();
+        else sound.playClockTick();
+        return msg;
       },
     });
 
