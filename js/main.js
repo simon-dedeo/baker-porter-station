@@ -5,11 +5,11 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=108';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=108';
-import { SteampunkPropSystem } from './steampunk.js?v=108';
+import { SteampunkPropSystem } from './steampunk.js?v=109';
 import { SoundEngine } from './audio.js?v=107';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=93';
-import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=108';
+import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=109';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;

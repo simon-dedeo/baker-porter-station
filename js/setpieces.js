@@ -1956,12 +1956,14 @@ export class SetpieceBuilder {
         // Rolled architectural blueprint tubes with brass end-caps + loose schematics & brass caliper/wrench
         for (let t = 0; t < 2; t++) {
           const tube = new THREE.Mesh(this._blueprintTubeGeo, t === 0 ? this._sharedBlueprintTubeMat : this.mats.cardboard);
+          tube.rotation.order = 'YXZ';
           tube.rotation.z = Math.PI * 0.5;
-          tube.rotation.y = (t - 0.5) * 0.42 + (rand() - 0.5) * 0.2;
-          tube.position.set((t - 0.5) * 0.08, 0.042 + t * 0.034, (t - 0.5) * 0.12);
+          tube.rotation.y = (t - 0.5) * 0.18 + (rand() - 0.5) * 0.10;
+          tube.position.set((t - 0.5) * 0.04, 0.042, (t - 0.5) * 0.11);
           dg.add(tube);
           for (const endS of [-0.36, 0.36]) {
             const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.039, 0.022, 10), this.mats.brass);
+            cap.rotation.order = 'YXZ';
             cap.rotation.z = Math.PI * 0.5;
             cap.rotation.y = tube.rotation.y;
             cap.position.set(

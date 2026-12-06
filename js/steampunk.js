@@ -2,7 +2,7 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=108';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=108';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=109';
 import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=108';
 import { zetaCritical } from './zeta.js?v=25';
 
@@ -4516,24 +4516,29 @@ export class SteampunkPropSystem {
         withEraser: false,
       });
     } else {
-      // Rolled blueprint tube + scattered 80-column punch cards & brass thermos
-      const tube = new THREE.Mesh(this.setpieces._blueprintTubeGeo, this.setpieces._sharedBlueprintTubeMat);
-      tube.rotation.z = Math.PI * 0.5;
-      tube.rotation.y = 0.22;
-      tube.position.set(-0.04, 0.044, -0.06);
-      g.add(tube);
+      // Tied manila archive portfolio, scattered 80-column IBM punch cards & upright brass thermos
+      const folder = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.032, 0.23), this.mats.cardboard);
+      folder.position.set(-0.14, 0.028, -0.04);
+      folder.rotation.y = 0.18;
+      const notebook = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.036, 0.15), this.mats.bookBlue);
+      notebook.position.set(-0.12, 0.062, -0.03);
+      notebook.rotation.y = -0.14;
+      g.add(folder, notebook);
+
       for (let c = 0; c < 8; c++) {
         const card = new THREE.Mesh(new THREE.PlaneGeometry(0.185, 0.082), this.setpieces._sharedManilaMat);
         card.rotation.x = -Math.PI * 0.5;
         card.rotation.z = rand() * Math.PI * 2;
-        card.position.set(-0.32 + rand() * 0.72, 0.023 + c * 0.0015, 0.02 + rand() * 0.30);
+        card.position.set(-0.28 + rand() * 0.68, 0.023 + c * 0.0015, 0.04 + rand() * 0.28);
         g.add(card);
       }
-      const thermos = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.24, 10), this.mats.brass);
-      thermos.rotation.z = Math.PI * 0.5;
-      thermos.rotation.y = -0.62;
-      thermos.position.set(0.26, 0.048, -0.02);
-      g.add(thermos);
+
+      // Upright stainless/brass vacuum thermos with copper cup lid standing beside the baseboard
+      const thermos = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.046, 0.22, 12), this.mats.mercury);
+      thermos.position.set(0.28, 0.11, -0.06);
+      const thermosCap = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.045, 0.055, 12), this.mats.copper);
+      thermosCap.position.set(0.28, 0.245, -0.06);
+      g.add(thermos, thermosCap);
     }
 
     group.add(g);
