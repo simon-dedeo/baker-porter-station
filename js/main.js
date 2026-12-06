@@ -4,11 +4,11 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=121';
-import { SteampunkPropSystem } from './steampunk.js?v=121';
+import { BuildingEngine } from './building.js?v=122';
+import { SteampunkPropSystem } from './steampunk.js?v=122';
 import { SoundEngine } from './audio.js?v=121';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
-import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=121';
+import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=122';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
@@ -137,10 +137,10 @@ class BakerPorterGame {
     this.savedTraveler = readTravelerCookie();
     this.liftFloors = {
       baker_east: '1',
-      porter_west: '2',
+      porter_west: '1',
       adamson_lift: '1',
-      ...(this.savedTraveler?.lp && typeof this.savedTraveler.lp === 'object' ? this.savedTraveler.lp : {}),
     };
+    this._liftSummons = new Map();
     this.isReturningTraveler = Boolean(this.savedTraveler && Number(this.savedTraveler.n || 0) >= 1);
     this.travelerVisits = Number(this.savedTraveler?.n || 0);
     this.travelerName = String(this.savedTraveler?.nm || '').replace(/[\r\n\t]/g, ' ').trim().slice(0, 28);
@@ -162,6 +162,14 @@ class BakerPorterGame {
         if (this.sound?.playHarmonicChord) this.sound.playHarmonicChord(1);
       }
       this._updateAtmosphere(0, true);
+    });
+    this.collab.onLiftSync((lifts) => {
+      if (!lifts || typeof lifts !== 'object') return;
+      for (const [lid, fl] of Object.entries(lifts)) {
+        if (!lid || !fl) continue;
+        this.liftFloors[lid] = fl;
+        if (this.props?.setLiftFloor) this.props.setLiftFloor(lid, fl);
+      }
     });
     this._activeChalkBoardId = null;
     this._chalkState = {
@@ -386,7 +394,7 @@ class BakerPorterGame {
     this.foundLetters.clear();
     this.activeRelays.clear();
     this._visitedRooms.clear();
-    this.liftFloors = { baker_east: '1', porter_west: '2', adamson_lift: '1' };
+    this.liftFloors = { baker_east: '1', porter_west: '1', adamson_lift: '1' };
     if (this.props) {
       this.props.liftFloors = { ...this.liftFloors };
     }
@@ -542,11 +550,11 @@ class BakerPorterGame {
       this.building = new BuildingEngine(this.world, this.textures, { maxLights: this.isTouch ? 6 : 16 });
       this.props = new SteampunkPropSystem(this.world, this.building, this.textures, this.collab);
       this.props.buildGlobalEvaPod4(this.scene);
-      // Validate saved lift floors against real lift stops and sync into prop system
+      // All lifts default to Floor 1 (and sync live from the station relay on connect)
       for (const lf of (this.world.lifts || [])) {
         const cur = this.liftFloors[lf.id];
         if (!lf.stops.some((s) => s.floor === cur)) {
-          this.liftFloors[lf.id] = lf.id === 'porter_west' ? '2' : '1';
+          this.liftFloors[lf.id] = '1';
         }
         this.props.setLiftFloor(lf.id, this.liftFloors[lf.id]);
       }
@@ -1437,11 +1445,68 @@ class BakerPorterGame {
     return this.liftFloors?.[liftId] || '1';
   }
 
-  setLiftFloor(liftId, floorId, persist = true) {
+  setLiftFloor(liftId, floorId, persist = true, broadcast = true) {
     if (!liftId || !floorId) return;
     this.liftFloors[liftId] = floorId;
     if (this.props?.setLiftFloor) this.props.setLiftFloor(liftId, floorId);
+    if (broadcast && this.collab?.setSharedLiftFloor) {
+      this.collab.setSharedLiftFloor(liftId, floorId);
+    }
     if (persist) this._saveTravelerCookie();
+  }
+
+  isLiftSummoning(liftId) {
+    return this._liftSummons.has(liftId);
+  }
+
+  callLift(liftId, targetFloor, elevDoor = null, manual = false) {
+    if (!liftId || !targetFloor) return;
+    const lift = this.world?.lifts?.find((l) => l.id === liftId);
+    if (!lift) return;
+    const curFloor = this.getLiftFloor(liftId);
+    if (curFloor === targetFloor) {
+      if (manual) {
+        this.sound?.playLiftBell?.();
+        if (elevDoor) {
+          elevDoor.forceClosedUntil = 0;
+          elevDoor.targetOpen = 1;
+          elevDoor.openAmount = Math.max(elevDoor.openAmount, 0.35);
+        }
+        this.showToast(`${lift.name} doors open — step inside the cab to select a floor.`);
+      }
+      return;
+    }
+    if (this._liftSummons.has(liftId)) return;
+
+    const fromIdx = Math.max(0, lift.stops.findIndex((s) => s.floor === curFloor));
+    const toIdx = Math.max(0, lift.stops.findIndex((s) => s.floor === targetFloor));
+    const hops = Math.max(1, Math.abs(toIdx - fromIdx));
+    const travelMs = 850 + hops * 550;
+
+    if (this.props) {
+      if (!this.props._liftSummonTargets) this.props._liftSummonTargets = {};
+      this.props._liftSummonTargets[liftId] = targetFloor;
+    }
+    if (this.sound?.playLiftCallTravel) this.sound.playLiftCallTravel(travelMs / 1000);
+    else this.sound?.playLeverClunk?.();
+    this.showToast(`Calling ${lift.name} from Floor ${curFloor}…`);
+
+    const timer = setTimeout(() => {
+      this._liftSummons.delete(liftId);
+      if (this.props?._liftSummonTargets) delete this.props._liftSummonTargets[liftId];
+      this.setLiftFloor(liftId, targetFloor, true, true);
+      if (this.activeFloorId === targetFloor) {
+        this.sound?.playLiftBell?.();
+        const doorObj = elevDoor || this.activeBuilding?.doors?.find((d) => d.isElevator && d.liftId === liftId);
+        if (doorObj) {
+          doorObj.forceClosedUntil = 0;
+          doorObj.targetOpen = 1;
+          doorObj.openAmount = Math.max(doorObj.openAmount, 0.35);
+        }
+        this.showToast(`${lift.name} arrived at Floor ${targetFloor} — step inside!`);
+      }
+    }, travelMs);
+    this._liftSummons.set(liftId, { targetFloor, timer });
   }
 
   async dropDown380ElevatorShaft() {
@@ -1489,18 +1554,18 @@ class BakerPorterGame {
 
   _isValid380CabRoofOrPodPos(px, pz) {
     const parked = this.getLiftFloor('porter_west');
-    const maxCabZ = parked === '2' ? -5.58 : -6.40;
-    // 1. Walkable copper-and-iron elevator cab roof inside shaft 380
-    if (px >= -104.46 && px <= -102.54 && pz >= -8.96 && pz <= maxCabZ) {
+    const maxCabZ = parked === '2' ? -6.12 : -6.46;
+    // 1. Walkable copper-and-iron elevator cab roof inside shaft 380 (>= 0.34m from shaft walls -> zero camera clipping!)
+    if (px >= -104.32 && px <= -102.68 && pz >= -8.88 && pz <= maxCabZ) {
       return true;
     }
     // 2. When Porter West Lift is parked on Floor 1 AND EVA Pod 4 is docked at Bay 4,
-    // its roof aligns flush with the Pod Bay 4 umbilical airlock door (z = -9.18) and spherical cabin!
+    // its roof aligns flush with the 1.18m Pod Bay 4 umbilical airlock door (z = -9.18) and spherical cabin!
     if (parked === '1' && this.props?.evaPodState?.status === 0) {
-      if (px >= -103.85 && px <= -103.17 && pz >= -10.80 && pz <= -8.80) {
+      if (px >= -103.82 && px <= -103.20 && pz >= -10.80 && pz <= -8.78) {
         return true;
       }
-      if (pz >= -12.14 && Math.hypot(px + 103.51, pz + 11.38) <= 0.94) {
+      if (pz >= -11.96 && Math.hypot(px + 103.51, pz + 11.34) <= 0.84) {
         return true;
       }
     }
@@ -1643,10 +1708,14 @@ class BakerPorterGame {
     this.showToast('EVA Pod 4 detached! Fly around Baker–Porter Hall (WASD + Space/Z + Mouse). Return to Pod Bay 4 (or press [H]) and press [E] to dock.');
   }
 
-  dockAndExitEvaPod() {
+  dockAndExitEvaPod(force = false) {
     if (!this.podFlight.active || !this.props) return;
     const st = this.props.evaPodState;
     const hm = this.props.evaPodHome;
+    if (!force && Math.hypot(st.x - hm.x, st.y - hm.y, st.z - hm.z) > 4.2) {
+      this.showToast('Fly closer to Pod Bay 4 (or press [H] Fly Home) to engage the docking ring.');
+      return;
+    }
 
     this.podFlight.active = false;
     this.podFlight.autoHome = false;
@@ -1770,7 +1839,7 @@ class BakerPorterGame {
       const dist = Math.hypot(dx, dy, dz);
       const totalRem = Math.hypot(px - hm.x, py - hm.y, pz - hm.z);
       if (totalRem <= 0.48) {
-        this.dockAndExitEvaPod();
+        this.dockAndExitEvaPod(true);
         return true;
       }
       if (dist > 1e-4) {
@@ -3615,11 +3684,12 @@ class BakerPorterGame {
           curZ = sz;
         }
         // When Porter West Lift is parked on Floor 2, its roof is only 0.68m below the Room 380 sill,
-        // allowing you to step back south onto the Floor 3 inspection ledge!
-        if (this.getLiftFloor('porter_west') === '2' && curZ > -6.16) {
+        // allowing you to step back south onto the Floor 3 inspection ledge without clipping the door jambs!
+        if (this.getLiftFloor('porter_west') === '2' && curZ > -6.20) {
           this._on380CabRoof = false;
           this._roofFallVel = 0;
           this._roofAirborne = false;
+          curZ = -6.14;
         }
       } else {
         for (let step = 0; step < subSteps; step++) {
@@ -3776,8 +3846,8 @@ class BakerPorterGame {
     ) {
       this._on380CabRoof = true;
       this._roofFallVel = 0;
-      this.pos.x = Math.max(-104.46, Math.min(-102.54, this.pos.x));
-      this.pos.z = Math.max(-8.94, Math.min(-6.44, this.pos.z));
+      this.pos.x = Math.max(-104.32, Math.min(-102.68, this.pos.x));
+      this.pos.z = Math.max(-8.86, Math.min(-6.48, this.pos.z));
       const parked = this.getLiftFloor('porter_west');
       const roofEyeY = this.building.getFloorY(parked, -103.51) + 3.72 + EYE_HEIGHT;
       this._roofAirborne = this.pos.y > roofEyeY + 0.35;
@@ -3830,6 +3900,10 @@ class BakerPorterGame {
           door.liftId &&
           this.getLiftFloor(door.liftId) !== this.activeFloorId &&
           !(this.currentRoom && this.currentRoom.spaceType === 'elevator');
+        // Automatically summon the lift with a brief wait whenever a visitor walks up to a closed lift door!
+        if (liftAway && d < 2.15 && !forceShut && !this._liftSummons.has(door.liftId)) {
+          this.callLift(door.liftId, this.activeFloorId, door, false);
+        }
         door.targetOpen = (!forceShut && !liftAway && d < (door.isElevator ? 2.15 : 2.25)) ? 1 : 0;
         if (door.targetOpen === 1 && !door.slid && door.openAmount < 0.1) {
           door.slid = true;
@@ -4123,6 +4197,12 @@ class BakerPorterGame {
       const walkY = this.pos.y + bobY;
       const walkZ = this.pos.z;
       const st = this.inspectState;
+
+      const wantNear = (this._on380CabRoof || this.podFlight.active) ? 0.10 : 0.28;
+      if (!st.active && !st.closing && Math.abs(this.camera.near - wantNear) > 0.01) {
+        this.camera.near = wantNear;
+        this.camera.updateProjectionMatrix();
+      }
 
       if (st.active || st.closing) {
         const targetBlend = st.active ? 1.0 : 0.0;

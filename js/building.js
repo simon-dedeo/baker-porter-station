@@ -3473,8 +3473,8 @@ export class BuildingEngine {
         // 2. Smooth Sphere-vs-Exterior-Wall-Segment Sliding
         if (ny < slabBot - 1.35 || ny > slabTop + 1.35) continue;
         const inDockSlot =
-          Math.abs(nx - POD_HOME_X) <= 0.78 &&
-          Math.abs(ny - POD_HOME_Y) <= 0.95 &&
+          Math.abs(nx - POD_HOME_X) <= 0.62 &&
+          Math.abs(ny - POD_HOME_Y) <= 0.72 &&
           nz <= POD_HOME_Z + 0.04;
         const segs = wallMap.get(fid) || [];
         for (let i = 0; i < segs.length; i++) {

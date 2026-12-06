@@ -400,7 +400,7 @@ export class SteampunkPropSystem {
     this.builtFloors = new Map();
     this.liftFloors = {
       baker_east: '1',
-      porter_west: '2',
+      porter_west: '1',
       adamson_lift: '1',
     };
 
@@ -950,9 +950,12 @@ export class SteampunkPropSystem {
       this._buildRollingChalkboard(118.4, yAt(118.4), -4.85, 0.18, 0, group, animators, interactables);
       this._buildTeaSamovarCart(121.0, yAt(121.0), -3.35, 0.25, group, animators, interactables);
 
-      // Freestanding brass lobby easel displaying the "Making Math" course poster beside Advising (angled toward the East Entrance)
-      this._buildMakingMathPoster(143.45, yAt(143.45), 0.72, Math.PI - 0.42, 0, true, group, interactables);
-      this._scatterMakingMathFlyers(143.55, yAt(143.55), 0.42, 3, group, rand);
+      // Smaller framed "Making Math" course poster hung flush on the south foyer wall beside Advising (edge 214)
+      this._buildMakingMathPoster(142.10, yAt(142.10), 2.275, Math.PI, 0, false, group, interactables);
+      this._scatterMakingMathFlyers(142.10, yAt(142.10), 1.78, 2, group, rand);
+
+      // Ground-floor vintage green-phosphor CRT display showing live Akdeniz GPU cluster jobs & tok/sec (edge 183)
+      this._buildAkdenizClusterMonitor(142.12, yAt(142.12), -5.66, 0, group, animators, interactables);
     }
 
     // 3. VERTICAL BRASS & IRON LADDERS WITH CEILING & FLOOR HATCHES
@@ -5053,7 +5056,6 @@ export class SteampunkPropSystem {
     callPlate.add(callBtn);
     g.add(callPlate);
 
-    let summoning = false;
     let curNeedleAng = needleAng;
     interactables.push({
       x: callX + nx * 0.16,
@@ -5063,51 +5065,20 @@ export class SteampunkPropSystem {
       corrOnly: true,
       cabRoomId: stop.roomId,
       label: `Call ${lift.name}`,
-      getDynamicLabel: () => {
-        const atFloor = this.getLiftFloor(lift.id);
-        if (summoning) return `Summoning ${lift.name}…`;
+      getDynamicLabel: (game) => {
+        const atFloor = game?.getLiftFloor ? game.getLiftFloor(lift.id) : this.getLiftFloor(lift.id);
+        if (game?.isLiftSummoning?.(lift.id)) return `Calling ${lift.name} to Floor ${floorId}…`;
         return atFloor === floorId
           ? `Open ${lift.name}`
           : `Call ${lift.name} (Currently at Floor ${atFloor})`;
       },
       action: (sound, game) => {
-        if (summoning) return null;
-        const curLiftFloor = game?.getLiftFloor ? game.getLiftFloor(lift.id) : this.getLiftFloor(lift.id);
-        if (curLiftFloor === floorId) {
-          sound.playLiftBell();
-          if (elevDoor) {
-            elevDoor.forceClosedUntil = 0;
-            elevDoor.targetOpen = 1;
-            elevDoor.openAmount = Math.max(elevDoor.openAmount, 0.35);
-          }
-          if (game) game.showToast(`${lift.name} doors open — step inside the cab to select a floor.`);
+        if (game?.callLift) {
+          game.callLift(lift.id, floorId, elevDoor, true);
           return null;
         }
-
-        // Lift was left on another floor — summon it physically up/down the hoistway!
-        const fromIdx = Math.max(0, lift.stops.findIndex((s) => s.floor === curLiftFloor));
-        const toIdx = Math.max(0, lift.stops.findIndex((s) => s.floor === floorId));
-        const hops = Math.max(1, Math.abs(toIdx - fromIdx));
-        const travelMs = 520 + hops * 420;
-        summoning = true;
-        if (sound.playLiftCallTravel) sound.playLiftCallTravel(travelMs / 1000);
-        else sound.playLeverClunk();
-        if (game) game.showToast(`Summoning ${lift.name} from Floor ${curLiftFloor}…`);
-
-        setTimeout(() => {
-          summoning = false;
-          if (game?.setLiftFloor) game.setLiftFloor(lift.id, floorId);
-          else this.setLiftFloor(lift.id, floorId);
-          sound.playLiftBell();
-          if (elevDoor) {
-            elevDoor.forceClosedUntil = 0;
-            elevDoor.targetOpen = 1;
-            elevDoor.openAmount = Math.max(elevDoor.openAmount, 0.35);
-          }
-          if (game && game.activeFloorId === floorId) {
-            game.showToast(`${lift.name} arrived at Floor ${floorId} — step inside!`);
-          }
-        }, travelMs);
+        this.setLiftFloor(lift.id, floorId);
+        sound.playLiftBell();
         return null;
       },
     });
@@ -5260,8 +5231,10 @@ export class SteampunkPropSystem {
     g.add(intDial.dg);
 
     animators.push((t, dt) => {
-      const goalAng = summoning ? getAngleForFloor(floorId) : getAngleForFloor(this.getLiftFloor(lift.id));
-      curNeedleAng += (goalAng - curNeedleAng) * Math.min(1, dt * (summoning ? 2.6 : 6.5));
+      const targetFl = this._liftSummonTargets?.[lift.id] || this.getLiftFloor(lift.id);
+      const isMoving = Boolean(this._liftSummonTargets?.[lift.id]);
+      const goalAng = getAngleForFloor(targetFl);
+      curNeedleAng += (goalAng - curNeedleAng) * Math.min(1, dt * (isMoving ? 2.4 : 6.5));
       const wob = Math.sin(t * 1.8) * 0.012;
       extDial.pivot.rotation.z = curNeedleAng + wob;
       intDial.pivot.rotation.z = curNeedleAng + wob;
@@ -5308,14 +5281,15 @@ export class SteampunkPropSystem {
     const y3 = yAt(cx);
     const y2 = this.building.getFloorY('2', cx);
     const y1 = this.building.getFloorY('1', cx);
+    const yA = this.building.getFloorY('A', cx);
     const localRoofY = 3.72; // Cab roof surface above cab floor (when lift is on Floor 1, y1 + 3.72 = y2 - 0.68m!)
     const podFloorY = y1 + localRoofY; // Exact elevation of Floor-1 cab roof -> flush walk-in to Pod Bay 4!
     const yTop = y3 + 0.08;
-    const yBot = y3 - 13.45; // below Level A
+    const yBot = yA - 0.90; // full hoistway pit below Level A
 
     const g = new THREE.Group();
 
-    // 1. Continuous 3-story hoistway shaft walls — WITH a crisp 1.04m × 1.96m airlock doorway cut into the
+    // 1. Continuous 3-story hoistway shaft walls — WITH a crisp 1.18m × 1.96m airlock doorway cut into the
     // NORTH exterior shaft wall (z = -9.18) at podFloorY (Floor 2 height) leading out to the Kubrick 2001 EVA Pod!
     const shaftDepth = yTop - yBot;
     const shaftMidY = (yTop + yBot) * 0.5;
@@ -5329,9 +5303,19 @@ export class SteampunkPropSystem {
       g.add(w);
     }
 
-    // 4-piece non-overlapping north shaft wall around Pod Airlock Opening [-104.03..-102.99, podFloorY..podFloorY+1.96]
+    // Solid shaft pit floor & twin coiled steel hydraulic buffers below Level A
+    const pitFloor = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.12, 3.04), this.mats.darkIron);
+    pitFloor.position.set(-103.51, yBot, -7.68);
+    g.add(pitFloor);
+    for (const bx of [-104.02, -103.00]) {
+      const buf = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.72, 12), this.mats.steel);
+      buf.position.set(bx, yBot + 0.42, -7.68);
+      g.add(buf);
+    }
+
+    // 4-piece non-overlapping north shaft wall around Pod Airlock Opening [-104.10..-102.92, podFloorY..podFloorY+1.96]
     const sx0 = -104.88, sx1 = -102.14;
-    const px0 = -104.03, px1 = -102.99;
+    const px0 = -104.10, px1 = -102.92;
     const py0 = podFloorY, py1 = podFloorY + 1.96;
     const northPanels = [
       [(sx0 + sx1) * 0.5, (py1 + yTop) * 0.5, sx1 - sx0, yTop - py1], // above airlock
@@ -5346,13 +5330,38 @@ export class SteampunkPropSystem {
       g.add(np);
     }
 
-    // Closed bronze rear hoistway door silhouettes visible on Floor 2 & Floor 1 south shaft wall
-    for (const fy of [y2, y1]) {
+    // Closed bronze rear hoistway doors + stenciled level markers on Floor 2, Floor 1, and Level A
+    // so looking down from Floor 3 unmistakably shows shaft depth all the way to the parked elevator!
+    for (const [fy, flLbl] of [[y2, 'FLOOR 2'], [y1, 'FLOOR 1'], [yA, 'LEVEL A']]) {
       const sill = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.08, 0.12), this.mats.brass);
       sill.position.set(-103.64, fy + 0.04, -6.24);
       const rearDoors = new THREE.Mesh(new THREE.BoxGeometry(1.36, 2.48, 0.05), this.mats.copper);
       rearDoors.position.set(-103.64, fy + 1.28, -6.23);
       g.add(sill, rearDoors);
+
+      const fc = document.createElement('canvas');
+      fc.width = 256;
+      fc.height = 96;
+      const fctx = fc.getContext('2d');
+      fctx.fillStyle = '#181410';
+      fctx.fillRect(0, 0, 256, 96);
+      fctx.strokeStyle = '#e5a922';
+      fctx.lineWidth = 4;
+      fctx.strokeRect(4, 4, 248, 88);
+      fctx.fillStyle = '#fde68a';
+      fctx.font = 'bold 42px "Courier New", monospace';
+      fctx.textAlign = 'center';
+      fctx.textBaseline = 'middle';
+      fctx.fillText(flLbl, 128, 50);
+      const fTex = new THREE.CanvasTexture(fc);
+      fTex.colorSpace = THREE.SRGBColorSpace;
+      const flSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.92, 0.34),
+        new THREE.MeshStandardMaterial({ map: fTex, emissive: '#ffffff', emissiveMap: fTex, emissiveIntensity: 0.38, roughness: 0.45 })
+      );
+      flSign.position.set(-102.23, fy + 2.25, -7.65);
+      flSign.rotation.y = -Math.PI * 0.5;
+      g.add(flSign);
     }
 
     // Riveted brass-and-iron hazard toe-curb along the walkable z = -6.22 inspection sill edge
@@ -5404,9 +5413,11 @@ export class SteampunkPropSystem {
     }
     const upperShaftLight = new THREE.PointLight('#ffd58c', 2.15, 14.0, 1.35);
     upperShaftLight.position.set(-103.51, y3 + 1.95, -7.15);
-    const midShaftLight = new THREE.PointLight('#ffd58c', 1.85, 14.0, 1.35);
+    const midShaftLight = new THREE.PointLight('#ffd58c', 1.95, 14.0, 1.35);
     midShaftLight.position.set(-103.51, podFloorY + 1.45, -8.35);
-    g.add(upperShaftLight, midShaftLight);
+    const lowerShaftLight = new THREE.PointLight('#ffcf86', 1.85, 14.0, 1.35);
+    lowerShaftLight.position.set(-103.51, y1 - 0.85, -7.55);
+    g.add(upperShaftLight, midShaftLight, lowerShaftLight);
 
     // 4. Fixed Pod Bay 4 Umbilical Airlock Collar & Vacuum Safety Door on the North Shaft Wall!
     // (The spherical Kubrick 2001 EVA Pod 4 vehicle itself lives globally in scene via buildGlobalEvaPod4
@@ -5451,14 +5462,11 @@ export class SteampunkPropSystem {
       cabGrp.add(cX, cZ);
     }
 
-    // Hinged emergency hatch cover propped open on the west edge so north walk-off to Pod Bay 4 is wide open!
-    const hatchCover = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.86, 0.90), this.mats.brass);
-    hatchCover.position.set(hx0 - 0.08, localRoofY + 0.46, hatchMidZ);
-    hatchCover.rotation.z = 0.22;
-    const stayRod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.54, 8), this.mats.steel);
-    stayRod.position.set(hx0 + 0.10, localRoofY + 0.28, hz1 - 0.06);
-    stayRod.rotation.z = -0.48;
-    cabGrp.add(hatchCover, stayRod);
+    // Low-profile hinged emergency hatch cover folded back flat against the west cheek beam (zero camera clipping!)
+    const hatchCover = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.56, 0.86), this.mats.brass);
+    hatchCover.position.set(hx0 - 0.20, localRoofY + 0.17, hatchMidZ);
+    hatchCover.rotation.z = 1.15;
+    cabGrp.add(hatchCover);
 
     const cabWallH = localRoofY - 0.08;
     for (const [wx, wz, ww, wd] of [
@@ -5500,25 +5508,31 @@ export class SteampunkPropSystem {
     };
     interactables.push(hatchInteract);
 
-    const syncCabElevation = () => {
+    let curCabY = this.building.getFloorY(this.getLiftFloor('porter_west'), cx);
+    const syncCabElevation = (dt = 0) => {
       const parkedFloor = this.getLiftFloor('porter_west');
-      const cabFloorY = this.building.getFloorY(parkedFloor, cx);
-      cabGrp.position.y = cabFloorY;
-      hatchInteract.y = cabFloorY + localRoofY + 0.45;
-      const crossTopY = cabFloorY + localRoofY + 0.12;
+      const goalCabY = this.building.getFloorY(parkedFloor, cx);
+      if (dt > 0) {
+        curCabY += (goalCabY - curCabY) * Math.min(1, dt * 4.5);
+      } else {
+        curCabY = goalCabY;
+      }
+      cabGrp.position.y = curCabY;
+      hatchInteract.y = curCabY + localRoofY + 0.45;
+      const crossTopY = curCabY + localRoofY + 0.12;
       const cLen = Math.max(0.4, sheaveY - crossTopY);
       const cMid = (sheaveY + crossTopY) * 0.5;
       for (const cb of cables) {
         cb.scale.y = cLen;
         cb.position.y = cMid;
       }
-      const dropFrom2 = y2 - cabFloorY;
+      const dropFrom2 = y2 - curCabY;
       counterWeight.position.y = (y3 - 6.80) + dropFrom2 * 0.72;
     };
-    syncCabElevation();
+    syncCabElevation(0);
 
-    animators.push((t) => {
-      syncCabElevation();
+    animators.push((t, dt) => {
+      syncCabElevation(dt || 0.016);
       sheaveWheel.rotation.x = Math.sin(t * 0.7) * 0.05;
     });
 
@@ -5540,7 +5554,7 @@ export class SteampunkPropSystem {
 
     const collarLen = 0.96;
     const collarMidZ = wallZ - collarLen * 0.5;
-    const doorW = 1.04;
+    const doorW = 1.18;
     const doorH = 1.96;
 
     // Beveled white Discovery pressure hatch frame on the shaft wall (+32 mm proud of z = -9.18)
@@ -8036,35 +8050,36 @@ export class SteampunkPropSystem {
     return this._mathFlyerMats[variant % 2];
   }
 
-  // Framed "MAKING MATH" course poster: wall-mounted, or on a freestanding brass easel
+  // Framed "MAKING MATH" course poster: compact wall-mounted poster (0.56 × 0.745m) or easel
   _buildMakingMathPoster(x, y, z, yaw, variant, standing, group, interactables) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
-    const W = 0.96, H = 1.275; // keeps the 512x680 poster aspect
-    const cy = 1.55;
+    const W = standing ? 0.88 : 0.56;
+    const H = standing ? 1.17 : 0.745; // preserves exact 512x680 poster aspect ratio
+    const cy = standing ? 1.52 : 1.56;
     if (standing) {
-      for (const sx of [-0.4, 0.4]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 2.2, 8), this.mats.brass);
-        leg.position.set(sx, 1.04, -0.06);
+      for (const sx of [-0.36, 0.36]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 2.1, 8), this.mats.brass);
+        leg.position.set(sx, 1.02, -0.06);
         leg.rotation.x = -0.1;
         g.add(leg);
       }
-      const back = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 2.0, 8), this.mats.brass);
-      back.position.set(0, 0.95, -0.42);
+      const back = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.024, 1.9, 8), this.mats.brass);
+      back.position.set(0, 0.93, -0.40);
       back.rotation.x = 0.3;
       g.add(back);
-      const ledge = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.05, 0.12), this.mats.brass);
-      ledge.position.set(0, cy - H * 0.5 - 0.06, 0.0);
+      const ledge = new THREE.Mesh(new THREE.BoxGeometry(W + 0.10, 0.045, 0.11), this.mats.brass);
+      ledge.position.set(0, cy - H * 0.5 - 0.05, 0.0);
       g.add(ledge);
     }
     const tilt = standing ? -0.1 : 0;
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, H + 0.1, 0.035), this.mats.mahogany);
-    frame.position.set(0, cy, standing ? 0.02 : 0.02);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(W + 0.075, H + 0.075, 0.028), this.mats.mahogany);
+    frame.position.set(0, cy, 0.018);
     frame.rotation.x = tilt;
     g.add(frame);
     const poster = new THREE.Mesh(new THREE.PlaneGeometry(W, H), this._mathFlyerMat(variant));
-    poster.position.set(0, cy, standing ? 0.04 : 0.042);
+    poster.position.set(0, cy, 0.036);
     poster.rotation.x = tilt;
     g.add(poster);
     if (standing) {
@@ -8075,13 +8090,270 @@ export class SteampunkPropSystem {
       g.add(backPoster);
     }
     interactables.push({
-      x, y: y + 1.4, z, radius: 2.4,
+      x, y: y + cy, z, radius: 2.35,
+      inspectObj: g,
       label: 'Read Course Poster (Making Math)',
       action: (sound) => {
         sound.playPageTurn();
         return 'MAKING MATH: The Cognitive Science of Mathematics — "what do the Riemannians want?" 88-383 / 88-783 · Dr. Amritpal Singh · MW 11:00–12:20.';
       },
     });
+    group.add(g);
+  }
+
+  /**
+   * Floor 1 Ground Entrance Foyer (Room 176 North Wall, edge 183):
+   * Vintage 1970s/1980s DEC/Tektronix green-phosphor CRT display showing live GPU cluster
+   * queues (NCSA DeltaAI, ORCHARD, NRP Nautilus) and token throughput (tok/sec) from akdeniz,
+   * auto-refreshing every 5 minutes!
+   */
+  _buildAkdenizClusterMonitor(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Brushed dark-iron / aluminum retro CRT chassis + brass wall-mount brackets
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.96, 0.22), this.mats.darkIron);
+    chassis.position.set(0, 1.62, 0.11);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.88, 0.045), this.mats.brass);
+    bezel.position.set(0, 1.62, 0.222);
+    const recess = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.78, 0.024), this.mats.darkIron);
+    recess.position.set(0, 1.62, 0.236);
+    g.add(chassis, bezel, recess);
+
+    // Lower rotary power/contrast knobs + green phosphor power LED
+    for (const kx of [-0.52, -0.38]) {
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.028, 12), this.mats.brass);
+      knob.rotation.x = Math.PI * 0.5;
+      knob.position.set(kx, 1.19, 0.245);
+      g.add(knob);
+    }
+    const pwrLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.014, 8, 6),
+      new THREE.MeshBasicMaterial({ color: '#4ade80' })
+    );
+    pwrLed.position.set(0.54, 1.19, 0.248);
+    g.add(pwrLed);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 768;
+    canvas.height = 480;
+    const ctx = canvas.getContext('2d');
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const scrMat = new THREE.MeshBasicMaterial({ map: tex });
+    const scrMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.20, 0.75), scrMat);
+    scrMesh.position.set(0, 1.62, 0.258);
+    g.add(scrMesh);
+
+    let lastData = null;
+    let lastSummary = 'AKDENIZ GPU CLUSTER MONITOR — Connecting to CMU Laboratory for Social Minds telemetry feed…';
+
+    const fmtTok = (v) => {
+      if (v == null || !Number.isFinite(Number(v))) return '---';
+      const n = Number(v);
+      return n >= 1000 ? `${(n / 1000).toFixed(2)}k` : `${Math.round(n)}`;
+    };
+
+    const renderCrt = (data, statusNote = '') => {
+      // Deep P31 phosphor green-black background + subtle CRT scanlines
+      ctx.fillStyle = '#051008';
+      ctx.fillRect(0, 0, 768, 480);
+      ctx.fillStyle = 'rgba(20, 80, 36, 0.14)';
+      for (let sy = 0; sy < 480; sy += 4) {
+        ctx.fillRect(0, sy, 768, 1);
+      }
+
+      // Outer double-line vintage terminal border
+      ctx.strokeStyle = '#38d968';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(12, 12, 744, 456);
+      ctx.strokeStyle = 'rgba(56, 217, 104, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(18, 18, 732, 444);
+
+      // Header bar
+      ctx.fillStyle = '#10351b';
+      ctx.fillRect(20, 20, 728, 42);
+      ctx.fillStyle = '#86ff9e';
+      ctx.font = 'bold 21px "Courier New", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('AKDENIZ // GPU CLUSTER & TOK/S MONITOR', 32, 48);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 14px "Courier New", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('CMU LAB FOR SOCIAL MINDS', 736, 46);
+
+      // Token Throughput Banner (tok/sec)
+      const tok = data?.tok || null;
+      const tokTotal = tok ? fmtTok(tok.total) : '---';
+      const tokAvg = tok ? fmtTok(tok.avg_24h) : '---';
+      const tokMax = tok ? fmtTok(tok.max_24h) : '---';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#38d968';
+      ctx.font = 'bold 15px "Courier New", monospace';
+      ctx.fillText('TOKEN THROUGHPUT (LIVE):', 32, 92);
+      ctx.fillStyle = '#b9ffca';
+      ctx.font = 'bold 42px "Courier New", monospace';
+      ctx.fillText(`${tokTotal} tok/s`, 32, 138);
+
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = 'bold 16px "Courier New", monospace';
+      ctx.fillText(`24H AVG: ${tokAvg}/s`, 420, 102);
+      ctx.fillText(`24H MAX: ${tokMax}/s`, 420, 128);
+      if (tok?.by && typeof tok.by === 'object') {
+        const parts = Object.entries(tok.by)
+          .filter(([, v]) => Number(v) > 0)
+          .map(([k, v]) => `${k.toUpperCase()}:${fmtTok(v)}`)
+          .slice(0, 3);
+        if (parts.length > 0) {
+          ctx.fillStyle = '#67e8f9';
+          ctx.font = 'bold 14px "Courier New", monospace';
+          ctx.fillText(`ACTIVE: ${parts.join(' · ')}`, 420, 152);
+        }
+      }
+
+      // Divider
+      ctx.strokeStyle = 'rgba(56, 217, 104, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(28, 168); ctx.lineTo(740, 168); ctx.stroke();
+
+      // Cluster Jobs Table
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 16px "Courier New", monospace';
+      ctx.fillText('CLUSTER       RUN(GPU)    WAIT(GPU)     GPU-HRS / BAL', 32, 198);
+      ctx.strokeStyle = 'rgba(56, 217, 104, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(28, 208); ctx.lineTo(740, 208); ctx.stroke();
+
+      const clusters = Array.isArray(data?.clusters) ? data.clusters : [];
+      if (clusters.length === 0) {
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '18px "Courier New", monospace';
+        ctx.fillText(statusNote || 'AWAITING TELEMETRY LINK (proofsandreasons.io/akdeniz)…', 32, 254);
+      } else {
+        clusters.slice(0, 4).forEach((cl, idx) => {
+          const ry = 238 + idx * 36;
+          const cname = (cl.label ? `${cl.name}/${cl.label}` : (cl.name || 'CLUST')).slice(0, 12).padEnd(12, ' ');
+          const runJobs = (cl.jobs?.running?.gpu || 0) + (cl.jobs?.running?.cpu || 0);
+          const runGpus = cl.gpus?.running || 0;
+          const waitJobs = (cl.jobs?.waiting?.gpu || 0) + (cl.jobs?.waiting?.cpu || 0);
+          const waitGpus = cl.gpus?.waiting || 0;
+          const runStr = `${runJobs} (${runGpus}g)`.padEnd(11, ' ');
+          const waitStr = `${waitJobs} (${waitGpus}g)`.padEnd(12, ' ');
+          const balStr = cl.alloc?.balance != null
+            ? `BAL ${Math.round(cl.alloc.balance).toLocaleString()}h`
+            : `${Math.round(cl.hours?.gpu || 0).toLocaleString()} GPUh`;
+          ctx.fillStyle = cl.ok === false ? '#f87171' : (runGpus > 0 ? '#a7ffbe' : '#58d67d');
+          ctx.font = 'bold 17px "Courier New", monospace';
+          ctx.fillText(`${cname}  ${runStr} ${waitStr}  ${balStr}`, 32, ry);
+        });
+      }
+
+      // Divider & Local Akdeniz Workstation GPU Line
+      ctx.strokeStyle = 'rgba(56, 217, 104, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(28, 366); ctx.lineTo(740, 366); ctx.stroke();
+
+      const gpu = data?.gpu || null;
+      ctx.fillStyle = '#67e8f9';
+      ctx.font = 'bold 16px "Courier New", monospace';
+      if (gpu) {
+        const gName = String(gpu.name || 'GPU').replace(/^NVIDIA GeForce /i, '').slice(0, 18);
+        const util = Math.round(Number(gpu.util) || 0);
+        const vUsed = ((Number(gpu.mem_used_mb) || 0) / 1024).toFixed(1);
+        const vTot = ((Number(gpu.mem_total_mb) || 0) / 1024).toFixed(0);
+        const temp = Math.round(Number(gpu.temp) || 0);
+        const pwr = Math.round(Number(gpu.power) || 0);
+        ctx.fillText(`AKDENIZ LOCAL: ${gName} · ${util}% · ${vUsed}/${vTot}GB · ${temp}C · ${pwr}W`, 32, 398);
+      } else {
+        ctx.fillText('AKDENIZ LOCAL: WORKSTATION GPU STANDBY', 32, 398);
+      }
+
+      // Footer timestamp & 5-minute refresh note
+      const stamp = data?.jobsIso || data?.metricsIso || '';
+      const shortStamp = stamp ? String(stamp).replace('T', ' ').slice(0, 19) : 'SYNCING';
+      ctx.fillStyle = '#38d968';
+      ctx.font = 'bold 14px "Courier New", monospace';
+      ctx.fillText(`SRC: akdeniz.html · STAMP: ${shortStamp} · POLL: 5 MIN`, 32, 444);
+
+      tex.needsUpdate = true;
+    };
+
+    renderCrt(null, 'CONNECTING TO AKDENIZ CLUSTER FEED…');
+
+    const refreshAkdeniz = async () => {
+      if (typeof fetch !== 'function') return;
+      let doc = null;
+      try {
+        const res = await fetch('akdeniz', { cache: 'no-store' });
+        if (res.ok) doc = await res.json();
+      } catch (_) {}
+      if (!doc || !doc.ok) {
+        // Fallback for local standalone preview without relay
+        try {
+          const [jr, mr] = await Promise.all([
+            fetch('https://photos.proofsandreasons.io/akdeniz/jobs.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+            fetch('https://photos.proofsandreasons.io/akdeniz/metrics.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          ]);
+          if (jr || mr) {
+            doc = {
+              ok: true,
+              jobsIso: jr?.iso,
+              clusters: jr?.clusters,
+              metricsIso: mr?.iso,
+              tok: mr?.tok,
+              gpu: Array.isArray(mr?.gpu) ? mr.gpu[0] : null,
+            };
+          }
+        } catch (_) {}
+      }
+      if (doc && doc.ok) {
+        lastData = doc;
+        renderCrt(doc);
+        const totalRunGpus = (doc.clusters || []).reduce((s, c) => s + (c.gpus?.running || 0), 0);
+        const totalWaitGpus = (doc.clusters || []).reduce((s, c) => s + (c.gpus?.waiting || 0), 0);
+        const tokTxt = doc.tok ? `${fmtTok(doc.tok.total)} tok/s (24h avg ${fmtTok(doc.tok.avg_24h)}/s)` : 'offline';
+        lastSummary = `AKDENIZ CLUSTER MONITOR (LIVE · 5-MIN POLL) — Throughput: ${tokTxt} · Clusters: ${totalRunGpus} GPUs running, ${totalWaitGpus} GPUs queued across NCSA DeltaAI, ORCHARD & NRP Nautilus.`;
+      } else if (!lastData) {
+        renderCrt(null, 'TELEMETRY LINK STANDBY · RETRYING EVERY 5 MIN');
+      }
+    };
+
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      refreshAkdeniz();
+      if (!this._akdenizTimer) {
+        this._akdenizTimer = setInterval(refreshAkdeniz, 5 * 60 * 1000);
+      }
+    }
+
+    animators.push((t) => {
+      pwrLed.scale.setScalar(0.92 + 0.14 * Math.sin(t * 3.2));
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.62,
+      z: z + 0.25,
+      radius: 2.8,
+      inspectObj: g,
+      label: 'Inspect Akdeniz GPU Cluster Monitor (Live)',
+      customInspect: {
+        fyOffset: 1.62,
+        pitch: -0.02,
+        dist: 1.15,
+        kicker: 'LABORATORY FOR SOCIAL MINDS · LIVE TELEMETRY (5-MIN REFRESH)',
+        title: 'Akdeniz GPU Cluster Jobs & Token Throughput CRT',
+        operateLabel: 'Refresh Telemetry [Space]',
+      },
+      action: (sound) => {
+        if (sound?.playEvaPodTelemetry) sound.playEvaPodTelemetry();
+        else sound.playClockTick();
+        refreshAkdeniz();
+        return lastSummary;
+      },
+    });
+
     group.add(g);
   }
 

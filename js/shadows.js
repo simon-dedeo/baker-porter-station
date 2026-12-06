@@ -827,6 +827,7 @@ export class StationCollabStore {
     this._logListeners = new Set();
     this._boardListeners = new Set();
     this._effectListeners = new Set();
+    this._liftListeners = new Set();
     this._pendingLogs = [];
     this._pendingChalk = [];
     this._selfChalkEchoCredits = new Map();
@@ -890,6 +891,25 @@ export class StationCollabStore {
   onEffectChange(fn) {
     this._effectListeners.add(fn);
     return () => this._effectListeners.delete(fn);
+  }
+
+  onLiftSync(fn) {
+    this._liftListeners.add(fn);
+    return () => this._liftListeners.delete(fn);
+  }
+
+  _emitLiftSync(lifts, fromSelf = false) {
+    for (const fn of this._liftListeners) {
+      try { fn(lifts, fromSelf); } catch (_) {}
+    }
+  }
+
+  setSharedLiftFloor(liftId, floorId) {
+    if (!liftId || !floorId) return false;
+    if (this.shadows && this.shadows.connected) {
+      return this.shadows.sendCollabMessage({ t: 'lift_move', id: liftId, floor: floorId });
+    }
+    return false;
   }
 
   _emitEffect(fx, fromSelf = false) {
@@ -1040,6 +1060,12 @@ export class StationCollabStore {
       };
       this.effects.set(fx.id, entry);
       this._emitEffect(entry, fromSelf);
+      return;
+    }
+
+    if (msg.t === 'lift_sync' && msg.lifts && typeof msg.lifts === 'object') {
+      const fromSelf = Boolean(this.shadows && msg.from && msg.from === this.shadows.selfId);
+      this._emitLiftSync(msg.lifts, fromSelf);
     }
   }
 

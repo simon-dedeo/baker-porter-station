@@ -452,6 +452,13 @@ type Hub struct {
 	podMu sync.Mutex
 	pod   EvaPodState
 
+	liftMu sync.RWMutex
+	lifts  map[string]string
+
+	akMu    sync.Mutex
+	akBody  []byte
+	akAt    time.Time
+
 	peakOnline atomic.Int64
 	lastTickUs atomic.Int64
 	totalMsgs  atomic.Uint64
@@ -474,7 +481,68 @@ func newHub() *Hub {
 			y:      podHomeY,
 			z:      podHomeZ,
 		},
+		lifts: map[string]string{
+			"baker_east":   "1",
+			"porter_west":  "1",
+			"adamson_lift": "1",
+		},
 	}
+}
+
+func isValidLiftFloor(liftID, fl string) bool {
+	switch liftID {
+	case "baker_east":
+		return fl == "A" || fl == "1" || fl == "2" || fl == "3"
+	case "porter_west":
+		return fl == "A" || fl == "1" || fl == "2"
+	case "adamson_lift":
+		return fl == "A" || fl == "1"
+	}
+	return false
+}
+
+func (h *Hub) getLiftSyncFrame(fromID uint16) []byte {
+	h.liftMu.RLock()
+	cp := make(map[string]string, len(h.lifts))
+	for k, v := range h.lifts {
+		cp[k] = v
+	}
+	h.liftMu.RUnlock()
+	msg := map[string]any{
+		"t":     "lift_sync",
+		"lifts": cp,
+	}
+	if fromID != 0 {
+		msg["from"] = fromID
+	}
+	fr, err := encodeCollabJSONFrame(msg)
+	if err != nil {
+		return nil
+	}
+	return fr
+}
+
+func (h *Hub) setLiftFloor(liftID, floorID string, fromID uint16) []byte {
+	if !isValidLiftFloor(liftID, floorID) {
+		return nil
+	}
+	h.liftMu.Lock()
+	if h.lifts == nil {
+		h.lifts = map[string]string{"baker_east": "1", "porter_west": "1", "adamson_lift": "1"}
+	}
+	h.lifts[liftID] = floorID
+	h.liftMu.Unlock()
+	return h.getLiftSyncFrame(fromID)
+}
+
+func (h *Hub) resetLiftsToFloor1() {
+	h.liftMu.Lock()
+	h.lifts = map[string]string{
+		"baker_east":   "1",
+		"porter_west":  "1",
+		"adamson_lift": "1",
+	}
+	h.liftMu.Unlock()
 }
 
 func clampF32(v, lo, hi float32) float32 {
@@ -742,7 +810,12 @@ func (h *Hub) unregister(c *Client) {
 			delete(h.ipCounts, c.ip)
 		}
 	}
+	remaining := len(h.clients)
 	h.mu.Unlock()
+
+	if remaining == 0 {
+		h.resetLiftsToFloor1()
+	}
 
 	if podFr := h.releasePodFromPilot(c.id); len(podFr) > 0 {
 		h.broadcastCollabFrame(podFr)
@@ -1835,6 +1908,12 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 		default:
 		}
 	}
+	if liftSnap := h.getLiftSyncFrame(0); len(liftSnap) > 0 {
+		select {
+		case c.sendCh <- liftSnap:
+		default:
+		}
+	}
 	if store != nil {
 		if initFrame := store.getInitFrame(); len(initFrame) > 0 {
 			select {
@@ -2308,6 +2387,11 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 								}
 							}
 						}
+					case "lift_move":
+						if fr := h.setLiftFloor(req.ID, req.Floor, c.id); len(fr) > 0 {
+							c.lastMoveUnix.Store(time.Now().Unix())
+							h.broadcastCollabFrame(fr)
+						}
 					case "fx_set":
 						if store.allowFxSet(c.ip) {
 							rawFx := WorldEffect{
@@ -2505,6 +2589,75 @@ func (h *Hub) handleStatus(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
+func (h *Hub) handleAkdeniz(w http.ResponseWriter, _ *http.Request) {
+	h.akMu.Lock()
+	if len(h.akBody) > 0 && time.Since(h.akAt) < 5*time.Minute {
+		cached := h.akBody
+		h.akMu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=60")
+		_, _ = w.Write(cached)
+		return
+	}
+	h.akMu.Unlock()
+
+	hc := &http.Client{Timeout: 6 * time.Second}
+	fetchJSON := func(url string) map[string]any {
+		resp, err := hc.Get(url)
+		if err != nil {
+			return nil
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return nil
+		}
+		raw, err := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
+		if err != nil {
+			return nil
+		}
+		var out map[string]any
+		if json.Unmarshal(raw, &out) != nil {
+			return nil
+		}
+		return out
+	}
+
+	jobsDoc := fetchJSON("https://photos.proofsandreasons.io/akdeniz/jobs.json")
+	metricsDoc := fetchJSON("https://photos.proofsandreasons.io/akdeniz/metrics.json")
+
+	summary := map[string]any{
+		"ok":       jobsDoc != nil || metricsDoc != nil,
+		"fetchedS": time.Now().Unix(),
+	}
+	if jobsDoc != nil {
+		summary["jobsIso"] = jobsDoc["iso"]
+		summary["jobsTs"] = jobsDoc["ts"]
+		summary["clusters"] = jobsDoc["clusters"]
+	}
+	if metricsDoc != nil {
+		summary["metricsIso"] = metricsDoc["iso"]
+		summary["tok"] = metricsDoc["tok"]
+		if gpus, ok := metricsDoc["gpu"].([]any); ok && len(gpus) > 0 {
+			summary["gpu"] = gpus[0]
+		}
+	}
+
+	encoded, err := json.Marshal(summary)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	if summary["ok"] == true {
+		h.akMu.Lock()
+		h.akBody = encoded
+		h.akAt = time.Now()
+		h.akMu.Unlock()
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=60")
+	_, _ = w.Write(encoded)
+}
+
 func (h *Hub) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
@@ -2572,6 +2725,8 @@ func main() {
 	mux.HandleFunc("/baker-porter/status", hub.handleStatus)
 	mux.HandleFunc("/healthz", hub.handleHealth)
 	mux.HandleFunc("/baker-porter/healthz", hub.handleHealth)
+	mux.HandleFunc("/akdeniz", hub.handleAkdeniz)
+	mux.HandleFunc("/baker-porter/akdeniz", hub.handleAkdeniz)
 
 	srv := &http.Server{
 		Addr:              addr,

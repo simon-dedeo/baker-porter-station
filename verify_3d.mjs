@@ -459,6 +459,22 @@ if (ryRoof < building.getFloorY('4', 5.0) + 6.0) {
   throw new Error(`EVA Pod 4 penetrated downward through Floor 4 roof to y=${ryRoof.toFixed(2)}!`);
 }
 
+// Verify default Floor 1 for all 3 lifts, Ground Floor Akdeniz GPU CRT monitor & smaller wall-mounted Making Math poster
+for (const lid of ['baker_east', 'porter_west', 'adamson_lift']) {
+  if (props.getLiftFloor(lid) !== '1') {
+    throw new Error(`Lift ${lid} should default to Floor 1, got ${props.getLiftFloor(lid)}!`);
+  }
+}
+const f1Props = props.buildFloorProps('1');
+const akdenizItem = f1Props.interactables.find((it) => it.label === 'Inspect Akdeniz GPU Cluster Monitor (Live)');
+if (!akdenizItem || !akdenizItem.action(sound)) {
+  throw new Error('Missing or broken Floor 1 Akdeniz GPU Cluster CRT monitor!');
+}
+const mathPoster = f1Props.interactables.find((it) => it.label === 'Read Course Poster (Making Math)');
+if (!mathPoster || mathPoster.z < 2.0) {
+  throw new Error('Making Math poster should be wall-mounted on Floor 1 south wall (z ~ 2.275)!');
+}
+
 props.setLiftFloor('porter_west', '1');
 for (const fn of f3ShaftProps.animators) fn(1.0, 0.016, 1.0);
 const expectedPodEyeDiff = Math.abs(shaftDropItem.y - podItem.y);
@@ -470,7 +486,7 @@ if (!shaftDropItem.getDynamicLabel().includes('Floor A')) {
   throw new Error('Room 380 shaft drop failed to track saved Porter West Lift position at Floor A!');
 }
 for (const fn of f3ShaftProps.animators) fn(1.0, 0.016, 1.0);
-props.setLiftFloor('porter_west', '2');
+props.setLiftFloor('porter_west', '1');
 
 console.log(`ALL 3D CHECKS PASSED: ${totalPropMeshes} meshes, ${washroomSinkBanks} restroom banks, ${maintInteractables} maintenance bays, ${chalkDustMeshes} chalk spills, Bessemer 225C & W3VC 446G/H Minigames verified!`);
 process.exit(0);
