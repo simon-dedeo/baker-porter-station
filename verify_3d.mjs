@@ -197,7 +197,7 @@ const f1Items = props.builtFloors.get('1').interactables;
 const regVault = f1Items.find((it) => it.label === 'Dispatch Registrar Pneumatic Carrier Capsule');
 const f2Items = props.builtFloors.get('2').interactables;
 const labPress = f2Items.find((it) => it.label === 'Pull Broadside on Laboratory Hand Press (1923)');
-const bessemer = f2Items.find((it) => it.label === 'Tilt Bessemer Converter Blow (1875 Braddock Model)');
+const bessemer = f2Items.find((it) => /Bessemer Converter/i.test(it.label));
 if (!regVault || !labPress || !bessemer) {
   throw new Error('Missing Floor 1 Registrar Pneumatic Vault (140F) or Floor 2 Laboratory Press (233A) / Bessemer Diorama (225C)!');
 }
@@ -348,5 +348,21 @@ if (props.setpieces._dirtyBoards.has(recOffFloor.meta.boardId) || recOffFloor.te
   throw new Error('Off-floor chalkboard failed on-arrival flush!');
 }
 
-console.log(`ALL 3D CHECKS PASSED: ${totalPropMeshes} meshes, ${washroomSinkBanks} restroom banks, ${maintInteractables} maintenance bays, ${chalkDustMeshes} chalk spills, Level C Bulkhead & Seismograph verified!`);
+// Verify Bessemer 225C Minigame & Decaying Shared World-Effect Store
+const f2Props = props.buildFloorProps('2');
+const bessemerItem = f2Props.interactables.find((it) => it.minigame?.id === 'bessemer_225c');
+if (!bessemerItem) {
+  throw new Error('Missing Bessemer 225C minigame interactable on Floor 2!');
+}
+collab.triggerWorldEffect('bessemer_hearth', { preset: 'amber_hearth', level: 1.0, durSec: 60, floor: '2', room: '225C' });
+const fxNow = collab.getWorldEffect('bessemer_hearth');
+if (!fxNow.active || fxNow.strength <= 0.9) {
+  throw new Error('StationCollabStore world effect failed to activate!');
+}
+const ctrlSpec = bessemerItem.minigame.getControls({ collab });
+if (!ctrlSpec || !Array.isArray(ctrlSpec.buttons) || ctrlSpec.buttons.length !== 4) {
+  throw new Error('Bessemer 225C minigame controls malformed!');
+}
+
+console.log(`ALL 3D CHECKS PASSED: ${totalPropMeshes} meshes, ${washroomSinkBanks} restroom banks, ${maintInteractables} maintenance bays, ${chalkDustMeshes} chalk spills, Bessemer 225C Minigame & WorldFX verified!`);
 process.exit(0);

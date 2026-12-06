@@ -103,6 +103,15 @@ html, body {
   letter-spacing: 0.3px;
 }
 
+.plaque-atmosphere {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #ffcc7a;
+  font-family: 'Trebuchet MS', sans-serif;
+  letter-spacing: 0.3px;
+  text-shadow: 0 0 8px rgba(255, 176, 72, 0.35);
+}
+
 /* Top-Right Minimap */
 #minimap-wrap {
   top: 16px;
@@ -775,7 +784,8 @@ body.touch #location-plaque {
 body.touch .plaque-top { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.touch .plaque-sub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.touch .plaque-wing,
-body.touch .plaque-shadows { font-size: 10px; }
+body.touch .plaque-shadows,
+body.touch .plaque-atmosphere { font-size: 10px; }
 
 body.touch #minimap-wrap {
   top: max(8px, env(safe-area-inset-top));
@@ -1158,6 +1168,82 @@ body.touch #chat-input {
 
 .inspect-hints b {
   color: #ecc983;
+}
+
+.inspect-minigame {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(24, 19, 13, 0.82);
+  border: 1px solid rgba(214, 170, 92, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.inspect-mg-status {
+  font-size: 12px;
+  font-family: 'Courier New', monospace;
+  color: #ffe29e;
+  letter-spacing: 0.25px;
+}
+
+.inspect-mg-meter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.inspect-mg-meter-track {
+  position: relative;
+  flex: 1;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(8, 10, 14, 0.92);
+  border: 1px solid rgba(196, 154, 78, 0.5);
+  overflow: hidden;
+}
+
+.inspect-mg-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(92, 238, 146, 0.32);
+  border-left: 1.5px solid #6bf2a0;
+  border-right: 1.5px solid #6bf2a0;
+}
+
+.inspect-mg-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(90deg, #d96b27, #ffcf68);
+  transition: width 0.08s linear;
+}
+
+.inspect-mg-meter-label {
+  font-size: 11px;
+  font-family: 'Courier New', monospace;
+  color: #d7c49e;
+  white-space: nowrap;
+}
+
+.inspect-mg-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.inspect-mg-btn {
+  font-size: 11.5px;
+  padding: 5px 10px;
+}
+
+.inspect-mg-btn.active {
+  border-color: #ffe39a;
+  background: linear-gradient(180deg, rgba(168, 122, 48, 0.92), rgba(96, 66, 22, 0.95));
+  color: #fff6dc;
 }
 
 @media (max-width: 720px) {

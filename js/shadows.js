@@ -721,6 +721,12 @@ function defaultSeedLogbook() {
   ];
 }
 
+function nowPerfMs() {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
 function formatUTCStamp() {
   const d = new Date();
   const pad = (n) => String(n).padStart(2, '0');
@@ -732,8 +738,10 @@ export class StationCollabStore {
     this.shadows = null;
     this.logbook = defaultSeedLogbook();
     this.boards = new Map();
+    this.effects = new Map();
     this._logListeners = new Set();
     this._boardListeners = new Set();
+    this._effectListeners = new Set();
     this._pendingLogs = [];
     this._pendingChalk = [];
     this._selfChalkEchoCredits = new Map();
@@ -792,6 +800,17 @@ export class StationCollabStore {
   onBoardChange(fn) {
     this._boardListeners.add(fn);
     return () => this._boardListeners.delete(fn);
+  }
+
+  onEffectChange(fn) {
+    this._effectListeners.add(fn);
+    return () => this._effectListeners.delete(fn);
+  }
+
+  _emitEffect(fx, fromSelf = false) {
+    for (const fn of this._effectListeners) {
+      try { fn(fx, fromSelf); } catch (_) {}
+    }
   }
 
   _emitLogbook(newEntry = null) {
@@ -887,6 +906,55 @@ export class StationCollabStore {
       this.boards.set(bid, arr);
       this._scheduleSaveLocalCache();
       this._emitBoard(bid, msg.op);
+      return;
+    }
+
+    if (msg.t === 'fx_sync' && Array.isArray(msg.effects)) {
+      const now = nowPerfMs();
+      for (const fx of msg.effects) {
+        if (!fx || !fx.id) continue;
+        const durMs = Math.max(1000, Number(fx.durMs) || 360000);
+        const remMs = Math.max(0, Math.min(durMs, Number(fx.remainMs) || 0));
+        if (remMs <= 250) continue;
+        this.effects.set(fx.id, {
+          id: fx.id,
+          preset: fx.preset || '',
+          level: Math.max(0.05, Math.min(1, Number(fx.level) || 1)),
+          durMs,
+          endsAtPerfMs: now + remMs,
+          mode: Number(fx.mode) || 0,
+          floor: fx.floor || '',
+          room: fx.room || '',
+          label: fx.label || '',
+          toast: '',
+          by: fx.by || '',
+        });
+      }
+      this._emitEffect(null, false);
+      return;
+    }
+
+    if (msg.t === 'fx_update' && msg.fx && msg.fx.id) {
+      const fx = msg.fx;
+      const now = nowPerfMs();
+      const durMs = Math.max(1000, Number(fx.durMs) || 360000);
+      const remMs = Math.max(0, Math.min(durMs, Number(fx.remainMs ?? durMs)));
+      const fromSelf = Boolean(this.shadows && msg.from && msg.from === this.shadows.selfId);
+      const entry = {
+        id: fx.id,
+        preset: fx.preset || '',
+        level: Math.max(0.05, Math.min(1, Number(fx.level) || 1)),
+        durMs,
+        endsAtPerfMs: now + remMs,
+        mode: Number(fx.mode) || 0,
+        floor: fx.floor || '',
+        room: fx.room || '',
+        label: fx.label || '',
+        toast: fx.toast || '',
+        by: fx.by || '',
+      };
+      this.effects.set(fx.id, entry);
+      this._emitEffect(entry, fromSelf);
     }
   }
 
@@ -939,5 +1007,106 @@ export class StationCollabStore {
       this._pendingChalk.push({ board: boardId, op });
     }
     return true;
+  }
+
+  triggerWorldEffect(id, {
+    preset = '',
+    level = 1.0,
+    durSec = 360,
+    mode = 0,
+    floor = '',
+    room = '',
+    label = '',
+    toast = '',
+    by = '',
+  } = {}) {
+    if (!id) return false;
+    const clampedDur = Math.max(15, Math.min(1200, Number(durSec) || 360));
+    const clampedLevel = Math.max(0.05, Math.min(1.0, Number(level) || 1.0));
+    const durMs = Math.round(clampedDur * 1000);
+    const now = nowPerfMs();
+    const localEntry = {
+      id,
+      preset: String(preset || '').slice(0, 32),
+      level: clampedLevel,
+      durMs,
+      endsAtPerfMs: now + durMs,
+      mode: Number(mode) || 0,
+      floor: String(floor || '').slice(0, 8),
+      room: String(room || '').slice(0, 16),
+      label: String(label || '').slice(0, 120),
+      toast: String(toast || '').slice(0, 160),
+      by: String(by || '').slice(0, 28),
+    };
+    this.effects.set(id, localEntry);
+    this._emitEffect(localEntry, true);
+
+    if (this.shadows && this.shadows.connected) {
+      this.shadows.sendCollabMessage({
+        t: 'fx_set',
+        id,
+        preset: localEntry.preset,
+        level: clampedLevel,
+        durSec: clampedDur,
+        mode: localEntry.mode,
+        floor: localEntry.floor,
+        room: localEntry.room,
+        label: localEntry.label,
+        toast: localEntry.toast,
+        by: localEntry.by,
+      });
+    }
+    return true;
+  }
+
+  getWorldEffect(id) {
+    const fx = this.effects.get(id);
+    if (!fx) return { active: false, strength: 0, rawFraction: 0, remainSec: 0, mode: 0 };
+    const remMs = fx.endsAtPerfMs - nowPerfMs();
+    if (remMs <= 0) {
+      this.effects.delete(id);
+      return { active: false, strength: 0, rawFraction: 0, remainSec: 0, mode: 0 };
+    }
+    const rawFraction = Math.max(0, Math.min(1, remMs / fx.durMs));
+    const strength = fx.level * Math.pow(rawFraction, 0.85);
+    return {
+      active: true,
+      id: fx.id,
+      preset: fx.preset,
+      strength,
+      rawFraction,
+      remainSec: Math.ceil(remMs / 1000),
+      mode: fx.mode,
+      floor: fx.floor,
+      room: fx.room,
+      label: fx.label,
+      by: fx.by,
+    };
+  }
+
+  getActiveWorldEffects() {
+    const now = nowPerfMs();
+    const out = [];
+    for (const [id, fx] of this.effects.entries()) {
+      const remMs = fx.endsAtPerfMs - now;
+      if (remMs <= 0) {
+        this.effects.delete(id);
+        continue;
+      }
+      const rawFraction = Math.max(0, Math.min(1, remMs / fx.durMs));
+      out.push({
+        id,
+        preset: fx.preset,
+        strength: fx.level * Math.pow(rawFraction, 0.85),
+        rawFraction,
+        remainSec: Math.ceil(remMs / 1000),
+        mode: fx.mode,
+        floor: fx.floor,
+        room: fx.room,
+        label: fx.label,
+        by: fx.by,
+      });
+    }
+    return out;
   }
 }

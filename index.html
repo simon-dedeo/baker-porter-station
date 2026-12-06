@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=114" />
+  <link rel="stylesheet" href="style.css?v=115" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -32,6 +32,7 @@
     </div>
     <div class="plaque-wing" id="hud-wing">Baker Hall · East Entrance</div>
     <div class="plaque-shadows" id="hud-shadows">Connecting…</div>
+    <div class="plaque-atmosphere hidden" id="hud-atmosphere"></div>
   </div>
 
   <!-- Top-Right Mini Floorplan -->
@@ -376,6 +377,17 @@
       <div id="inspect-kicker" class="reader-dept">CLOSE-UP INSPECTION</div>
       <div id="inspect-title" class="inspect-title">Object</div>
       <div id="inspect-desc" class="inspect-desc"></div>
+      <div id="inspect-minigame" class="inspect-minigame hidden">
+        <div id="inspect-mg-status" class="inspect-mg-status"></div>
+        <div id="inspect-mg-meter-wrap" class="inspect-mg-meter-wrap hidden">
+          <div class="inspect-mg-meter-track">
+            <div id="inspect-mg-zone" class="inspect-mg-zone"></div>
+            <div id="inspect-mg-fill" class="inspect-mg-fill"></div>
+          </div>
+          <span id="inspect-mg-meter-label" class="inspect-mg-meter-label"></span>
+        </div>
+        <div id="inspect-mg-btns" class="inspect-mg-btns"></div>
+      </div>
     </div>
     <div class="inspect-actions">
       <div class="inspect-btns">
@@ -390,6 +402,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=114"></script>
+  <script type="module" src="js/main.js?v=115"></script>
 </body>
 </html>

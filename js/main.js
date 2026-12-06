@@ -5,10 +5,10 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=112';
-import { SteampunkPropSystem } from './steampunk.js?v=113';
+import { SteampunkPropSystem } from './steampunk.js?v=115';
 import { SoundEngine } from './audio.js?v=107';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
-import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=114';
+import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=115';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
@@ -103,13 +103,33 @@ class BakerPorterGame {
     this.camera.rotation.order = 'YXZ';
 
     // Warm Myst-style ambient + hemisphere interior lighting + player brass lantern
-    this.scene.add(new THREE.HemisphereLight('#ffe7c2', '#523c28', 0.92));
-    this.scene.add(new THREE.AmbientLight('#4a3c2e', 0.55));
+    this.hemiLight = new THREE.HemisphereLight('#ffe7c2', '#523c28', 0.92);
+    this.ambientLight = new THREE.AmbientLight('#4a3c2e', 0.55);
+    this.scene.add(this.hemiLight);
+    this.scene.add(this.ambientLight);
 
     this.playerLantern = new THREE.PointLight('#ffcf86', 1.65, 18, 1.5);
     this.scene.add(this.playerLantern);
     this.inspectLight = new THREE.PointLight('#fff0d2', 0, 4.8, 1.35);
     this.scene.add(this.inspectLight);
+
+    // Baseline lighting & fog palette (decays smoothly back here after shared atmospheric minigames)
+    this._baseAtmo = {
+      hemiSky: new THREE.Color('#ffe7c2'),
+      hemiGround: new THREE.Color('#523c28'),
+      hemiInt: 0.92,
+      ambCol: new THREE.Color('#4a3c2e'),
+      ambInt: 0.55,
+      fogCol: new THREE.Color('#1c1610'),
+      fogDens: 0.0115,
+      lanternCol: new THREE.Color('#ffcf86'),
+      lanternInt: 1.65,
+    };
+    this._atmoScratchA = new THREE.Color();
+    this._atmoScratchB = new THREE.Color();
+    this._lastAtmoHudSync = 0;
+    this._lastMgUiSync = 0;
+    this._mgBoundActions = [];
 
     this.textures = createTextures();
     this.solarSystem = createSolarSystem(this.scene, this.textures);
@@ -130,6 +150,13 @@ class BakerPorterGame {
     this.props = null;
     this.shadows = null;
     this.collab = new StationCollabStore();
+    this.collab.onEffectChange((fx, fromSelf) => {
+      if (!fromSelf && fx && fx.toast && this.started) {
+        this.showToast(fx.toast);
+        if (this.sound?.playHarmonicChord) this.sound.playHarmonicChord(1);
+      }
+      this._updateAtmosphere(0, true);
+    });
     this._activeChalkBoardId = null;
     this._chalkState = {
       mode: 'draw',
@@ -1095,6 +1122,15 @@ class BakerPorterGame {
           this.inspectState.zoomMul = Math.min(1.60, this.inspectState.zoomMul + 0.10);
           return;
         }
+        if (/^Digit[1-6]$/.test(code) && this.inspectState.item?.minigame) {
+          const idx = Number(code.slice(5)) - 1;
+          const fn = this._mgBoundActions[idx];
+          if (typeof fn === 'function') {
+            e.preventDefault();
+            this._triggerMinigameAction(idx);
+            return;
+          }
+        }
       }
 
       if (code === 'KeyM') {
@@ -1389,9 +1425,99 @@ class BakerPorterGame {
     document.getElementById('inspect-title').textContent = item.customInspect?.title || this._cleanInspectTitle(lbl);
     document.getElementById('inspect-desc').textContent = statusMsg || 'Inspecting station apparatus up close.';
     document.getElementById('inspect-operate-btn').textContent = item.customInspect?.operateLabel || 'Operate [Space]';
+    this._syncInspectMinigameUI(true);
     document.getElementById('inspect-hud').classList.remove('hidden');
     document.getElementById('crosshair').classList.add('hidden');
     document.getElementById('interact-prompt').classList.add('hidden');
+  }
+
+  _triggerMinigameAction(idx) {
+    if (!this.inspectState.active || !this.inspectState.item?.minigame) return;
+    const fn = this._mgBoundActions[idx];
+    if (typeof fn !== 'function') return;
+    this.lastActivityAt = performance.now();
+    this.hadRecentInput = true;
+    const msg = fn(this.sound, this);
+    if (typeof msg === 'string' && msg) {
+      document.getElementById('inspect-desc').textContent = msg;
+    }
+    this._syncInspectMinigameUI(false);
+  }
+
+  _syncInspectMinigameUI(rebuildButtons = false) {
+    const wrap = document.getElementById('inspect-minigame');
+    if (!wrap) return;
+    const mg = this.inspectState.active ? this.inspectState.item?.minigame : null;
+    if (!mg || typeof mg.getControls !== 'function') {
+      wrap.classList.add('hidden');
+      this._mgBoundActions = [];
+      return;
+    }
+    const spec = mg.getControls(this);
+    if (!spec) {
+      wrap.classList.add('hidden');
+      this._mgBoundActions = [];
+      return;
+    }
+    wrap.classList.remove('hidden');
+    const stEl = document.getElementById('inspect-mg-status');
+    if (stEl) stEl.textContent = spec.status || '';
+
+    const meterWrap = document.getElementById('inspect-mg-meter-wrap');
+    if (meterWrap) {
+      if (spec.meter) {
+        meterWrap.classList.remove('hidden');
+        const fill = document.getElementById('inspect-mg-fill');
+        const zone = document.getElementById('inspect-mg-zone');
+        const mLbl = document.getElementById('inspect-mg-meter-label');
+        const val = Math.max(0, Math.min(1, Number(spec.meter.value) || 0));
+        if (fill) {
+          fill.style.width = `${(val * 100).toFixed(1)}%`;
+          if (spec.meter.color) fill.style.background = spec.meter.color;
+        }
+        if (zone) {
+          if (Number.isFinite(spec.meter.zoneMin) && Number.isFinite(spec.meter.zoneMax)) {
+            const z0 = Math.max(0, Math.min(1, spec.meter.zoneMin));
+            const z1 = Math.max(z0, Math.min(1, spec.meter.zoneMax));
+            zone.style.display = 'block';
+            zone.style.left = `${(z0 * 100).toFixed(1)}%`;
+            zone.style.width = `${((z1 - z0) * 100).toFixed(1)}%`;
+          } else {
+            zone.style.display = 'none';
+          }
+        }
+        if (mLbl) mLbl.textContent = spec.meter.label || '';
+      } else {
+        meterWrap.classList.add('hidden');
+      }
+    }
+
+    const btnsEl = document.getElementById('inspect-mg-btns');
+    const buttons = Array.isArray(spec.buttons) ? spec.buttons : [];
+    this._mgBoundActions = buttons.map((b) => (b.disabled ? null : b.onClick));
+    if (btnsEl) {
+      if (rebuildButtons || btnsEl.children.length !== buttons.length) {
+        btnsEl.textContent = '';
+        buttons.forEach((b, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `brass-btn inspect-mg-btn${b.active ? ' active' : ''}`;
+          btn.disabled = Boolean(b.disabled);
+          btn.textContent = b.key ? `[${b.key}] ${b.label}` : b.label;
+          btn.addEventListener('click', () => this._triggerMinigameAction(i));
+          btnsEl.appendChild(btn);
+        });
+      } else {
+        buttons.forEach((b, i) => {
+          const btn = btnsEl.children[i];
+          if (!btn) return;
+          const txt = b.key ? `[${b.key}] ${b.label}` : b.label;
+          if (btn.textContent !== txt) btn.textContent = txt;
+          btn.disabled = Boolean(b.disabled);
+          btn.classList.toggle('active', Boolean(b.active));
+        });
+      }
+    }
   }
 
   operateInspectedObject() {
@@ -1405,6 +1531,116 @@ class BakerPorterGame {
     }
     if (msg) {
       document.getElementById('inspect-desc').textContent = msg;
+    }
+    this._syncInspectMinigameUI(false);
+  }
+
+  _updateAtmosphere(t, forceHud = false) {
+    const active = this.collab ? this.collab.getActiveWorldEffects() : [];
+    const base = this._baseAtmo;
+    if (!base) return;
+
+    const PRESETS = {
+      amber_hearth: {
+        hemiSky: '#ffbe6b', hemiGround: '#6e3518', hemiDelta: 0.26,
+        ambCol: '#6b3b1e', ambDelta: 0.18,
+        fogCol: '#2d180c', fogDens: 0.0132,
+        lanternCol: '#ffb156', lanternDelta: 0.35,
+      },
+      aurora_shield: {
+        hemiSky: '#b8f2ff', hemiGround: '#264858', hemiDelta: 0.20,
+        ambCol: '#2c4a58', ambDelta: 0.14,
+        fogCol: '#0e1d26', fogDens: 0.0095,
+        lanternCol: '#b4ecff', lanternDelta: 0.22,
+      },
+      ion_clear: {
+        hemiSky: '#e4f0ff', hemiGround: '#3d485c', hemiDelta: 0.18,
+        ambCol: '#3d465a', ambDelta: 0.12,
+        fogCol: '#131824', fogDens: 0.0082,
+        lanternCol: '#ffe8b8', lanternDelta: 0.20,
+      },
+      harmonic_gold: {
+        hemiSky: '#fff0b8', hemiGround: '#5e4a24', hemiDelta: 0.24,
+        ambCol: '#5c4926', ambDelta: 0.16,
+        fogCol: '#241d10', fogDens: 0.0102,
+        lanternCol: '#ffe28a', lanternDelta: 0.30,
+      },
+      vacuum_violet: {
+        hemiSky: '#dcc8ff', hemiGround: '#3e2d54', hemiDelta: 0.18,
+        ambCol: '#433058', ambDelta: 0.15,
+        fogCol: '#1c1326', fogDens: 0.0120,
+        lanternCol: '#e6c6ff', lanternDelta: 0.24,
+      },
+      trim_steady: {
+        hemiSky: '#d8f5df', hemiGround: '#354d3c', hemiDelta: 0.16,
+        ambCol: '#384d3e', ambDelta: 0.12,
+        fogCol: '#121c16', fogDens: 0.0092,
+        lanternCol: '#ffe6a8', lanternDelta: 0.18,
+      },
+    };
+
+    if (active.length === 0) {
+      this.hemiLight.color.copy(base.hemiSky);
+      this.hemiLight.groundColor.copy(base.hemiGround);
+      this.hemiLight.intensity = base.hemiInt;
+      this.ambientLight.color.copy(base.ambCol);
+      this.ambientLight.intensity = base.ambInt;
+      this.scene.fog.color.copy(base.fogCol);
+      this.scene.fog.density = base.fogDens;
+      this.playerLantern.color.copy(base.lanternCol);
+      this.playerLantern.intensity = base.lanternInt;
+      const hudEl = document.getElementById('hud-atmosphere');
+      if (hudEl && !hudEl.classList.contains('hidden')) {
+        hudEl.classList.add('hidden');
+        hudEl.textContent = '';
+      }
+      return;
+    }
+
+    // Pick strongest active decaying world effect (or blend sequentially)
+    this.hemiLight.color.copy(base.hemiSky);
+    this.hemiLight.groundColor.copy(base.hemiGround);
+    this.ambientLight.color.copy(base.ambCol);
+    this.scene.fog.color.copy(base.fogCol);
+    this.playerLantern.color.copy(base.lanternCol);
+
+    let hemiInt = base.hemiInt;
+    let ambInt = base.ambInt;
+    let fogDens = base.fogDens;
+    let lanternInt = base.lanternInt;
+    const pulse = 0.94 + 0.06 * Math.sin(t * 1.6);
+
+    for (const fx of active) {
+      const p = PRESETS[fx.preset] || PRESETS.harmonic_gold;
+      const w = Math.max(0, Math.min(1, fx.strength * pulse));
+      this.hemiLight.color.lerp(this._atmoScratchA.set(p.hemiSky), w * 0.78);
+      this.hemiLight.groundColor.lerp(this._atmoScratchB.set(p.hemiGround), w * 0.78);
+      this.ambientLight.color.lerp(this._atmoScratchA.set(p.ambCol), w * 0.78);
+      this.scene.fog.color.lerp(this._atmoScratchA.set(p.fogCol), w * 0.82);
+      this.playerLantern.color.lerp(this._atmoScratchA.set(p.lanternCol), w * 0.72);
+      hemiInt += p.hemiDelta * w;
+      ambInt += p.ambDelta * w;
+      fogDens += (p.fogDens - base.fogDens) * w;
+      lanternInt += p.lanternDelta * w;
+    }
+
+    this.hemiLight.intensity = hemiInt;
+    this.ambientLight.intensity = ambInt;
+    this.scene.fog.density = Math.max(0.004, fogDens);
+    this.playerLantern.intensity = lanternInt;
+
+    if (forceHud || t - this._lastAtmoHudSync > 0.9) {
+      this._lastAtmoHudSync = t;
+      const hudEl = document.getElementById('hud-atmosphere');
+      if (hudEl) {
+        const top = active.reduce((a, b) => (b.strength > a.strength ? b : a), active[0]);
+        const mins = Math.floor(top.remainSec / 60);
+        const secs = String(top.remainSec % 60).padStart(2, '0');
+        const timeStr = mins > 0 ? `${mins}m ${secs}s` : `${top.remainSec}s`;
+        const title = top.label || 'Station Harmonic Shift';
+        hudEl.textContent = `✦ ${title} · cooling ${timeStr}`;
+        hudEl.classList.remove('hidden');
+      }
     }
   }
 
@@ -3089,8 +3325,13 @@ class BakerPorterGame {
     this.dust.position.set(this.pos.x, this.pos.y - 1.5, this.pos.z);
     this.dust.rotation.y = t * 0.03;
 
-    // Update living 3D solar system exterior!
+    // Update living 3D solar system exterior & decaying shared atmospheric phenomena!
     this.solarSystem.update(t, dt, this.pos);
+    this._updateAtmosphere(t, false);
+    if (this.inspectState.active && this.inspectState.item?.minigame && t - this._lastMgUiSync > 0.08) {
+      this._lastMgUiSync = t;
+      this._syncInspectMinigameUI(false);
+    }
 
     // Update animated instruments, lifts, projectors & 219 Suite Orb
     if (this.activeProps) {

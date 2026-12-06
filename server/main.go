@@ -54,6 +54,7 @@ const (
 	maxLogEntries  = 500
 	maxBoards      = 64
 	maxOpsPerBoard = 120
+	maxWorldFx     = 32
 )
 
 var (
@@ -885,6 +886,21 @@ type persistedStationState struct {
 	Boards    map[string][]ChalkOp `json:"boards"`
 }
 
+type WorldEffect struct {
+	ID        string  `json:"id"`
+	Preset    string  `json:"preset,omitempty"`
+	Level     float64 `json:"level"`
+	DurMs     int64   `json:"durMs"`
+	RemainMs  int64   `json:"remainMs"`
+	StartedMs int64   `json:"-"`
+	Mode      int     `json:"mode,omitempty"`
+	Floor     string  `json:"floor,omitempty"`
+	Room      string  `json:"room,omitempty"`
+	Label     string  `json:"label,omitempty"`
+	Toast     string  `json:"toast,omitempty"`
+	By        string  `json:"by,omitempty"`
+}
+
 type StationStore struct {
 	mu              sync.RWMutex
 	diskMu          sync.Mutex
@@ -893,9 +909,13 @@ type StationStore struct {
 	cachedInitFrame []byte
 	saveCh          chan struct{}
 
+	fxMu    sync.Mutex
+	worldFx map[string]WorldEffect
+
 	rateMu        sync.Mutex
 	logRates      map[string]*ipRate
 	chalkRate     map[string]*ipRate
+	fxRate        map[string]*ipRate
 	lastRateSweep time.Time
 }
 
@@ -935,8 +955,10 @@ func newStationStore(path string) *StationStore {
 			Boards:    make(map[string][]ChalkOp, 40),
 		},
 		saveCh:        make(chan struct{}, 1),
+		worldFx:       make(map[string]WorldEffect, 16),
 		logRates:      make(map[string]*ipRate, 64),
 		chalkRate:     make(map[string]*ipRate, 128),
+		fxRate:        make(map[string]*ipRate, 64),
 		lastRateSweep: time.Now(),
 	}
 	if raw, err := os.ReadFile(path); err == nil && len(raw) > 0 {
@@ -1024,7 +1046,7 @@ func (s *StationStore) writeToDisk() error {
 }
 
 func (s *StationStore) sweepStaleRatesLocked(now time.Time) {
-	if (len(s.logRates) > 512 || len(s.chalkRate) > 512) && now.Sub(s.lastRateSweep) > 3*time.Minute {
+	if (len(s.logRates) > 512 || len(s.chalkRate) > 512 || len(s.fxRate) > 512) && now.Sub(s.lastRateSweep) > 3*time.Minute {
 		for k, st := range s.logRates {
 			if now.Sub(st.last) > 5*time.Minute {
 				delete(s.logRates, k)
@@ -1033,6 +1055,11 @@ func (s *StationStore) sweepStaleRatesLocked(now time.Time) {
 		for k, st := range s.chalkRate {
 			if now.Sub(st.last) > 5*time.Minute {
 				delete(s.chalkRate, k)
+			}
+		}
+		for k, st := range s.fxRate {
+			if now.Sub(st.last) > 5*time.Minute {
+				delete(s.fxRate, k)
 			}
 		}
 		s.lastRateSweep = now
@@ -1081,6 +1108,147 @@ func (s *StationStore) allowChalkOp(ip string) bool {
 	}
 	st.tokens -= 1.0
 	return true
+}
+
+func (s *StationStore) allowFxSet(ip string) bool {
+	now := time.Now()
+	s.rateMu.Lock()
+	defer s.rateMu.Unlock()
+	s.sweepStaleRatesLocked(now)
+	st, ok := s.fxRate[ip]
+	if !ok {
+		s.fxRate[ip] = &ipRate{tokens: 5.0, last: now}
+		return true
+	}
+	st.tokens += now.Sub(st.last).Seconds() * 0.35 // ~1 trigger per 3s steady, burst 6
+	if st.tokens > 6.0 {
+		st.tokens = 6.0
+	}
+	st.last = now
+	if st.tokens < 1.0 {
+		return false
+	}
+	st.tokens -= 1.0
+	return true
+}
+
+func isValidSlugID(id string, minLen, maxLen int) bool {
+	if len(id) < minLen || len(id) > maxLen {
+		return false
+	}
+	for i := 0; i < len(id); i++ {
+		ch := id[i]
+		if !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_' || ch == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+func (s *StationStore) setWorldEffect(raw WorldEffect, durSec float64, fromID uint16) (WorldEffect, []byte, bool) {
+	id := strings.TrimSpace(raw.ID)
+	if !isValidSlugID(id, 2, 40) {
+		return WorldEffect{}, nil, false
+	}
+	preset := strings.TrimSpace(raw.Preset)
+	if preset != "" && !isValidSlugID(preset, 2, 32) {
+		preset = ""
+	}
+	lvl := raw.Level
+	if math.IsNaN(lvl) || math.IsInf(lvl, 0) {
+		lvl = 1.0
+	}
+	if lvl < 0.05 {
+		lvl = 0.05
+	} else if lvl > 1.0 {
+		lvl = 1.0
+	}
+	if math.IsNaN(durSec) || math.IsInf(durSec, 0) || durSec <= 0 {
+		durSec = 360
+	}
+	if durSec < 15 {
+		durSec = 15
+	} else if durSec > 1200 {
+		durSec = 1200
+	}
+	durMs := int64(math.Round(durSec * 1000))
+	nowMs := time.Now().UnixMilli()
+
+	clean := WorldEffect{
+		ID:        id,
+		Preset:    preset,
+		Level:     math.Round(lvl*1000) / 1000,
+		DurMs:     durMs,
+		RemainMs:  durMs,
+		StartedMs: nowMs,
+		Mode:      clampInt(raw.Mode, 0, 64),
+		Floor:     sanitizeLogString(raw.Floor, 8),
+		Room:      sanitizeLogString(raw.Room, 16),
+		Label:     sanitizeLogString(raw.Label, 120),
+		Toast:     sanitizeLogString(raw.Toast, 160),
+		By:        sanitizeLogString(raw.By, 28),
+	}
+
+	s.fxMu.Lock()
+	for k, fx := range s.worldFx {
+		if nowMs >= fx.StartedMs+fx.DurMs {
+			delete(s.worldFx, k)
+		}
+	}
+	if _, exists := s.worldFx[id]; !exists && len(s.worldFx) >= maxWorldFx {
+		var oldestKey string
+		var oldestEnd int64 = math.MaxInt64
+		for k, fx := range s.worldFx {
+			end := fx.StartedMs + fx.DurMs
+			if end < oldestEnd {
+				oldestEnd = end
+				oldestKey = k
+			}
+		}
+		if oldestKey != "" {
+			delete(s.worldFx, oldestKey)
+		}
+	}
+	s.worldFx[id] = clean
+	s.fxMu.Unlock()
+
+	fr, err := encodeCollabJSONFrame(map[string]any{
+		"t":    "fx_update",
+		"fx":   clean,
+		"from": fromID,
+	})
+	if err != nil {
+		return clean, nil, false
+	}
+	return clean, fr, true
+}
+
+func (s *StationStore) getActiveEffectsFrame() []byte {
+	nowMs := time.Now().UnixMilli()
+	s.fxMu.Lock()
+	active := make([]WorldEffect, 0, len(s.worldFx))
+	for k, fx := range s.worldFx {
+		rem := (fx.StartedMs + fx.DurMs) - nowMs
+		if rem <= 500 {
+			delete(s.worldFx, k)
+			continue
+		}
+		fx.RemainMs = rem
+		fx.Toast = "" // Only show live toast on fresh triggers, not historical sync
+		active = append(active, fx)
+	}
+	s.fxMu.Unlock()
+	if len(active) == 0 {
+		return nil
+	}
+	fr, err := encodeCollabJSONFrame(map[string]any{
+		"t":       "fx_sync",
+		"effects": active,
+	})
+	if err != nil {
+		return nil
+	}
+	return fr
 }
 
 func (s *StationStore) getInitFrame() []byte {
@@ -1443,6 +1611,12 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 			default:
 			}
 		}
+		if fxFrame := store.getActiveEffectsFrame(); len(fxFrame) > 0 {
+			select {
+			case c.sendCh <- fxFrame:
+			default:
+			}
+		}
 	}
 
 	go func() {
@@ -1730,11 +1904,21 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 			} else if plen >= 3 && payload[0] == 0x07 && store != nil {
 				// Collaborative station state: [0x07, utf8 json...]
 				var req struct {
-					T      string  `json:"t"`
-					Author string  `json:"author"`
-					Text   string  `json:"text"`
-					Board  string  `json:"board"`
-					Op     ChalkOp `json:"op"`
+					T      string      `json:"t"`
+					Author string      `json:"author"`
+					Text   string      `json:"text"`
+					Board  string      `json:"board"`
+					Op     ChalkOp     `json:"op"`
+					ID     string      `json:"id"`
+					Preset string      `json:"preset"`
+					Level  float64     `json:"level"`
+					DurSec float64     `json:"durSec"`
+					Mode   int         `json:"mode"`
+					Floor  string      `json:"floor"`
+					Room   string      `json:"room"`
+					Label  string      `json:"label"`
+					Toast  string      `json:"toast"`
+					By     string      `json:"by"`
 				}
 				if err := json.Unmarshal(payload[1:plen], &req); err == nil {
 					switch req.T {
@@ -1742,6 +1926,12 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 						if initFrame := store.getInitFrame(); len(initFrame) > 0 && !c.closed.Load() {
 							select {
 							case c.sendCh <- initFrame:
+							default:
+							}
+						}
+						if fxFrame := store.getActiveEffectsFrame(); len(fxFrame) > 0 && !c.closed.Load() {
+							select {
+							case c.sendCh <- fxFrame:
 							default:
 							}
 						}
@@ -1776,6 +1966,37 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 										"clientId":  c.id,
 										"board":     req.Board,
 										"kind":      op.K,
+									})
+								}
+							}
+						}
+					case "fx_set":
+						if store.allowFxSet(c.ip) {
+							rawFx := WorldEffect{
+								ID:     req.ID,
+								Preset: req.Preset,
+								Level:  req.Level,
+								Mode:   req.Mode,
+								Floor:  req.Floor,
+								Room:   req.Room,
+								Label:  req.Label,
+								Toast:  req.Toast,
+								By:     req.By,
+							}
+							if fx, fr, ok := store.setWorldEffect(rawFx, req.DurSec, c.id); ok {
+								nowUnix := time.Now().Unix()
+								c.lastMoveUnix.Store(nowUnix)
+								h.broadcastCollabFrame(fr)
+								if !c.excluded && usage.allowEvent(c.ip) {
+									usage.logEvent(c.ip, map[string]any{
+										"event":     "minigame_fx",
+										"sessionId": c.sessionID,
+										"clientId":  c.id,
+										"fxId":      fx.ID,
+										"preset":    fx.Preset,
+										"durSec":    fx.DurMs / 1000,
+										"floor":     fx.Floor,
+										"room":      fx.Room,
 									})
 								}
 							}

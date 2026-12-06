@@ -10032,39 +10032,194 @@ export class SteampunkPropSystem {
     nose.position.y = 0.21;
     const belt = new THREE.Mesh(new THREE.TorusGeometry(0.150, 0.016, 8, 18), this.mats.brass);
     belt.rotation.x = Math.PI * 0.5;
-    const plume = new THREE.Mesh(new THREE.ConeGeometry(0.078, 0.30, 12), this.mats.plasmaAmber);
+    const plumeMat = this.mats.plasmaAmber.clone();
+    const coreMat = this.mats.plasmaRuby.clone();
+    const plume = new THREE.Mesh(new THREE.ConeGeometry(0.078, 0.30, 12), plumeMat);
     plume.position.y = 0.43;
-    const coreFlame = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.20, 10), this.mats.plasmaRuby);
+    const coreFlame = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.20, 10), coreMat);
     coreFlame.position.y = 0.36;
     converterPivot.add(belly, nose, belt, plume, coreFlame);
 
-    const blows = [
-      {
-        tilt: 0.42,
-        msg: 'BESSEMER PNEUMATIC BLOW (EDGAR THOMSON WORKS, AUG. 1875) — Compressed air roars through bottom tuyeres, burning silicon and carbon from 15 tons of pig iron in a blinding golden flame over Braddock’s Monongahela bend.',
-      },
-      {
-        tilt: 0.92,
-        msg: 'POURING STEEL RAILS — Trunnion rack tilts the pear-shaped vessel toward the ingot ladle; earnings from these Braddock rail mills endowed Carnegie Technical Schools twenty-five years later in 1900.',
-      },
-      {
-        tilt: 0.08,
-        msg: 'SOCIAL & LABOR HISTORY PLACARD (1892–1919) — Engraved along the south rim: “Across this river bend stood Braddock, Homestead, and Rankin — whose twelve-hour shifts built both the rails of Earth and the limestone arches of this hall.”',
-      },
-    ];
-    let blowIdx = 0;
-    let blastHeat = 0;
-    let curTilt = blows[0].tilt;
+    // Molten ingot ladle & radiant hearth point-light on the mill floor (+22 mm clear of relief)
+    const ladle = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.070, 0.11, 14), this.mats.darkIron);
+    ladle.position.set(0, 0.978, 0.26);
+    const moltenBathMat = new THREE.MeshBasicMaterial({ color: '#ff9a2e' });
+    const moltenBath = new THREE.Mesh(new THREE.CircleGeometry(0.072, 14), moltenBathMat);
+    moltenBath.rotation.x = -Math.PI * 0.5;
+    moltenBath.position.set(0, 1.036, 0.26);
+    const hearthLight = new THREE.PointLight('#ff9d42', 0.25, 9.5, 1.6);
+    hearthLight.position.set(0, 1.52, 0.08);
+    g.add(ladle, moltenBath, hearthLight);
+
+    // Interactive Bessemer Spectroscope & Flame-Drop Refining Minigame State
+    // Real 1875 Braddock steelmaking: oxidize carbon from 4.20% down into the green Fraunhofer
+    // "Flame Drop" window (0.06% - 0.22% C), dose Spiegeleisen ferro-manganese, and pour before
+    // tuyere oxygen burns the bath into brittle iron-oxide slag (< 0.03% C)!
+    const state = {
+      phase: 'charged', // 'charged' | 'blowing' | 'poured' | 'ruined'
+      carbon: 4.20,
+      blastLevel: 0,    // 0 = Off, 1 = Low (0.28% C/s), 2 = High Roar (0.68% C/s)
+      spiegelDosed: false,
+      arrestTimer: 0,
+      blastHeat: 0,
+      curTilt: 0.10,
+      goalTilt: 0.10,
+      gameRef: null,
+    };
+
+    const carbonToProgress = (c) => 1.0 - Math.pow(Math.max(0, Math.min(4.2, c)) / 4.2, 0.55);
+    const ZONE_MIN = carbonToProgress(0.22); // ~0.802
+    const ZONE_MAX = carbonToProgress(0.05); // ~0.913
 
     animators.push((t, dt) => {
-      blastHeat = Math.max(0, blastHeat - dt * 0.75);
-      const goalTilt = blows[blowIdx % blows.length].tilt;
-      curTilt += (goalTilt - curTilt) * Math.min(1, dt * 3.5);
-      converterPivot.rotation.x = curTilt;
-      const flicker = 0.75 + 0.22 * Math.sin(t * 16.0) + blastHeat * 0.95;
-      plume.scale.set(1.0 + blastHeat * 0.35, flicker, 1.0 + blastHeat * 0.35);
-      coreFlame.scale.setScalar(0.85 + blastHeat * 0.55);
+      state.blastHeat = Math.max(0, state.blastHeat - dt * 0.75);
+      if (state.arrestTimer > 0) state.arrestTimer = Math.max(0, state.arrestTimer - dt);
+
+      if (state.phase === 'blowing' && state.blastLevel > 0) {
+        const baseRate = state.blastLevel === 2 ? 0.68 : 0.26;
+        const rate = state.arrestTimer > 0 ? baseRate * 0.18 : baseRate;
+        state.carbon = Math.max(0, state.carbon - rate * dt);
+        state.goalTilt = state.blastLevel === 2 ? 0.34 : 0.22;
+        if (state.carbon <= 0.025) {
+          state.phase = 'ruined';
+          state.blastLevel = 0;
+          state.goalTilt = 0.52;
+        }
+      } else if (state.phase === 'charged') {
+        state.goalTilt = 0.10;
+      }
+
+      const fx = state.gameRef?.collab?.getWorldEffect('bessemer_hearth');
+      const fxGlow = fx?.active ? fx.strength : 0;
+      if (state.phase === 'poured' && fxGlow <= 0.01 && state.blastHeat <= 0.05) {
+        // Once the 6-minute ingot cooling cycle completes, return converter upright to base state
+        state.phase = 'charged';
+        state.carbon = 4.20;
+        state.spiegelDosed = false;
+        state.goalTilt = 0.10;
+      }
+
+      state.curTilt += (state.goalTilt - state.curTilt) * Math.min(1, dt * 3.8);
+      converterPivot.rotation.x = state.curTilt;
+
+      // Spectroscopic flame color & height follow the metallurgical stage
+      const inDropWindow = state.carbon >= 0.05 && state.carbon <= 0.22;
+      if (state.phase === 'ruined') {
+        plumeMat.color.set('#7a4332');
+        coreMat.color.set('#4a241c');
+      } else if (inDropWindow) {
+        plumeMat.color.set('#7ef7a4'); // Emerald Fraunhofer carbon-drop fringe!
+        coreMat.color.set('#fff6c4');
+      } else if (state.carbon < 2.2 && state.blastLevel > 0) {
+        plumeMat.color.set('#fff1a8'); // Blinding yellow-white carbon boil
+        coreMat.color.set('#ffffff');
+      } else {
+        plumeMat.color.set('#ff9b38'); // Silicon spark orange
+        coreMat.color.set('#ff4d2e');
+      }
+
+      const activeBlow = state.phase === 'blowing' ? (state.blastLevel === 2 ? 1.35 : 0.85) : 0;
+      const flicker = 0.45 + activeBlow * (0.65 + 0.24 * Math.sin(t * 18.0)) + state.blastHeat * 0.7 + fxGlow * 0.55;
+      plume.scale.set(0.85 + activeBlow * 0.35, Math.max(0.22, flicker), 0.85 + activeBlow * 0.35);
+      coreFlame.scale.setScalar(0.65 + activeBlow * 0.45 + fxGlow * 0.35);
+
+      const bathGlow = Math.max(fxGlow, state.phase === 'poured' ? 0.5 : 0.12);
+      moltenBathMat.color.setRGB(0.28 + 0.72 * bathGlow, 0.10 + 0.52 * bathGlow, 0.05 + 0.16 * bathGlow);
+      hearthLight.intensity = 0.22 + activeBlow * 0.95 + fxGlow * 2.15;
     });
+
+    const cycleBlast = (sound, game) => {
+      state.gameRef = game || state.gameRef;
+      if (state.phase === 'poured' || state.phase === 'ruined') {
+        state.phase = 'charged';
+        state.carbon = 4.20;
+        state.spiegelDosed = false;
+      }
+      state.blastLevel = (state.blastLevel + 1) % 3;
+      state.phase = state.blastLevel > 0 ? 'blowing' : 'blowing';
+      state.blastHeat = 1.0;
+      sound.playLeverClunk();
+      if (state.blastLevel > 0 && sound.playBessemerBlow) sound.playBessemerBlow();
+      if (state.blastLevel === 0) {
+        return `TUYERE BLAST VALVES SHUT — Carbon held at ${state.carbon.toFixed(2)}% C. Inspect the spectroscope and pour inside the 0.05%–0.22% C Flame-Drop window!`;
+      }
+      return state.blastLevel === 2
+        ? 'HIGH-PRESSURE TUYERE ROAR (25 PSI) — Blinding carbon boil! Throttle down to Low [1] as the gauge nears the green Flame-Drop band (0.05%–0.22% C).'
+        : 'LOW TRIMMING BLAST (9 PSI) — Fine-oxidizing residual carbon toward the Fraunhofer Flame Drop.';
+    };
+
+    const doseSpiegel = (sound, game) => {
+      state.gameRef = game || state.gameRef;
+      if (state.phase === 'ruined') {
+        return 'Bath is already oxidized into slag — press [4] to dump & re-charge fresh cupola pig iron.';
+      }
+      if (state.carbon > 0.45) {
+        sound.playLeverClunk();
+        return `TOO EARLY FOR SPIEGELEISEN (${state.carbon.toFixed(2)}% C) — Blow carbon below 0.45% C before dosing ferro-manganese!`;
+      }
+      state.spiegelDosed = true;
+      state.arrestTimer = 4.5;
+      state.carbon = Math.min(0.18, Math.max(0.08, state.carbon + 0.02));
+      sound.playLeverClunk();
+      return `SPIEGELEISEN DOSED AT ${state.carbon.toFixed(2)}% C — Ferro-manganese deoxidizes the bath and steadies the Flame Drop! Pull [3] Pour Ingot Ladle now!`;
+    };
+
+    const pourHeat = (sound, game) => {
+      state.gameRef = game || state.gameRef;
+      sound.playLeverClunk();
+      if (state.phase === 'ruined') {
+        return 'OVERBLOWN OXIDE SLAG — Brittle burnt iron cannot be poured into rails. Press [4] to re-charge 15 tons of cupola pig iron.';
+      }
+      if (state.carbon > 0.22) {
+        state.phase = 'ruined';
+        state.blastLevel = 0;
+        state.goalTilt = 0.62;
+        return `UNDERBLOWN PIG IRON (${state.carbon.toFixed(2)}% C) — Poured too early! Unrefined high-carbon cast iron shatters under the rail drop-test. Press [4] to re-charge.`;
+      }
+      if (state.carbon < 0.04) {
+        state.phase = 'ruined';
+        state.blastLevel = 0;
+        return 'OVERBLOWN HEAT — Oxygen burned the bath past the Flame Drop. Press [4] to re-charge.';
+      }
+
+      // SUCCESSFUL BESSEMER STEEL RAIL POUR -> Shared 6-minute decaying station Hearth-Glow!
+      state.phase = 'poured';
+      state.blastLevel = 0;
+      state.goalTilt = 0.94;
+      state.blastHeat = 1.6;
+      if (sound.playBessemerBlow) sound.playBessemerBlow();
+      if (sound.playHarmonicChord) sound.playHarmonicChord(2);
+
+      const grade = state.spiegelDosed ? 'Carnegie Bessemer No. 1 Manganese Steel' : 'Braddock Standard Rail Steel';
+      const level = state.spiegelDosed ? 1.0 : 0.80;
+      if (game?.collab) {
+        const who = game.travelerName ? ` (${game.travelerName})` : '';
+        game.collab.triggerWorldEffect('bessemer_hearth', {
+          preset: 'amber_hearth',
+          level,
+          durSec: 360,
+          mode: state.spiegelDosed ? 2 : 1,
+          floor: '2',
+          room: '225C',
+          label: 'Monongahela Hearth-Glow (225C Bessemer Pour)',
+          toast: `A fresh Bessemer steel pour in Gallery 225C${who} warms the station’s radiator mains with golden mill-light…`,
+          by: game.travelerName || '',
+        });
+      }
+      return `PERFECT FLAME-DROP POUR (${state.carbon.toFixed(2)}% C · ${grade.toUpperCase()}) — 15 tons of incandescent steel fill the Braddock ingot molds! Waste-heat recuperators bathe Baker–Porter Station in golden Monongahela mill-light for 6 minutes as the ingots cool back to dark iron.`;
+    };
+
+    const rechargeHeat = (sound, game) => {
+      state.gameRef = game || state.gameRef;
+      state.phase = 'charged';
+      state.carbon = 4.20;
+      state.blastLevel = 0;
+      state.spiegelDosed = false;
+      state.arrestTimer = 0;
+      state.goalTilt = 0.10;
+      sound.playLeverClunk();
+      return 'CUPOLA CHARGE LOADED (15 TONS MOLTEN PIG IRON · 4.20% CARBON) — Open [1] Air Blast to oxidize silicon & carbon down into the green Fraunhofer Flame-Drop band (0.05%–0.22% C), dose [2] Spiegeleisen, then [3] Pour!';
+    };
 
     interactables.push({
       x,
@@ -10072,14 +10227,75 @@ export class SteampunkPropSystem {
       z,
       radius: 2.9,
       inspectObj: g,
-      label: 'Tilt Bessemer Converter Blow (1875 Braddock Model)',
-      action: (sound) => {
-        blowIdx = (blowIdx + 1) % blows.length;
-        blastHeat = 1.4;
-        sound.playLeverClunk();
-        if (sound.playBessemerBlow) sound.playBessemerBlow();
-        return blows[blowIdx].msg;
+      label: 'Operate 1875 Bessemer Converter Spectroscope (225C)',
+      customInspect: {
+        kicker: 'METALLURGICAL MINIGAME · GALLERY 225C',
+        title: '1875 Edgar Thomson Bessemer Converter & Spectroscope',
+        operateLabel: 'Cycle Air Blast [Space]',
       },
+      minigame: {
+        id: 'bessemer_225c',
+        fxId: 'bessemer_hearth',
+        getControls: (game) => {
+          state.gameRef = game || state.gameRef;
+          const fx = game?.collab?.getWorldEffect('bessemer_hearth');
+          const blastNames = ['OFF', 'LOW (9 PSI)', 'HIGH (25 PSI)'];
+          const inWindow = state.carbon >= 0.05 && state.carbon <= 0.22;
+          let status = `Carbon: ${state.carbon.toFixed(2)}% C · Blast: ${blastNames[state.blastLevel]}`;
+          if (state.phase === 'poured' || fx?.active) {
+            const rem = fx?.active ? `${fx.remainSec}s` : 'cooling';
+            status = `INGOTS POURING & COOLING (${rem}) · Station bathed in Monongahela Hearth-Glow`;
+          } else if (state.phase === 'ruined') {
+            status = `CHARGE RUINED (${state.carbon.toFixed(2)}% C) · Press [4] to dump slag & re-charge`;
+          } else if (inWindow) {
+            status += ' · ★ FLAME DROP! Dose [2] & Pour [3] NOW!';
+          } else {
+            status += ' · Target: 0.05%–0.22% C';
+          }
+          const prog = carbonToProgress(state.carbon);
+          const meterCol = state.phase === 'ruined'
+            ? '#9e4738'
+            : (inWindow ? 'linear-gradient(90deg, #42d97c, #9effb8)' : 'linear-gradient(90deg, #d96b27, #ffcf68)');
+          return {
+            status,
+            meter: {
+              value: prog,
+              zoneMin: ZONE_MIN,
+              zoneMax: ZONE_MAX,
+              color: meterCol,
+              label: inWindow ? 'FLAME DROP' : `${state.carbon.toFixed(2)}% C`,
+            },
+            buttons: [
+              {
+                key: '1',
+                label: `Blast: ${blastNames[state.blastLevel]}`,
+                active: state.blastLevel > 0,
+                onClick: cycleBlast,
+              },
+              {
+                key: '2',
+                label: state.spiegelDosed ? 'Spiegeleisen ✓' : 'Dose Spiegeleisen',
+                active: state.spiegelDosed,
+                disabled: state.spiegelDosed || state.phase === 'ruined' || state.phase === 'poured',
+                onClick: doseSpiegel,
+              },
+              {
+                key: '3',
+                label: 'Pour Ingot Ladle',
+                active: inWindow && state.phase !== 'poured' && state.phase !== 'ruined',
+                disabled: state.phase === 'poured',
+                onClick: pourHeat,
+              },
+              {
+                key: '4',
+                label: 'Re-Charge Iron',
+                onClick: rechargeHeat,
+              },
+            ],
+          };
+        },
+      },
+      action: (sound, game) => cycleBlast(sound, game),
     });
 
     group.add(g);
