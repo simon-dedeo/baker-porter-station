@@ -2,14 +2,14 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=108';
+import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=108';
-import { SteampunkPropSystem } from './steampunk.js?v=109';
+import { BuildingEngine } from './building.js?v=110';
+import { SteampunkPropSystem } from './steampunk.js?v=110';
 import { SoundEngine } from './audio.js?v=107';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=93';
-import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=109';
+import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -40,16 +40,27 @@ class BakerPorterGame {
     this._lastExitBeaconAt = -10000;
     this._pointerUnlockAt = -5000;
     this._dprReduced = false;
+    this._contextLost = false;
+    this._contextHalted = false;
+    this._ctxLossTimes = [];
+    this._lastCtxLostTelemetryAt = -30000;
+    this._lastCtxRestoredTelemetryAt = -30000;
+    this._ctxRestoreTimer = null;
 
     this.canvas = document.getElementById('game-canvas');
-    // Phones/tablets get touch controls and a lighter render & VRAM budget
+    // Phones/tablets and Safari/WebKit get conservative GPU & Canvas2D memory defaults
+    // (avoids macOS Safari's 'high-performance' Metal GPU-switch context-loss loop)
     this.isTouch = isTouchDevice();
+    this.isSafari =
+      typeof navigator !== 'undefined' &&
+      /safari/i.test(navigator.userAgent || '') &&
+      !/chrome|chromium|crios|fxios|edgios|android/i.test(navigator.userAgent || '');
     this.isSmallViewport = Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 440;
     document.body.classList.toggle('touch', this.isTouch);
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: !this.isTouch,
-      powerPreference: this.isTouch ? 'default' : 'high-performance',
+      antialias: !this.isTouch && !this.isSafari,
+      powerPreference: (this.isTouch || this.isSafari) ? 'default' : 'high-performance',
     });
     // Skip synchronous gl.getProgramParameter/getProgramInfoLog shader stalls & lost-context null crashes
     this.renderer.debug.checkShaderErrors = false;
@@ -488,11 +499,6 @@ class BakerPorterGame {
       await this.setFloor(startFloor, startX, startZ, startYaw, true, 'spawn');
       this._syncReturningTravelerUI();
 
-      // Pre-warm active floor shaders under the loading screen so clicking Enter Station starts at smooth 60 FPS
-      try {
-        this.renderer.compile(this.scene, this.camera);
-      } catch (_) {}
-
       this.worldReady = true;
       statusEl.textContent = '';
       statusEl.classList.add('hidden');
@@ -562,6 +568,7 @@ class BakerPorterGame {
     try {
       const gl = this.renderer.getContext();
       if (!gl) return '';
+      if (typeof gl.isContextLost === 'function' && gl.isContextLost()) return 'context_lost';
       const ext = gl.getExtension('WEBGL_debug_renderer_info');
       const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
       return String(r || '').slice(0, 120);
@@ -718,26 +725,78 @@ class BakerPorterGame {
       this._fpsFrames = 0;
     });
 
-    // Graceful WebGL context-loss handling
+    // Graceful WebGL context-loss handling with 3-strike circuit breaker & restore settle delay
     this.canvas.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault();
-      this.telemetry.send('webgl_context_lost', {
-        floor: this.activeFloorId,
-        room: this.currentRoom?.id || '',
-        x: Math.round(this.pos.x * 100) / 100,
-        z: Math.round(this.pos.z * 100) / 100,
-      }, { beacon: true });
-      this.showToast('Graphics context paused — waiting for GPU recovery…');
+      this._contextLost = true;
+      if (this._ctxRestoreTimer) {
+        clearTimeout(this._ctxRestoreTimer);
+        this._ctxRestoreTimer = null;
+      }
+      const now = performance.now();
+      this._ctxLossTimes.push(now);
+      while (this._ctxLossTimes.length > 0 && now - this._ctxLossTimes[0] > 20000) {
+        this._ctxLossTimes.shift();
+      }
+      const recentLosses = this._ctxLossTimes.length;
+
+      // Step down pixel ratio immediately so any subsequent restore uses minimal framebuffer VRAM
+      this._dprReduced = true;
+      try {
+        this.renderer.setPixelRatio(Math.min(1.0, this._targetPixelRatio()));
+      } catch (_) {}
+
+      if (recentLosses >= 3) {
+        // Circuit breaker: stop calling e.preventDefault() so Safari/WebKit breaks out of infinite crash-restore loops
+        this._contextHalted = true;
+        const statusEl = document.getElementById('loading-status');
+        if (statusEl && !this.started) {
+          statusEl.textContent = 'Graphics context reset repeatedly — please reload the page or close other GPU-heavy tabs.';
+          statusEl.classList.remove('hidden');
+        }
+        this.showToast('Graphics hardware reset repeatedly — reload tab to retry in safe mode.');
+      } else {
+        e.preventDefault();
+        if (now - this._lastCtxLostTelemetryAt > 10000) {
+          this.showToast('Graphics context paused — recovering GPU…');
+        }
+      }
+
+      if (now - this._lastCtxLostTelemetryAt > 10000 || recentLosses === 3) {
+        this._lastCtxLostTelemetryAt = now;
+        this.telemetry.send('webgl_context_lost', {
+          floor: this.activeFloorId,
+          room: this.currentRoom?.id || '',
+          x: Math.round(this.pos.x * 100) / 100,
+          z: Math.round(this.pos.z * 100) / 100,
+          losses20s: recentLosses,
+          halted: this._contextHalted,
+        }, { beacon: true });
+      }
     });
     this.canvas.addEventListener('webglcontextrestored', () => {
-      this.telemetry.send('webgl_context_restored', { floor: this.activeFloorId });
-      this._fpsWindowStart = performance.now();
-      this._fpsFrames = 0;
-      if (this.worldReady && !this.stationFull) {
-        const enterBtn = document.getElementById('enter-btn');
-        if (enterBtn) enterBtn.disabled = false;
-      }
-      this.showToast('Graphics context restored.');
+      if (this._contextHalted) return;
+      if (this._ctxRestoreTimer) clearTimeout(this._ctxRestoreTimer);
+      // Let Safari's Metal GPU process settle briefly before resuming frame submission
+      this._ctxRestoreTimer = setTimeout(() => {
+        this._ctxRestoreTimer = null;
+        this._contextLost = false;
+        this._fpsWindowStart = performance.now();
+        this._fpsFrames = 0;
+        try {
+          this.renderer.setPixelRatio(Math.min(1.0, this._targetPixelRatio()));
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        } catch (_) {}
+        if (this.worldReady && !this.stationFull) {
+          const enterBtn = document.getElementById('enter-btn');
+          if (enterBtn) enterBtn.disabled = false;
+        }
+        const now = performance.now();
+        if (now - this._lastCtxRestoredTelemetryAt > 10000) {
+          this._lastCtxRestoredTelemetryAt = now;
+          this.telemetry.send('webgl_context_restored', { floor: this.activeFloorId });
+          this.showToast('Graphics context restored.');
+        }
+      }, 450);
     });
 
     // Runtime error & unhandled rejection diagnostics
@@ -3033,10 +3092,12 @@ class BakerPorterGame {
       }
     }
 
-    this.renderer.render(this.scene, this.camera);
+    if (!this._contextLost && !this._contextHalted) {
+      this.renderer.render(this.scene, this.camera);
+    }
 
-    // Sustained low-FPS diagnostic sample (5s rolling window while active, visible & focused)
-    if (this.started && document.visibilityState === 'visible' && (!document.hasFocus || document.hasFocus())) {
+    // Sustained low-FPS diagnostic sample (5s rolling window while active, visible, focused & context healthy)
+    if (!this._contextLost && !this._contextHalted && this.started && document.visibilityState === 'visible' && (!document.hasFocus || document.hasFocus())) {
       this._fpsFrames++;
       const now = performance.now();
       const elapsedSec = (now - this._fpsWindowStart) / 1000;

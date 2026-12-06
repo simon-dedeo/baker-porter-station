@@ -748,12 +748,17 @@ export class SetpieceBuilder {
 
     let rec = this.sharedBoards.get(boardId);
     if (!rec) {
+      const isSafari =
+        typeof navigator !== 'undefined' &&
+        /safari/i.test(navigator.userAgent || '') &&
+        !/chrome|chromium|crios|fxios|edgios|android/i.test(navigator.userAgent || '');
       const lowMem =
         typeof window !== 'undefined' &&
-        ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+        (isSafari ||
+          (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
           Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 520);
-      const W = lowMem ? 512 : 1024;
-      const H = lowMem ? 288 : 576;
+      const W = lowMem ? ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ? 512 : 768) : 1024;
+      const H = lowMem ? ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ? 288 : 432) : 576;
       const canvas = makeCanvas(W, H);
       const ctx = canvas.getContext('2d');
       const ops = this.collabStore ? this.collabStore.getBoardOps(boardId) : [];

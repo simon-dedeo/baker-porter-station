@@ -2,11 +2,16 @@
 // (Henry Hornbostel buff/red Kittanning brick, Guastavino herringbone terracotta vaults,
 // speckled institutional terrazzo, aged plaster, reclaimed oak, and riveted brass)
 import * as THREE from '../vendor/three.module.min.js';
-import { createCampusFlyerTextures } from './media.js?v=108';
+import { createCampusFlyerTextures } from './media.js?v=110';
 
+const IS_SAFARI_TEX =
+  typeof navigator !== 'undefined' &&
+  /safari/i.test(navigator.userAgent || '') &&
+  !/chrome|chromium|crios|fxios|edgios|android/i.test(navigator.userAgent || '');
 const LOW_MEM_TEX =
   typeof window !== 'undefined' &&
-  ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+  (IS_SAFARI_TEX ||
+    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
     Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 520);
 
 function makeCanvas(w, h) {

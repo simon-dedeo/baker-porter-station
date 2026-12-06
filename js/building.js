@@ -4398,9 +4398,14 @@ export class BuildingEngine {
 
     const W = 512;
     const H = 224;
+    const isSafari =
+      typeof navigator !== 'undefined' &&
+      /safari/i.test(navigator.userAgent || '') &&
+      !/chrome|chromium|crios|fxios|edgios|android/i.test(navigator.userAgent || '');
     const lowMem =
       typeof window !== 'undefined' &&
-      ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+      (isSafari ||
+        (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
         Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 520);
     const scale = lowMem ? 0.375 : 0.5;
     const c = document.createElement('canvas');

@@ -2,9 +2,14 @@
 // & Pre-20th-Century Public-Domain Archival Text Screen/Projector Textures by Department!
 import * as THREE from '../vendor/three.module.min.js';
 
+const IS_SAFARI_MEDIA =
+  typeof navigator !== 'undefined' &&
+  /safari/i.test(navigator.userAgent || '') &&
+  !/chrome|chromium|crios|fxios|edgios|android/i.test(navigator.userAgent || '');
 const LOW_MEM_MEDIA =
   typeof window !== 'undefined' &&
-  ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+  (IS_SAFARI_MEDIA ||
+    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
     Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 520);
 
 function makeCanvas(w, h) {
