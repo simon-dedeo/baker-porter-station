@@ -961,6 +961,10 @@ export class SteampunkPropSystem {
       // Ground-floor vintage green-phosphor CRT display showing live Akdeniz GPU cluster jobs & tok/sec (edge 191, west of north corkboard)
       this._buildAkdenizClusterMonitor(141.18, yAt(141.18), -5.66, 0, group, animators, interactables);
 
+      // First Dean's Office room on the left when entering Baker Hall (BH 160 · Dietrich College Dean's Office):
+      // Wide brass & mahogany GitHub Commit Revision Panel mounted on the south wall facing the storefront entrance!
+      this._buildGithubCommitsPanel(146.85, yAt(146.85), 5.685, Math.PI - 0.0065, group, animators, interactables);
+
       // Rideable Baker Hall downhill swivel office chair placed past the Riemann sculpture & rolling chalkboard on the open corridor run!
       this._buildRollingOfficeChair(113.5, yAt(113.5), -1.83, -Math.PI * 0.5, floorId, group, interactables);
     }
@@ -1265,6 +1269,12 @@ export class SteampunkPropSystem {
 
     if (room.spaceType === 'utility' || (room.spaceType === 'mechanical' && (room.areaSqFt < 95 || wallClear < 1.05))) {
       this._buildMaintenanceClosetJunk(cx, cy, cz, doorYaw, wallClear < 0.95, group, interactables, rand);
+      return;
+    }
+
+    // Floor 1 Room 160 (Dietrich College Dean's Office, first room on the left from Baker East entrance):
+    // Keep center sightline completely open for the wall-mounted GitHub Commits Revision Panel!
+    if (floorId === '1' && room.id === '160') {
       return;
     }
 
@@ -8497,6 +8507,295 @@ export class SteampunkPropSystem {
         if (sound?.playEvaPodTelemetry) sound.playEvaPodTelemetry();
         else sound.playClockTick();
         refreshAkdeniz();
+        return lastSummary;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 1 · BH 160 (Dietrich College Dean's Office — First Room on the Left):
+   * Wide mahogany & brushed-brass Architectural Revision Log Panel displaying the most recent
+   * GitHub commits for `simon-dedeo/baker-porter-station` (hash, timestamp, version number & message),
+   * auto-refreshing every 5 minutes via `/baker-porter/commits`!
+   */
+  _buildGithubCommitsPanel(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Outer carved mahogany frame + proud brushed-brass inner bezel (strict >= 16mm depth separation)
+    const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(1.76, 1.14, 0.048), this.mats.mahogany);
+    outerFrame.position.set(0, 1.62, 0.024);
+    g.add(outerFrame);
+
+    const brassBezel = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.04, 0.024), this.mats.brass);
+    brassBezel.position.set(0, 1.62, 0.052);
+    g.add(brassBezel);
+
+    // Overhead brass gallery hood lamp bar
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.036, 0.11), this.mats.brass);
+    hood.position.set(0, 2.24, 0.085);
+    g.add(hood);
+
+    // Status sync indicator lamp on lower-right brass bezel
+    const syncLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.011, 10, 8),
+      new THREE.MeshBasicMaterial({ color: '#fbbf24' })
+    );
+    syncLed.position.set(0.76, 1.13, 0.068);
+    g.add(syncLed);
+
+    const W = 1024;
+    const H = 640;
+    let c;
+    let ctx = null;
+    if (typeof document !== 'undefined') {
+      c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      ctx = c.getContext('2d');
+    } else {
+      c = { width: W, height: H };
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+
+    const screenMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      emissive: '#ffffff',
+      emissiveMap: tex,
+      emissiveIntensity: 0.78,
+      roughness: 0.24,
+      metalness: 0.08,
+    });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.58, 0.985), screenMat);
+    screen.position.set(0, 1.62, 0.068);
+    g.add(screen);
+
+    const parseVerAndMsg = (rawVer, rawMsg) => {
+      let msg = String(rawMsg || '').split('\n')[0].trim();
+      let ver = String(rawVer || '').trim();
+      if (!ver) {
+        const m = msg.match(/\(\s*\?v=(\d+)\s*\)|\?v=(\d+)|\bv=(\d+)\b|\bv(\d{2,4})\b/i);
+        if (m) ver = 'v' + (m[1] || m[2] || m[3] || m[4]);
+      }
+      msg = msg.replace(/\s*\(\s*\?v=\d+\s*\)\s*$/i, '').trim();
+      return { ver: ver || '—', msg };
+    };
+
+    const fmtDateAge = (iso) => {
+      if (!iso) return { stamp: '—', age: '' };
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return { stamp: String(iso).slice(0, 16), age: '' };
+      const pad = (n) => String(n).padStart(2, '0');
+      const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const diffMin = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+      let age = '';
+      if (diffMin < 1) age = 'now';
+      else if (diffMin < 60) age = `${diffMin}m`;
+      else if (diffMin < 1440) age = `${Math.floor(diffMin / 60)}h`;
+      else age = `${Math.floor(diffMin / 1440)}d`;
+      return { stamp, age };
+    };
+
+    const wrapTwoLines = (text, maxChars) => {
+      if (text.length <= maxChars) return [text];
+      let cut = text.lastIndexOf(' ', maxChars);
+      if (cut < Math.floor(maxChars * 0.55)) cut = maxChars;
+      const line1 = text.slice(0, cut).trim();
+      let rest = text.slice(cut).trim();
+      if (rest.length > maxChars) rest = rest.slice(0, maxChars - 1).trimEnd() + '…';
+      return [line1, rest];
+    };
+
+    let lastCommits = null;
+    let lastSummary = 'BAKER–PORTER STATION GITHUB LOG — Syncing recent commits from simon-dedeo/baker-porter-station…';
+
+    const renderBoard = (commits, statusNote = '') => {
+      if (!ctx) return;
+      ctx.fillStyle = '#0d1318';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle CRT/ledger horizontal rules & warm brass border
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(14, 14, W - 28, H - 28);
+
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.10)';
+      ctx.fillRect(16, 16, W - 32, 64);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 21px "Courier New", monospace';
+      ctx.fillText('DIETRICH DEAN’S SUITE · STATION GITHUB COMMIT LOG', 32, 46);
+
+      const latestVer = (commits && commits.length > 0)
+        ? parseVerAndMsg(commits[0].version, commits[0].message).ver
+        : '—';
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 16px "Courier New", monospace';
+      ctx.fillText(`REPO: simon-dedeo/baker-porter-station  ·  HEAD: ${latestVer}`, 32, 70);
+
+      // Column headers
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 15px "Courier New", monospace';
+      ctx.fillText('VER', 32, 104);
+      ctx.fillText('HASH', 106, 104);
+      ctx.fillText('TIMESTAMP', 206, 104);
+      ctx.fillText('COMMIT MESSAGE', 426, 104);
+
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(28, 114);
+      ctx.lineTo(W - 28, 114);
+      ctx.stroke();
+
+      if (!Array.isArray(commits) || commits.length === 0) {
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '19px "Courier New", monospace';
+        ctx.fillText(statusNote || 'FETCHING RECENT GITHUB COMMITS…', 32, 168);
+      } else {
+        const rows = commits.slice(0, 8);
+        rows.forEach((cm, idx) => {
+          const ry = 142 + idx * 58;
+          if (idx % 2 === 1) {
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.05)';
+            ctx.fillRect(24, ry - 22, W - 48, 54);
+          }
+          const { ver, msg } = parseVerAndMsg(cm.version, cm.message);
+          const sha = String(cm.sha || '').slice(0, 7) || '-------';
+          const { stamp, age } = fmtDateAge(cm.iso);
+
+          // Version pill
+          ctx.fillStyle = ver !== '—' ? 'rgba(251, 191, 36, 0.18)' : 'rgba(148, 163, 184, 0.10)';
+          ctx.fillRect(28, ry - 17, 64, 24);
+          ctx.fillStyle = ver !== '—' ? '#fde047' : '#64748b';
+          ctx.font = 'bold 15px "Courier New", monospace';
+          ctx.fillText(ver.slice(0, 5), 35, ry);
+
+          // Hash
+          ctx.fillStyle = '#5eead4';
+          ctx.font = 'bold 15px "Courier New", monospace';
+          ctx.fillText(sha, 106, ry);
+
+          // Timestamp + age
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '14px "Courier New", monospace';
+          ctx.fillText(stamp, 206, ry);
+          if (age) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px "Courier New", monospace';
+            ctx.fillText(`(${age} ago)`, 206, ry + 18);
+          }
+
+          // Commit message (up to 2 crisp lines)
+          const lines = wrapTwoLines(msg, 60);
+          ctx.fillStyle = idx === 0 ? '#ffffff' : '#e2e8f0';
+          ctx.font = idx === 0 ? 'bold 14px "Courier New", monospace' : '14px "Courier New", monospace';
+          ctx.fillText(lines[0] || '', 426, lines.length > 1 ? ry - 3 : ry + 2);
+          if (lines[1]) {
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '13px "Courier New", monospace';
+            ctx.fillText(lines[1], 426, ry + 16);
+          }
+        });
+      }
+
+      // Footer
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(28, H - 44);
+      ctx.lineTo(W - 28, H - 44);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 13px "Courier New", monospace';
+      const nowStr = new Date().toTimeString().slice(0, 8);
+      ctx.fillText(`LIVE FEED · /baker-porter/commits · LAST SYNC ${nowStr} · AUTO-POLL: 5 MIN`, 32, H - 24);
+
+      tex.needsUpdate = true;
+    };
+
+    renderBoard(null, 'CONNECTING TO GITHUB REVISION FEED…');
+
+    const refreshCommits = async () => {
+      if (typeof fetch !== 'function') return;
+      let list = null;
+      try {
+        const res = await fetch('commits', { cache: 'no-store' });
+        if (res.ok) {
+          const doc = await res.json();
+          if (Array.isArray(doc?.commits) && doc.commits.length > 0) list = doc.commits;
+        }
+      } catch (_) {}
+      if (!list) {
+        try {
+          const res2 = await fetch('data/commits.json', { cache: 'no-store' });
+          if (res2.ok) {
+            const doc2 = await res2.json();
+            if (Array.isArray(doc2?.commits) && doc2.commits.length > 0) list = doc2.commits;
+          }
+        } catch (_) {}
+      }
+      if (!list) {
+        // Standalone local preview fallback
+        try {
+          const res3 = await fetch('https://api.github.com/repos/simon-dedeo/baker-porter-station/commits?per_page=8', { cache: 'no-store' });
+          if (res3.ok) {
+            const arr = await res3.json();
+            if (Array.isArray(arr) && arr.length > 0) {
+              list = arr.map((it) => ({
+                sha: String(it.sha || '').slice(0, 7),
+                iso: it.commit?.committer?.date || it.commit?.author?.date || '',
+                message: it.commit?.message || '',
+              }));
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (list && list.length > 0) {
+        lastCommits = list;
+        renderBoard(list);
+        const top = list[0];
+        const { ver, msg } = parseVerAndMsg(top.version, top.message);
+        const { stamp } = fmtDateAge(top.iso);
+        lastSummary = `LATEST COMMIT (${ver} · ${top.sha} · ${stamp}): "${msg}" — Showing ${Math.min(8, list.length)} most recent commits on main.`;
+      } else if (!lastCommits) {
+        renderBoard(null, 'REVISION LINK STANDBY · RETRYING EVERY 5 MIN');
+      }
+    };
+
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      refreshCommits();
+      if (!this._commitsTimer) {
+        this._commitsTimer = setInterval(refreshCommits, 5 * 60 * 1000);
+      }
+    }
+
+    animators.push((t) => {
+      syncLed.scale.setScalar(0.92 + 0.14 * Math.sin(t * 2.8));
+    });
+
+    interactables.push({
+      x, y: y + 1.62, z, radius: 2.8,
+      inspectObj: g,
+      label: 'Inspect GitHub Commit Revision Log (Live)',
+      customInspect: {
+        dist: 1.32,
+        kicker: 'DIETRICH DEAN’S SUITE 160 · LIVE GITHUB FEED (5-MIN SYNC)',
+        title: 'Baker–Porter Station Recent GitHub Commits',
+        operateLabel: 'Refresh Commits [Space]',
+      },
+      action: (sound) => {
+        if (sound?.playEvaPodTelemetry) sound.playEvaPodTelemetry();
+        else sound.playClockTick?.();
+        refreshCommits();
         return lastSummary;
       },
     });

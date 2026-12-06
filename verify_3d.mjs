@@ -492,6 +492,10 @@ const akdenizItem = f1Props.interactables.find((it) => it.label === 'Inspect Akd
 if (!akdenizItem || !akdenizItem.action(sound)) {
   throw new Error('Missing or broken Floor 1 Akdeniz GPU Cluster CRT monitor!');
 }
+const ghCommitsItem = f1Props.interactables.find((it) => it.label === 'Inspect GitHub Commit Revision Log (Live)');
+if (!ghCommitsItem || !ghCommitsItem.action(sound) || Math.abs(ghCommitsItem.x - 146.85) > 0.5 || Math.abs(ghCommitsItem.z - 5.685) > 0.5) {
+  throw new Error('Missing or misplaced Floor 1 Room 160 GitHub Commit Revision Log panel!');
+}
 const mathPoster = f1Props.interactables.find((it) => it.label === 'Read Course Poster (Making Math)');
 if (!mathPoster || mathPoster.z < 2.0 || mathPoster.x > 141.55) {
   throw new Error('Making Math poster should be wall-mounted on Floor 1 south wall clear of the x=142.55 corkboard!');

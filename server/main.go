@@ -26,6 +26,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -458,6 +459,10 @@ type Hub struct {
 	akMu    sync.Mutex
 	akBody  []byte
 	akAt    time.Time
+
+	ghMu    sync.Mutex
+	ghBody  []byte
+	ghAt    time.Time
 
 	peakOnline atomic.Int64
 	lastTickUs atomic.Int64
@@ -2663,6 +2668,118 @@ func (h *Hub) handleAkdeniz(w http.ResponseWriter, _ *http.Request) {
 	_, _ = w.Write(encoded)
 }
 
+var commitVerRe = regexp.MustCompile(`(?i)\(\s*\?v=(\d+)\s*\)|\?v=(\d+)|\bv=(\d+)\b|\bv(\d{2,4})\b`)
+
+func extractCommitVersionAndMessage(rawMsg string) (string, string) {
+	firstLine := strings.TrimSpace(strings.SplitN(rawMsg, "\n", 2)[0])
+	ver := ""
+	if m := commitVerRe.FindStringSubmatch(firstLine); len(m) > 0 {
+		for i := 1; i < len(m); i++ {
+			if m[i] != "" {
+				ver = "v" + m[i]
+				break
+			}
+		}
+	}
+	cleaned := strings.TrimSpace(regexp.MustCompile(`(?i)\s*\(\s*\?v=\d+\s*\)\s*$`).ReplaceAllString(firstLine, ""))
+	return ver, cleaned
+}
+
+func (h *Hub) handleCommits(w http.ResponseWriter, _ *http.Request) {
+	h.ghMu.Lock()
+	if len(h.ghBody) > 0 && time.Since(h.ghAt) < 5*time.Minute {
+		cached := h.ghBody
+		h.ghMu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=60")
+		_, _ = w.Write(cached)
+		return
+	}
+	stale := h.ghBody
+	h.ghMu.Unlock()
+
+	hc := &http.Client{Timeout: 6 * time.Second}
+	req, _ := http.NewRequest(http.MethodGet, "https://api.github.com/repos/simon-dedeo/baker-porter-station/commits?per_page=10", nil)
+	req.Header.Set("User-Agent", "BakerPorterStation-Relay/1.0")
+	req.Header.Set("Accept", "application/vnd.github+json")
+
+	type ghCommitItem struct {
+		SHA    string `json:"sha"`
+		Commit struct {
+			Message string `json:"message"`
+			Author  struct {
+				Name string `json:"name"`
+				Date string `json:"date"`
+			} `json:"author"`
+			Committer struct {
+				Date string `json:"date"`
+			} `json:"committer"`
+		} `json:"commit"`
+	}
+
+	var items []ghCommitItem
+	ok := false
+	if resp, err := hc.Do(req); err == nil {
+		defer resp.Body.Close()
+		if resp.StatusCode == http.StatusOK {
+			if raw, err := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024)); err == nil {
+				if json.Unmarshal(raw, &items) == nil && len(items) > 0 {
+					ok = true
+				}
+			}
+		}
+	}
+
+	if !ok && len(stale) > 0 {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=30")
+		_, _ = w.Write(stale)
+		return
+	}
+
+	outCommits := make([]map[string]any, 0, len(items))
+	for _, it := range items {
+		shortSha := it.SHA
+		if len(shortSha) > 7 {
+			shortSha = shortSha[:7]
+		}
+		iso := it.Commit.Committer.Date
+		if iso == "" {
+			iso = it.Commit.Author.Date
+		}
+		ver, cleanMsg := extractCommitVersionAndMessage(it.Commit.Message)
+		outCommits = append(outCommits, map[string]any{
+			"sha":     shortSha,
+			"fullSha": it.SHA,
+			"iso":     iso,
+			"version": ver,
+			"message": cleanMsg,
+			"author":  it.Commit.Author.Name,
+		})
+	}
+
+	payload := map[string]any{
+		"ok":       ok,
+		"repo":     "simon-dedeo/baker-porter-station",
+		"fetchedS": time.Now().Unix(),
+		"commits":  outCommits,
+	}
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	if ok {
+		h.ghMu.Lock()
+		h.ghBody = encoded
+		h.ghAt = time.Now()
+		h.ghMu.Unlock()
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=60")
+	_, _ = w.Write(encoded)
+}
+
 func (h *Hub) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
@@ -2733,6 +2850,8 @@ func main() {
 	mux.HandleFunc("/baker-porter/healthz", hub.handleHealth)
 	mux.HandleFunc("/akdeniz", hub.handleAkdeniz)
 	mux.HandleFunc("/baker-porter/akdeniz", hub.handleAkdeniz)
+	mux.HandleFunc("/commits", hub.handleCommits)
+	mux.HandleFunc("/baker-porter/commits", hub.handleCommits)
 
 	srv := &http.Server{
 		Addr:              addr,
