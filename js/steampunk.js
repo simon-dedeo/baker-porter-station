@@ -332,8 +332,8 @@ function makeShortwaveDialTexture(bandIdx = 0) {
   c.height = 192;
   const ctx = c.getContext('2d');
 
-  const active = bandIdx !== 4;
-  ctx.fillStyle = active ? (bandIdx === 2 ? '#291414' : '#132229') : '#0d1114';
+  const active = bandIdx !== 6;
+  ctx.fillStyle = active ? (bandIdx === 4 ? '#291414' : (bandIdx === 2 ? '#1e162e' : '#132229')) : '#0d1114';
   ctx.fillRect(0, 0, 640, 192);
   ctx.strokeStyle = '#c9a050';
   ctx.lineWidth = 4;
@@ -341,16 +341,18 @@ function makeShortwaveDialTexture(bandIdx = 0) {
 
   const bands = [
     { scale: ['3.5', '7.0', '14.205 W3VC', '21.0', '28.5 MHz'], color: '#5eead4' },
-    { scale: ['87.9', '88.3 WRCT BACH', '89.7', '90.5', '91.5 MHz'], color: '#fcd34d' },
-    { scale: ['530', '640 EBS ALERT', '830', '1240 CONELRAD', '1600 kHz'], color: '#fca5a5' },
+    { scale: ['87.9', '88.3 WRCT BACH', '89.7', '90.5', '91.1 MHz'], color: '#fcd34d' },
+    { scale: ['91.3', '91.5 SYNTHWAVE', '93.7', '96.1', '98.5 MHz'], color: '#c084fc' },
+    { scale: ['101.5', '104.3 CMU LAB', '105.9', '107.1', '107.9 MHz'], color: '#86efac' },
+    { scale: ['530', '640 EBS ALERT', '830', '1240', '1600 kHz'], color: '#fca5a5' },
     { scale: ['1418', '1420.405 ζ', '1421', '1423', '1425 MHz'], color: '#67e8f9' },
   ];
 
   bands.forEach((b, row) => {
-    const ry = 34 + row * 33;
+    const ry = 26 + row * 23;
     const isSel = bandIdx === row;
-    ctx.strokeStyle = isSel ? b.color : 'rgba(148, 163, 184, 0.32)';
-    ctx.lineWidth = isSel ? 2.4 : 1.1;
+    ctx.strokeStyle = isSel ? b.color : 'rgba(148, 163, 184, 0.30)';
+    ctx.lineWidth = isSel ? 2.2 : 1.0;
     ctx.beginPath();
     ctx.moveTo(26, ry);
     ctx.lineTo(614, ry);
@@ -359,32 +361,34 @@ function makeShortwaveDialTexture(bandIdx = 0) {
     for (let t = 0; t <= 24; t++) {
       const tx = 26 + (t / 24) * 588;
       ctx.beginPath();
-      ctx.moveTo(tx, ry - (t % 4 === 0 ? 6 : 3));
-      ctx.lineTo(tx, ry + (t % 4 === 0 ? 6 : 3));
+      ctx.moveTo(tx, ry - (t % 4 === 0 ? 5 : 2.5));
+      ctx.lineTo(tx, ry + (t % 4 === 0 ? 5 : 2.5));
       ctx.stroke();
     }
 
-    ctx.fillStyle = isSel ? b.color : 'rgba(203, 213, 225, 0.42)';
-    ctx.font = isSel ? 'bold 11px "Courier New", monospace' : '10px "Courier New", monospace';
+    ctx.fillStyle = isSel ? b.color : 'rgba(203, 213, 225, 0.40)';
+    ctx.font = isSel ? 'bold 10px "Courier New", monospace' : '9px "Courier New", monospace';
     ctx.textAlign = 'center';
     b.scale.forEach((lbl, k) => {
       const lx = 54 + (k / (b.scale.length - 1)) * 532;
-      ctx.fillText(lbl, lx, ry - 8);
+      ctx.fillText(lbl, lx, ry - 6);
     });
   });
 
   const statusTxt = [
     '14.205 MHz · W3VC CARNEGIE TECH RADIO CLUB (CW/SSB)',
-    '88.3 MHz · WRCT PDP-10 SYNTHESIZER: J. S. BACH BWV 578 FUGUE',
-    '640 kHz · EMERGENCY BROADCAST SYSTEM: AUTOMATED SPEECH LOOP',
+    '88.3 MHz · WRCT BACH FUGUES (BWV 578 · 847 · 846 · 542)',
+    '91.5 MHz · WRCT MODERN MODULAR SYNTHWAVE & ARPEGGIOS',
+    '104.3 MHz · CMU COMPUTER MUSIC LAB · GENERATIVE AMBIENT',
+    '640 kHz · EMERGENCY BROADCAST SYSTEM · EVACUATION VOICE',
     '1420.405 MHz · RIEMANNIAN 21-CM PRIME-HARMONIC INTERCEPT',
     'RECEIVER MUTED · B+ PLATE STANDBY · SQUELCH CLOSED',
-  ][bandIdx % 5];
+  ][bandIdx % 7];
 
-  ctx.fillStyle = active ? (bandIdx === 2 ? '#fecaca' : '#fef08a') : '#64748b';
+  ctx.fillStyle = active ? (bandIdx === 4 ? '#fecaca' : (bandIdx === 2 ? '#e9d5ff' : '#fef08a')) : '#64748b';
   ctx.font = 'bold 12px "Courier New", monospace';
   ctx.textAlign = 'left';
-  ctx.fillText(statusTxt, 24, 173);
+  ctx.fillText(statusTxt, 24, 174);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -956,6 +960,13 @@ export class SteampunkPropSystem {
 
       // Ground-floor vintage green-phosphor CRT display showing live Akdeniz GPU cluster jobs & tok/sec (edge 191, west of north corkboard)
       this._buildAkdenizClusterMonitor(141.18, yAt(141.18), -5.66, 0, group, animators, interactables);
+
+      // Rideable Baker Hall 1.15° gravity swivel office chair at the top of the downhill corridor spine!
+      this._buildRollingOfficeChair(131.5, yAt(131.5), -1.85, -Math.PI * 0.5, floorId, group, interactables);
+    }
+    if (floorId === '2') {
+      // Second-floor rideable Baker Hall gravity swivel office chair at the east end of the sloped corridor!
+      this._buildRollingOfficeChair(131.5, yAt(131.5), -1.85, -Math.PI * 0.5, floorId, group, interactables);
     }
 
     // 3. VERTICAL BRASS & IRON LADDERS WITH CEILING & FLOOR HATCHES
@@ -1525,7 +1536,8 @@ export class SteampunkPropSystem {
       const tdDept = (room.spaceType === 'classroom' || dept === 'classroom') ? 'Classroom' : (room.dept || 'Archive');
       this._buildTapeDeck(cx, cy, cz, yaw, `${tdDept} Recorded Lecture`, group, animators, interactables, soundBeacons);
     } else if (kind === 'radioConsole') {
-      this._buildRadioConsole(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
+      const initBand = [0, 1, 2, 3][Math.floor(rand() * 4)];
+      this._buildRadioConsole(cx, cy, cz, yaw, group, animators, interactables, soundBeacons, initBand);
     } else if (kind === 'polyhedron') this._buildPhilosophyPolyhedron(cx, cy, cz, yaw, group, animators, interactables);
     else if (kind === 'orrery') this._buildCelestialOrrery(cx, cy, cz, yaw, group, animators, interactables);
     else if (kind === 'globe') this._buildHistoryGlobeArchive(cx, cy, cz, yaw, group, animators, interactables);
@@ -3647,13 +3659,13 @@ export class SteampunkPropSystem {
     g.rotation.y = yaw;
 
     if (!this._swDialMats) {
-      this._swDialMats = [0, 1, 2, 3, 4].map((b) => {
+      this._swDialMats = [0, 1, 2, 3, 4, 5, 6].map((b) => {
         const tex = makeShortwaveDialTexture(b);
         return new THREE.MeshStandardMaterial({
           map: tex,
-          emissive: b === 4 ? '#0a1216' : (b === 2 ? '#fca5a5' : '#7dd3fc'),
+          emissive: b === 6 ? '#0a1216' : (b === 4 ? '#fca5a5' : (b === 2 ? '#c084fc' : (b === 3 ? '#86efac' : '#7dd3fc'))),
           emissiveMap: tex,
-          emissiveIntensity: b === 4 ? 0.06 : 0.60,
+          emissiveIntensity: b === 6 ? 0.06 : 0.62,
           roughness: 0.25,
           metalness: 0.14,
         });
@@ -3740,7 +3752,23 @@ export class SteampunkPropSystem {
         ptrX: -0.22,
         sAngle: -0.48,
         eyeColor: '#fde047',
-        desc: '88.3 MHz (WRCT Computer Music Hour) — Three-voice vintage mainframe square-wave performance of J. S. Bach’s “Little” Fugue in G Minor (BWV 578). Continues playing down the corridor!',
+        desc: '88.3 MHz (WRCT Bach Computer Music) — Rotating 3-voice mainframe anthology of J. S. Bach fugues: BWV 578 (G Minor), BWV 847 (C Minor), BWV 846 (C Major) & BWV 542 (Great G Minor).',
+      },
+      {
+        on: true,
+        beaconKind: 'radio_modern',
+        ptrX: -0.10,
+        sAngle: -0.52,
+        eyeColor: '#c084fc',
+        desc: '91.5 MHz (WRCT Modern Modular / Synthwave) — Contemporary polyphonic arpeggiator, lush chorused chord pads, sub-bass & electronic 808 pulse.',
+      },
+      {
+        on: true,
+        beaconKind: 'radio_ambient',
+        ptrX: -0.04,
+        sAngle: -0.40,
+        eyeColor: '#86efac',
+        desc: '104.3 MHz (CMU Computer Music Lab · Generative Ambient) — Polyrhythmic D-Lydian FM glass bells and slowly breathing algorithmic harmonic pads.',
       },
       {
         on: true,
@@ -3748,7 +3776,7 @@ export class SteampunkPropSystem {
         ptrX: -0.20,
         sAngle: -0.58,
         eyeColor: '#ef4444',
-        desc: '640 kHz (Federation Emergency Broadcast) — Dual-tone 853/960 Hz EBS alert + automated formant-synthesized voice loop: “Attention. This is an Emergency Broadcast. Dietrich College: Evacuate to Miami Gaiasphere.”',
+        desc: '640 kHz (Federation Emergency Broadcast) — Dual-tone 853/960 Hz EBS alert + clear synthesized evacuation voice: “Attention. This is an emergency broadcast. Dietrich College: evacuate to Miami Gaiasphere.”',
       },
       {
         on: true,
@@ -3776,7 +3804,7 @@ export class SteampunkPropSystem {
     animators.push((t, dt = 0.016) => {
       const b = bands[bandIdx];
       dialPointer.position.x += (b.ptrX - dialPointer.position.x) * Math.min(1, dt * 7.5);
-      const flutter = b.on ? Math.sin(t * (bandIdx >= 2 ? 17.0 : 8.5) + x) * 0.08 : 0;
+      const flutter = b.on ? Math.sin(t * (bandIdx >= 4 ? 17.0 : 8.5) + x) * 0.08 : 0;
       sNeedle.rotation.z += ((b.sAngle + flutter) - sNeedle.rotation.z) * Math.min(1, dt * 8.0);
       magicEye.scale.setScalar(b.on ? 0.88 + 0.14 * Math.sin(t * 11.0) : 0.65);
     });
@@ -3786,10 +3814,10 @@ export class SteampunkPropSystem {
 
     interactables.push({
       x, y: y + 1.1, z, radius: 2.6,
-      label: 'Tune Shortwave Receiver (W3VC / Bach / EBS)',
+      label: 'Tune Shortwave Receiver (Bach / Synthwave / Ambient / EBS)',
       customInspect: {
-        kicker: 'W3VC & WRCT COMMUNICATIONS · 5-STATION RECEIVER',
-        title: 'Multi-Band Shortwave & Campus Broadcast Receiver',
+        kicker: 'W3VC & WRCT COMMUNICATIONS · 7-STATION RECEIVER',
+        title: 'Multi-Band Shortwave & Computer Music Receiver',
         operateLabel: 'Tune Next Station [Space]',
       },
       action: (sound) => {
@@ -3806,6 +3834,96 @@ export class SteampunkPropSystem {
         return b.desc;
       },
     });
+    group.add(g);
+  }
+
+  /**
+   * Baker Hall 1.15° Gravity Swivel Office Chair:
+   * A vintage 5-caster leather-and-walnut office chair parked at the top of the downhill corridor
+   * that visitors can sit in and coast down Baker Hall's famous sloped hallway!
+   */
+  _buildRollingOfficeChair(x, y, z, yaw, floorId, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const leatherMat = new THREE.MeshStandardMaterial({ color: '#4a1d1f', roughness: 0.58, metalness: 0.08 });
+    const wheelMeshes = [];
+
+    // 5-spoke chrome/iron spider base + spinning rubber casters
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.08, 12), this.mats.darkIron);
+    hub.position.y = 0.11;
+    g.add(hub);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.028, 0.29), this.mats.darkIron);
+      leg.position.set(Math.sin(a) * 0.14, 0.085, Math.cos(a) * 0.14);
+      leg.rotation.y = a;
+      leg.rotation.x = 0.14;
+      g.add(leg);
+
+      const caster = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.026, 10), this.mats.rubber || this.mats.darkIron);
+      caster.rotation.z = Math.PI * 0.5;
+      caster.position.set(Math.sin(a) * 0.265, 0.028, Math.cos(a) * 0.265);
+      g.add(caster);
+      wheelMeshes.push(caster);
+    }
+
+    // Threaded brass/steel swivel spindle
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.36, 12), this.mats.brass);
+    stem.position.y = 0.29;
+    g.add(stem);
+
+    // Seat pan + burgundy leather cushion
+    const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.045, 0.48), this.mats.mahogany);
+    seatBase.position.set(0, 0.48, 0);
+    g.add(seatBase);
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.065, 0.44), leatherMat);
+    cushion.position.set(0, 0.535, 0);
+    g.add(cushion);
+
+    // Curved backrest + spine post
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.42, 0.035), this.mats.darkIron);
+    spine.position.set(0, 0.70, -0.23);
+    spine.rotation.x = -0.10;
+    g.add(spine);
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.065), leatherMat);
+    backrest.position.set(0, 0.84, -0.22);
+    backrest.rotation.x = -0.08;
+    g.add(backrest);
+
+    // Twin walnut armrests
+    for (const sx of [-0.245, 0.245]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.20, 0.045), this.mats.darkIron);
+      post.position.set(sx, 0.59, 0.02);
+      g.add(post);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.032, 0.34), this.mats.oak);
+      arm.position.set(sx, 0.70, -0.02);
+      g.add(arm);
+    }
+
+    const chairState = {
+      chairGroup: g,
+      wheelMeshes,
+      floorId,
+      homeX: x,
+      homeZ: z,
+      x,
+      z,
+      vx: 0,
+      vz: 0,
+      yaw,
+    };
+
+    const item = {
+      x, y: y + 0.65, z, radius: 2.2,
+      inspectObj: g,
+      chairRide: chairState,
+      label: 'Sit in Swivel Chair & Coast Down Baker Hall [E]',
+      action: () => 'Settled into the Baker Hall gravity swivel chair — coasting downhill!',
+    };
+    chairState.item = item;
+    interactables.push(item);
     group.add(g);
   }
 

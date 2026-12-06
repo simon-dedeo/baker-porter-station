@@ -506,6 +506,19 @@ const dEast = Math.hypot(bachBeacon.x - 148.0, bachBeacon.z - (-1.9));
 if (rbRiemann <= 0.04 || rbRiemann >= 0.30 || dEast < bachBeacon.radius) {
   throw new Error(`Bach radio proximity at Riemann sculpture (${rbRiemann.toFixed(3)}, d=${dRiemann.toFixed(1)}m) or east foyer (d=${dEast.toFixed(1)}m) out of target range!`);
 }
+// Verify 7-station radio tuning cycle (W3VC -> Bach -> Modern Synthwave -> CMU Ambient -> EBS -> Riemannian -> Standby)
+const radioItem = f1Props.interactables.find((it) => it.label && it.label.includes('Tune Shortwave Receiver'));
+if (!radioItem) throw new Error('Missing Floor 1 shortwave radio interactable!');
+const seenStations = new Set();
+for (let k = 0; k < 7; k++) seenStations.add(String(radioItem.action(sound)));
+if (seenStations.size < 7) throw new Error(`Expected 7 distinct radio bands, got ${seenStations.size}!`);
+// Verify rideable Baker Hall downhill swivel office chair on Floor 1 & Floor 2
+const f1Chair = f1Props.interactables.find((it) => Boolean(it.chairRide));
+const f2PropsChk = props.buildFloorProps('2');
+const f2Chair = f2PropsChk.interactables.find((it) => Boolean(it.chairRide));
+if (!f1Chair || !f2Chair) {
+  throw new Error('Missing rideable Baker Hall downhill swivel office chair on Floor 1 or Floor 2!');
+}
 
 props.setLiftFloor('porter_west', '1');
 for (const fn of f3ShaftProps.animators) fn(1.0, 0.016, 1.0);

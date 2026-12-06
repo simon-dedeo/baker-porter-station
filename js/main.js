@@ -4,9 +4,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=127';
-import { SteampunkPropSystem } from './steampunk.js?v=127';
-import { SoundEngine } from './audio.js?v=121';
+import { BuildingEngine } from './building.js?v=128';
+import { SteampunkPropSystem } from './steampunk.js?v=128';
+import { SoundEngine } from './audio.js?v=128';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=122';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
@@ -1266,12 +1266,16 @@ class BakerPorterGame {
           this._openNearestOrUnreadChat();
         }
       } else if (code === 'KeyE' || code === 'Space') {
-        if (!this._isModalOpen() && this.nearestInteract) {
+        if (this._chairRide) {
+          e.preventDefault();
+          this._dismountChair();
+        } else if (!this._isModalOpen() && this.nearestInteract) {
           e.preventDefault();
           this._interact();
         }
       } else if (code === 'Escape') {
-        if (this.chatOpen) this._closeChatPanel();
+        if (this._chairRide) this._dismountChair();
+        else if (this.chatOpen) this._closeChatPanel();
         else this._closeModals();
       }
     });
@@ -1333,6 +1337,10 @@ class BakerPorterGame {
       this.sound.init();
       if (this.podFlight.active) {
         this.dockAndExitEvaPod();
+        return;
+      }
+      if (this._chairRide) {
+        this._dismountChair();
         return;
       }
       this._interact();
@@ -1434,6 +1442,10 @@ class BakerPorterGame {
       z: Math.round(this.pos.z * 100) / 100,
     });
     this._floorChangedInAction = false;
+    if (item.chairRide) {
+      this._mountChair(item.chairRide);
+      return;
+    }
     const msg = item.action(this.sound, this);
     this.achievements.onInteract(label);
     // Ladders change floors; books, photos, letters, text screens, and lifts open their own modals.
@@ -1443,6 +1455,40 @@ class BakerPorterGame {
       this.openObjectInspect(item, msg || '');
     } else if (msg) {
       this.showToast(msg);
+    }
+  }
+
+  _mountChair(chairState) {
+    if (!chairState || this.podFlight?.active) return;
+    this._chairRide = chairState;
+    this._chairCasterTimer = 0;
+    this.pos.x = chairState.x;
+    this.pos.z = chairState.z;
+    const fy = this.building.getFloorY(this.activeFloorId, chairState.x);
+    this.pos.y = fy + 1.18;
+    // Face downhill (-x, west) if sitting down from a standstill
+    if (Math.hypot(chairState.vx, chairState.vz) < 0.25) {
+      this.yaw = Math.PI * 0.5;
+      chairState.vx = -0.55;
+      chairState.vz = 0;
+    }
+    this.sound.playClockTick?.();
+    this.showToast('Seated in the Baker Hall gravity chair — feel the 1.15° slope pull you west! [W] Push · [A/D] Steer · [S] Brake · [E] Stand Up');
+  }
+
+  _dismountChair(silent = false) {
+    const c = this._chairRide;
+    if (!c) return;
+    this._chairRide = null;
+    c.vx = 0;
+    c.vz = 0;
+    const fy = this.building.getFloorY(this.activeFloorId, this.pos.x);
+    this.pos.y = fy + EYE_HEIGHT;
+    const promptEl = document.getElementById('interact-prompt');
+    if (promptEl) promptEl.classList.add('hidden');
+    if (!silent) {
+      this.sound.playClockTick?.();
+      this.showToast('Stood up from the Baker Hall swivel chair.');
     }
   }
 
@@ -3702,6 +3748,107 @@ class BakerPorterGame {
       }
     }
 
+    // Baker Hall 1.15° gravity swivel chair coasting physics
+    if (this._chairRide) {
+      const c = this._chairRide;
+      if (c.floorId !== this.activeFloorId) {
+        this._dismountChair(true);
+      } else {
+        if (this.keys.has('KeyQ') || this.keys.has('ArrowLeft')) this.yaw += dt * 1.65;
+        if (this.keys.has('ArrowRight')) this.yaw -= dt * 1.65;
+
+        const fwdX = -Math.sin(this.yaw);
+        const fwdZ = -Math.cos(this.yaw);
+        const rightX = Math.cos(this.yaw);
+        const rightZ = -Math.sin(this.yaw);
+
+        // Real floor slope from BuildingEngine.getSlopeY (east -> west downhill!)
+        const slope = this.building.getSlopeY(c.x + 0.5) - this.building.getSlopeY(c.x - 0.5);
+        c.vx -= slope * 78.0 * dt;
+
+        // [W] kick-off push along look direction
+        if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) {
+          c.vx += fwdX * 3.1 * dt;
+          c.vz += fwdZ * 3.1 * dt;
+        }
+        // [A/D] lean & steer laterally
+        if (this.keys.has('KeyA')) {
+          c.vx -= rightX * 3.4 * dt;
+          c.vz -= rightZ * 3.4 * dt;
+        }
+        if (this.keys.has('KeyD')) {
+          c.vx += rightX * 3.4 * dt;
+          c.vz += rightZ * 3.4 * dt;
+        }
+        if (this.touch && (this.touch.moveX || this.touch.moveY)) {
+          c.vx += (fwdX * this.touch.moveY + rightX * this.touch.moveX) * 3.1 * dt;
+          c.vz += (fwdZ * this.touch.moveY + rightZ * this.touch.moveX) * 3.1 * dt;
+        }
+
+        // [S] drag heels to brake; otherwise light caster rolling resistance
+        const braking = this.keys.has('KeyS') || this.keys.has('ArrowDown');
+        const drag = Math.exp((braking ? -5.8 : -0.34) * dt);
+        c.vx *= drag;
+        c.vz *= drag;
+
+        const maxSpd = 7.8;
+        const spd = Math.hypot(c.vx, c.vz);
+        if (spd > maxSpd) {
+          c.vx = (c.vx / spd) * maxSpd;
+          c.vz = (c.vz / spd) * maxSpd;
+        }
+
+        const nextX = c.x + c.vx * dt;
+        const nextZ = c.z + c.vz * dt;
+        const resolved = this.building.resolveMovement(this.activeFloorId, c.x, c.z, nextX, nextZ, 0.32);
+        const hitX = Math.abs(resolved.x - nextX) > 0.008;
+        const hitZ = Math.abs(resolved.z - nextZ) > 0.008;
+        if (hitX) c.vx = -c.vx * 0.28;
+        if (hitZ) c.vz = -c.vz * 0.28;
+        if ((hitX || hitZ) && spd > 1.2) {
+          this.sound.playClockTick?.();
+        }
+
+        const stepDist = Math.hypot(resolved.x - c.x, resolved.z - c.z);
+        c.x = resolved.x;
+        c.z = resolved.z;
+
+        const fy = this.building.getFloorY(this.activeFloorId, c.x);
+        c.chairGroup.position.set(c.x, fy, c.z);
+        // Swivel chair smoothly toward look direction
+        c.chairGroup.rotation.y = this.yaw + Math.PI;
+        if (c.wheelMeshes) {
+          for (const wm of c.wheelMeshes) wm.rotation.x += stepDist * 28;
+        }
+        if (c.item) {
+          c.item.x = c.x;
+          c.item.y = fy + 0.65;
+          c.item.z = c.z;
+        }
+
+        const curSpd = Math.hypot(c.vx, c.vz);
+        const vib = Math.sin(performance.now() * 0.032) * Math.min(0.012, curSpd * 0.0022);
+        this.pos.set(c.x, fy + 1.18 + vib, c.z);
+
+        // Soft rhythmic caster clicks as the chair rolls across terrazzo expansion joints
+        if (curSpd > 0.45) {
+          this._chairCasterTimer = (this._chairCasterTimer || 0) - dt * curSpd;
+          if (this._chairCasterTimer <= 0) {
+            this._chairCasterTimer = 1.65;
+            this.sound.playClockTick?.();
+          }
+        }
+
+        // Update HUD prompt with live coasting speed
+        const promptEl = document.getElementById('interact-prompt');
+        if (promptEl) {
+          promptEl.innerHTML = `<span class="key-pill">E</span> Coasting Baker Slope · ${curSpd.toFixed(1)} m/s · [W] Push · [A/D] Steer · [S] Brake · Stand Up`;
+          promptEl.classList.remove('hidden');
+        }
+        return curSpd > 0.15;
+      }
+    }
+
     // Optional keyboard turn (Q/E or Left/Right arrow keys!)
     if (this.keys.has('KeyQ') || this.keys.has('ArrowLeft')) this.yaw += dt * 1.9;
     if (this.keys.has('ArrowRight')) this.yaw -= dt * 1.9;
@@ -4074,7 +4221,7 @@ class BakerPorterGame {
       orbProx = Math.max(0, 1 - dOrb / 42.0);
     }
     const signalProx = {
-      radio: 0, radio_bach: 0, radio_ebs: 0,
+      radio: 0, radio_bach: 0, radio_modern: 0, radio_ambient: 0, radio_ebs: 0,
       lecture: 0, warning: 0, riemann: 0,
       organ: 0, telegraph: 0, harmonica: 0, hydraulic: 0,
     };
