@@ -2771,4 +2771,33 @@ export class SoundEngine {
       src.start(t + off, Math.random() * 0.7, dur + 0.01);
     }
   }
+
+  playMorseCallsign(pattern = '-.-. --.-  .-- ...-- ...- -.-.') {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.015;
+    const unit = 0.056; // ~21 WPM crisp CW timing
+    let cur = t0;
+    for (let i = 0; i < pattern.length; i++) {
+      const ch = pattern[i];
+      if (ch === ' ') {
+        cur += unit * 2.2;
+        continue;
+      }
+      const dur = ch === '-' ? unit * 3.0 : unit;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(688, cur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0005, cur);
+      g.gain.linearRampToValueAtTime(0.075, cur + 0.006);
+      g.gain.setValueAtTime(0.070, cur + dur - 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0005, cur + dur);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(cur);
+      osc.stop(cur + dur + 0.01);
+      cur += dur + unit;
+    }
+  }
 }

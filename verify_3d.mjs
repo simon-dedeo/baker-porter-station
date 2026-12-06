@@ -147,6 +147,16 @@ if (!bulkhead.action(sound) || !seismo.action(sound)) {
   throw new Error('Sub-Basement Level C landmark action failed to return log text!');
 }
 
+const f4Items = props.builtFloors.get('4').interactables;
+const brashear = f4Items.find((it) => it.label === 'Slew Brashear Equatorial Refractor');
+const w3vc = f4Items.find((it) => it.label === 'Key W3VC Deep-Space Beacon (CQ W3VC)');
+if (!brashear || !w3vc) {
+  throw new Error('Missing Floor 4 Brashear Equatorial Refractor (434) or W3VC Deep-Space Beacon (446G/H)!');
+}
+if (!brashear.action(sound) || !w3vc.action(sound)) {
+  throw new Error('Floor 4 landmark action failed to return log text!');
+}
+
 // 4. Verify AchievementSystem & lazy off-floor chalkboard flush
 const ach = new AchievementSystem(null, null);
 for (const fid of ALL_FLOORS) ach.onFloorArrival(fid, 'ladder_up');

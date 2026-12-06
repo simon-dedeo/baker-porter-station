@@ -702,6 +702,32 @@ export class SteampunkPropSystem {
       reservedPts.push([sx, sz]);
       this._buildOrbitalSeparationSeismograph(sx, yAt(sx), sz, -Math.PI * 0.5, group, animators, interactables);
       soundBeacons.push({ x: sx, z: sz, kind: 'hydraulic', radius: 24, active: true });
+    } else if (floorId === '4') {
+      // Floor 4 Observatory Attic (y = +13.2m) Landmarks:
+      // 1) Room 434 (3-sided glass West Attic Pavilion) — John A. Brashear 9-Inch Equatorial Refractor & Clockwork Governor
+      const room434 = flObj.rooms.find((r) => r.id === '434');
+      if (room434) {
+        landmarkRoomIds.add('434');
+        const tx = -1.20;
+        const tz = 3.44;
+        reservedPts.push([tx, tz]);
+        this.setpieces.decorateRoomEnsemble(room434, tx, yAt(tx), tz, Math.PI * 0.5, group, rand);
+        this._buildBrashearEquatorialRefractor(tx, yAt(tx), tz, 0.35, group, animators, interactables);
+      }
+      // 2) Combined Room 446H + 446G (East Observatory Lab) — W3VC Carnegie Tech Radio Club (est. 1913) Deep-Space CW Beacon
+      const room446G = flObj.rooms.find((r) => r.id === '446G');
+      const room446H = flObj.rooms.find((r) => r.id === '446H');
+      if (room446G && room446H) {
+        landmarkRoomIds.add('446G');
+        landmarkRoomIds.add('446H');
+        const wx = 91.67;
+        const wz = 4.10;
+        reservedPts.push([wx, wz]);
+        this.setpieces.decorateRoomEnsemble(room446G, 94.4, yAt(94.4), 3.6, Math.PI, group, rand);
+        this.setpieces.decorateRoomEnsemble(room446H, 88.9, yAt(88.9), 3.6, Math.PI, group, rand);
+        this._buildW3VCDeepSpaceStation(wx, yAt(wx), wz, Math.PI, group, animators, interactables);
+        soundBeacons.push({ x: wx, z: wz, kind: 'telegraph', radius: 22, active: true });
+      }
     }
 
     // 1b. Shared Writable Slate Chalkboards in ALL Classrooms & Lecture Auditoriums (Floors A, 1, 2, 3)
@@ -7682,6 +7708,334 @@ export class SteampunkPropSystem {
         sound.playClockTick();
         const msg = entries[readIdx % entries.length];
         readIdx++;
+        return msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 4 Room 434 Landmark — John A. Brashear 9-Inch Equatorial Refractor Telescope:
+   * Honors Pittsburgh astronomer & master optician John A. Brashear ("Uncle John", Acting President
+   * of Carnegie Technical Schools 1901–1904), mounted in the 3-sided glass West Attic Pavilion with
+   * a live centrifugal flyball clock-drive governor and interactive RA/Dec slewing across 4 deep-space targets.
+   */
+  _buildBrashearEquatorialRefractor(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Octagonal limestone & cast-iron observatory pier + brass dedication plaque
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.64, 0.16, 8), this.mats.limestone);
+    plinth.position.y = 0.08;
+    const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 1.18, 12), this.mats.darkIron);
+    pier.position.y = 0.75;
+    const pierCap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.09, 12), this.mats.brass);
+    pierCap.position.y = 1.38;
+    g.add(plinth, pier, pierCap);
+
+    // Glass-fronted centrifugal flyball clock-drive governor recessed on the south side of the pier
+    const govBox = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.30, 0.16), this.mats.glassTube);
+    govBox.position.set(0, 0.86, 0.31);
+    g.add(govBox);
+    const govSpin = new THREE.Group();
+    govSpin.position.set(0, 0.86, 0.31);
+    const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.24, 7), this.mats.brass);
+    govSpin.add(spindle);
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.11, 6), this.mats.brass);
+      arm.position.set(side * 0.042, 0.02, 0);
+      arm.rotation.z = side * 0.52;
+      const flyball = new THREE.Mesh(new THREE.SphereGeometry(0.024, 9, 8), this.mats.copper);
+      flyball.position.set(side * 0.076, -0.02, 0);
+      govSpin.add(arm, flyball);
+    }
+    g.add(govSpin);
+
+    // Engraved Brashear brass plaque on the pier (+Z staggered clear of iron pier)
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 512;
+    pCanvas.height = 160;
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.fillStyle = '#241c12';
+    pCtx.fillRect(0, 0, 512, 160);
+    pCtx.strokeStyle = '#d4a64a';
+    pCtx.lineWidth = 5;
+    pCtx.strokeRect(6, 6, 500, 148);
+    pCtx.fillStyle = '#f5d98e';
+    pCtx.font = 'bold 19px Georgia, serif';
+    pCtx.textAlign = 'center';
+    pCtx.fillText('JOHN A. BRASHEAR CO. · ALLEGHENY, PA. (1904)', 256, 42);
+    pCtx.fillStyle = '#e5e7eb';
+    pCtx.font = 'italic 16px Georgia, serif';
+    pCtx.fillText('“We have loved the stars too fondly', 256, 84);
+    pCtx.fillText('to be fearful of the night.”', 256, 110);
+    pCtx.fillStyle = '#c8a048';
+    pCtx.font = 'bold 12px "Courier New", monospace';
+    pCtx.fillText('9-INCH ACHROMATIC EQUATORIAL · WEST PAVILION 434', 256, 138);
+    const pTex = new THREE.CanvasTexture(pCanvas);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.42, 0.13),
+      new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.38, metalness: 0.42 })
+    );
+    plaque.position.set(0, 0.50, 0.345);
+    g.add(plaque);
+
+    // 2. German Equatorial Head (Polar Axis tilted at Pittsburgh's 40.44° latitude for heritage calibration!)
+    const raMount = new THREE.Group();
+    raMount.position.set(0, 1.54, 0);
+    g.add(raMount);
+
+    const polarHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.42, 12), this.mats.darkIron);
+    polarHousing.rotation.x = 0.706; // 40.44 deg N
+    raMount.add(polarHousing);
+
+    const raCircle = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.018, 20), this.mats.brass);
+    raCircle.rotation.x = 0.706;
+    raCircle.position.set(0, 0.14, 0.12);
+    raMount.add(raCircle);
+
+    // Slewing Declination & Optical Tube Assembly
+    const slewPivot = new THREE.Group();
+    slewPivot.position.set(0, 0.22, 0);
+    raMount.add(slewPivot);
+
+    // Declination shaft + heavy cast-iron counterweight
+    const decShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.86, 10), this.mats.mercury);
+    decShaft.rotation.z = Math.PI * 0.5;
+    const counterWt = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.16, 14), this.mats.darkIron);
+    counterWt.rotation.z = Math.PI * 0.5;
+    counterWt.position.x = -0.36;
+    const decCircle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.018, 20), this.mats.brass);
+    decCircle.rotation.z = Math.PI * 0.5;
+    decCircle.position.x = 0.18;
+    slewPivot.add(decShaft, counterWt, decCircle);
+
+    // 1.92m Mahogany-and-Brass Refracting Optical Tube + Dew Shield + Objective Crown Lens + Eyepiece
+    const tubeGroup = new THREE.Group();
+    tubeGroup.position.set(0.28, 0.04, 0);
+    slewPivot.add(tubeGroup);
+
+    const mainTube = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.102, 1.58, 18), this.mats.mahogany);
+    mainTube.rotation.x = Math.PI * 0.5;
+    mainTube.position.z = 0.18;
+    const dewShield = new THREE.Mesh(new THREE.CylinderGeometry(0.126, 0.118, 0.34, 18), this.mats.brass);
+    dewShield.rotation.x = Math.PI * 0.5;
+    dewShield.position.z = 1.06;
+    const crownLens = new THREE.Mesh(new THREE.CircleGeometry(0.114, 20), this.mats.leydenGlass);
+    crownLens.position.z = 1.232;
+    tubeGroup.add(mainTube, dewShield, crownLens);
+
+    for (const bandZ of [-0.42, 0.06, 0.56, 0.89]) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.011, 7, 20), this.mats.brass);
+      band.position.z = bandZ;
+      tubeGroup.add(band);
+    }
+
+    // Tailpiece, brass focuser drawtube & parallel finder scope
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.100, 0.058, 0.24, 14), this.mats.brass);
+    tail.rotation.x = Math.PI * 0.5;
+    tail.position.z = -0.72;
+    const drawtube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.22, 10), this.mats.brass);
+    drawtube.rotation.x = Math.PI * 0.5;
+    drawtube.position.z = -0.92;
+    const finder = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.56, 10), this.mats.brass);
+    finder.rotation.x = Math.PI * 0.5;
+    finder.position.set(0.14, 0.11, -0.38);
+    tubeGroup.add(tail, drawtube, finder);
+
+    // Brass-bound astronomer's observing step-stool beside the eyepiece
+    const stool = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.34), this.mats.oak);
+    stool.position.set(0.58, 0.16, -0.68);
+    stool.rotation.y = -0.35;
+    g.add(stool);
+
+    const targets = [
+      {
+        yaw: -0.62,
+        pitch: -0.36,
+        msg: 'BRASHEAR 9-INCH REFRACTOR · TARGET 1 — Slewed toward Saturn’s A-ring Encke gap; ice-crystal shepherd moonlets glint sharply across the 1904 flint-crown doublet.',
+      },
+      {
+        yaw: 0.85,
+        pitch: -0.24,
+        msg: 'TARGET 2 (MIAMI GAIASPHERE · 14.2 AU) — A faint emerald-gold pinprick paired with two solar mirror sails holding station along the ecliptic.',
+      },
+      {
+        yaw: 2.18,
+        pitch: -0.44,
+        msg: 'TARGET 3 (RETROGRADE SOL & EARTH-MOON BARYCENTER) — Ten millennia out from Pittsburgh, Earth and Luna resolve as a close pale-cyan double star.',
+      },
+      {
+        yaw: -1.95,
+        pitch: -0.18,
+        msg: 'TARGET 4 (HAMERSCHLAG DRIFT FRAGMENT) — Clockwork setting circles lock onto a tumbling brick chimney fragment 42 km astern, still dusted with Oakland soot.',
+      },
+    ];
+    let targetIdx = 0;
+    let curYaw = targets[0].yaw;
+    let curPitch = targets[0].pitch;
+
+    animators.push((t, dt) => {
+      govSpin.rotation.y = t * 5.2;
+      const goal = targets[targetIdx % targets.length];
+      curYaw += (goal.yaw - curYaw) * Math.min(1, dt * 3.2);
+      curPitch += (goal.pitch - curPitch) * Math.min(1, dt * 3.2);
+      slewPivot.rotation.y = curYaw;
+      tubeGroup.rotation.x = curPitch;
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.45,
+      z,
+      radius: 2.8,
+      inspectObj: g,
+      label: 'Slew Brashear Equatorial Refractor',
+      action: (sound) => {
+        targetIdx = (targetIdx + 1) % targets.length;
+        sound.playLeverClunk();
+        sound.playClockTick();
+        return targets[targetIdx].msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 4 Combined Room 446H + 446G Landmark — W3VC Carnegie Tech Radio Club (est. 1913)
+   * Deep-Space CW Beacon, Glowing Eimac Triode Linear Amplifier, Waterfall Display & QSL Wall.
+   */
+  _buildW3VCDeepSpaceStation(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Wide oak operating bench + shelf riser
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.06, 0.78), this.mats.oak);
+    desk.position.y = 0.76;
+    const riser = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.04, 0.30), this.mats.mahogany);
+    riser.position.set(0, 1.18, -0.20);
+    g.add(desk, riser);
+    for (const sx of [-0.80, 0.80]) {
+      for (const sz of [-0.32, 0.32]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.06), this.mats.oak);
+        leg.position.set(sx, 0.37, sz);
+        g.add(leg);
+      }
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.42, 0.045), this.mats.mahogany);
+      post.position.set(sx, 0.97, -0.20);
+      g.add(post);
+    }
+
+    // 2. Heavy Collins/Eimac CW Transceiver + Dual Glowing 3-500Z Vacuum Tubes
+    const rigChassis = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.42), this.mats.darkIron);
+    rigChassis.position.set(-0.38, 0.96, -0.06);
+    g.add(rigChassis);
+
+    const tubes = [];
+    for (const tx of [-0.50, -0.26]) {
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.18, 12), this.mats.glassTube);
+      glass.position.set(tx, 1.22, -0.06);
+      const filament = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 8), this.mats.plasmaAmber);
+      filament.position.set(tx, 1.21, -0.06);
+      g.add(glass, filament);
+      tubes.push(filament);
+    }
+
+    // Backlit W3VC Hydrogen-Line / HF CW Waterfall & Callsign Screen (staggered +Z)
+    const sCanvas = document.createElement('canvas');
+    sCanvas.width = 512;
+    sCanvas.height = 256;
+    const sCtx = sCanvas.getContext('2d');
+    sCtx.fillStyle = '#081218';
+    sCtx.fillRect(0, 0, 512, 256);
+    sCtx.strokeStyle = '#c89e46';
+    sCtx.lineWidth = 4;
+    sCtx.strokeRect(4, 4, 504, 248);
+    sCtx.fillStyle = '#4ade80';
+    sCtx.font = 'bold 21px "Courier New", monospace';
+    sCtx.fillText('W3VC · CARNEGIE TECH RADIO CLUB (1913)', 18, 36);
+    sCtx.fillStyle = '#38bdf8';
+    sCtx.font = 'bold 16px "Courier New", monospace';
+    sCtx.fillText('VFO A: 1420.40575 MHz CW · TX READY', 18, 66);
+    // Spectral waterfall trace
+    for (let row = 0; row < 18; row++) {
+      const yRow = 84 + row * 8;
+      for (let col = 0; col < 48; col++) {
+        const hot = Math.abs(col - 22) <= 1 && (row % 3 !== 0);
+        sCtx.fillStyle = hot ? '#fbbf24' : (col % 7 === row % 5 ? 'rgba(56, 189, 248, 0.45)' : 'rgba(16, 185, 129, 0.18)');
+        sCtx.fillRect(20 + col * 9.8, yRow, 7, 5);
+      }
+    }
+    sCtx.fillStyle = '#fde68a';
+    sCtx.font = 'bold 14px "Courier New", monospace';
+    sCtx.fillText('LAST QSL: K4MIA/GAIASPHERE · RST 599', 18, 240);
+    const scrTex = new THREE.CanvasTexture(sCanvas);
+    scrTex.colorSpace = THREE.SRGBColorSpace;
+    const scrMat = new THREE.MeshStandardMaterial({
+      map: scrTex,
+      emissive: '#ffffff',
+      emissiveMap: scrTex,
+      emissiveIntensity: 0.55,
+      roughness: 0.35,
+    });
+
+    const monHousing = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.28), this.mats.darkIron);
+    monHousing.position.set(0.32, 0.95, -0.06);
+    const monFace = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.25), scrMat);
+    monFace.position.set(0.32, 0.95, 0.088);
+    g.add(monHousing, monFace);
+
+    // 3. Polished brass Vibroplex "Bug" telegraph paddle key at front-right of desk
+    const keyBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.022, 0.22), this.mats.brass);
+    keyBase.position.set(0.34, 0.802, 0.22);
+    const keyPaddle = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.032, 0.16), this.mats.copper);
+    keyPaddle.position.set(0.34, 0.835, 0.24);
+    g.add(keyBase, keyPaddle);
+
+    // 4. QSL Postcards pinned along the upper mahogany riser + coiled headphones
+    const qslColors = [this.mats.parchment, this.mats.suitAccent, this.mats.blueprint, this.mats.bookOchre];
+    for (let q = 0; q < 5; q++) {
+      const card = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.008), qslColors[q % qslColors.length]);
+      card.position.set(-0.62 + q * 0.31, 1.30, -0.20);
+      card.rotation.z = ((q % 3) - 1) * 0.06;
+      g.add(card);
+    }
+
+    let keyFlash = 0;
+    let qslIdx = 0;
+    animators.push((t, dt) => {
+      keyFlash = Math.max(0, keyFlash - dt * 0.65);
+      const pulse = 1.0 + keyFlash * (0.45 + 0.35 * Math.sin(t * 28.0));
+      for (const tb of tubes) {
+        tb.scale.set(pulse, 1.0, pulse);
+      }
+      keyPaddle.rotation.y = keyFlash > 0 ? 0.14 * Math.sin(t * 32.0) : 0;
+    });
+
+    const qslLogs = [
+      'W3VC CW BEACON KEYED (“CQ W3VC”) — Dual Eimac 3-500Z triodes warm bright amber as a 688 Hz carrier goes out on 1420.405 MHz from the Floor 4 roof dipole.',
+      'QSL CARD #1 (PINNED TO RISER) — “W3VC · Carnegie Institute of Technology, Schenley Park — Worked All Continents 1938; Worked All Belt Sectors 11,984 AD.”',
+      'DISTANT CW REPLY (24-SECOND LIGHT DELAY) — Faint dits return through Saturnian ring scatter: “W3VC DE K4MIA/ORBIT · UR SIG 579 IN SECTOR 9 · 73 SK.”',
+    ];
+
+    interactables.push({
+      x,
+      y: y + 1.05,
+      z,
+      radius: 2.6,
+      inspectObj: g,
+      label: 'Key W3VC Deep-Space Beacon (CQ W3VC)',
+      action: (sound) => {
+        keyFlash = 2.4;
+        if (sound.playMorseCallsign) sound.playMorseCallsign();
+        else sound.playClockTick();
+        const msg = qslLogs[qslIdx % qslLogs.length];
+        qslIdx++;
         return msg;
       },
     });
