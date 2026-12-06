@@ -792,9 +792,11 @@ export class BuildingEngine {
         const edx = (e.x2 - e.x1) / L;
         const edz = (e.z2 - e.z1) / L;
         for (const op of e.openings) {
-          const halfW = Math.min(op.width * 0.5, L * 0.46);
-          const oStart = Math.max(0.02, op.t * L - halfW);
-          const oEnd = Math.min(L - 0.02, op.t * L + halfW);
+          const isSm = op.kind === 'seamless';
+          const halfW = Math.min(op.width * 0.5, L * (isSm ? 0.50 : 0.46));
+          const pad0 = isSm ? 0.0 : 0.02;
+          const oStart = Math.max(pad0, op.t * L - halfW);
+          const oEnd = Math.min(L - pad0, op.t * L + halfW);
           const ow = oEnd - oStart;
           if (ow < 0.62) continue;
           const mx = e.x1 + edx * ((oStart + oEnd) * 0.5);
@@ -831,23 +833,27 @@ export class BuildingEngine {
           if (best) {
             const dstList = syncedEdgeOps[best.rj][best.ej];
             const L2 = best.L2;
-            const maxMergeW = best.kind === 'open_wall'
-              ? Math.max(0.8, L2 - 0.10)
-              : ((best.kind === 'arch' || best.kind === 'orb_arch') ? 3.85 : 2.30);
+            const maxMergeW = best.kind === 'seamless'
+              ? L2
+              : (best.kind === 'open_wall'
+                  ? Math.max(0.8, L2 - 0.10)
+                  : ((best.kind === 'arch' || best.kind === 'orb_arch') ? 3.85 : 2.30));
+            const padM = best.kind === 'seamless' ? 0.0 : 0.03;
             let merged = false;
             for (const exOp of dstList) {
               if (Math.abs(exOp.t - best.t2) * L2 < 0.95) {
-                const a0 = Math.max(0.03, Math.min(exOp.t * L2 - exOp.width * 0.5, best.t2 * L2 - best.ow * 0.5));
-                const a1 = Math.min(L2 - 0.03, maxMergeW > 2.5 ? Math.max(exOp.t * L2 + exOp.width * 0.5, best.t2 * L2 + best.ow * 0.5) : Math.max(exOp.t * L2 + exOp.width * 0.5, best.t2 * L2 + best.ow * 0.5));
+                const a0 = Math.max(padM, Math.min(exOp.t * L2 - exOp.width * 0.5, best.t2 * L2 - best.ow * 0.5));
+                const a1 = Math.min(L2 - padM, Math.max(exOp.t * L2 + exOp.width * 0.5, best.t2 * L2 + best.ow * 0.5));
                 exOp.t = ((a0 + a1) * 0.5) / L2;
                 exOp.width = Math.min(maxMergeW, a1 - a0);
-                if (best.kind === 'elevator_door') exOp.kind = 'elevator_door';
+                if (best.kind === 'seamless') exOp.kind = 'seamless';
+                else if (best.kind === 'elevator_door') exOp.kind = 'elevator_door';
                 merged = true;
                 break;
               }
             }
             if (!merged) {
-              dstList.push({ t: best.t2, width: Math.min(best.ow, L2 - 0.06), kind: best.kind });
+              dstList.push({ t: best.t2, width: Math.min(best.ow, L2 - (best.kind === 'seamless' ? 0.0 : 0.06)), kind: best.kind });
             }
           }
         }
@@ -919,10 +925,12 @@ export class BuildingEngine {
         const edz = (e.z2 - e.z1) / L;
         const iv = [];
         for (const op of syncedEdgeOps[ri][ei]) {
-          const capFrac = op.kind === 'open_wall' ? 0.49 : 0.47;
+          const isSm = op.kind === 'seamless';
+          const capFrac = isSm ? 0.50 : (op.kind === 'open_wall' ? 0.49 : 0.47);
           const halfW = Math.min(op.width * 0.5, L * capFrac);
-          const s0 = Math.max(0.02, op.t * L - halfW);
-          const s1 = Math.min(L - 0.02, op.t * L + halfW);
+          const pad0 = isSm ? 0.0 : 0.02;
+          const s0 = Math.max(pad0, op.t * L - halfW);
+          const s1 = Math.min(L - pad0, op.t * L + halfW);
           if (s1 - s0 >= 0.62) iv.push({ s0, s1, kind: op.kind });
         }
         iv.sort((a, b) => a.s0 - b.s0);
@@ -930,7 +938,8 @@ export class BuildingEngine {
         for (const item of iv) {
           if (merged.length > 0 && item.s0 <= merged[merged.length - 1].s1 + 0.12) {
             merged[merged.length - 1].s1 = Math.max(merged[merged.length - 1].s1, item.s1);
-            if (item.kind === 'elevator_door') merged[merged.length - 1].kind = 'elevator_door';
+            if (item.kind === 'seamless') merged[merged.length - 1].kind = 'seamless';
+            else if (item.kind === 'elevator_door' && merged[merged.length - 1].kind !== 'seamless') merged[merged.length - 1].kind = 'elevator_door';
           } else {
             merged.push({ ...item });
           }
@@ -992,15 +1001,17 @@ export class BuildingEngine {
         const rA = flObj.rooms[opA.ri];
         const rB = flObj.rooms[opB.ri];
         const bothCorr = rA.spaceType === 'corridor' && rB.spaceType === 'corridor';
-        const effKind = (opA.kind === 'open_wall' || opB.kind === 'open_wall')
-          ? 'open_wall'
-          : ((opA.kind === 'elevator_door' || opB.kind === 'elevator_door' || rA.spaceType === 'elevator' || rB.spaceType === 'elevator')
-              ? 'elevator_door'
-              : (bothCorr
-                  ? 'arch'
-                  : ((opA.kind === 'door' || opB.kind === 'door')
-                      ? 'door'
-                      : ((opA.kind === 'orb_arch' || opB.kind === 'orb_arch') ? 'orb_arch' : 'arch'))));
+        const effKind = (opA.kind === 'seamless' || opB.kind === 'seamless')
+          ? 'seamless'
+          : ((opA.kind === 'open_wall' || opB.kind === 'open_wall')
+              ? 'open_wall'
+              : ((opA.kind === 'elevator_door' || opB.kind === 'elevator_door' || rA.spaceType === 'elevator' || rB.spaceType === 'elevator')
+                  ? 'elevator_door'
+                  : (bothCorr
+                      ? 'arch'
+                      : ((opA.kind === 'door' || opB.kind === 'door')
+                          ? 'door'
+                          : ((opA.kind === 'orb_arch' || opB.kind === 'orb_arch') ? 'orb_arch' : 'arch')))));
 
         const perp = Math.max(0.0, (perpA + perpB) * 0.5);
         const dist = Math.hypot(opB.x - opA.x, opB.z - opA.z);
@@ -1554,8 +1565,9 @@ export class BuildingEngine {
           for (const iv of edgeIntervals) {
             const match = iv.opId != null ? pairedMatchByOpId.get(iv.opId) : null;
             if (!match) continue;
-            const oStart = Math.max(cur + 0.01, match.ovStart);
-            const oEnd = Math.min(len - 0.01, match.ovEnd);
+            const isSm = match.effKind === 'seamless';
+            const oStart = Math.max(isSm ? cur : cur + 0.01, match.ovStart);
+            const oEnd = Math.min(isSm ? len : len - 0.01, match.ovEnd);
             if (oEnd - oStart < 0.56) continue;
 
             const { pop: partner, perp: perpDist, effKind, bothCorr } = match;
@@ -1724,6 +1736,36 @@ export class BuildingEngine {
                 !isElevatorDoor &&
                 (room.spaceType === 'restroom' || Boolean(openPartner && openPartner.spaceType === 'restroom'));
               const capH = sp.sharedRoomH || roomH;
+              if (sp.kind === 'seamless') {
+                // Non-existent blueprint area-divider line: zero wall, zero header, zero jambs!
+                const mx = (sx + ex) * 0.5;
+                const mz = (sz + ez) * 0.5;
+                const my = baseY + this.getSlopeY(mx);
+                const ow = sp.e - sp.s;
+                let rOps = roomOpenings.get(room.id);
+                if (!rOps) {
+                  rOps = [];
+                  roomOpenings.set(room.id, rOps);
+                }
+                rOps.push({ x: mx, z: mz, width: ow, partnerType: openPartner ? (openPartner.spaceType || '') : '', outNx: edge.nx, outNz: edge.nz });
+                const halfCav = sp.perpDist * 0.5;
+                const tx = mx + edge.nx * halfCav;
+                const tz = mz + edge.nz * halfCav;
+                doorPassages.push({ x: tx, z: tz, dx, dz, nx: edge.nx, nz: edge.nz, hw: ow * 0.5 + 0.06, hd: Math.max(0.72, halfCav + 0.46) });
+                const dKey = `sm_${Math.round(tx * 2)}_${Math.round(tz * 2)}`;
+                if (!doorDedup.has(dKey)) {
+                  doorDedup.add(dKey);
+                  const bridgeD = Math.max(0.18, sp.perpDist + 0.14);
+                  addGeo(this._pickFloorMat(room), makeOrientedBox(tx, my - 0.014, tz, ow + 0.08, 0.024, bridgeD, angleY));
+                  addGeo(this._pickCeilingMat(room), makeOrientedBox(tx, my + capH + 0.014, tz, ow + 0.08, 0.024, bridgeD, angleY));
+                  if (sp.perpDist > 0.006) {
+                    const yS = yAt(ts), yE = yAt(te);
+                    addGeo(wallMat, makeSlopedQuad(sx, sz, yS, yS + capH, sx + edge.nx * sp.perpDist, sz + edge.nz * sp.perpDist, yS, yS + capH, dx, dz, 0.26, 1.0 / capH));
+                    addGeo(wallMat, makeSlopedQuad(ex + edge.nx * sp.perpDist, ez + edge.nz * sp.perpDist, yE, yE + capH, ex, ez, yE, yE + capH, -dx, -dz, 0.26, 1.0 / capH));
+                  }
+                }
+                continue;
+              }
               const openH = isElevatorDoor
                 ? 2.52
                 : (isRestroomDoor
@@ -2846,10 +2888,12 @@ export class BuildingEngine {
             } else {
               const rawOps = [];
               for (const op of (edge.openings || [])) {
-                const capF = op.kind === 'open_wall' ? 0.49 : 0.46;
+                const isSm = op.kind === 'seamless';
+                const capF = isSm ? 0.50 : (op.kind === 'open_wall' ? 0.49 : 0.46);
                 const halfW = Math.min(op.width * 0.5, len * capF);
-                const s0 = Math.max(0.04, op.t * len - halfW);
-                const s1 = Math.min(len - 0.04, op.t * len + halfW);
+                const pad0 = isSm ? 0.0 : 0.04;
+                const s0 = Math.max(pad0, op.t * len - halfW);
+                const s1 = Math.min(len - pad0, op.t * len + halfW);
                 if (s1 - s0 >= 0.62) rawOps.push({ s0, s1, kind: op.kind });
               }
               rawOps.sort((a, b) => a.s0 - b.s0);
@@ -2881,6 +2925,8 @@ export class BuildingEngine {
                     baseWallMat,
                     makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + innerH, ex, ez, yAt(te), yAt(te) + innerH, inx, inz, 0.26, 1.0 / innerH)
                   );
+                } else if (sp.kind === 'seamless') {
+                  continue;
                 } else {
                   const isRestDoor = room.spaceType === 'restroom' || Boolean(neighborRoom && neighborRoom.spaceType === 'restroom');
                   const openH = isRestDoor

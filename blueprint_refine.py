@@ -131,11 +131,13 @@ def stamp_pair_opening(rooms, id_a, id_b, mx, mz, kind="door", width=1.40, repla
     if best is None:
         return False
     ei, li, ej, lj = best
-    cap_f = 0.485 if kind == "open_wall" else 0.46
+    is_seamless = kind == "seamless"
+    cap_f = 0.50 if is_seamless else (0.485 if kind == "open_wall" else 0.46)
+    end_pad = 0.0 if is_seamless else 0.04
     hw_i = min(width * 0.5, ei["len"] * cap_f)
     hw_j = min(width * 0.5, ej["len"] * cap_f)
-    mi = min(ei["len"] * 0.5, hw_i + 0.04)
-    mj = min(ej["len"] * 0.5, hw_j + 0.04)
+    mi = min(ei["len"] * 0.5, hw_i + end_pad)
+    mj = min(ej["len"] * 0.5, hw_j + end_pad)
     pi = li.interpolate(max(mi, min(ei["len"] - mi, li.project(pt_m))))
     pj = lj.interpolate(max(mj, min(ej["len"] - mj, lj.project(pi))))
     pi = li.interpolate(max(mi, min(ei["len"] - mi, li.project(pj))))
@@ -145,9 +147,9 @@ def stamp_pair_opening(rooms, id_a, id_b, mx, mz, kind="door", width=1.40, repla
         e["exterior"] = False
         if e["neighbor"] is None:
             e["neighbor"] = other_idx
-        eff_w = round(max(0.75, min(width, e["len"] - (0.06 if kind == "open_wall" else 0.08))), 2)
+        eff_w = round(max(0.75, min(width, e["len"] - (0.0 if is_seamless else (0.06 if kind == "open_wall" else 0.08)))), 3)
         hw = min(eff_w * 0.5, e["len"] * cap_f)
-        margin = min(e["len"] * 0.5, hw + 0.04)
+        margin = min(e["len"] * 0.5, hw + end_pad)
         t = 0.5 if e["len"] < 0.88 else round(max(margin, min(e["len"] - margin, line.project(cpt))) / e["len"], 4)
         if replace_existing_near:
             e["openings"] = [o for o in e["openings"] if abs(o["t"] - t) * e["len"] > max(1.05, 0.5 * eff_w)]
@@ -203,9 +205,11 @@ def simulate_building_js_adj(rooms):
             L = e["len"]
             edx, edz = (e["x2"] - e["x1"]) / L, (e["z2"] - e["z1"]) / L
             for op in e["openings"]:
-                halfW = min(op["width"] * 0.5, L * 0.46)
-                oStart = max(0.02, op["t"] * L - halfW)
-                oEnd = min(L - 0.02, op["t"] * L + halfW)
+                is_sm = op["kind"] == "seamless"
+                halfW = min(op["width"] * 0.5, L * (0.50 if is_sm else 0.46))
+                pad0 = 0.0 if is_sm else 0.02
+                oStart = max(pad0, op["t"] * L - halfW)
+                oEnd = min(L - pad0, op["t"] * L + halfW)
                 ow = oEnd - oStart
                 if ow < 0.62:
                     continue
@@ -237,18 +241,21 @@ def simulate_building_js_adj(rooms):
                 if best:
                     rj, ej, L2, t2, ow_b, kind_b = best
                     dst = s_ops(rj, ej)
-                    maxW = max(0.8, L2 - 0.10) if kind_b == "open_wall" else (3.85 if kind_b in ("arch", "orb_arch") else 2.30)
+                    maxW = L2 if kind_b == "seamless" else (max(0.8, L2 - 0.10) if kind_b == "open_wall" else (3.85 if kind_b in ("arch", "orb_arch") else 2.30))
                     merged = False
+                    pad_m = 0.0 if kind_b == "seamless" else 0.03
                     for exOp in dst:
                         if abs(exOp["t"] - t2) * L2 < 0.95:
-                            a0 = max(0.03, min(exOp["t"] * L2 - exOp["width"] * 0.5, t2 * L2 - ow_b * 0.5))
-                            a1 = min(L2 - 0.03, max(exOp["t"] * L2 + exOp["width"] * 0.5, t2 * L2 + ow_b * 0.5))
+                            a0 = max(pad_m, min(exOp["t"] * L2 - exOp["width"] * 0.5, t2 * L2 - ow_b * 0.5))
+                            a1 = min(L2 - pad_m, max(exOp["t"] * L2 + exOp["width"] * 0.5, t2 * L2 + ow_b * 0.5))
                             exOp["t"] = ((a0 + a1) * 0.5) / L2
                             exOp["width"] = min(maxW, a1 - a0)
+                            if kind_b == "seamless":
+                                exOp["kind"] = "seamless"
                             merged = True
                             break
                     if not merged:
-                        dst.append({"t": t2, "width": min(ow_b, L2 - 0.06), "kind": kind_b})
+                        dst.append({"t": t2, "width": min(ow_b, L2 - (0.0 if kind_b == "seamless" else 0.06)), "kind": kind_b})
 
     for ri, r1 in enumerate(rooms):
         if r1["spaceType"] != "corridor":
@@ -298,10 +305,12 @@ def simulate_building_js_adj(rooms):
             edx, edz = (e["x2"] - e["x1"]) / L, (e["z2"] - e["z1"]) / L
             iv = []
             for op in s_ops(ri, ei):
-                capF = 0.49 if op["kind"] == "open_wall" else 0.47
+                is_sm = op["kind"] == "seamless"
+                capF = 0.50 if is_sm else (0.49 if op["kind"] == "open_wall" else 0.47)
                 hw = min(op["width"] * 0.5, L * capF)
-                s0 = max(0.02, op["t"] * L - hw)
-                s1 = min(L - 0.02, op["t"] * L + hw)
+                pad0 = 0.0 if is_sm else 0.02
+                s0 = max(pad0, op["t"] * L - hw)
+                s1 = min(L - pad0, op["t"] * L + hw)
                 if s1 - s0 >= 0.62:
                     iv.append([s0, s1, op["kind"]])
             iv.sort(key=lambda x: x[0])
@@ -309,7 +318,9 @@ def simulate_building_js_adj(rooms):
             for it in iv:
                 if merged and it[0] <= merged[-1][1] + 0.12:
                     merged[-1][1] = max(merged[-1][1], it[1])
-                    if it[2] == "open_wall":
+                    if it[2] == "seamless":
+                        merged[-1][2] = "seamless"
+                    elif it[2] == "open_wall" and merged[-1][2] != "seamless":
                         merged[-1][2] = "open_wall"
                 else:
                     merged.append(it)
@@ -345,9 +356,11 @@ def simulate_building_js_adj(rooms):
             if min(ob["s1"], pmB + oa["w"] * 0.5) - max(ob["s0"], pmB - oa["w"] * 0.5) < 0.58:
                 continue
             both_corr = rooms[oa["ri"]]["spaceType"] == "corridor" and rooms[ob["ri"]]["spaceType"] == "corridor"
-            eff = "open_wall" if (oa["kind"] == "open_wall" or ob["kind"] == "open_wall") else (
-                "elevator_door" if (oa["kind"] == "elevator_door" or ob["kind"] == "elevator_door") else (
-                    "arch" if both_corr else ("door" if (oa["kind"] == "door" or ob["kind"] == "door") else "arch")
+            eff = "seamless" if (oa["kind"] == "seamless" or ob["kind"] == "seamless") else (
+                "open_wall" if (oa["kind"] == "open_wall" or ob["kind"] == "open_wall") else (
+                    "elevator_door" if (oa["kind"] == "elevator_door" or ob["kind"] == "elevator_door") else (
+                        "arch" if both_corr else ("door" if (oa["kind"] == "door" or ob["kind"] == "door") else "arch")
+                    )
                 )
             )
             perp = max(0.0, 0.5 * (perpA + perpB))
@@ -598,7 +611,7 @@ def apply_blueprint_refinements(world_floors, base_dir, floor_to_f1_feet, f1_ori
     # 1. Exact blueprint room renames (matching leader-line tokens)
     RENAMES = {
         "A": {"A-Room109": "A11A", "A-Room141": "A81", "A-Hall140": "A71"},
-        "1": {"132M2132M1": "132M2", "1-Room48": "132M1"},
+        "1": {"132M2132M1": "132M2", "1-Room48": "132M1", "1-Room252": "160C"},
     }
     for fl, rmap in RENAMES.items():
         if fl in floor_objs:
@@ -755,6 +768,17 @@ def apply_blueprint_refinements(world_floors, base_dir, floor_to_f1_feet, f1_ori
         _fix_229d_corridor_notches(f2_rooms)
 
     # 4. Remove known spurious fallback doors and stamp all missed CAD doors & genuine open walls
+    if "1" in floor_objs:
+        f1_rooms = floor_objs["1"]["rooms"]
+        # In Suite 160 (Dietrich Advising), the single-line CAD area dividers between 160 and 160N
+        # (between 160L & 160M on the west, and between 160F & 160E on the east) are non-existent walls!
+        remove_pair_doors(f1_rooms, "160", "160F")
+        remove_pair_doors(f1_rooms, "160F", "160N")
+        remove_pair_doors(f1_rooms, "160C", "176")
+        stamp_pair_opening(f1_rooms, "160", "160N", 142.159, 6.467, kind="seamless", width=1.72)
+        stamp_pair_opening(f1_rooms, "160", "160N", 151.862, 6.441, kind="seamless", width=1.77)
+        stamp_pair_opening(f1_rooms, "160C", "160", 142.03, 5.00, kind="seamless", width=2.95)
+        stamp_pair_opening(f1_rooms, "160F", "160N", 150.75, 7.95, kind="door", width=1.18)
     if "2" in floor_objs:
         remove_pair_doors(floor_objs["2"]["rooms"], "222E", "222B")
         remove_pair_doors(floor_objs["2"]["rooms"], "221B", "275")

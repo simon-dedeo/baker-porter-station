@@ -49,9 +49,11 @@ def simulate_building_js_adj(rooms):
             L = e["len"]
             edx, edz = (e["x2"] - e["x1"]) / L, (e["z2"] - e["z1"]) / L
             for op in e["openings"]:
-                halfW = min(op["width"] * 0.5, L * 0.46)
-                oStart = max(0.02, op["t"] * L - halfW)
-                oEnd = min(L - 0.02, op["t"] * L + halfW)
+                is_sm = op["kind"] == "seamless"
+                halfW = min(op["width"] * 0.5, L * (0.50 if is_sm else 0.46))
+                pad0 = 0.0 if is_sm else 0.02
+                oStart = max(pad0, op["t"] * L - halfW)
+                oEnd = min(L - pad0, op["t"] * L + halfW)
                 ow = oEnd - oStart
                 if ow < 0.62:
                     continue
@@ -83,18 +85,21 @@ def simulate_building_js_adj(rooms):
                 if best:
                     rj, ej, L2, t2, ow_b, kind_b = best
                     dst = s_ops(rj, ej)
-                    maxW = max(0.8, L2 - 0.10) if kind_b == "open_wall" else (3.85 if kind_b in ("arch", "orb_arch") else 2.30)
+                    maxW = L2 if kind_b == "seamless" else (max(0.8, L2 - 0.10) if kind_b == "open_wall" else (3.85 if kind_b in ("arch", "orb_arch") else 2.30))
                     merged = False
+                    pad_m = 0.0 if kind_b == "seamless" else 0.03
                     for exOp in dst:
                         if abs(exOp["t"] - t2) * L2 < 0.95:
-                            a0 = max(0.03, min(exOp["t"] * L2 - exOp["width"] * 0.5, t2 * L2 - ow_b * 0.5))
-                            a1 = min(L2 - 0.03, max(exOp["t"] * L2 + exOp["width"] * 0.5, t2 * L2 + ow_b * 0.5))
+                            a0 = max(pad_m, min(exOp["t"] * L2 - exOp["width"] * 0.5, t2 * L2 - ow_b * 0.5))
+                            a1 = min(L2 - pad_m, max(exOp["t"] * L2 + exOp["width"] * 0.5, t2 * L2 + ow_b * 0.5))
                             exOp["t"] = ((a0 + a1) * 0.5) / L2
                             exOp["width"] = min(maxW, a1 - a0)
+                            if kind_b == "seamless":
+                                exOp["kind"] = "seamless"
                             merged = True
                             break
                     if not merged:
-                        dst.append({"t": t2, "width": min(ow_b, L2 - 0.06), "kind": kind_b})
+                        dst.append({"t": t2, "width": min(ow_b, L2 - (0.0 if kind_b == "seamless" else 0.06)), "kind": kind_b})
 
     for ri, r1 in enumerate(rooms):
         if r1["spaceType"] != "corridor":
@@ -144,10 +149,12 @@ def simulate_building_js_adj(rooms):
             edx, edz = (e["x2"] - e["x1"]) / L, (e["z2"] - e["z1"]) / L
             iv = []
             for op in s_ops(ri, ei):
-                capF = 0.49 if op["kind"] == "open_wall" else 0.47
+                is_sm = op["kind"] == "seamless"
+                capF = 0.50 if is_sm else (0.49 if op["kind"] == "open_wall" else 0.47)
                 hw = min(op["width"] * 0.5, L * capF)
-                s0 = max(0.02, op["t"] * L - hw)
-                s1 = min(L - 0.02, op["t"] * L + hw)
+                pad0 = 0.0 if is_sm else 0.02
+                s0 = max(pad0, op["t"] * L - hw)
+                s1 = min(L - pad0, op["t"] * L + hw)
                 if s1 - s0 >= 0.62:
                     iv.append([s0, s1, op["kind"]])
             iv.sort(key=lambda x: x[0])
@@ -155,7 +162,9 @@ def simulate_building_js_adj(rooms):
             for it in iv:
                 if merged and it[0] <= merged[-1][1] + 0.12:
                     merged[-1][1] = max(merged[-1][1], it[1])
-                    if it[2] == "open_wall":
+                    if it[2] == "seamless":
+                        merged[-1][2] = "seamless"
+                    elif it[2] == "open_wall" and merged[-1][2] != "seamless":
                         merged[-1][2] = "open_wall"
                 else:
                     merged.append(it)
@@ -191,9 +200,11 @@ def simulate_building_js_adj(rooms):
             if min(ob["s1"], pmB + oa["w"] * 0.5) - max(ob["s0"], pmB - oa["w"] * 0.5) < 0.58:
                 continue
             both_corr = rooms[oa["ri"]]["spaceType"] == "corridor" and rooms[ob["ri"]]["spaceType"] == "corridor"
-            eff = "open_wall" if (oa["kind"] == "open_wall" or ob["kind"] == "open_wall") else (
-                "elevator_door" if (oa["kind"] == "elevator_door" or ob["kind"] == "elevator_door") else (
-                    "arch" if both_corr else ("door" if (oa["kind"] == "door" or ob["kind"] == "door") else "arch")
+            eff = "seamless" if (oa["kind"] == "seamless" or ob["kind"] == "seamless") else (
+                "open_wall" if (oa["kind"] == "open_wall" or ob["kind"] == "open_wall") else (
+                    "elevator_door" if (oa["kind"] == "elevator_door" or ob["kind"] == "elevator_door") else (
+                        "arch" if both_corr else ("door" if (oa["kind"] == "door" or ob["kind"] == "door") else "arch")
+                    )
                 )
             )
             perp = max(0.0, 0.5 * (perpA + perpB))
