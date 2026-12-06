@@ -630,6 +630,8 @@ def apply_blueprint_refinements(world_floors, base_dir, floor_to_f1_feet, f1_ori
             "140D": ("office", "Vice Provost for Enrollment Management"),
             "125D": ("classroom", "Vice Provost for Enrollment Management"),
             "160": ("office", "Dietrich College Dean's Office"),
+            "160C": ("office", "Dietrich College Dean's Office"),
+            "160F": ("office", "Dietrich College Dean's Office"),
         },
         "3": {
             "380": ("utility", "FMS Operations – Maintenance"),
@@ -770,15 +772,27 @@ def apply_blueprint_refinements(world_floors, base_dir, floor_to_f1_feet, f1_ori
     # 4. Remove known spurious fallback doors and stamp all missed CAD doors & genuine open walls
     if "1" in floor_objs:
         f1_rooms = floor_objs["1"]["rooms"]
-        # In Suite 160 (Dietrich Advising), the single-line CAD area dividers between 160 and 160N
-        # (between 160L & 160M on the west, and between 160F & 160E on the east) are non-existent walls!
+        # In Suite 160 (Dietrich Advising), Type.pdf confirms no physical wall exists along:
+        #   - 160 <-> 160N (west gap between 160L & 160M, and east gap between 160F & 160E)
+        #   - 160 <-> 160D (east advising area)
+        #   - 160 <-> 160C (both south and east edges of the 55sf Office Service zone)
+        #   - 160F <-> 160N (south and lower-east edges of 69sf Office alcove 160F)
         remove_pair_doors(f1_rooms, "160", "160F")
         remove_pair_doors(f1_rooms, "160F", "160N")
         remove_pair_doors(f1_rooms, "160C", "176")
+        remove_pair_doors(f1_rooms, "160J", "160I")
+        remove_pair_doors(f1_rooms, "160I", "160H")
         stamp_pair_opening(f1_rooms, "160", "160N", 142.159, 6.467, kind="seamless", width=1.72)
         stamp_pair_opening(f1_rooms, "160", "160N", 151.862, 6.441, kind="seamless", width=1.77)
-        stamp_pair_opening(f1_rooms, "160C", "160", 142.03, 5.00, kind="seamless", width=2.95)
-        stamp_pair_opening(f1_rooms, "160F", "160N", 150.75, 7.95, kind="door", width=1.18)
+        stamp_pair_opening(f1_rooms, "160D", "160", 152.78, 4.22, kind="seamless", width=4.42, replace_existing_near=True)
+        stamp_pair_opening(f1_rooms, "160C", "160", 142.03, 5.00, kind="seamless", width=3.04, replace_existing_near=True)
+        stamp_pair_opening(f1_rooms, "160C", "160", 143.67, 3.91, kind="seamless", width=3.10, replace_existing_near=True)
+        stamp_pair_opening(f1_rooms, "160F", "160N", 148.45, 9.76, kind="seamless", width=2.84, replace_existing_near=True)
+        stamp_pair_opening(f1_rooms, "160F", "160N", 150.75, 8.45, kind="seamless", width=2.00, replace_existing_near=True)
+    if "A" in floor_objs:
+        # Between A11 and A15, Type.pdf shows two outer grey wall stubs with a 1.65m center open doorway gap
+        remove_pair_doors(floor_objs["A"]["rooms"], "A11", "A15")
+        stamp_pair_opening(floor_objs["A"]["rooms"], "A11", "A15", -92.60, 15.27, kind="open_wall", width=1.65)
     if "2" in floor_objs:
         remove_pair_doors(floor_objs["2"]["rooms"], "222E", "222B")
         remove_pair_doors(floor_objs["2"]["rooms"], "221B", "275")
@@ -829,7 +843,6 @@ def apply_blueprint_refinements(world_floors, base_dir, floor_to_f1_feet, f1_ori
         ("A", "A47", "A14", -88.51, -2.62, 4.90),
         ("1", "161H", "161", 151.67, -9.52, 1.16),
         ("1", "161J", "161", 145.82, -13.80, 1.22),
-        ("1", "160D", "160", 152.78, 4.18, 4.10),
         ("1", "119A", "119", -110.05, -0.71, 1.16),
         ("1", "136E", "136", 27.70, 4.20, 2.78),
         ("1", "118R", "118", -110.61, 9.15, 2.34),

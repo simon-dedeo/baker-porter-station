@@ -18,6 +18,7 @@ from collections import defaultdict, deque
 import numpy as np
 import pdfplumber
 from PIL import Image, ImageDraw
+from shapely.affinity import affine_transform
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box as shapely_box
 from shapely.ops import polygonize, split as shapely_split, unary_union
 
@@ -780,12 +781,19 @@ def extract_single_floor(fl_def):
         holes = [xform(r.coords) for r in poly.interiors]
         return Polygon(ext, holes).buffer(0)
 
-    # Map direct Space Type room text from Type.pdf into Base.pdf coordinates!
+    # Map direct Space Type room text and physical grey wall strokes from Type.pdf into Base.pdf coordinates!
     mapped_type_labels = []
     for tok in type_phrase_toks:
         st = canonicalize_space_type_label(tok["text"])
         if st:
             mapped_type_labels.append((tok["x"] * t_s + t_ox, tok["y"] * t_s + t_oy, st, tok["text"]))
+
+    if t_inl >= 2:
+        with pdfplumber.open(type_path) as tpdf_w:
+            tp_w = tpdf_w.pages[0]
+            _, type_grey_pt = extract_cad_doors_and_grey_walls(tp_w, ft_per_pt * t_s)
+            for gx0, gy0, gx1, gy1 in type_grey_pt:
+                grey_walls_pt.append((gx0 * t_s + t_ox, gy0 * t_s + t_oy, gx1 * t_s + t_ox, gy1 * t_s + t_oy))
 
     # 6. Keep every genuine room/corridor/stair/restroom/food polygon while rejecting unlabeled empty legend/roof boxes,
     #    and recover missing corridors 1:1 from Type.pdf with crisp mitered walls!
@@ -1006,6 +1014,7 @@ def extract_single_floor(fl_def):
         "rooms": rooms,
         "door_arcs_pt": door_arcs,
         "grey_walls_pt": grey_walls_pt,
+        "type_fill_pt": mapped_t if not type_union.is_empty else Polygon(),
         "ft_per_pt": ft_per_pt,
         "m_per_pt": m_per_pt,
         "bounds_pt": base_union.bounds if not base_union.is_empty else bb,
@@ -1150,18 +1159,38 @@ def extract_cad_doors_and_grey_walls(p, ft_per_pt):
         elif h_ft <= 0.50 and 1.20 <= w_ft <= 7.4:
             ym = 0.5 * (y0 + y1)
             leaf_segs.append((x0, ym, x1, ym, w_ft))
+        sc_r = norm_color(r.get("stroking_color"))
+        fc_r = norm_color(r.get("non_stroking_color"))
+        is_grey_r = (sc_r and sc_r not in ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)) and all(abs(v - sc_r[0]) < 0.05 for v in sc_r)) or (
+            r.get("fill") and fc_r and fc_r not in ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)) and fc_r[0] < 0.78 and all(abs(v - fc_r[0]) < 0.05 for v in fc_r)
+        )
+        if is_grey_r:
+            for ax, ay, bx, by in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)):
+                if math.hypot(bx - ax, by - ay) * ft_per_pt >= 0.40:
+                    grey_walls.append((ax, ay, bx, by))
 
     for c in p.curves:
         pts = c.get("pts", [])
         ops = tuple(op for op, *_ in c.get("path", []))
         sc = norm_color(c.get("stroking_color"))
-        is_grey = bool(sc and sc != (0.0, 0.0, 0.0))
+        fc = norm_color(c.get("non_stroking_color"))
+        is_grey = bool(
+            (sc and sc not in ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)) and all(abs(v - sc[0]) < 0.05 for v in sc))
+            or (c.get("fill") and fc and fc not in ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)) and fc[0] < 0.78 and all(abs(v - fc[0]) < 0.05 for v in fc))
+        )
+        # Closed black room-area outline polygons trace across recessed doorway thresholds; never treat them as open door leaves!
+        is_closed_room_poly = (
+            sc == (0.0, 0.0, 0.0)
+            and not c.get("fill")
+            and len(pts) >= 5
+            and math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) <= 2.5
+        )
         for k in range(len(pts) - 1):
             (x0, y0), (x1, y1) = pts[k], pts[k + 1]
             ln_ft = math.hypot(x1 - x0, y1 - y0) * ft_per_pt
-            if 1.20 <= ln_ft <= 7.4:
+            if not is_closed_room_poly and 1.20 <= ln_ft <= 7.4:
                 leaf_segs.append((x0, y0, x1, y1, ln_ft))
-            if is_grey and 'c' not in ops and ln_ft >= 0.45:
+            if is_grey and 'c' not in ops and ln_ft >= 0.40:
                 grey_walls.append((x0, y0, x1, y1))
 
     # Spatial grid on leaf_segs endpoints for fast matching
@@ -1377,6 +1406,11 @@ def align_floors_to_meters(floor_raws):
             if dw >= 0.45:
                 m_doors.append((p0_m[0], p0_m[1], p1_m[0], p1_m[1], round(dw, 3), dkind))
         m_grey = [(*to_m(x0, y0), *to_m(x1, y1)) for x0, y0, x1, y1 in fr.get("grey_walls_pt", [])]
+        tf_pt = fr.get("type_fill_pt", Polygon())
+        k_m = s_ft * 0.3048 * EXPAND_XZ
+        tx_m = (ox_ft - F1_ORIGIN_X_FT) * 0.3048 * EXPAND_XZ
+        tz_m = (oy_ft - F1_ORIGIN_Y_FT) * 0.3048 * EXPAND_XZ
+        m_type_fill = affine_transform(tf_pt, [k_m, 0.0, 0.0, k_m, tx_m, tz_m]) if not tf_pt.is_empty else Polygon()
         xs = [p[0] for r in m_rooms for p in r["poly"].exterior.coords]
         zs = [p[1] for r in m_rooms for p in r["poly"].exterior.coords]
         print(f"  Aligned Floor {fl}: {len(m_rooms)} rooms, {len(m_doors)} CAD doorways, X=[{min(xs):.1f}, {max(xs):.1f}]m, Z=[{min(zs):.1f}, {max(zs):.1f}]m")
@@ -1385,6 +1419,7 @@ def align_floors_to_meters(floor_raws):
             "rooms": m_rooms,
             "door_arcs": m_doors,
             "grey_walls": m_grey,
+            "type_fill": m_type_fill,
         })
     return aligned
 
@@ -1636,10 +1671,13 @@ def build_walls_and_doors(fl_data):
     def apply_pair_opening_on_edges(i, ei, li, j, ej, lj, mx, mz, kind="door", width=1.42):
         """Stamp mutually aligned openings onto a specific opposing edge pair using fixed physical meter margins."""
         pt_m = Point(mx, mz)
-        hw_i = min(width * 0.5, ei["len"] * 0.46)
-        hw_j = min(width * 0.5, ej["len"] * 0.46)
-        mi = min(ei["len"] * 0.5, hw_i + 0.05)
-        mj = min(ej["len"] * 0.5, hw_j + 0.05)
+        is_sm = kind == "seamless"
+        cap_f = 0.50 if is_sm else 0.46
+        end_pad = 0.0 if is_sm else 0.05
+        hw_i = min(width * 0.5, ei["len"] * cap_f)
+        hw_j = min(width * 0.5, ej["len"] * cap_f)
+        mi = min(ei["len"] * 0.5, hw_i + end_pad)
+        mj = min(ej["len"] * 0.5, hw_j + end_pad)
         pi = li.interpolate(max(mi, min(ei["len"] - mi, li.project(pt_m))))
         pj = lj.interpolate(max(mj, min(ej["len"] - mj, lj.project(pi))))
         pi = li.interpolate(max(mi, min(ei["len"] - mi, li.project(pj))))
@@ -1649,20 +1687,24 @@ def build_walls_and_doors(fl_data):
             best_e["exterior"] = False
             if best_e["neighbor"] is None:
                 best_e["neighbor"] = other_idx
-            eff_w = round(max(0.75, min(width, best_e["len"] - 0.08)), 2)
-            hw = min(eff_w * 0.5, best_e["len"] * 0.46)
-            margin = min(best_e["len"] * 0.5, hw + 0.05)
+            eff_w = round(max(0.75, min(width, best_e["len"] - (0.0 if is_sm else 0.08))), 3)
+            hw = min(eff_w * 0.5, best_e["len"] * cap_f)
+            margin = min(best_e["len"] * 0.5, hw + end_pad)
             t = 0.5 if best_e["len"] < 0.90 else max(margin, min(best_e["len"] - margin, line.project(cpt))) / best_e["len"]
-            near_ops = [o for o in best_e["openings"] if abs(t - o["t"]) * best_e["len"] <= 0.95]
+            near_ops = [o for o in best_e["openings"] if abs(t - o["t"]) * best_e["len"] <= max(0.95, 0.5 * eff_w)]
             if near_ops:
                 # Merge close overlapping openings cleanly
                 o0 = near_ops[0]
+                if is_sm:
+                    o0["kind"] = "seamless"
+                is_sm0 = o0["kind"] == "seamless"
+                pad0 = 0.0 if is_sm0 else 0.04
                 s_a = min(o0["t"] * best_e["len"] - o0["width"] * 0.5, t * best_e["len"] - eff_w * 0.5)
                 s_b = max(o0["t"] * best_e["len"] + o0["width"] * 0.5, t * best_e["len"] + eff_w * 0.5)
-                s_a = max(0.04, s_a)
-                s_b = min(best_e["len"] - 0.04, s_b)
-                max_w = 3.20 if (o0["kind"] != "door" or kind != "door") else 2.30
-                new_w = round(min(max_w, max(eff_w, o0["width"], s_b - s_a)), 2)
+                s_a = max(pad0, s_a)
+                s_b = min(best_e["len"] - pad0, s_b)
+                max_w = best_e["len"] if is_sm0 else (3.20 if (o0["kind"] != "door" or kind != "door") else 2.30)
+                new_w = round(min(max_w, max(eff_w, o0["width"], s_b - s_a)), 3)
                 new_mid = max(margin, min(best_e["len"] - margin, 0.5 * (s_a + s_b)))
                 o0["t"] = round(new_mid / best_e["len"], 4)
                 o0["width"] = new_w
@@ -1816,6 +1858,107 @@ def build_walls_and_doors(fl_data):
             apply_pair_opening_on_edges(ri, ea, la, rj, eb, lb, mx, mz, kind=op_kind, width=target_w)
             matched_cad_doors += 1
 
+    # Automatic Type.pdf + Base.pdf unwalled area-divider detection:
+    # In Base.pdf, CMU's space-accounting layer outlines every room's square-footage polygon in black (0,0,0),
+    # even across open rooms/suites with NO physical wall. In Type.pdf, colored space fills touch flush (0pt gap)
+    # and ONLY real walls are drawn in dark grey! Any zero-thickness interior boundary (perp <= 0.055m, len >= 1.55m)
+    # where colored Type.pdf fills touch continuously (>= 82% fill across the seam) and grey physical wall strokes
+    # cover < 15% of the span is opened seamlessly (kind='seamless', no jambs or lintel).
+    type_fill_m = fl_data.get("type_fill", Polygon())
+    seamless_dividers = 0
+
+    def grey_wall_coverage_ratio(ox1, oz1, ox2, oz2):
+        L_ov = math.hypot(ox2 - ox1, oz2 - oz1)
+        if L_ov < 0.10:
+            return 1.0
+        edx, edz = (ox2 - ox1) / L_ov, (oz2 - oz1) / L_ov
+        nx, nz = edz, -edx
+        seen = set()
+        ivs = []
+        ix0 = int(math.floor(min(ox1, ox2) / 4.0)) - 1
+        ix1 = int(math.floor(max(ox1, ox2) / 4.0)) + 1
+        iz0 = int(math.floor(min(oz1, oz2) / 4.0)) - 1
+        iz1 = int(math.floor(max(oz1, oz2) / 4.0)) + 1
+        for ix in range(ix0, ix1 + 1):
+            for iz in range(iz0, iz1 + 1):
+                for gi in grey_grid.get((ix, iz), ()):
+                    if gi in seen:
+                        continue
+                    seen.add(gi)
+                    gx0, gz0, gx1, gz1, gdx, gdz, _ = grey_list[gi]
+                    if abs(gdx * edx + gdz * edz) < 0.85:
+                        continue
+                    perp = abs((0.5 * (gx0 + gx1) - ox1) * nx + (0.5 * (gz0 + gz1) - oz1) * nz)
+                    if perp > 0.30:
+                        continue
+                    s0 = (gx0 - ox1) * edx + (gz0 - oz1) * edz
+                    s1 = (gx1 - ox1) * edx + (gz1 - oz1) * edz
+                    lo, hi = max(0.0, min(s0, s1)), min(L_ov, max(s0, s1))
+                    if hi > lo:
+                        ivs.append((lo, hi))
+        ivs.sort()
+        merged = []
+        for lo, hi in ivs:
+            if merged and lo <= merged[-1][1] + 0.05:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+            else:
+                merged.append((lo, hi))
+        return sum(hi - lo for lo, hi in merged) / L_ov
+
+    blocked_seamless_types = {"restroom", "elevator", "stairway"}
+    for ri in range(len(rooms)):
+        if rooms[ri]["spaceType"] in blocked_seamless_types:
+            continue
+        for ei in room_edges[ri]:
+            if ei["exterior"] or ei["len"] < 1.55:
+                continue
+            edx_i = (ei["x2"] - ei["x1"]) / ei["len"]
+            edz_i = (ei["z2"] - ei["z1"]) / ei["len"]
+            li = LineString([(ei["x1"], ei["z1"]), (ei["x2"], ei["z2"])])
+            for rj in range(ri + 1, len(rooms)):
+                if rooms[rj]["spaceType"] in blocked_seamless_types:
+                    continue
+                for ej in room_edges[rj]:
+                    if ej["exterior"] or ej["len"] < 1.55:
+                        continue
+                    if ei["nx"] * ej["nx"] + ei["nz"] * ej["nz"] > -0.88:
+                        continue
+                    perp = abs((ej["x1"] - ei["x1"]) * ei["nx"] + (ej["z1"] - ei["z1"]) * ei["nz"])
+                    if perp > 0.055:
+                        continue
+                    s0 = (ej["x1"] - ei["x1"]) * edx_i + (ej["z1"] - ei["z1"]) * edz_i
+                    s1 = (ej["x2"] - ei["x1"]) * edx_i + (ej["z2"] - ei["z1"]) * edz_i
+                    ov0, ov1 = max(0.0, min(s0, s1)), min(ei["len"], max(s0, s1))
+                    ov_len = ov1 - ov0
+                    if ov_len < 1.55:
+                        continue
+                    if any(o["kind"] in ("door", "elevator_door") and ov0 - 0.15 <= o["t"] * ei["len"] <= ov1 + 0.15 for o in ei["openings"]):
+                        continue
+                    edx_j = (ej["x2"] - ej["x1"]) / ej["len"]
+                    edz_j = (ej["z2"] - ej["z1"]) / ej["len"]
+                    t0_j = ((ei["x1"] + edx_i * ov0 - ej["x1"]) * edx_j + (ei["z1"] + edz_i * ov0 - ej["z1"]) * edz_j)
+                    t1_j = ((ei["x1"] + edx_i * ov1 - ej["x1"]) * edx_j + (ei["z1"] + edz_i * ov1 - ej["z1"]) * edz_j)
+                    jv0, jv1 = min(t0_j, t1_j), max(t0_j, t1_j)
+                    if any(o["kind"] in ("door", "elevator_door") and jv0 - 0.15 <= o["t"] * ej["len"] <= jv1 + 0.15 for o in ej["openings"]):
+                        continue
+                    ox1, oz1 = ei["x1"] + edx_i * ov0, ei["z1"] + edz_i * ov0
+                    ox2, oz2 = ei["x1"] + edx_i * ov1, ei["z1"] + edz_i * ov1
+                    if grey_wall_coverage_ratio(ox1, oz1, ox2, oz2) >= 0.15:
+                        continue
+                    if not type_fill_m.is_empty:
+                        seam_strip = LineString([(ox1, oz1), (ox2, oz2)]).buffer(0.18, cap_style=2)
+                        if seam_strip.area > 0 and type_fill_m.intersection(seam_strip).area / seam_strip.area < 0.82:
+                            continue
+                    lj = LineString([(ej["x1"], ej["z1"]), (ej["x2"], ej["z2"])])
+                    apply_pair_opening_on_edges(
+                        ri, ei, li, rj, ej, lj,
+                        0.5 * (ox1 + ox2), 0.5 * (oz1 + oz2),
+                        kind="seamless", width=ov_len,
+                    )
+                    seamless_dividers += 1
+    if seamless_dividers:
+        print(f"  Opened {seamless_dividers} unwalled Type.pdf area-demarcation boundaries seamlessly on Floor {fl}")
+
     # Exact simulation of building.js's strict 1-to-1 mutual pairedMatchByOpId so ZERO rooms get sealed in 3D!
     def build_runtime_3d_adj():
         all_ops = []
@@ -1828,9 +1971,11 @@ def build_walls_and_doors(fl_data):
                 edz = (e["z2"] - e["z1"]) / L
                 iv = []
                 for op in e["openings"]:
-                    hw = min(op["width"] * 0.5, L * 0.47)
-                    s0 = max(0.02, op["t"] * L - hw)
-                    s1 = min(L - 0.02, op["t"] * L + hw)
+                    is_sm = op["kind"] == "seamless"
+                    hw = min(op["width"] * 0.5, L * (0.50 if is_sm else 0.47))
+                    pad0 = 0.0 if is_sm else 0.02
+                    s0 = max(pad0, op["t"] * L - hw)
+                    s1 = min(L - pad0, op["t"] * L + hw)
                     if s1 - s0 >= 0.62:
                         iv.append([s0, s1, op["kind"]])
                 iv.sort(key=lambda x: x[0])
@@ -1838,6 +1983,8 @@ def build_walls_and_doors(fl_data):
                 for item in iv:
                     if merged and item[0] <= merged[-1][1] + 0.12:
                         merged[-1][1] = max(merged[-1][1], item[1])
+                        if item[2] == "seamless":
+                            merged[-1][2] = "seamless"
                     else:
                         merged.append(item)
                 for s0, s1, kind in merged:
@@ -1882,7 +2029,11 @@ def build_walls_and_doors(fl_data):
                 if min(ob["s1"], pm_b + oa["w"] * 0.5) - max(ob["s0"], pm_b - oa["w"] * 0.5) < 0.58:
                     continue
                 both_corr = rooms[oa["ri"]]["spaceType"] == "corridor" and rooms[ob["ri"]]["spaceType"] == "corridor"
-                eff_kind = "arch" if both_corr else ("door" if (oa["kind"] == "door" or ob["kind"] == "door") else "arch")
+                eff_kind = (
+                    "seamless"
+                    if (oa["kind"] == "seamless" or ob["kind"] == "seamless")
+                    else ("arch" if both_corr else ("door" if (oa["kind"] == "door" or ob["kind"] == "door") else "arch"))
+                )
                 perp = max(0.0, 0.5 * (perp_a + perp_b))
                 dist = math.hypot(ob["x"] - oa["x"], ob["z"] - oa["z"])
                 cands.append((perp + dist * 0.35, oa, ob, eff_kind))
