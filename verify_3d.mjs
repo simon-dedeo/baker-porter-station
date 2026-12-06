@@ -407,6 +407,16 @@ const shaftDropItem = f3ShaftProps.interactables.find((it) => it.isShaftDrop);
 if (!shaftDropItem) {
   throw new Error('Missing Room 380 cab roof escape hatch drop interactable on Floor 3!');
 }
+const podItem = f3ShaftProps.interactables.find((it) => it.label === 'Operate EVA Pod 4 Console & Manipulator Arms');
+if (!podItem || !podItem.action(sound)) {
+  throw new Error('Missing or broken Kubrick 2001 EVA Pod 4 console interactable on Floor 3 shaft!');
+}
+props.setLiftFloor('porter_west', '1');
+for (const fn of f3ShaftProps.animators) fn(1.0, 0.016, 1.0);
+const expectedPodEyeDiff = Math.abs(shaftDropItem.y - podItem.y);
+if (expectedPodEyeDiff > 1.2) {
+  throw new Error(`Cab roof hatch (${shaftDropItem.y.toFixed(2)}) did not align with Pod Bay 4 (${podItem.y.toFixed(2)}) when Porter West Lift is on Floor 1!`);
+}
 props.setLiftFloor('porter_west', 'A');
 if (!shaftDropItem.getDynamicLabel().includes('Floor A')) {
   throw new Error('Room 380 shaft drop failed to track saved Porter West Lift position at Floor A!');

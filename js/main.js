@@ -4,9 +4,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=119';
-import { SteampunkPropSystem } from './steampunk.js?v=119';
-import { SoundEngine } from './audio.js?v=119';
+import { BuildingEngine } from './building.js?v=120';
+import { SteampunkPropSystem } from './steampunk.js?v=120';
+import { SoundEngine } from './audio.js?v=120';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=115';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
@@ -184,6 +184,10 @@ class BakerPorterGame {
     this._floorReqId = 0;
     this._changingFloor = false;
     this._changingTargetFloor = null;
+    this._on380CabRoof = false;
+    this._roofFallVel = 0;
+    this._roofAirborne = false;
+    this._roofZoneTag = '';
     this._curtainTimers = [];
     this._lastMinimapDraw = 0;
 
@@ -544,6 +548,7 @@ class BakerPorterGame {
       let startX = this.world.spawn.x;
       let startZ = this.world.spawn.z;
       let startYaw = this.world.spawn.yaw;
+      let restoreOn380Roof = false;
 
       const sv = this.savedTraveler;
       const validFloors = new Set(['C', 'B', 'B.5', 'A', '1', '2', '3', '4']);
@@ -556,7 +561,15 @@ class BakerPorterGame {
           this.building.findRoomAt(sv.f, sv.x - 0.26, sv.z) ||
           this.building.findRoomAt(sv.f, sv.x, sv.z + 0.26) ||
           this.building.findRoomAt(sv.f, sv.x, sv.z - 0.26);
-        if (onRoom) {
+        const in380RoofOrPod =
+          sv.f === '3' && sv.x >= -104.60 && sv.x <= -102.42 && sv.z >= -12.25 && sv.z <= -6.32;
+        if (in380RoofOrPod) {
+          startFloor = '3';
+          startX = sv.x;
+          startZ = (sv.z < -8.98 && this.getLiftFloor('porter_west') !== '1') ? -7.40 : sv.z;
+          if (Number.isFinite(sv.y)) startYaw = sv.y;
+          restoreOn380Roof = true;
+        } else if (onRoom) {
           startFloor = sv.f;
           startX = sv.x;
           startZ = sv.z;
@@ -571,6 +584,12 @@ class BakerPorterGame {
       }
 
       await this.setFloor(startFloor, startX, startZ, startYaw, true, 'spawn');
+      if (restoreOn380Roof) {
+        this._on380CabRoof = true;
+        const cabY = this.building.getFloorY(this.getLiftFloor('porter_west'), -103.51);
+        this.pos.y = cabY + 3.72 + EYE_HEIGHT;
+        this._updateRoomHUD(true);
+      }
       this._syncReturningTravelerUI();
 
       this.worldReady = true;
@@ -682,6 +701,10 @@ class BakerPorterGame {
       if (reqId !== this._floorReqId) return;
       this._changingFloor = false;
       this._changingTargetFloor = null;
+      this._on380CabRoof = false;
+      this._roofFallVel = 0;
+      this._roofAirborne = false;
+      this._roofZoneTag = '';
       if (this.activeBuilding) this.scene.remove(this.activeBuilding.group);
       if (this.activeProps) this.scene.remove(this.activeProps.group);
 
@@ -1338,18 +1361,21 @@ class BakerPorterGame {
       return;
     }
     if (this.activeFloorId !== '3') return;
-    const y3 = this.building.getFloorY('3', -103.51);
+    this._on380CabRoof = false;
+    this._roofFallVel = 0;
+    this._roofAirborne = false;
     const yDest = this.building.getFloorY(actualFloor, destStop?.x ?? -103.71);
-    const dropMeters = Math.max(3.6, y3 - yDest);
-    // Fall time scales physically with 1-, 2-, or 3-story shaft drop (Floor 2 = 0.56s, Floor 1 = 0.94s, Floor A = 1.22s!)
-    const phase1Dur = Math.max(0.46, Math.min(1.35, Math.sqrt((2 * Math.max(2.4, dropMeters - 2.0)) / 15.5)));
+    const curFeetY = this.pos.y - EYE_HEIGHT;
+    const dropMeters = Math.max(2.2, curFeetY - yDest);
+    // Crisp drop through the 0.94m × 0.94m open roof escape hatch into the elevator cab below!
+    const phase1Dur = Math.max(0.28, Math.min(1.25, Math.sqrt((2 * Math.max(1.2, dropMeters - 1.65)) / 15.5)));
     if (this.sound?.playCabHatchDrop) this.sound.playCabHatchDrop(phase1Dur);
-    const stories = actualFloor === 'A' ? 3 : (actualFloor === '1' ? 2 : 1);
+    const stories = dropMeters > 7.0 ? 2 : 1;
     this._shaftDrop = {
       active: true,
       elapsed: 0,
       phase1Dur,
-      totalDur: phase1Dur + 0.30,
+      totalDur: phase1Dur + 0.28,
       switchedFloor: false,
       destFloor: actualFloor,
       stories,
@@ -1361,6 +1387,46 @@ class BakerPorterGame {
       targetX: destStop?.x ?? -103.71,
       targetZ: (destStop?.z ?? -7.35) - 0.04,
     };
+  }
+
+  _isValid380CabRoofOrPodPos(px, pz) {
+    const parked = this.getLiftFloor('porter_west');
+    const maxCabZ = parked === '2' ? -5.58 : -6.40;
+    // 1. Walkable copper-and-iron elevator cab roof inside shaft 380
+    if (px >= -104.46 && px <= -102.54 && pz >= -8.96 && pz <= maxCabZ) {
+      return true;
+    }
+    // 2. When Porter West Lift is parked on Floor 1, its roof sits at Floor 2 height (podFloorY = y1 + 3.72m),
+    // aligning flush with the Pod Bay 4 umbilical airlock door (z = -9.18) and Kubrick 2001 spherical EVA Pod!
+    if (parked === '1') {
+      if (px >= -103.85 && px <= -103.17 && pz >= -10.80 && pz <= -8.80) {
+        return true;
+      }
+      if (pz >= -12.14 && Math.hypot(px + 103.51, pz + 11.38) <= 0.94) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  _step380CabRoofOrPod(curX, curZ, dx, dz) {
+    const nx = curX + dx;
+    const nz = curZ + dz;
+    if (this._isValid380CabRoofOrPodPos(nx, nz)) return [nx, nz];
+    if (this._isValid380CabRoofOrPodPos(nx, curZ)) return [nx, curZ];
+    if (this._isValid380CabRoofOrPodPos(curX, nz)) return [curX, nz];
+    // Smooth radial slide along the curved inner wall of the spherical EVA Pod
+    if (this.getLiftFloor('porter_west') === '1' && curZ < -10.55) {
+      const rx = nx + 103.51;
+      const rz = Math.max(-12.14, nz) + 11.38;
+      const r = Math.hypot(rx, rz);
+      if (r > 1e-5) {
+        const clampedX = -103.51 + (rx / r) * Math.min(0.935, r);
+        const clampedZ = Math.max(-12.14, -11.38 + (rz / r) * Math.min(0.935, r));
+        if (this._isValid380CabRoofOrPodPos(clampedX, clampedZ)) return [clampedX, clampedZ];
+      }
+    }
+    return [curX, curZ];
   }
 
   _maxInspectRayDist(fx, fz, dirX, dirZ, desiredDist) {
@@ -1375,6 +1441,7 @@ class BakerPorterGame {
     let maxAllowed = desiredDist;
     for (let i = 0; i < cols.length; i++) {
       const c = cols[i];
+      if (fz < -9.35 && Math.abs(c.z1 + 9.187) < 0.12 && Math.abs(c.z2 + 9.187) < 0.12) continue;
       if (Math.max(c.x1, c.x2) < minX || Math.min(c.x1, c.x2) > maxX) continue;
       if (Math.max(c.z1, c.z2) < minZ || Math.min(c.z1, c.z2) > maxZ) continue;
       const sx = c.x2 - c.x1, sz = c.z2 - c.z1;
@@ -1428,7 +1495,9 @@ class BakerPorterGame {
     let baseDist = 0.88;
 
     if (item.customInspect) {
-      fy = floorY + (item.customInspect.fyOffset ?? 1.22);
+      fy = Number.isFinite(item.customInspect.worldFy)
+        ? item.customInspect.worldFy
+        : floorY + (item.customInspect.fyOffset ?? 1.22);
       basePitch = item.customInspect.pitch ?? -0.08;
       baseDist = item.customInspect.dist ?? 1.25;
     } else if (/Schematic Screen|Chalkboard|Easel|Poster|Plate/i.test(lbl) && !/Chladni|Broken Plates/i.test(lbl)) {
@@ -2812,15 +2881,25 @@ class BakerPorterGame {
         }
       }
     }
-    if (!force && r && this.currentRoom && r.id === this.currentRoom.id && this.currentRoomFloor === this.activeFloorId) return;
+    const roofZoneTag = this._on380CabRoof ? (this.pos.z < -9.22 ? 'pod4' : 'roof380') : '';
+    if (!force && r && this.currentRoom && r.id === this.currentRoom.id && this.currentRoomFloor === this.activeFloorId && roofZoneTag === this._roofZoneTag) return;
     this.currentRoom = r;
     this.currentRoomFloor = this.activeFloorId;
+    this._roofZoneTag = roofZoneTag;
 
     const flObj = this.world.floors.find((f) => f.id === this.activeFloorId);
     document.getElementById('hud-floor').textContent = `Floor ${this.activeFloorId}`;
     document.getElementById('minimap-floor-label').textContent = `FLOOR ${this.activeFloorId} PLAN`;
 
-    if (r) {
+    if (roofZoneTag === 'pod4') {
+      document.getElementById('hud-room').textContent = 'EVA Pod 4 (Hull Bay)';
+      document.getElementById('hud-type').textContent = 'Discovery-Class Lifeboat';
+      document.getElementById('hud-dept').textContent = 'Porter West Hoistway Exterior';
+    } else if (roofZoneTag === 'roof380') {
+      document.getElementById('hud-room').textContent = 'Room 380 · Lift Cab Roof';
+      document.getElementById('hud-type').textContent = 'Hoistway Shaft';
+      document.getElementById('hud-dept').textContent = `Porter West Lift (Parked at Floor ${this.getLiftFloor('porter_west')})`;
+    } else if (r) {
       if (r.is219Suite) {
         document.getElementById('hud-room').textContent = `Room ${r.id} (219 Suite)`;
       } else {
@@ -2985,45 +3064,60 @@ class BakerPorterGame {
 
       let curX = this.pos.x;
       let curZ = this.pos.z;
-      for (let step = 0; step < subSteps; step++) {
-        let nx = curX + subDx;
-        let nz = curZ + subDz;
+      if (this._on380CabRoof && this.activeFloorId === '3') {
+        for (let step = 0; step < subSteps; step++) {
+          const [sx, sz] = this._step380CabRoofOrPod(curX, curZ, subDx, subDz);
+          curX = sx;
+          curZ = sz;
+        }
+        // When Porter West Lift is parked on Floor 2, its roof is only 0.68m below the Room 380 sill,
+        // allowing you to step back south onto the Floor 3 inspection ledge!
+        if (this.getLiftFloor('porter_west') === '2' && curZ > -6.16) {
+          this._on380CabRoof = false;
+          this._roofFallVel = 0;
+          this._roofAirborne = false;
+        }
+      } else {
+        for (let step = 0; step < subSteps; step++) {
+          let nx = curX + subDx;
+          let nz = curZ + subDz;
 
-        // Smooth circle-vs-segment wall sliding collision (3 passes for crisp acute corners!)
-        for (let pass = 0; pass < 3; pass++) {
-          for (let i = 0; i < cols.length; i++) {
-            const c = cols[i];
-            const minX = Math.min(c.x1, c.x2) - PLAYER_RADIUS;
-            const maxX = Math.max(c.x1, c.x2) + PLAYER_RADIUS;
-            if (nx < minX || nx > maxX) continue;
-            const minZ = Math.min(c.z1, c.z2) - PLAYER_RADIUS;
-            const maxZ = Math.max(c.z1, c.z2) + PLAYER_RADIUS;
-            if (nz < minZ || nz > maxZ) continue;
+          // Smooth circle-vs-segment wall sliding collision (3 passes for crisp acute corners!)
+          for (let pass = 0; pass < 3; pass++) {
+            for (let i = 0; i < cols.length; i++) {
+              const c = cols[i];
+              const minX = Math.min(c.x1, c.x2) - PLAYER_RADIUS;
+              const maxX = Math.max(c.x1, c.x2) + PLAYER_RADIUS;
+              if (nx < minX || nx > maxX) continue;
+              const minZ = Math.min(c.z1, c.z2) - PLAYER_RADIUS;
+              const maxZ = Math.max(c.z1, c.z2) + PLAYER_RADIUS;
+              if (nz < minZ || nz > maxZ) continue;
 
-            const vx = c.x2 - c.x1;
-            const vz = c.z2 - c.z1;
-            const l2 = vx * vx + vz * vz;
-            if (l2 < 1e-6) continue;
-            let t = ((nx - c.x1) * vx + (nz - c.z1) * vz) / l2;
-            t = Math.max(0, Math.min(1, t));
-            const px = c.x1 + t * vx;
-            const pz = c.z1 + t * vz;
-            const dx = nx - px;
-            const dz = nz - pz;
-            const d2 = dx * dx + dz * dz;
-            if (d2 < PLAYER_RADIUS * PLAYER_RADIUS && d2 > 1e-8) {
-              const d = Math.sqrt(d2);
-              const push = PLAYER_RADIUS - d;
-              nx += (dx / d) * push;
-              nz += (dz / d) * push;
+              const vx = c.x2 - c.x1;
+              const vz = c.z2 - c.z1;
+              const l2 = vx * vx + vz * vz;
+              if (l2 < 1e-6) continue;
+              let t = ((nx - c.x1) * vx + (nz - c.z1) * vz) / l2;
+              t = Math.max(0, Math.min(1, t));
+              const px = c.x1 + t * vx;
+              const pz = c.z1 + t * vz;
+              const dx = nx - px;
+              const dz = nz - pz;
+              const d2 = dx * dx + dz * dz;
+              if (d2 < PLAYER_RADIUS * PLAYER_RADIUS && d2 > 1e-8) {
+                const d = Math.sqrt(d2);
+                const push = PLAYER_RADIUS - d;
+                nx += (dx / d) * push;
+                nz += (dz / d) * push;
+              }
             }
           }
-        }
 
-        // Belt-and-suspenders envelope guard: never allow stepping outside room + doorway polygons
-        if (this._isInsideStationEnvelope(this.activeFloorId, nx, nz) || !this._isInsideStationEnvelope(this.activeFloorId, curX, curZ)) {
-          curX = nx;
-          curZ = nz;
+          // Belt-and-suspenders envelope guard: never allow stepping outside room + doorway polygons
+          if (this._isInsideStationEnvelope(this.activeFloorId, nx, nz) || !this._isInsideStationEnvelope(this.activeFloorId, curX, curZ)) {
+            curX = nx;
+            curZ = nz;
+          }
         }
       }
 
@@ -3123,23 +3217,63 @@ class BakerPorterGame {
     if (!insideAnyZone && this.stairCooldown <= 0) this.stairArmed = true;
     this.stairElevOffset += (stairOffset - this.stairElevOffset) * Math.min(1, dt * 12);
 
-    // Stepping off the Floor 3 Room 380 inspection sill ledge drops smoothly through the open cab roof hatch into Floor 2 Lift 279!
+    // Stepping off the Floor 3 Room 380 inspection sill lands you atop the solid elevator cab roof
+    // (never auto-dropping through the escape hatch — press [E] explicitly to drop inside the cab,
+    // or walk north into EVA Pod 4 when the Porter West Lift is parked on Floor 1!).
     if (
       this.activeFloorId === '3' &&
+      !this._on380CabRoof &&
       !this._changingFloor &&
       !this._shaftDrop?.active &&
       this.pos.x >= -104.88 &&
       this.pos.x <= -102.15 &&
-      this.pos.z <= -6.36 &&
+      this.pos.z <= -6.32 &&
       this.pos.z >= -9.20
     ) {
-      this.dropDown380ElevatorShaft();
-      return true;
+      this._on380CabRoof = true;
+      this._roofFallVel = 0;
+      this.pos.x = Math.max(-104.46, Math.min(-102.54, this.pos.x));
+      this.pos.z = Math.max(-8.94, Math.min(-6.44, this.pos.z));
+      const parked = this.getLiftFloor('porter_west');
+      const roofEyeY = this.building.getFloorY(parked, -103.51) + 3.72 + EYE_HEIGHT;
+      this._roofAirborne = this.pos.y > roofEyeY + 0.35;
+      if (!this._roofAirborne) {
+        this.sound?.playFootstep?.('metal');
+        this.showToast('On top of the Porter West Lift cab — press [E] at the open hatch to drop inside.');
+      }
     }
 
-    // Smoothly follow Baker-Porter Hall's sloped floor + stair climb!
-    const targetY = this.building.getFloorY(this.activeFloorId, this.pos.x) + EYE_HEIGHT + this.stairElevOffset;
-    this.pos.y += (targetY - this.pos.y) * Math.min(1, dt * 14);
+    let fallingInShaft = false;
+    if (this._on380CabRoof && this.activeFloorId === '3') {
+      const parked = this.getLiftFloor('porter_west');
+      const cabRoofEyeY = this.building.getFloorY(parked, -103.51) + 3.72 + EYE_HEIGHT;
+      if (this.pos.y > cabRoofEyeY + 0.04) {
+        this._roofFallVel = Math.min(20.0, this._roofFallVel + 16.5 * dt);
+        this.pos.y -= this._roofFallVel * dt;
+        fallingInShaft = true;
+        if (this.pos.y <= cabRoofEyeY) {
+          this.pos.y = cabRoofEyeY;
+          this._roofFallVel = 0;
+          if (this._roofAirborne) {
+            this._roofAirborne = false;
+            this.sound?.playLeverClunk?.();
+            if (parked === '1') {
+              this.showToast('Landed atop the lift cab at Floor 2 height — EVA Pod 4 airlock ahead, or press [E] at the hatch to drop into the cab.');
+            } else {
+              this.showToast(`Landed atop the Porter West Lift cab (above Floor ${parked}) — press [E] at the hatch to drop into the cab.`);
+            }
+          }
+        }
+      } else {
+        this.pos.y += (cabRoofEyeY - this.pos.y) * Math.min(1, dt * 14);
+        this._roofFallVel = 0;
+        this._roofAirborne = false;
+      }
+    } else {
+      // Smoothly follow Baker-Porter Hall's sloped floor + stair climb!
+      const targetY = this.building.getFloorY(this.activeFloorId, this.pos.x) + EYE_HEIGHT + this.stairElevOffset;
+      this.pos.y += (targetY - this.pos.y) * Math.min(1, dt * 14);
+    }
 
     // Update pocket-sliding frosted-glass doors (retract cleanly into jambs without sticking past frame!)
     if (this.activeBuilding) {
@@ -3191,6 +3325,7 @@ class BakerPorterGame {
         const rx = bx - ax, rz = bz - az;
         for (let i = 0; i < cols.length; i++) {
           const c = cols[i];
+          if ((this._on380CabRoof || this.pos.z < -9.15) && Math.abs(c.z1 + 9.187) < 0.12 && Math.abs(c.z2 + 9.187) < 0.12) continue;
           if (Math.max(c.x1, c.x2) < minX || Math.min(c.x1, c.x2) > maxX) continue;
           if (Math.max(c.z1, c.z2) < minZ || Math.min(c.z1, c.z2) > maxZ) continue;
           const sx = c.x2 - c.x1, sz = c.z2 - c.z1;
@@ -3207,6 +3342,7 @@ class BakerPorterGame {
       for (const item of this.activeProps.interactables) {
         if (item.cabOnly && this.currentRoom?.id !== item.cabRoomId) continue;
         if (item.corrOnly && this.currentRoom?.id === item.cabRoomId) continue;
+        if (Number.isFinite(item.y) && Math.abs((this.pos.y - 0.50) - item.y) > 2.35) continue;
         const d = Math.hypot(item.x - this.pos.x, item.z - this.pos.z);
         if (d < Math.min(item.radius, 2.75) && d < bestD && hasLineOfSight(item.x, item.z)) {
           bestD = d;
@@ -3224,7 +3360,7 @@ class BakerPorterGame {
       promptEl.classList.add('hidden');
     }
 
-    return isMoving;
+    return isMoving || fallingInShaft;
   }
 
   _updateSpatialAudio(dt, isMoving) {
@@ -3437,7 +3573,8 @@ class BakerPorterGame {
 
         const az = st.baseAz + st.orbitYaw;
         const pitch = Math.max(-0.68, Math.min(0.42, st.basePitch + st.orbitPitch));
-        const wantDist = st.baseDist * st.zoomMul;
+        const rawDist = st.baseDist * st.zoomMul;
+        const wantDist = st.item?.customInspect?.maxDist ? Math.min(st.item.customInspect.maxDist, rawDist) : rawDist;
         const cosP = Math.cos(pitch);
         const maxHoriz = this._maxInspectRayDist(st.fx, st.fz, Math.sin(az), Math.cos(az), wantDist * cosP + 0.12);
         const effDist = Math.min(wantDist, maxHoriz / Math.max(0.35, cosP));

@@ -3241,4 +3241,37 @@ export class SoundEngine {
     hum.start(t0);
     hum.stop(t0 + dur + 0.02);
   }
+
+  playEvaPodTelemetry() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    // Pure Discovery-era 2-note sinusoidal computer telemetry tone + quiet servo whir
+    for (const [idx, freq] of [[0, 880], [1, 1318.5]]) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      const ts = t0 + idx * 0.11;
+      osc.frequency.setValueAtTime(freq, ts);
+      g.gain.setValueAtTime(0.0005, ts);
+      g.gain.linearRampToValueAtTime(0.042, ts + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0005, ts + 0.24);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(ts);
+      osc.stop(ts + 0.26);
+    }
+    const servo = ctx.createOscillator();
+    const sg = ctx.createGain();
+    servo.type = 'triangle';
+    servo.frequency.setValueAtTime(165, t0 + 0.06);
+    servo.frequency.linearRampToValueAtTime(215, t0 + 0.48);
+    sg.gain.setValueAtTime(0.0005, t0 + 0.06);
+    sg.gain.linearRampToValueAtTime(0.028, t0 + 0.14);
+    sg.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.52);
+    servo.connect(sg);
+    sg.connect(this.master);
+    servo.start(t0 + 0.06);
+    servo.stop(t0 + 0.54);
+  }
 }

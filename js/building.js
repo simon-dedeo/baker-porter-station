@@ -3133,6 +3133,15 @@ export class BuildingEngine {
         if (floorId === '2' && eMidX > 138.8 && eMidX < 140.2 && eMidZ > -5.75 && eMidZ < 1.82) {
           continue;
         }
+        // Skip recessed north hoistway wall on 279/175/A49 in ExteriorShell (380 shaft builds the 3-story wall + Pod 4 airlock!)
+        if (
+          ((floorId === '2' && room.id === '279') ||
+            (floorId === '1' && room.id === '175') ||
+            (floorId === 'A' && room.id === 'A49')) &&
+          Math.abs(eMidZ + 9.08) < 0.22
+        ) {
+          continue;
+        }
 
         const isAtriumEastPortal =
           (floorId === '1' || floorId === '2') &&
