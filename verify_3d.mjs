@@ -459,6 +459,28 @@ if (ryRoof < building.getFloorY('4', 5.0) + 6.0) {
   throw new Error(`EVA Pod 4 penetrated downward through Floor 4 roof to y=${ryRoof.toFixed(2)}!`);
 }
 
+// Verify ExteriorShell_2 (279) & ExteriorShell_1 (175) never cap the open Room 380 hoistway shaft with roof tile!
+for (const sfid of ['2', '1']) {
+  const sh = building.builtExteriorShells.get(sfid);
+  sh.group.traverse((obj) => {
+    if (!obj.isMesh || obj.material !== building.materials.exteriorRoofTile) return;
+    const p = obj.geometry?.attributes?.position;
+    if (!p) return;
+    const idx = obj.geometry.index;
+    const triCount = idx ? idx.count / 3 : p.count / 3;
+    for (let t = 0; t < triCount; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      const cxT = (p.getX(i0) + p.getX(i1) + p.getX(i2)) / 3;
+      const czT = (p.getZ(i0) + p.getZ(i1) + p.getZ(i2)) / 3;
+      if (cxT >= -104.70 && cxT <= -102.30 && czT >= -9.00 && czT <= -6.30) {
+        throw new Error(`ExteriorShell_${sfid} roof tile seals the open 380 hoistway shaft at (${cxT.toFixed(2)}, ${czT.toFixed(2)})!`);
+      }
+    }
+  });
+}
+
 // Verify default Floor 1 for all 3 lifts, Ground Floor Akdeniz GPU CRT monitor & smaller wall-mounted Making Math poster
 for (const lid of ['baker_east', 'porter_west', 'adamson_lift']) {
   if (props.getLiftFloor(lid) !== '1') {

@@ -2783,33 +2783,42 @@ export class BuildingEngine {
         }
       }
 
-      // Offset shell roof cap well below upper-story floor & soffit slabs so stacked courtyards never Z-fight!
-      const roofBias = room.spaceType === 'corridor' ? -0.030 : -0.022;
-      const roofGeo = new THREE.ShapeGeometry(shape);
-      roofGeo.rotateX(-Math.PI / 2);
-      const rPos = roofGeo.attributes.position;
-      const rUv = roofGeo.attributes.uv;
-      for (let i = 0; i < rPos.count; i++) {
-        const vx = rPos.getX(i);
-        const vz = rPos.getZ(i);
-        rPos.setY(i, baseY + this.getSlopeY(vx) + shellH + roofBias);
-        rUv.setXY(i, vx * 0.28, vz * 0.28);
-      }
-      roofGeo.computeVertexNormals();
+      const isPorterWestShaft =
+        (floorId === '2' && room.id === '279') ||
+        (floorId === '1' && room.id === '175') ||
+        (floorId === 'A' && room.id === 'A49');
 
-      if (floorId === '1' || floorId === '2') {
-        const { inside: atrRoof, outside: mainRoof } = splitGeoByXZBox(roofGeo, 139.50, 155.10, -5.75, 1.82);
-        if (mainRoof) {
-          if (floorId === '2' && room.is219Suite) {
-            const { outside: wellRoof } = splitGeoByXZBox(mainRoof, ORB_WELL_X0, ORB_WELL_X1, ORB_WELL_Z0, ORB_WELL_Z1);
-            if (wellRoof) pushBucket(targetBuckets, 'exteriorRoofTile', wellRoof);
-          } else {
-            pushBucket(targetBuckets, 'exteriorRoofTile', mainRoof);
-          }
+      // Offset shell roof cap well below upper-story floor & soffit slabs so stacked courtyards never Z-fight!
+      // Skip roof caps on the open Porter West hoistway shaft (279, 175, A49) so looking down from Floor 3 (380)
+      // sees straight down the lit 3-story shaft to wherever the elevator cab is parked!
+      if (!isPorterWestShaft) {
+        const roofBias = room.spaceType === 'corridor' ? -0.030 : -0.022;
+        const roofGeo = new THREE.ShapeGeometry(shape);
+        roofGeo.rotateX(-Math.PI / 2);
+        const rPos = roofGeo.attributes.position;
+        const rUv = roofGeo.attributes.uv;
+        for (let i = 0; i < rPos.count; i++) {
+          const vx = rPos.getX(i);
+          const vz = rPos.getZ(i);
+          rPos.setY(i, baseY + this.getSlopeY(vx) + shellH + roofBias);
+          rUv.setXY(i, vx * 0.28, vz * 0.28);
         }
-        if (atrRoof && floorId === '2') pushBucket(atrBuckets, 'exteriorRoofTile', atrRoof);
-      } else {
-        pushBucket(targetBuckets, 'exteriorRoofTile', roofGeo);
+        roofGeo.computeVertexNormals();
+
+        if (floorId === '1' || floorId === '2') {
+          const { inside: atrRoof, outside: mainRoof } = splitGeoByXZBox(roofGeo, 139.50, 155.10, -5.75, 1.82);
+          if (mainRoof) {
+            if (floorId === '2' && room.is219Suite) {
+              const { outside: wellRoof } = splitGeoByXZBox(mainRoof, ORB_WELL_X0, ORB_WELL_X1, ORB_WELL_Z0, ORB_WELL_Z1);
+              if (wellRoof) pushBucket(targetBuckets, 'exteriorRoofTile', wellRoof);
+            } else {
+              pushBucket(targetBuckets, 'exteriorRoofTile', mainRoof);
+            }
+          }
+          if (atrRoof && floorId === '2') pushBucket(atrBuckets, 'exteriorRoofTile', atrRoof);
+        } else {
+          pushBucket(targetBuckets, 'exteriorRoofTile', roofGeo);
+        }
       }
 
       const cX = room.center ? room.center[0] : pts[0][0];
@@ -2905,7 +2914,7 @@ export class BuildingEngine {
         }
       }
 
-      const allowRoomSoffit = !isRot319 && !this._hasTallRoomBelowAt(fIdx, cX, cZ);
+      const allowRoomSoffit = !isRot319 && !(isPorterWestShaft && floorId !== 'A') && !this._hasTallRoomBelowAt(fIdx, cX, cZ);
       if (allowRoomSoffit) {
         const sofGeo = new THREE.ShapeGeometry(shape);
         sofGeo.rotateX(Math.PI / 2);
