@@ -500,6 +500,19 @@ const ganeshaItem = f1Props.interactables.find((it) => it.label === 'Inspect Gan
 if (!ganeshaItem || !ganeshaItem.action(sound) || Math.abs(ganeshaItem.x - 90.60) > 0.5) {
   throw new Error('Missing or misplaced Floor 1 Corridor Ganesha System Health board!');
 }
+// Verify Dietrich College Beaux-Arts East Entrance Pavilion & EVA Pod exterior hull collision
+{
+  const extHull = building.getExteriorHullGroupForFloor('__EXTERIOR__');
+  const pav = extHull.children.find((ch) => ch.name === 'DietrichEastPavilion');
+  if (!pav || pav.children.length < 6) {
+    throw new Error('Missing or incomplete DietrichEastPavilion group on exteriorHullRoot!');
+  }
+  const yE1 = building.getFloorY('1', 159.10);
+  const [rx] = building.resolveEvaPodCollision(162.5, yE1 + 4.5, -1.72, 158.0, yE1 + 4.5, -1.72);
+  if (rx < 161.4) {
+    throw new Error(`EVA Pod failed to collide with Dietrich East Pavilion facade (got x=${rx.toFixed(2)})!`);
+  }
+}
 // Verify Mezzanine B.5 Room B50 Sperry Attitude Gyrostat Minigame & trim_steady world effect
 {
   const fb5Props = props.buildFloorProps('B.5');
