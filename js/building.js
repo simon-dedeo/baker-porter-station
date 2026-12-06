@@ -3362,6 +3362,177 @@ export class BuildingEngine {
     return this.exteriorHullRoot;
   }
 
+  _ensureEvaPodColliderCache() {
+    if (this._podExtWallsByFloor) return;
+    const cache = new Map();
+    let allReady = true;
+    for (const fid of ['C', 'B', 'B.5', 'A', '1', '2', '3', '4']) {
+      const flObj = this.world.floors.find((f) => f.id === fid);
+      if (!flObj || !flObj.rooms) {
+        allReady = false;
+        continue;
+      }
+      const segs = [];
+      for (const room of flObj.rooms) {
+        for (const e of (room.edges || [])) {
+          if (!e.exterior || e.len < 0.02) continue;
+          segs.push({
+            x1: e.x1,
+            z1: e.z1,
+            x2: e.x2,
+            z2: e.z2,
+            nx: e.nx,
+            nz: e.nz,
+          });
+        }
+      }
+      cache.set(fid, segs);
+    }
+    if (allReady) this._podExtWallsByFloor = cache;
+    return cache;
+  }
+
+  /**
+   * 3D Exterior Hull Collision for EVA Pod 4 (radius 1.50m + 0.38m claw/window standoff = 1.88m).
+   * Guarantees the Pod can fly smoothly around every wing, courtyard, roof, and sub-basement soffit
+   * of Baker–Porter Hall, mate into the Pod Bay 4 umbilical collar, and NEVER enter the building!
+   */
+  resolveEvaPodCollision(prevX, prevY, prevZ, nx, ny, nz) {
+    nx = Math.max(-720, Math.min(720, nx));
+    ny = Math.max(-240, Math.min(280, ny));
+    nz = Math.max(-720, Math.min(720, nz));
+
+    const POD_R = 1.88;
+    const POD_HOME_X = -103.51;
+    const POD_HOME_Y = this.getFloorY('1', POD_HOME_X) + 3.72 + 1.16;
+    const POD_HOME_Z = -11.46;
+
+    // Never allow the pod past the umbilical collar plane along the shaft axis
+    if (nx >= -105.2 && nx <= -101.8 && Math.abs(ny - POD_HOME_Y) < 2.2 && nz > POD_HOME_Z) {
+      if (prevZ <= POD_HOME_Z + 0.08) nz = POD_HOME_Z;
+    }
+
+    const wallMap = this._podExtWallsByFloor || this._ensureEvaPodColliderCache();
+    const order = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
+
+    const floorSlabSpan = (fid, x, z) => {
+      const flObj = this.world.floors.find((f) => f.id === fid);
+      const fy = (flObj ? flObj.baseY : 0) + this.getSlopeY(x);
+      const bot = fid === 'C' ? fy - 1.35 : fy - 0.38;
+      let topH = 4.88;
+      if (fid === '4') topH = 6.45;
+      else if (fid === '3' && x >= -127.5 && x <= -105.5 && z >= -13.0 && z <= 8.0) topH = 5.35;
+      return [bot, fy + topH];
+    };
+
+    for (let pass = 0; pass < 3; pass++) {
+      for (let fi = 0; fi < order.length; fi++) {
+        const fid = order[fi];
+        const [slabBot, slabTop] = floorSlabSpan(fid, nx, nz);
+        if (ny < slabBot - POD_R || ny > slabTop + POD_R) continue;
+
+        // 1. Vertical Roof / Foundation Soffit & Interior Polygon Rejection
+        const insideRoom = this.findRoomAt(fid, nx, nz);
+        if (insideRoom) {
+          const hasAbove = fi + 1 < order.length && Boolean(this.findRoomAt(order[fi + 1], nx, nz));
+          const hasBelow = fi - 1 >= 0 && Boolean(this.findRoomAt(order[fi - 1], nx, nz));
+          if (!hasAbove && prevY >= slabTop + POD_R - 0.65) {
+            ny = Math.max(ny, slabTop + POD_R);
+            continue;
+          }
+          if (!hasBelow && prevY <= slabBot - POD_R + 0.65) {
+            ny = Math.min(ny, slabBot - POD_R);
+            continue;
+          }
+          // Pushed horizontally against an exterior facade: project out to the closest exterior wall!
+          const segs = wallMap.get(fid) || [];
+          let bestD2 = Infinity;
+          let bestQx = nx, bestQz = nz, bestNx = 0, bestNz = -1;
+          for (let i = 0; i < segs.length; i++) {
+            const s = segs[i];
+            const vx = s.x2 - s.x1, vz = s.z2 - s.z1;
+            const l2 = vx * vx + vz * vz;
+            if (l2 < 1e-6) continue;
+            const t = Math.max(0, Math.min(1, ((nx - s.x1) * vx + (nz - s.z1) * vz) / l2));
+            const qx = s.x1 + t * vx, qz = s.z1 + t * vz;
+            const d2 = (nx - qx) * (nx - qx) + (nz - qz) * (nz - qz);
+            if (d2 < bestD2) {
+              bestD2 = d2;
+              bestQx = qx;
+              bestQz = qz;
+              bestNx = s.nx;
+              bestNz = s.nz;
+            }
+          }
+          if (Number.isFinite(bestD2)) {
+            nx = bestQx + bestNx * (POD_R + 0.05);
+            nz = bestQz + bestNz * (POD_R + 0.05);
+          }
+        }
+
+        // 2. Smooth Sphere-vs-Exterior-Wall-Segment Sliding
+        if (ny < slabBot - 1.35 || ny > slabTop + 1.35) continue;
+        const inDockSlot =
+          Math.abs(nx - POD_HOME_X) <= 0.78 &&
+          Math.abs(ny - POD_HOME_Y) <= 0.95 &&
+          nz <= POD_HOME_Z + 0.04;
+        const segs = wallMap.get(fid) || [];
+        for (let i = 0; i < segs.length; i++) {
+          const s = segs[i];
+          if (
+            inDockSlot &&
+            Math.max(s.z1, s.z2) < -8.85 &&
+            Math.min(s.x1, s.x2) <= -101.8 &&
+            Math.max(s.x1, s.x2) >= -105.2
+          ) {
+            // Allow Pod 4 to back up to z = -11.46 against the umbilical collar at z = -10.14!
+            nz = Math.min(nz, POD_HOME_Z);
+            continue;
+          }
+          const minX = Math.min(s.x1, s.x2) - POD_R;
+          const maxX = Math.max(s.x1, s.x2) + POD_R;
+          if (nx < minX || nx > maxX) continue;
+          const minZ = Math.min(s.z1, s.z2) - POD_R;
+          const maxZ = Math.max(s.z1, s.z2) + POD_R;
+          if (nz < minZ || nz > maxZ) continue;
+
+          const vx = s.x2 - s.x1;
+          const vz = s.z2 - s.z1;
+          const l2 = vx * vx + vz * vz;
+          if (l2 < 1e-6) continue;
+          const t = Math.max(0, Math.min(1, ((nx - s.x1) * vx + (nz - s.z1) * vz) / l2));
+          const qx = s.x1 + t * vx;
+          const qz = s.z1 + t * vz;
+          const dx = nx - qx;
+          const dz = nz - qz;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < POD_R * POD_R) {
+            if (d2 > 1e-6) {
+              const d = Math.sqrt(d2);
+              const push = POD_R - d;
+              nx += (dx / d) * push;
+              nz += (dz / d) * push;
+            } else {
+              nx += s.nx * POD_R;
+              nz += s.nz * POD_R;
+            }
+          }
+        }
+      }
+    }
+
+    // Hard anti-tunneling invariant: if still inside any solid floor volume, hold previous exterior position!
+    for (let fi = 0; fi < order.length; fi++) {
+      const fid = order[fi];
+      const [slabBot, slabTop] = floorSlabSpan(fid, nx, nz);
+      if (ny >= slabBot - 1.30 && ny <= slabTop + 1.30 && this.findRoomAt(fid, nx, nz)) {
+        return [prevX, prevY, prevZ, true];
+      }
+    }
+
+    return [nx, ny, nz, false];
+  }
+
   // =========================================================================
   // BAKER HALL EAST DOUBLE-HEIGHT GUASTAVINO ENTRANCE & FLOOR 2 BALCONY
   // Faithfully models the real Baker Hall East Foyer:

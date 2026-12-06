@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=115" />
+  <link rel="stylesheet" href="style.css?v=121" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -78,6 +78,19 @@
 
   <!-- Toast Notification -->
   <div id="toast" class="hidden"></div>
+
+  <!-- EVA Pod 4 Flight Helm Strip (shown while piloting Pod 4 outside Baker-Porter Hall) -->
+  <div id="eva-pod-hud" class="hud-panel eva-pod-hud hidden">
+    <span class="eva-pod-badge">EVA POD 4</span>
+    <span id="eva-pod-telem" class="eva-pod-telem">BAY 4: 0.8m · 0.0 m/s</span>
+    <span class="kb-only eva-pod-keys"><b>WASD</b> Thrust · <b>Space/Z</b> Up/Down · <b>Shift</b> Boost</span>
+    <button id="eva-btn-up" type="button" class="brass-btn eva-btn touch-only">▲ Up</button>
+    <button id="eva-btn-down" type="button" class="brass-btn eva-btn touch-only">▼ Down</button>
+    <button id="eva-btn-claws" type="button" class="brass-btn eva-btn"><b>X</b> Claws</button>
+    <button id="eva-btn-lamps" type="button" class="brass-btn eva-btn active"><b>L</b> Lamps</button>
+    <button id="eva-btn-home" type="button" class="brass-btn eva-btn"><b>H</b> Fly Home</button>
+    <button id="eva-btn-dock" type="button" class="brass-btn eva-btn eva-dock-btn hidden"><b>E</b> Dock &amp; Exit</button>
+  </div>
 
   <!-- Bottom Control Strip -->
   <div id="controls-bar" class="hud-panel hidden">
@@ -402,6 +415,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=120"></script>
+  <script type="module" src="js/main.js?v=121"></script>
 </body>
 </html>

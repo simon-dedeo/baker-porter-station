@@ -404,6 +404,36 @@ export class SteampunkPropSystem {
       adamson_lift: '1',
     };
 
+    const podFloorY = this.building.getFloorY('1', -103.51) + 3.72;
+    this.evaPodHome = {
+      x: -103.51,
+      y: podFloorY + 1.16,
+      z: -11.46,
+      floorY: podFloorY,
+    };
+    this.evaPodState = {
+      status: 0, // 0 = docked, 1 = flying, 2 = homing
+      pilotId: 0,
+      pilotName: '',
+      flags: 1, // bit0 = headlamps, bit1 = claws flexing, bit2 = RCS thrusting
+      x: this.evaPodHome.x,
+      y: this.evaPodHome.y,
+      z: this.evaPodHome.z,
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      tx: this.evaPodHome.x,
+      ty: this.evaPodHome.y,
+      tz: this.evaPodHome.z,
+      tyaw: 0,
+      tpitch: 0,
+      troll: 0,
+      speed: 0,
+      isLocalPilot: false,
+      manualClawFlex: 0,
+    };
+    this.evaPodRig = null;
+
     this.mats = {
       brass: new THREE.MeshStandardMaterial({ map: textures.brassPlateMap, color: '#d4a64a', roughness: 0.34, metalness: 0.80 }),
       brassDouble: new THREE.MeshStandardMaterial({ map: textures.brassPlateMap, color: '#d4a64a', roughness: 0.34, metalness: 0.80, side: THREE.DoubleSide }),
@@ -5378,8 +5408,10 @@ export class SteampunkPropSystem {
     midShaftLight.position.set(-103.51, podFloorY + 1.45, -8.35);
     g.add(upperShaftLight, midShaftLight);
 
-    // 4. Kubrick 2001: A Space Odyssey White Spherical EVA Pod Docked Outside the North Shaft Wall!
-    this._buildKubrick2001EscapePod(cx, podFloorY, -9.18, g, animators, interactables);
+    // 4. Fixed Pod Bay 4 Umbilical Airlock Collar & Vacuum Safety Door on the North Shaft Wall!
+    // (The spherical Kubrick 2001 EVA Pod 4 vehicle itself lives globally in scene via buildGlobalEvaPod4
+    // so visitors on EVERY floor can watch it fly past outside the windows!)
+    this._buildPodBay4ShaftCollar(cx, podFloorY, -9.18, g, animators, interactables);
 
     // 5. Movable Cab Assembly (anchored at local y = 0 = cab floor, positioned at y2, y1, or yA based on saved lift floor!)
     const cabGrp = new THREE.Group();
@@ -5494,29 +5526,18 @@ export class SteampunkPropSystem {
   }
 
   /**
-   * Kubrick 2001: A Space Odyssey "Discovery One" Spherical White EVA Pod (Pod Bay 4)
-   * Bolted to the north exterior wall of the Porter West hoistway at Floor 2 height (podFloorY = y1 + 3.72m),
-   * reachable by leaving the Porter West Lift on Floor 1 and stepping onto the cab's roof from Floor 3 (380)!
+   * Fixed Shaft-Side Pod Bay 4 Umbilical Airlock Collar, Vacuum Bulkhead Door & Boarding Prompt
+   * on the north wall of Porter West Hoistway (z = -9.18 .. -10.14 at Floor 2 height).
+   * Automatically seals shut with a white Discovery pressure door whenever Pod 4 is detached!
    */
-  _buildKubrick2001EscapePod(cx, podFloorY, wallZ, parentGroup, animators, interactables) {
-    const podGrp = new THREE.Group();
-    parentGroup.add(podGrp);
+  _buildPodBay4ShaftCollar(cx, podFloorY, wallZ, parentGroup, animators, interactables) {
+    const collarGrp = new THREE.Group();
+    parentGroup.add(collarGrp);
 
     const podWhite = new THREE.MeshStandardMaterial({ color: '#f1f4f8', roughness: 0.22, metalness: 0.12 });
-    const podWhiteInner = new THREE.MeshStandardMaterial({ color: '#dde3ec', roughness: 0.48, metalness: 0.06, side: THREE.BackSide });
     const podSlate = new THREE.MeshStandardMaterial({ color: '#1e242d', roughness: 0.46, metalness: 0.28 });
     const podDeck = new THREE.MeshStandardMaterial({ color: '#323946', roughness: 0.52, metalness: 0.58 });
-    const podViewportGlass = new THREE.MeshStandardMaterial({
-      color: '#bfe8ff',
-      transparent: true,
-      opacity: 0.14,
-      roughness: 0.08,
-      metalness: 0.15,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
 
-    // 1. Shaft-Side Octagonal Discovery Airlock Collar & Plaque (z = -9.18 .. -10.14)
     const collarLen = 0.96;
     const collarMidZ = wallZ - collarLen * 0.5;
     const doorW = 1.04;
@@ -5526,142 +5547,350 @@ export class SteampunkPropSystem {
     for (const s of [-1, 1]) {
       const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.11, doorH + 0.16, 0.14), podWhite);
       jamb.position.set(cx + s * (doorW * 0.5 + 0.055), podFloorY + doorH * 0.5, wallZ + 0.02);
-      podGrp.add(jamb);
+      collarGrp.add(jamb);
     }
     const header = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.26, 0.14, 0.15), podWhite);
     header.position.set(cx, podFloorY + doorH + 0.07, wallZ + 0.025);
     const threshold = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.20, 0.05, collarLen + 0.24), podDeck);
     threshold.position.set(cx, podFloorY - 0.015, collarMidZ + 0.06);
-    podGrp.add(header, threshold);
+    collarGrp.add(header, threshold);
 
-    // Crisp NASA-style stencil plaque above the shaft airlock hatch (+36 mm proud of header)
+    // Dynamic NASA-style status plaque above the shaft airlock hatch (+36 mm proud of header)
     const hCanvas = document.createElement('canvas');
     hCanvas.width = 512;
     hCanvas.height = 96;
     const hCtx = hCanvas.getContext('2d');
-    hCtx.fillStyle = '#18202a';
-    hCtx.fillRect(0, 0, 512, 96);
-    hCtx.strokeStyle = '#f1f4f8';
-    hCtx.lineWidth = 4;
-    hCtx.strokeRect(4, 4, 504, 88);
-    hCtx.fillStyle = '#ff453a';
-    hCtx.fillRect(14, 14, 96, 68);
-    hCtx.fillStyle = '#ffffff';
-    hCtx.font = 'bold 22px "Trebuchet MS", Helvetica, sans-serif';
-    hCtx.textAlign = 'center';
-    hCtx.fillText('POD 4', 62, 56);
-    hCtx.fillStyle = '#f1f4f8';
-    hCtx.font = 'bold 20px "Trebuchet MS", Helvetica, sans-serif';
-    hCtx.fillText('EVA LIFEBOAT · HULL BAY', 306, 40);
-    hCtx.fillStyle = '#93c5fd';
-    hCtx.font = 'bold 14px "Courier New", monospace';
-    hCtx.fillText('PRESSURIZED UMBILICAL COLLAR', 306, 70);
+    const drawHeaderPlaque = (status = 0, pilotName = '') => {
+      hCtx.fillStyle = '#18202a';
+      hCtx.fillRect(0, 0, 512, 96);
+      hCtx.strokeStyle = '#f1f4f8';
+      hCtx.lineWidth = 4;
+      hCtx.strokeRect(4, 4, 504, 88);
+      hCtx.fillStyle = status === 0 ? '#22c55e' : (status === 2 ? '#f59e0b' : '#ff453a');
+      hCtx.fillRect(14, 14, 96, 68);
+      hCtx.fillStyle = '#ffffff';
+      hCtx.font = 'bold 22px "Trebuchet MS", Helvetica, sans-serif';
+      hCtx.textAlign = 'center';
+      hCtx.fillText('POD 4', 62, 56);
+      hCtx.fillStyle = '#f1f4f8';
+      hCtx.font = 'bold 19px "Trebuchet MS", Helvetica, sans-serif';
+      hCtx.fillText('EVA LIFEBOAT · HULL BAY', 306, 38);
+      hCtx.fillStyle = status === 0 ? '#86efac' : '#fde047';
+      hCtx.font = 'bold 13px "Courier New", monospace';
+      const sub = status === 0
+        ? 'DOCKED & PRESSURIZED · WALK ABOARD'
+        : (status === 2
+          ? 'AUTOPILOT HOMING TO BAY 4…'
+          : `AWAY ON EVA${pilotName ? ' · ' + pilotName.toUpperCase().slice(0, 14) : ''} · SEALED`);
+      hCtx.fillText(sub, 306, 70);
+    };
+    drawHeaderPlaque(0, '');
     const hTex = new THREE.CanvasTexture(hCanvas);
     hTex.colorSpace = THREE.SRGBColorSpace;
     const hPlaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.76, 0.14),
-      new THREE.MeshStandardMaterial({ map: hTex, roughness: 0.32 })
+      new THREE.PlaneGeometry(0.78, 0.145),
+      new THREE.MeshStandardMaterial({ map: hTex, emissive: '#ffffff', emissiveMap: hTex, emissiveIntensity: 0.35, roughness: 0.32 })
     );
     hPlaque.position.set(cx, podFloorY + doorH + 0.22, wallZ + 0.072);
-    podGrp.add(hPlaque);
+    collarGrp.add(hPlaque);
+
+    // Sliding White Vacuum Safety Bulkhead Door at z = -9.24 (seals shaft when Pod 4 undocks!)
+    const sealLeafL = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.5, doorH, 0.045), podWhite);
+    const sealLeafR = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.5, doorH, 0.045), podWhite);
+    sealLeafL.position.set(cx - doorW * 0.48, podFloorY + doorH * 0.5, wallZ - 0.06);
+    sealLeafR.position.set(cx + doorW * 0.48, podFloorY + doorH * 0.5, wallZ - 0.06);
+    sealLeafL.scale.x = 0.04;
+    sealLeafR.scale.x = 0.04;
+    collarGrp.add(sealLeafL, sealLeafR);
 
     // Corrugated white umbilical tunnel walls & ceiling bridging z = -9.18 -> -10.14
     for (const s of [-1, 1]) {
       const tw = new THREE.Mesh(new THREE.BoxGeometry(0.08, doorH, collarLen), podWhite);
       tw.position.set(cx + s * (doorW * 0.5 + 0.04), podFloorY + doorH * 0.5, collarMidZ);
-      podGrp.add(tw);
+      collarGrp.add(tw);
     }
     const tCeil = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.16, 0.08, collarLen), podWhite);
     tCeil.position.set(cx, podFloorY + doorH + 0.04, collarMidZ);
-    podGrp.add(tCeil);
-    for (let r = 0; r < 3; r++) {
-      const rz = wallZ - 0.22 - r * 0.28;
-      const ringTop = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.24, 0.06, 0.07), podSlate);
-      ringTop.position.set(cx, podFloorY + doorH + 0.09, rz);
-      podGrp.add(ringTop);
+    collarGrp.add(tCeil);
+
+    let sealClosed = 0;
+    let lastPlaqueKey = '0:';
+    animators.push((t, dt) => {
+      const st = this.evaPodState;
+      const wantClosed = st.status === 0 ? 0.0 : 1.0;
+      sealClosed += (wantClosed - sealClosed) * Math.min(1, dt * 7.5);
+      const sx = Math.max(0.04, sealClosed);
+      sealLeafL.scale.x = sx;
+      sealLeafR.scale.x = sx;
+      sealLeafL.position.x = cx - doorW * 0.5 + (doorW * 0.25) * sx;
+      sealLeafR.position.x = cx + doorW * 0.5 - (doorW * 0.25) * sx;
+
+      const pk = `${st.status}:${st.pilotName || ''}`;
+      if (pk !== lastPlaqueKey) {
+        lastPlaqueKey = pk;
+        drawHeaderPlaque(st.status, st.pilotName);
+        hTex.needsUpdate = true;
+      }
+    });
+
+    // Cockpit Helm Launch Interactable (positioned inside docked Pod 4 at z = -12.34)
+    const podCenterZ = wallZ - collarLen - 1.32; // -11.46
+    const launchInteract = {
+      x: cx,
+      y: podFloorY + 1.02,
+      z: podCenterZ - 0.86,
+      radius: 2.35,
+      isShaftDrop: true, // Prevent generic Close-Up Inspect modal from hijacking helm launch!
+      isPodHelm: true,
+      label: 'Board EVA Pod 4 Helm & Detach from Hull',
+      getDynamicLabel: () => {
+        if (this.evaPodState.status !== 0) {
+          return this.evaPodState.status === 2
+            ? 'EVA Pod 4 Auto-Homing Back to Bay 4…'
+            : 'EVA Pod 4 Currently Out on Exterior Flight';
+        }
+        return 'Board EVA Pod 4 Helm & Detach from Building';
+      },
+      action: (sound, game) => {
+        if (this.evaPodState.status !== 0) {
+          if (sound?.playEvaPodTelemetry) sound.playEvaPodTelemetry();
+          return this.evaPodState.status === 2
+            ? 'EVA Pod 4 is flying home automatically to Pod Bay 4…'
+            : 'EVA Pod 4 is currently flying outside the station — watch for it through the windows!';
+        }
+        if (game?.enterAndUndockEvaPod) {
+          game.enterAndUndockEvaPod();
+          return '';
+        }
+        if (sound?.playEvaPodTelemetry) sound.playEvaPodTelemetry();
+        return 'EVA Pod 4 telemetry nominal.';
+      },
+    };
+    interactables.push(launchInteract);
+  }
+
+  /**
+   * Builds the permanent global Kubrick 2001 Spherical EVA Pod 4 + Exterior Umbilical Docking Ring
+   * directly into the root Three.js scene so:
+   *  1) Any pilot can detach from Pod Bay 4 and fly freely around all 8 levels of Baker–Porter Hall, and
+   *  2) Every other player inside the building can see EVA Pod 4 (headlamps, manipulator claws, strobes,
+   *     and seated pilot silhouette) gliding past outside the windows on ANY floor!
+   */
+  buildGlobalEvaPod4(scene) {
+    if (this.evaPodRig) return this.evaPodRig;
+
+    const hx = this.evaPodHome.x;
+    const hy = this.evaPodHome.y; // podCenterY = podFloorY + 1.16
+    const hz = this.evaPodHome.z; // -11.46
+    const podFloorY = this.evaPodHome.floorY;
+    const wallZ = -9.18;
+    const collarLen = 0.96;
+
+    const root = new THREE.Group();
+    root.name = 'GlobalEvaPod4System';
+    scene.add(root);
+
+    const podWhite = new THREE.MeshStandardMaterial({ color: '#f1f4f8', roughness: 0.22, metalness: 0.12 });
+    const podWhiteInner = new THREE.MeshStandardMaterial({ color: '#dde3ec', roughness: 0.48, metalness: 0.06, side: THREE.BackSide });
+    const podSlate = new THREE.MeshStandardMaterial({ color: '#1e242d', roughness: 0.46, metalness: 0.28 });
+    const podDeck = new THREE.MeshStandardMaterial({ color: '#323946', roughness: 0.52, metalness: 0.58 });
+    const podViewportGlass = new THREE.MeshStandardMaterial({
+      color: '#bfe8ff',
+      transparent: true,
+      opacity: 0.15,
+      roughness: 0.08,
+      metalness: 0.15,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    // A. Permanent Exterior Umbilical Collar, Steel Struts & 4 Pulsing Kubrick Docking Target Beacons
+    // (Always visible from space when flying back to re-attach!)
+    const dockBayGrp = new THREE.Group();
+    root.add(dockBayGrp);
+
+    const extCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.92, collarLen, 8, 1, true), podWhite);
+    extCollar.rotation.x = Math.PI * 0.5;
+    extCollar.rotation.z = Math.PI / 8;
+    extCollar.position.set(hx, podFloorY + 0.98, wallZ - collarLen * 0.5);
+    const dockFlange = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.065, 8, 16), podSlate);
+    dockFlange.position.set(hx, podFloorY + 0.98, wallZ - collarLen);
+    dockBayGrp.add(extCollar, dockFlange);
+
+    for (const sx of [-0.92, 0.92]) {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 1.45, 10), this.mats.steel);
+      strut.rotation.x = Math.PI * 0.36;
+      strut.position.set(hx + sx, podFloorY + 0.18, wallZ - 0.72);
+      dockBayGrp.add(strut);
     }
 
-    // 2. Iconic Spherical Kubrick 2001 EVA Pod Hull (radius = 1.50m centered at podCenterZ = -11.46)
-    const podR = 1.50;
-    const podCenterY = podFloorY + 1.16;
-    const podCenterZ = wallZ - collarLen - 1.32; // -11.46
+    const dockBeaconMat = new THREE.MeshBasicMaterial({ color: '#34d399' });
+    const dockBeacons = [];
+    for (let b = 0; b < 4; b++) {
+      const ba = (b * Math.PI) * 0.5 + Math.PI * 0.25;
+      const bm = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), dockBeaconMat);
+      bm.position.set(hx + Math.cos(ba) * 0.94, podFloorY + 0.98 + Math.sin(ba) * 0.94, wallZ - collarLen - 0.04);
+      dockBayGrp.add(bm);
+      dockBeacons.push(bm);
+    }
 
-    // Build non-overlapping spherical hull bands leaving the front (-Z) viewport & rear (+Z) airlock open!
-    // In Three.js SphereGeometry, phi=0 is +X, phi=PI/2 is -Z (Wait: x = -R*cos(phi)*sin(theta), z = R*sin(phi)*sin(theta)):
-    // Let's orient a Group whose local +Z faces NORTH (-Z in world: rotation.y = PI) and rotateX(PI/2) so theta=0 is straight ahead (-Z world)!
+    // B. Detachable 6-DOF Spherical Kubrick 2001 EVA Pod 4 Vehicle (local origin = sphere center!)
+    const podGrp = new THREE.Group();
+    podGrp.rotation.order = 'YXZ';
+    podGrp.position.set(hx, hy, hz);
+    root.add(podGrp);
+
+    const podR = 1.50;
     const hullOrient = new THREE.Group();
-    hullOrient.position.set(cx, podCenterY, podCenterZ);
-    hullOrient.rotation.y = Math.PI; // local +Z now points -Z (North out into deep space!)
+    hullOrient.rotation.y = Math.PI; // local +Z faces -Z (forward viewport)
     podGrp.add(hullOrient);
 
-    // With rotation.x = Math.PI * 0.5 on SphereGeometry: theta = 0 is local +Z (forward viewport!), theta = PI is local -Z (rear airlock!)
-    // Open theta in [0 .. 0.46] for front octagonal viewport, and theta in [2.62 .. PI] for rear airlock collar!
     const outerShellGeo = new THREE.SphereGeometry(podR, 28, 20, 0, Math.PI * 2, 0.46, 2.16);
     outerShellGeo.rotateX(Math.PI * 0.5);
-    const outerShell = new THREE.Mesh(outerShellGeo, podWhite);
-    hullOrient.add(outerShell);
+    hullOrient.add(new THREE.Mesh(outerShellGeo, podWhite));
 
     const innerShellGeo = new THREE.SphereGeometry(podR - 0.075, 24, 18, 0, Math.PI * 2, 0.48, 2.12);
     innerShellGeo.rotateX(Math.PI * 0.5);
-    const innerShell = new THREE.Mesh(innerShellGeo, podWhiteInner);
-    hullOrient.add(innerShell);
+    hullOrient.add(new THREE.Mesh(innerShellGeo, podWhiteInner));
 
-    // Padded dark-slate interior acoustic meridian ribs (+22 mm inside inner liner)
     for (const ribAng of [-1.85, -1.05, 1.05, 1.85]) {
-      const ribGeo = new THREE.TorusGeometry(podR - 0.10, 0.024, 8, 22, 1.95);
-      const rib = new THREE.Mesh(ribGeo, podSlate);
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(podR - 0.10, 0.024, 8, 22, 1.95), podSlate);
       rib.rotation.z = ribAng;
       rib.rotation.y = Math.PI * 0.5;
       hullOrient.add(rib);
     }
 
-    // Flat slotted aluminum cabin floor deck + recessed under-floor structural pan
-    const deckDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 1.02, 0.06, 20), podDeck);
-    deckDisc.position.set(cx, podFloorY - 0.03, podCenterZ);
-    podGrp.add(deckDisc);
+    // Animated Rear Pressure Hatch Cap (seals local +Z rear airlock opening whenever undocked!)
+    const rearCapGeo = new THREE.SphereGeometry(podR - 0.015, 20, 12, 0, Math.PI * 2, 0, 0.56);
+    rearCapGeo.rotateX(Math.PI * 0.5);
+    const rearHatch = new THREE.Mesh(rearCapGeo, podWhite);
+    const rearHatchInnerGeo = new THREE.SphereGeometry(podR - 0.085, 18, 10, 0, Math.PI * 2, 0, 0.55);
+    rearHatchInnerGeo.rotateX(Math.PI * 0.5);
+    rearHatch.add(new THREE.Mesh(rearHatchInnerGeo, podWhiteInner));
+    rearHatch.visible = false;
+    podGrp.add(rearHatch);
 
-    // Exterior Steel Umbilical Struts anchoring Pod 4 cleanly to Porter Hall's brick shaft facade
-    for (const sx of [-0.92, 0.92]) {
-      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.45, 10), this.mats.steel);
-      strut.rotation.x = Math.PI * 0.36;
-      strut.position.set(cx + sx, podFloorY + 0.18, wallZ - 0.72);
-      podGrp.add(strut);
+    // Port & Starboard Exterior Hull Identification Stencil Badges ("04 · DISCOVERY EVA")
+    const sCanvas = document.createElement('canvas');
+    sCanvas.width = 256;
+    sCanvas.height = 128;
+    const sCtx = sCanvas.getContext('2d');
+    sCtx.fillStyle = '#f1f4f8';
+    sCtx.fillRect(0, 0, 256, 128);
+    sCtx.fillStyle = '#dc2626';
+    sCtx.fillRect(10, 14, 78, 100);
+    sCtx.fillStyle = '#ffffff';
+    sCtx.font = 'bold 44px "Trebuchet MS", Helvetica, sans-serif';
+    sCtx.textAlign = 'center';
+    sCtx.fillText('04', 49, 79);
+    sCtx.fillStyle = '#0f172a';
+    sCtx.font = 'bold 21px "Trebuchet MS", Helvetica, sans-serif';
+    sCtx.fillText('DISCOVERY', 168, 54);
+    sCtx.font = 'bold 15px "Courier New", monospace';
+    sCtx.fillText('EVA LIFEBOAT', 168, 86);
+    const stencilTex = new THREE.CanvasTexture(sCanvas);
+    stencilTex.colorSpace = THREE.SRGBColorSpace;
+    const stencilMat = new THREE.MeshStandardMaterial({ map: stencilTex, roughness: 0.30, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    for (const side of [-1, 1]) {
+      const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.31), stencilMat);
+      badge.position.set(side * 1.495, 0.08, -0.05);
+      badge.rotation.y = side * Math.PI * 0.5;
+      podGrp.add(badge);
     }
 
-    // 3. Forward Octagonal Kubrick Viewport Frame & Anti-Glare Space Window (at local z = +1.34 -> world z = -12.80)
-    const vpZ = podCenterZ - 1.33;
+    // Slotted aluminum cabin floor deck (local y = -1.19 -> world podFloorY - 0.03)
+    const deckDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 1.02, 0.06, 20), podDeck);
+    deckDisc.position.set(0, -1.19, 0);
+    podGrp.add(deckDisc);
+
+    // Forward Octagonal Kubrick Viewport Frame & Anti-Glare Space Window (local z = -1.33)
+    const vpZ = -1.33;
     const vpR = 0.66;
     for (let k = 0; k < 8; k++) {
       const a = (k + 0.5) * (Math.PI / 4);
       const segLen = 2 * vpR * Math.tan(Math.PI / 8) + 0.06;
       const bar = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.09, 0.14), podWhite);
-      bar.position.set(cx + Math.cos(a) * vpR, podCenterY + 0.10 + Math.sin(a) * vpR, vpZ);
+      bar.position.set(Math.cos(a) * vpR, 0.10 + Math.sin(a) * vpR, vpZ);
       bar.rotation.z = a + Math.PI * 0.5;
       podGrp.add(bar);
     }
     const vpPane = new THREE.Mesh(new THREE.CircleGeometry(vpR - 0.02, 8), podViewportGlass);
     vpPane.rotation.z = Math.PI / 8;
-    vpPane.position.set(cx, podCenterY + 0.10, vpZ - 0.02);
+    vpPane.position.set(0, 0.10, vpZ - 0.02);
     podGrp.add(vpPane);
 
-    // Forehead Twin Xenon EVA Work-Headlamps above the octagonal viewport + lower chin RCS thruster quads
+    // Forehead Twin Xenon EVA Work-Headlamps + Forward SpotLight + Subtle Volumetric Cones
     const lampMat = new THREE.MeshBasicMaterial({ color: '#eef8ff' });
+    const beamConeMat = new THREE.MeshBasicMaterial({
+      color: '#d8f0ff',
+      transparent: true,
+      opacity: 0.075,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const beamCones = [];
     for (const lxOff of [-0.36, 0.36]) {
       const shroud = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.18, 14), podWhite);
       shroud.rotation.x = Math.PI * 0.5;
-      shroud.position.set(cx + lxOff, podCenterY + 0.88, vpZ + 0.18);
+      shroud.position.set(lxOff, 0.88, vpZ + 0.18);
       const lens = new THREE.Mesh(new THREE.CircleGeometry(0.072, 14), lampMat);
       lens.rotation.y = Math.PI;
-      lens.position.set(cx + lxOff, podCenterY + 0.88, vpZ + 0.082);
-      podGrp.add(shroud, lens);
+      lens.position.set(lxOff, 0.88, vpZ + 0.082);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 5.6, 14, 1, true), beamConeMat);
+      cone.rotation.x = Math.PI * 0.5;
+      cone.position.set(lxOff, 0.88, vpZ - 2.88);
+      podGrp.add(shroud, lens, cone);
+      beamCones.push(cone);
     }
 
-    // 4. Twin Articulated White 2001 Manipulator Arms & 3-Pronged Precision Claws (visible right outside the viewport!)
+    const headSpot = new THREE.SpotLight('#eef8ff', 4.2, 46, 0.56, 0.45, 1.25);
+    headSpot.position.set(0, 0.88, vpZ);
+    headSpot.target.position.set(0, 0.55, vpZ - 12.0);
+    podGrp.add(headSpot, headSpot.target);
+
+    // Navigation Strobes (Port Red, Starboard Green, Dorsal Anti-Collision Beacon) + 4 RCS Plumes
+    const portNav = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff3b30' }));
+    portNav.position.set(-1.51, 0.36, -0.22);
+    const stbdNav = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), new THREE.MeshBasicMaterial({ color: '#34c759' }));
+    stbdNav.position.set(1.51, 0.36, -0.22);
+    const dorsalBeaconMat = new THREE.MeshBasicMaterial({ color: '#ff6b57' });
+    const dorsalBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 8), dorsalBeaconMat);
+    dorsalBeacon.position.set(0, 1.53, 0.05);
+    podGrp.add(portNav, stbdNav, dorsalBeacon);
+
+    const rcsPlumeMat = new THREE.MeshBasicMaterial({
+      color: '#9be7ff',
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const rcsPlumes = [];
+    for (const [rx, ry, rz, rotX, rotZ] of [
+      [-1.08, -0.92, 0.62, -Math.PI * 0.35, 0.45],
+      [1.08, -0.92, 0.62, -Math.PI * 0.35, -0.45],
+      [-1.05, 0.92, 0.62, Math.PI * 0.35, 0.45],
+      [1.05, 0.92, 0.62, Math.PI * 0.35, -0.45],
+    ]) {
+      const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.055, 0.11, 8), podSlate);
+      noz.position.set(rx, ry, rz);
+      noz.rotation.set(rotX, 0, rotZ);
+      const plume = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.62, 10), rcsPlumeMat);
+      plume.position.set(0, -0.36, 0);
+      plume.rotation.x = Math.PI;
+      noz.add(plume);
+      plume.visible = false;
+      podGrp.add(noz);
+      rcsPlumes.push(plume);
+    }
+
+    // Twin Articulated White 2001 Manipulator Arms & 3-Pronged Precision Claws
     const armPivots = [];
     const clawSets = [];
     for (const side of [-1, 1]) {
       const shoulder = new THREE.Group();
-      shoulder.position.set(cx + side * 0.64, podFloorY + 0.56, podCenterZ - 1.06);
+      shoulder.position.set(side * 0.64, -0.60, -1.06);
       podGrp.add(shoulder);
 
       const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.56, 12), podWhite);
@@ -5702,16 +5931,28 @@ export class SteampunkPropSystem {
       clawSets.push(prongs);
     }
 
-    // 5. Wraparound 1968 Kubrick Illuminated Cockpit Console & Crimson Optical Eye inside the Pod!
+    // Seated Shadowy Pilot Silhouette (visible through windows to OTHER players when Pod 4 is piloted!)
+    const pilotSilhouette = new THREE.Group();
+    const pCloakMat = new THREE.MeshBasicMaterial({ color: '#090b16', transparent: true, opacity: 0.86 });
+    const pTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.24, 0.72, 12), pCloakMat);
+    pTorso.position.set(0, -0.28, -0.18);
+    const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.165, 12, 10), pCloakMat);
+    pHead.position.set(0, 0.22, -0.18);
+    const pWisp = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), new THREE.MeshBasicMaterial({ color: '#9be7ff' }));
+    pWisp.position.set(0, 0.21, -0.32);
+    pilotSilhouette.add(pTorso, pHead, pWisp);
+    pilotSilhouette.visible = false;
+    podGrp.add(pilotSilhouette);
+
+    // Wraparound 1968 Kubrick Cockpit Console & Dual Live Telemetry / Homing-Radar CRTs!
     const consoleGrp = new THREE.Group();
-    consoleGrp.position.set(cx, podFloorY + 0.74, podCenterZ - 0.96);
+    consoleGrp.position.set(0, -0.42, -0.96);
     podGrp.add(consoleGrp);
 
     const desk = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.10, 0.36), podSlate);
     desk.rotation.x = 0.32;
     consoleGrp.add(desk);
 
-    // Backlit colorful acrylic rectangular legend buttons (Ruby, Amber, Cyan, Emerald, Ivory) +22 mm proud!
     const btnColors = ['#ff3b30', '#ffcc00', '#38bdf8', '#34c759', '#f8fafc'];
     const keyMats = btnColors.map((hex) => new THREE.MeshBasicMaterial({ color: hex }));
     for (let row = 0; row < 2; row++) {
@@ -5724,116 +5965,220 @@ export class SteampunkPropSystem {
       }
     }
 
-    // Twin CRT Nav/Telemetry Displays + Central Red-Rimmed Optical Computer Eye!
-    const crtCanvas = document.createElement('canvas');
-    crtCanvas.width = 384;
-    crtCanvas.height = 160;
-    const cCtx = crtCanvas.getContext('2d');
-    const drawPodCrt = (modeIdx = 0) => {
-      cCtx.fillStyle = '#060a10';
-      cCtx.fillRect(0, 0, 384, 160);
-      cCtx.strokeStyle = '#38bdf8';
-      cCtx.lineWidth = 3;
-      cCtx.strokeRect(4, 4, 376, 152);
-      cCtx.fillStyle = '#f87171';
-      cCtx.font = 'bold 16px "Courier New", monospace';
-      cCtx.fillText('EVA POD 4 · DISCOVERY CLASS', 16, 30);
-      cCtx.fillStyle = '#e0f2fe';
-      cCtx.font = 'bold 14px "Courier New", monospace';
-      const lines = [
-        ['LIFE SUPPORT: O2 99.4% · N2 NOMINAL', 'MANIPULATOR ARMS: STANDBY LOCK', 'UMBILICAL: MATED TO SHAFT 380/279'],
-        ['MANIPULATOR SERVOS: ACTIVE FLEX', 'EXTERIOR WORKLIGHTS: FULL BEAM', 'SOLAR EPHEMERIS: JUPITER-SATURN ARC'],
-        ['AUXILIARY LOGIC: HAL-SUBSYSTEM OK', 'HULL PRESSURE: 101.3 kPa SEALED', 'GAIASPHERE BEACON: 24s LIGHT DELAY'],
-      ][modeIdx % 3];
-      cCtx.fillText(lines[0], 16, 66);
-      cCtx.fillText(lines[1], 16, 98);
-      cCtx.fillStyle = '#fde047';
-      cCtx.fillText(lines[2], 16, 132);
+    const leftCanvas = document.createElement('canvas');
+    leftCanvas.width = 384;
+    leftCanvas.height = 160;
+    const lCtx = leftCanvas.getContext('2d');
+    const leftTex = new THREE.CanvasTexture(leftCanvas);
+    leftTex.colorSpace = THREE.SRGBColorSpace;
+
+    const rightCanvas = document.createElement('canvas');
+    rightCanvas.width = 384;
+    rightCanvas.height = 160;
+    const rCtx = rightCanvas.getContext('2d');
+    const rightTex = new THREE.CanvasTexture(rightCanvas);
+    rightTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawPodScreens = (st, distHome = 0, relBearing = 0, relElev = 0) => {
+      // Left CRT: Flight Telemetry
+      lCtx.fillStyle = '#060a10';
+      lCtx.fillRect(0, 0, 384, 160);
+      lCtx.strokeStyle = '#38bdf8';
+      lCtx.lineWidth = 3;
+      lCtx.strokeRect(4, 4, 376, 152);
+      lCtx.fillStyle = st.status === 0 ? '#4ade80' : '#f87171';
+      lCtx.font = 'bold 16px "Courier New", monospace';
+      lCtx.fillText(st.status === 0 ? 'EVA POD 4 · MATED BAY 4' : 'EVA POD 4 · FREE FLIGHT', 16, 30);
+      lCtx.fillStyle = '#e0f2fe';
+      lCtx.font = 'bold 14px "Courier New", monospace';
+      if (st.status === 0) {
+        lCtx.fillText('PRESS [E] AT HELM TO UNDOCK', 16, 66);
+        lCtx.fillText('LIFE SUPPORT: O2 99.4% SEALED', 16, 98);
+        lCtx.fillStyle = '#fde047';
+        lCtx.fillText('UMBILICAL CLAMPS: ENGAGED', 16, 132);
+      } else {
+        lCtx.fillText(`BAY 4 RANGE: ${distHome.toFixed(1)} m`, 16, 64);
+        lCtx.fillText(`THRUST VEL : ${(st.speed || 0).toFixed(1)} m/s`, 16, 96);
+        lCtx.fillStyle = distHome <= 3.8 ? '#4ade80' : '#fde047';
+        lCtx.fillText(distHome <= 3.8 ? '★ DOCK READY: PRESS [E] ★' : '[H] AUTOPILOT HOME TO BAY 4', 16, 132);
+      }
+      leftTex.needsUpdate = true;
+
+      // Right CRT: Pod Bay 4 Homing Bullseye Scope
+      rCtx.fillStyle = '#060a10';
+      rCtx.fillRect(0, 0, 384, 160);
+      rCtx.strokeStyle = '#38bdf8';
+      rCtx.lineWidth = 3;
+      rCtx.strokeRect(4, 4, 376, 152);
+      rCtx.fillStyle = '#93c5fd';
+      rCtx.font = 'bold 14px "Courier New", monospace';
+      rCtx.fillText('BAY 4 HOMING DIRECTOR', 16, 26);
+
+      const cxR = 285, cyR = 84, rad = 52;
+      rCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      rCtx.lineWidth = 2;
+      rCtx.beginPath(); rCtx.arc(cxR, cyR, rad, 0, Math.PI * 2); rCtx.stroke();
+      rCtx.beginPath(); rCtx.arc(cxR, cyR, rad * 0.45, 0, Math.PI * 2); rCtx.stroke();
+      rCtx.beginPath();
+      rCtx.moveTo(cxR - rad, cyR); rCtx.lineTo(cxR + rad, cyR);
+      rCtx.moveTo(cxR, cyR - rad); rCtx.lineTo(cxR, cyR + rad);
+      rCtx.stroke();
+
+      const bx = cxR + Math.max(-1, Math.min(1, Math.sin(relBearing))) * (rad - 10);
+      const by = cyR - Math.max(-1, Math.min(1, relElev / 18.0)) * (rad - 10);
+      rCtx.fillStyle = distHome <= 3.8 ? '#4ade80' : '#fbbf24';
+      rCtx.beginPath(); rCtx.arc(bx, by, 7, 0, Math.PI * 2); rCtx.fill();
+
+      rCtx.fillStyle = '#cbd5e1';
+      rCtx.font = '13px "Courier New", monospace';
+      const dirTxt = Math.abs(relBearing) < 0.22 ? 'AHEAD' : (relBearing > 0 ? 'TURN RIGHT ->' : '<- TURN LEFT');
+      rCtx.fillText(`BRG: ${dirTxt}`, 16, 66);
+      const elTxt = Math.abs(relElev) < 1.2 ? 'LEVEL' : (relElev > 0 ? 'CLIMB +' : 'DESCEND -');
+      rCtx.fillText(`ALT: ${elTxt}`, 16, 96);
+      rCtx.fillStyle = '#67e8f9';
+      rCtx.fillText(`Z-LOCK: ${st.z.toFixed(0)}m`, 16, 128);
+      rightTex.needsUpdate = true;
     };
-    drawPodCrt(0);
-    const crtTex = new THREE.CanvasTexture(crtCanvas);
-    crtTex.colorSpace = THREE.SRGBColorSpace;
-    const crtMat = new THREE.MeshBasicMaterial({ map: crtTex });
+    drawPodScreens(this.evaPodState, 0, 0, 0);
 
-    for (const sx of [-0.34, 0.34]) {
-      const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.20, 0.04), podSlate);
-      bezel.position.set(sx, 0.21, -0.14);
-      bezel.rotation.x = 0.16;
-      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.16), crtMat);
-      scr.position.set(sx, 0.214, -0.116);
-      scr.rotation.x = 0.16;
-      consoleGrp.add(bezel, scr);
-    }
+    const bezelL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.20, 0.04), podSlate);
+    bezelL.position.set(-0.34, 0.21, -0.14);
+    bezelL.rotation.x = 0.16;
+    const scrL = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.16), new THREE.MeshBasicMaterial({ map: leftTex }));
+    scrL.position.set(-0.34, 0.214, -0.116);
+    scrL.rotation.x = 0.16;
 
-    // Central HAL-style Crimson Optical Lens (+26 mm proud between the twin CRTs)
+    const bezelR = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.20, 0.04), podSlate);
+    bezelR.position.set(0.34, 0.21, -0.14);
+    bezelR.rotation.x = 0.16;
+    const scrR = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.16), new THREE.MeshBasicMaterial({ map: rightTex }));
+    scrR.position.set(0.34, 0.214, -0.116);
+    scrR.rotation.x = 0.16;
+    consoleGrp.add(bezelL, scrL, bezelR, scrR);
+
+    // Central HAL-style Crimson Optical Lens
     const eyeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.062, 0.036, 20), this.mats.steel);
     eyeRing.rotation.x = Math.PI * 0.5 + 0.16;
     eyeRing.position.set(0, 0.21, -0.13);
-    const eyeCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.042, 16, 12),
-      new THREE.MeshBasicMaterial({ color: '#ff1f1f' })
-    );
+    const eyeCore = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), new THREE.MeshBasicMaterial({ color: '#ff1f1f' }));
     eyeCore.position.set(0, 0.215, -0.112);
-    const eyeDot = new THREE.Mesh(
-      new THREE.SphereGeometry(0.014, 10, 8),
-      new THREE.MeshBasicMaterial({ color: '#ffeeaa' })
-    );
+    const eyeDot = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffeeaa' }));
     eyeDot.position.set(0, 0.222, -0.074);
     consoleGrp.add(eyeRing, eyeCore, eyeDot);
 
-    // Clean aerospace-white interior Pod PointLight
-    const podLight = new THREE.PointLight('#eef6ff', 1.65, 5.5, 1.5);
-    podLight.position.set(cx, podFloorY + 1.95, podCenterZ + 0.15);
+    const podLight = new THREE.PointLight('#eef6ff', 1.75, 7.5, 1.4);
+    podLight.position.set(0, 0.78, 0.12);
     podGrp.add(podLight);
 
-    let podMode = 0;
-    let armFlex = 0;
-    animators.push((t, dt) => {
-      armFlex = Math.max(0, armFlex - dt * 0.45);
-      const wave = armFlex * Math.sin(t * 3.6);
-      for (const ap of armPivots) {
-        ap.shoulder.rotation.y = ap.side * (0.10 + armFlex * 0.26 + wave * 0.12);
-        ap.elbow.rotation.x = -armFlex * 0.34 + Math.sin(t * 1.4) * 0.03;
-      }
-      for (const prongs of clawSets) {
-        for (const fp of prongs) {
-          fp.children[0].rotation.x = 0.22 + armFlex * (0.28 + 0.18 * Math.sin(t * 7.5));
-        }
-      }
-    });
+    this.evaPodRig = {
+      root,
+      podGrp,
+      rearHatch,
+      headSpot,
+      beamCones,
+      lampMat,
+      dorsalBeacon,
+      dockBeacons,
+      dockBeaconMat,
+      rcsPlumes,
+      armPivots,
+      clawSets,
+      pilotSilhouette,
+      drawPodScreens,
+      lastScreenDraw: -1,
+    };
+    return this.evaPodRig;
+  }
 
-    const podLogs = [
-      'EVA POD 4 TELEMETRY ACTIVE — Twin manipulator claws unlatch and flex outside the octagonal viewport; auxiliary optical sensor holds steady ruby lock on Baker–Porter’s outer brick hull.',
-      'POD BAY 4 FLIGHT RECORDER — “Pod 4 held in reserve at Shaft 380 umbilical collar after Pods 1–3 departed for the Miami Gaiasphere. Atmospheric seal nominal; manual claw & spotlight check complete.”',
-      'DEEP-SPACE VIEWPORT LOCK — Looking north past Porter Hall’s Kittanning brick cornice into the open ecliptic plane; life-support scrubbers hum at 101.3 kPa.',
-    ];
+  updateGlobalEvaPod4(t, dt) {
+    const rig = this.evaPodRig;
+    if (!rig) return;
+    const st = this.evaPodState;
 
-    interactables.push({
-      x: cx,
-      y: podFloorY + 1.02,
-      z: podCenterZ - 0.88,
-      radius: 2.35,
-      inspectObj: consoleGrp,
-      label: 'Operate EVA Pod 4 Console & Manipulator Arms',
-      customInspect: {
-        worldFy: podFloorY + 0.96,
-        pitch: -0.10,
-        dist: 0.94,
-        maxDist: 1.24,
-        kicker: 'POD BAY 4 · EXTRAVEHICULAR SPACECRAFT',
-        title: 'Discovery-Class EVA Pod 4 Cockpit & Manipulators',
-        operateLabel: 'Cycle Manipulators [Space]',
-      },
-      action: (sound) => {
-        podMode = (podMode + 1) % 3;
-        armFlex = 1.35;
-        drawPodCrt(podMode);
-        crtTex.needsUpdate = true;
-        if (sound.playEvaPodTelemetry) sound.playEvaPodTelemetry();
-        else sound.playHarmonicChord?.(1);
-        return podLogs[podMode];
-      },
-    });
+    if (!st.isLocalPilot) {
+      if (st.status === 0) {
+        st.tx = this.evaPodHome.x;
+        st.ty = this.evaPodHome.y;
+        st.tz = this.evaPodHome.z;
+        st.tyaw = 0;
+        st.tpitch = 0;
+        st.troll = 0;
+      }
+      const lerp = Math.min(1, dt * 8.5);
+      if (Math.hypot(st.tx - st.x, st.ty - st.y, st.tz - st.z) > 35.0) {
+        st.x = st.tx;
+        st.y = st.ty;
+        st.z = st.tz;
+      } else {
+        st.x += (st.tx - st.x) * lerp;
+        st.y += (st.ty - st.y) * lerp;
+        st.z += (st.tz - st.z) * lerp;
+      }
+      let dyaw = st.tyaw - st.yaw;
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      st.yaw += dyaw * lerp;
+      st.pitch += (st.tpitch - st.pitch) * lerp;
+      st.roll += (st.troll - st.roll) * lerp;
+    }
+
+    rig.podGrp.position.set(st.x, st.y, st.z);
+    rig.podGrp.rotation.set(st.pitch, st.yaw, st.roll);
+
+    // Seal rear pressure hatch whenever undocked; open when docked at Pod Bay 4!
+    rig.rearHatch.visible = st.status !== 0;
+
+    // Show seated shadow pilot to observers inside the building when another ghost is flying Pod 4!
+    rig.pilotSilhouette.visible = st.status === 1 && !st.isLocalPilot;
+
+    // Headlamps & SpotLight
+    const lampsOn = (st.flags & 1) !== 0;
+    rig.headSpot.intensity = lampsOn ? (st.status === 0 ? 1.8 : 4.6) : 0.0;
+    rig.lampMat.color.setHex(lampsOn ? 0xeef8ff : 0x334155);
+    for (const bc of rig.beamCones) bc.visible = lampsOn && st.status !== 0;
+
+    // Anti-collision dorsal strobe + exterior Pod Bay 4 docking ring beacons
+    const strobe = Math.sin(t * 6.2) > 0.55;
+    rig.dorsalBeacon.scale.setScalar(strobe ? 1.38 : 0.85);
+    rig.dockBeaconMat.color.setHex(st.status === 0 ? 0x34d399 : (strobe ? 0xfbbf24 : 0x10b981));
+
+    // RCS Cold-Gas Thruster Plumes
+    const thrusting = st.status !== 0 && (st.flags & 4) !== 0;
+    for (let i = 0; i < rig.rcsPlumes.length; i++) {
+      const pl = rig.rcsPlumes[i];
+      pl.visible = thrusting;
+      if (thrusting) {
+        pl.scale.set(0.85 + 0.25 * Math.sin(t * 28.0 + i), 0.72 + 0.42 * Math.abs(Math.sin(t * 34.0 + i * 1.7)), 0.85);
+      }
+    }
+
+    // Manipulator Arms & 3-Pronged Claws
+    if (st.manualClawFlex > 0) st.manualClawFlex = Math.max(0, st.manualClawFlex - dt * 0.65);
+    const flex = Math.max(st.manualClawFlex, (st.flags & 2) !== 0 ? 1.0 : 0.0);
+    const wave = flex * Math.sin(t * 4.2);
+    for (const ap of rig.armPivots) {
+      ap.shoulder.rotation.y = ap.side * (0.10 + flex * 0.28 + wave * 0.14);
+      ap.elbow.rotation.x = -flex * 0.36 + Math.sin(t * 1.4) * 0.03;
+    }
+    for (const prongs of rig.clawSets) {
+      for (const fp of prongs) {
+        fp.children[0].rotation.x = 0.22 + flex * (0.30 + 0.18 * Math.sin(t * 8.0));
+      }
+    }
+
+    // Refresh cockpit CRTs at 5 Hz when flying or when state changes
+    if (t - rig.lastScreenDraw > 0.20) {
+      rig.lastScreenDraw = t;
+      const dx = this.evaPodHome.x - st.x;
+      const dy = this.evaPodHome.y - st.y;
+      const dz = this.evaPodHome.z - st.z;
+      const distHome = Math.hypot(dx, dy, dz);
+      const goalYaw = Math.atan2(-dx, -dz);
+      let relBrg = goalYaw - st.yaw;
+      while (relBrg > Math.PI) relBrg -= Math.PI * 2;
+      while (relBrg < -Math.PI) relBrg += Math.PI * 2;
+      rig.drawPodScreens(st, distHome, relBrg, dy);
+    }
   }
 
   // =========================================================================

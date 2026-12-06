@@ -55,6 +55,10 @@ const (
 	maxBoards      = 64
 	maxOpsPerBoard = 120
 	maxWorldFx     = 32
+
+	podHomeX = float32(-103.51)
+	podHomeY = float32(5.1872)
+	podHomeZ = float32(-11.46)
 )
 
 var (
@@ -425,6 +429,18 @@ type cellKey struct {
 	cx, cz int16
 }
 
+type EvaPodState struct {
+	status         uint8 // 0 = docked, 1 = flying, 2 = homing (auto-returning after disconnect)
+	pilotID        uint16
+	flags          uint8 // bit0 = headlamps, bit1 = claws flexing, bit2 = RCS thrusting
+	x, y, z        float32
+	yaw, pitch     float32
+	roll           float32
+	pilotName      string
+	lastUpdate     time.Time
+	dirtyBroadcast bool
+}
+
 type Hub struct {
 	mu           sync.RWMutex
 	clients      map[uint16]*Client
@@ -432,6 +448,9 @@ type Hub struct {
 	ipLastActive map[string]int64
 	ipEmptyDrops map[string]int
 	nextID       uint16
+
+	podMu sync.Mutex
+	pod   EvaPodState
 
 	peakOnline atomic.Int64
 	lastTickUs atomic.Int64
@@ -448,7 +467,197 @@ func newHub() *Hub {
 		ipLastActive: make(map[string]int64, 512),
 		ipEmptyDrops: make(map[string]int, 512),
 		nextID:       1,
+		pod: EvaPodState{
+			status: 0,
+			flags:  1,
+			x:      podHomeX,
+			y:      podHomeY,
+			z:      podHomeZ,
+		},
 	}
+}
+
+func clampF32(v, lo, hi float32) float32 {
+	if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
+		return 0
+	}
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+func lerpAngleF32(cur, tgt, alpha float32) float32 {
+	diff := float64(tgt - cur)
+	for diff > math.Pi {
+		diff -= 2 * math.Pi
+	}
+	for diff < -math.Pi {
+		diff += 2 * math.Pi
+	}
+	return cur + float32(diff)*alpha
+}
+
+func encodePodFrameLocked(p *EvaPodState) []byte {
+	nameBytes := sanitizeBytesUTF8([]byte(p.pilotName), 28)
+	plen := 30 + len(nameBytes)
+	frame := encodeWSBinaryFrame(plen)
+	off := len(frame) - plen
+	frame[off] = 0x08
+	frame[off+1] = p.status
+	binary.LittleEndian.PutUint16(frame[off+2:off+4], p.pilotID)
+	frame[off+4] = p.flags
+	binary.LittleEndian.PutUint32(frame[off+5:off+9], math.Float32bits(p.x))
+	binary.LittleEndian.PutUint32(frame[off+9:off+13], math.Float32bits(p.y))
+	binary.LittleEndian.PutUint32(frame[off+13:off+17], math.Float32bits(p.z))
+	binary.LittleEndian.PutUint32(frame[off+17:off+21], math.Float32bits(p.yaw))
+	binary.LittleEndian.PutUint32(frame[off+21:off+25], math.Float32bits(p.pitch))
+	binary.LittleEndian.PutUint32(frame[off+25:off+29], math.Float32bits(p.roll))
+	frame[off+29] = uint8(len(nameBytes))
+	copy(frame[off+30:], nameBytes)
+	return frame
+}
+
+func (h *Hub) getPodSnapshotFrame() []byte {
+	h.podMu.Lock()
+	defer h.podMu.Unlock()
+	return encodePodFrameLocked(&h.pod)
+}
+
+func (h *Hub) releasePodFromPilot(clientID uint16) []byte {
+	h.podMu.Lock()
+	defer h.podMu.Unlock()
+	if h.pod.status != 1 || h.pod.pilotID != clientID {
+		return nil
+	}
+	dx := float64(h.pod.x - podHomeX)
+	dy := float64(h.pod.y - podHomeY)
+	dz := float64(h.pod.z - podHomeZ)
+	if math.Sqrt(dx*dx+dy*dy+dz*dz) <= 1.05 {
+		h.pod.status = 0
+		h.pod.pilotID = 0
+		h.pod.pilotName = ""
+		h.pod.flags = 1
+		h.pod.x = podHomeX
+		h.pod.y = podHomeY
+		h.pod.z = podHomeZ
+		h.pod.yaw = 0
+		h.pod.pitch = 0
+		h.pod.roll = 0
+	} else {
+		h.pod.status = 2 // Homing autopilot back to Pod Bay 4!
+		h.pod.pilotID = 0
+		h.pod.pilotName = ""
+		h.pod.flags = 1 | 4 // Headlamps + RCS thrusters active
+	}
+	h.pod.dirtyBroadcast = true
+	return encodePodFrameLocked(&h.pod)
+}
+
+func (h *Hub) stepPodAutopilotAndFrame(dt float64) []byte {
+	h.podMu.Lock()
+	defer h.podMu.Unlock()
+
+	// Watchdog: if an active pilot vanished or stopped sending frames for >45s, engage homing!
+	if h.pod.status == 1 && time.Since(h.pod.lastUpdate) > 45*time.Second {
+		h.pod.status = 2
+		h.pod.pilotID = 0
+		h.pod.pilotName = ""
+		h.pod.flags = 1 | 4
+		h.pod.dirtyBroadcast = true
+	}
+
+	if h.pod.status == 2 {
+		px := float64(h.pod.x)
+		py := float64(h.pod.y)
+		pz := float64(h.pod.z)
+		hx := float64(podHomeX)
+		hy := float64(podHomeY)
+		hz := float64(podHomeZ)
+
+		var tx, ty, tz float64
+		var speed float64
+		alignedInSlot := math.Abs(px-hx) < 2.2 && math.Abs(py-hy) < 2.2 && pz <= hz+0.15
+		clearNorth := pz <= -17.0 || alignedInSlot
+
+		if !clearNorth {
+			// Climb safely above Floor 4 copper roofs (y = 28m) before crossing north over Baker-Porter Hall
+			inBuildingFootprint := px > -168.0 && px < 176.0 && pz > -17.0 && pz < 38.0
+			if inBuildingFootprint && py < 26.5 {
+				tx, ty, tz = px, 28.5, pz
+				speed = 15.0
+			} else {
+				tx, ty, tz = hx, 28.5, -21.0
+				speed = 20.0
+			}
+		} else if math.Hypot(px-hx, py-hy) > 0.75 && pz < -14.0 {
+			// Align onto the Pod Bay 4 north approach axis outside the hull
+			tx, ty, tz = hx, hy, -19.0
+			speed = 14.0
+		} else {
+			// Final straight-in magnetic umbilical docking glide!
+			tx, ty, tz = hx, hy, hz
+			rem := math.Sqrt((px-hx)*(px-hx) + (py-hy)*(py-hy) + (pz-hz)*(pz-hz))
+			speed = math.Max(2.6, math.Min(11.0, rem*1.45))
+		}
+
+		vx := tx - px
+		vy := ty - py
+		vz := tz - pz
+		dist := math.Sqrt(vx*vx + vy*vy + vz*vz)
+		step := speed * dt
+
+		totalRem := math.Sqrt((px-hx)*(px-hx) + (py-hy)*(py-hy) + (pz-hz)*(pz-hz))
+		if totalRem <= 0.20 || (tx == hx && ty == hy && tz == hz && dist <= step) {
+			h.pod.status = 0
+			h.pod.pilotID = 0
+			h.pod.pilotName = ""
+			h.pod.flags = 1
+			h.pod.x = podHomeX
+			h.pod.y = podHomeY
+			h.pod.z = podHomeZ
+			h.pod.yaw = 0
+			h.pod.pitch = 0
+			h.pod.roll = 0
+			h.pod.dirtyBroadcast = false
+			return encodePodFrameLocked(&h.pod)
+		}
+
+		if dist > 1e-5 {
+			move := math.Min(dist, step)
+			nx := px + (vx/dist)*move
+			ny := py + (vy/dist)*move
+			nz := pz + (vz/dist)*move
+			h.pod.x = float32(nx)
+			h.pod.y = float32(ny)
+			h.pod.z = float32(nz)
+
+			alpha := float32(math.Min(1.0, dt*5.0))
+			if totalRem < 7.5 && clearNorth {
+				// Rotate cleanly to yaw=0, pitch=0 so the rear umbilical hatch backs into Pod Bay 4!
+				h.pod.yaw = lerpAngleF32(h.pod.yaw, 0, alpha)
+				h.pod.pitch += (0 - h.pod.pitch) * alpha
+			} else if math.Hypot(vx, vz) > 0.25 {
+				goalYaw := float32(math.Atan2(-vx, -vz))
+				h.pod.yaw = lerpAngleF32(h.pod.yaw, goalYaw, alpha)
+				goalPitch := clampF32(float32(math.Asin(vy/dist))*0.55, -0.55, 0.55)
+				h.pod.pitch += (goalPitch - h.pod.pitch) * alpha
+			}
+			h.pod.roll += (0 - h.pod.roll) * alpha
+		}
+		h.pod.flags = 1 | 4
+		h.pod.dirtyBroadcast = false
+		return encodePodFrameLocked(&h.pod)
+	}
+
+	if h.pod.status == 1 || h.pod.dirtyBroadcast {
+		h.pod.dirtyBroadcast = false
+		return encodePodFrameLocked(&h.pod)
+	}
+	return nil
 }
 
 func (h *Hub) register(conn net.Conn, ip string, sessionID string) (*Client, error) {
@@ -534,6 +743,10 @@ func (h *Hub) unregister(c *Client) {
 		}
 	}
 	h.mu.Unlock()
+
+	if podFr := h.releasePodFromPilot(c.id); len(podFr) > 0 {
+		h.broadcastCollabFrame(podFr)
+	}
 }
 
 // Reap non-CMU visitors who have been idle > 30 minutes
@@ -661,6 +874,11 @@ func (h *Hub) runBroadcastLoop() {
 				fl = 4
 			}
 			floorCounts[fl]++
+			// When a traveler is outside piloting EVA Pod 4 (flag bit 16), don't render a walking
+			// interior shadow silhouette on Floor 3; everyone sees the 3D EVA Pod outside instead!
+			if (s.flags & 16) != 0 {
+				continue
+			}
 			ck := cellKey{
 				cx: int16(math.Floor(float64(s.x) / float64(cellSizeCm))),
 				cz: int16(math.Floor(float64(s.z) / float64(cellSizeCm))),
@@ -673,6 +891,10 @@ func (h *Hub) runBroadcastLoop() {
 
 		for f := 0; f < numFloors; f++ {
 			h.byFloor[f].Store(int32(floorCounts[f]))
+		}
+
+		if podTickFrame := h.stepPodAutopilotAndFrame(tickInterval.Seconds()); len(podTickFrame) > 0 {
+			h.broadcastCollabFrame(podTickFrame)
 		}
 
 		if len(snaps) == 0 {
@@ -768,6 +990,9 @@ func (h *Hub) runBroadcastLoop() {
 							continue
 						}
 						o := &snaps[oIdx]
+						if (o.flags & 16) != 0 {
+							continue
+						}
 						beacons[bCount] = beacon{fl: o.floorIdx, x: o.x, z: o.z}
 						bCount++
 					}
@@ -1604,6 +1829,12 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 	}
 	binary.LittleEndian.PutUint16(welcome[wOff+2:wOff+4], c.id)
 	c.sendCh <- welcome
+	if podSnap := h.getPodSnapshotFrame(); len(podSnap) > 0 {
+		select {
+		case c.sendCh <- podSnap:
+		default:
+		}
+	}
 	if store != nil {
 		if initFrame := store.getInitFrame(); len(initFrame) > 0 {
 			select {
@@ -1899,6 +2130,113 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 						clean["clientId"] = c.id
 						clean["source"] = "ws"
 						usage.logEvent(c.ip, clean)
+					}
+				}
+			} else if plen >= 2 && payload[0] == 0x08 {
+				// EVA Pod 4 Flight & Docking Control: [0x08, cmd, ...]
+				cmd := payload[1]
+				now := time.Now()
+				switch cmd {
+				case 1: // Claim & Undock from Pod Bay 4
+					var pName string
+					if plen > 2 {
+						pName = sanitizeLogString(string(payload[2:plen]), 28)
+					}
+					var bcast []byte
+					var snapSelf []byte
+					h.podMu.Lock()
+					if h.pod.status == 0 || (h.pod.status == 1 && h.pod.pilotID == c.id) {
+						h.pod.status = 1
+						h.pod.pilotID = c.id
+						h.pod.pilotName = pName
+						h.pod.flags = 1 | 4
+						h.pod.x = podHomeX
+						h.pod.y = podHomeY
+						h.pod.z = podHomeZ - 0.75
+						h.pod.yaw = 0
+						h.pod.pitch = 0
+						h.pod.roll = 0
+						h.pod.lastUpdate = now
+						h.pod.dirtyBroadcast = false
+						bcast = encodePodFrameLocked(&h.pod)
+					} else {
+						snapSelf = encodePodFrameLocked(&h.pod)
+					}
+					h.podMu.Unlock()
+					if len(bcast) > 0 {
+						c.lastMoveUnix.Store(now.Unix())
+						h.broadcastCollabFrame(bcast)
+						if !c.excluded {
+							usage.logEvent(c.ip, map[string]any{
+								"event":     "pod_undock",
+								"sessionId": c.sessionID,
+								"clientId":  c.id,
+								"pilot":     pName,
+							})
+						}
+					} else if len(snapSelf) > 0 && !c.closed.Load() {
+						select {
+						case c.sendCh <- snapSelf:
+						default:
+						}
+					}
+				case 2: // 6-DOF Pose Update while piloting: [0x08, 2, flags, x, y, z, yaw, pitch, roll (6x float32 LE)]
+					if plen >= 27 {
+						pFlags := payload[2] & 0x07
+						px := clampF32(math.Float32frombits(binary.LittleEndian.Uint32(payload[3:7])), -950, 950)
+						py := clampF32(math.Float32frombits(binary.LittleEndian.Uint32(payload[7:11])), -450, 450)
+						pz := clampF32(math.Float32frombits(binary.LittleEndian.Uint32(payload[11:15])), -950, 950)
+						pyaw := clampF32(math.Float32frombits(binary.LittleEndian.Uint32(payload[15:19])), -100, 100)
+						ppitch := clampF32(math.Float32frombits(binary.LittleEndian.Uint32(payload[19:23])), -1.55, 1.55)
+						proll := clampF32(math.Float32frombits(binary.LittleEndian.Uint32(payload[23:27])), -1.25, 1.25)
+
+						h.podMu.Lock()
+						if h.pod.status == 1 && h.pod.pilotID == c.id {
+							h.pod.flags = pFlags
+							h.pod.x = px
+							h.pod.y = py
+							h.pod.z = pz
+							h.pod.yaw = pyaw
+							h.pod.pitch = ppitch
+							h.pod.roll = proll
+							h.pod.lastUpdate = now
+							h.pod.dirtyBroadcast = true
+						}
+						h.podMu.Unlock()
+						c.lastMoveUnix.Store(now.Unix())
+					}
+				case 3: // Dock back at Pod Bay 4 attach point
+					var bcast []byte
+					h.podMu.Lock()
+					if h.pod.pilotID == c.id {
+						h.pod.status = 0
+						h.pod.pilotID = 0
+						h.pod.pilotName = ""
+						h.pod.flags = 1
+						h.pod.x = podHomeX
+						h.pod.y = podHomeY
+						h.pod.z = podHomeZ
+						h.pod.yaw = 0
+						h.pod.pitch = 0
+						h.pod.roll = 0
+						h.pod.dirtyBroadcast = false
+						bcast = encodePodFrameLocked(&h.pod)
+					}
+					h.podMu.Unlock()
+					if len(bcast) > 0 {
+						c.lastMoveUnix.Store(now.Unix())
+						h.broadcastCollabFrame(bcast)
+						if !c.excluded {
+							usage.logEvent(c.ip, map[string]any{
+								"event":     "pod_dock",
+								"sessionId": c.sessionID,
+								"clientId":  c.id,
+							})
+						}
+					}
+				case 4: // Pilot left to title screen -> engage auto-return homing!
+					if bcast := h.releasePodFromPilot(c.id); len(bcast) > 0 {
+						h.broadcastCollabFrame(bcast)
 					}
 				}
 			} else if plen >= 3 && payload[0] == 0x07 && store != nil {

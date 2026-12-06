@@ -3274,4 +3274,80 @@ export class SoundEngine {
     servo.start(t0 + 0.06);
     servo.stop(t0 + 0.54);
   }
+
+  playEvaPodLatch(docking = false) {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+
+    // 1. Heavy pneumatic umbilical ring clamp & seal hiss
+    const thud = ctx.createOscillator();
+    const tg = ctx.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(docking ? 96 : 132, t0);
+    thud.frequency.exponentialRampToValueAtTime(34, t0 + 0.22);
+    tg.gain.setValueAtTime(0.16, t0);
+    tg.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.24);
+    thud.connect(tg);
+    tg.connect(this.master);
+    thud.start(t0);
+    thud.stop(t0 + 0.26);
+
+    if (this.noiseBuf) {
+      const hiss = ctx.createBufferSource();
+      hiss.buffer = this.noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(docking ? 1850 : 2900, t0 + 0.04);
+      bp.Q.value = 1.8;
+      const hg = ctx.createGain();
+      hg.gain.setValueAtTime(0.001, t0 + 0.04);
+      hg.gain.linearRampToValueAtTime(0.065, t0 + 0.08);
+      hg.gain.exponentialRampToValueAtTime(0.0006, t0 + 0.46);
+      hiss.connect(bp);
+      bp.connect(hg);
+      hg.connect(this.master);
+      hiss.start(t0 + 0.04);
+      hiss.stop(t0 + 0.48);
+    }
+
+    // 2. Discovery confirmation 2-tone beacon
+    const notes = docking ? [659.25, 987.77] : [987.77, 659.25];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const ts = t0 + 0.14 + i * 0.11;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ts);
+      g.gain.setValueAtTime(0.0005, ts);
+      g.gain.linearRampToValueAtTime(0.045, ts + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0005, ts + 0.24);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(ts);
+      osc.stop(ts + 0.26);
+    });
+  }
+
+  playRcsPuff(intensity = 0.7) {
+    if (!this.ctx || this.muted || !this.noiseBuf) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.005;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(2400, t0);
+    hp.Q.value = 1.2;
+    const g = ctx.createGain();
+    const peak = Math.min(0.048, 0.022 * intensity);
+    g.gain.setValueAtTime(0.0006, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.13);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(this.master);
+    src.start(t0);
+    src.stop(t0 + 0.14);
+  }
 }

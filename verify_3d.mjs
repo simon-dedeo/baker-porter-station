@@ -403,14 +403,62 @@ if (pwLift.stops.some((s) => s.floor === '3')) {
   throw new Error('Porter West Lift should not stop on Floor 3!');
 }
 const f3ShaftProps = props.buildFloorProps('3');
-const shaftDropItem = f3ShaftProps.interactables.find((it) => it.isShaftDrop);
+const shaftDropItem = f3ShaftProps.interactables.find((it) => it.isShaftDrop && !it.isPodHelm);
 if (!shaftDropItem) {
   throw new Error('Missing Room 380 cab roof escape hatch drop interactable on Floor 3!');
 }
-const podItem = f3ShaftProps.interactables.find((it) => it.label === 'Operate EVA Pod 4 Console & Manipulator Arms');
+const podItem = f3ShaftProps.interactables.find((it) => it.isPodHelm);
 if (!podItem || !podItem.action(sound)) {
-  throw new Error('Missing or broken Kubrick 2001 EVA Pod 4 console interactable on Floor 3 shaft!');
+  throw new Error('Missing or broken Kubrick 2001 EVA Pod 4 helm interactable on Floor 3 shaft!');
 }
+const podScene = new THREE.Scene();
+const podRig = props.buildGlobalEvaPod4(podScene);
+podRig.root.traverse((obj) => {
+  if (!obj.isMesh) return;
+  const p = obj.geometry?.attributes?.position;
+  if (!p) return;
+  for (let i = 0; i < p.count; i++) {
+    if (!Number.isFinite(p.getX(i)) || !Number.isFinite(p.getY(i)) || !Number.isFinite(p.getZ(i))) {
+      throw new Error('Global EVA Pod 4 has NaN/Inf vertex!');
+    }
+  }
+});
+props.evaPodState.status = 1;
+props.evaPodState.tx = -103.51;
+props.evaPodState.ty = props.evaPodHome.y;
+props.evaPodState.tz = -24.0;
+props.updateGlobalEvaPod4(1.5, 0.05);
+if (!podRig.rearHatch.visible || !podRig.pilotSilhouette.visible) {
+  throw new Error('Global EVA Pod 4 failed to seal rear hatch or display pilot silhouette when flying!');
+}
+props.evaPodState.status = 0;
+props.updateGlobalEvaPod4(2.0, 1.0);
+
+// Verify 3D Exterior Hull Collision prevents EVA Pod 4 from entering Baker-Porter Hall from walls or roof,
+// while allowing free exterior flight and Pod Bay 4 docking!
+const [freeX, freeY, freeZ, freeBlk] = building.resolveEvaPodCollision(-103.51, props.evaPodHome.y, -25.0, -100.0, props.evaPodHome.y, -25.0);
+if (freeBlk || Math.abs(freeX - (-100.0)) > 0.01) {
+  throw new Error('EVA Pod 4 blocked prematurely in free exterior space!');
+}
+// Attempt to fly south from z = -12.5 straight through Porter Hall's north brick wall into Floor 2 Room 219
+let pxPod = -115.0, pyPod = building.getFloorY('2', -115.0) + 2.0, pzPod = -14.5;
+for (let step = 0; step < 30; step++) {
+  const [rx, ry, rz] = building.resolveEvaPodCollision(pxPod, pyPod, pzPod, pxPod, pyPod, pzPod + 0.35);
+  pxPod = rx; pyPod = ry; pzPod = rz;
+}
+if (building.findRoomAt('2', pxPod, pzPod)) {
+  throw new Error(`EVA Pod 4 penetrated inside Floor 2 building interior at (${pxPod.toFixed(2)}, ${pzPod.toFixed(2)})!`);
+}
+// Attempt to dive downward from y = 28m through Floor 4's copper observatory roof at Room 434C (x = 5.0, z = 2.7)
+let rxRoof = 5.0, ryRoof = 28.0, rzRoof = 2.7;
+for (let step = 0; step < 40; step++) {
+  const [rx, ry, rz] = building.resolveEvaPodCollision(rxRoof, ryRoof, rzRoof, rxRoof, ryRoof - 0.35, rzRoof);
+  rxRoof = rx; ryRoof = ry; rzRoof = rz;
+}
+if (ryRoof < building.getFloorY('4', 5.0) + 6.0) {
+  throw new Error(`EVA Pod 4 penetrated downward through Floor 4 roof to y=${ryRoof.toFixed(2)}!`);
+}
+
 props.setLiftFloor('porter_west', '1');
 for (const fn of f3ShaftProps.animators) fn(1.0, 0.016, 1.0);
 const expectedPodEyeDiff = Math.abs(shaftDropItem.y - podItem.y);

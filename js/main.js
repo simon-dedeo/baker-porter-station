@@ -4,11 +4,11 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=120';
-import { SteampunkPropSystem } from './steampunk.js?v=120';
-import { SoundEngine } from './audio.js?v=120';
+import { BuildingEngine } from './building.js?v=121';
+import { SteampunkPropSystem } from './steampunk.js?v=121';
+import { SoundEngine } from './audio.js?v=121';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
-import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=115';
+import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=121';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
@@ -195,6 +195,18 @@ class BakerPorterGame {
     this._fwdVec = new THREE.Vector3();
     this._rightVec = new THREE.Vector3();
     this._moveVec = new THREE.Vector3();
+    this._podLocalEye = new THREE.Vector3();
+
+    this.podFlight = {
+      active: false,
+      vel: new THREE.Vector3(),
+      autoHome: false,
+      headlamps: true,
+      clawTimer: 0,
+      lastRcsSoundAt: 0,
+      lastBumpAt: 0,
+      vertBtn: 0,
+    };
 
     // Player state (set from world.spawn on load)
     this.pos = new THREE.Vector3(152.33, EYE_HEIGHT, -4.55);
@@ -485,6 +497,10 @@ class BakerPorterGame {
   }
 
   _returnToMainScreen(reason) {
+    if (this.podFlight.active) {
+      if (this.shadows) this.shadows.sendPodReleaseHoming();
+      this._abortLocalPodFlightToRoof();
+    }
     if (this.started) {
       this._saveTravelerCookie();
       this.isReturningTraveler = this.travelerVisits >= 1;
@@ -499,6 +515,7 @@ class BakerPorterGame {
     document.getElementById('location-plaque').classList.add('hidden');
     document.getElementById('minimap-wrap').classList.add('hidden');
     document.getElementById('controls-bar').classList.add('hidden');
+    document.getElementById('eva-pod-hud')?.classList.add('hidden');
     document.getElementById('interact-prompt').classList.add('hidden');
     document.getElementById('shadow-chat-pill').classList.add('hidden');
     const notice = document.getElementById('idle-notice');
@@ -524,6 +541,7 @@ class BakerPorterGame {
 
       this.building = new BuildingEngine(this.world, this.textures, { maxLights: this.isTouch ? 6 : 16 });
       this.props = new SteampunkPropSystem(this.world, this.building, this.textures, this.collab);
+      this.props.buildGlobalEvaPod4(this.scene);
       // Validate saved lift floors against real lift stops and sync into prop system
       for (const lf of (this.world.lifts || [])) {
         const cur = this.liftFloors[lf.id];
@@ -540,6 +558,7 @@ class BakerPorterGame {
         },
         onIdleBoot: () => this._returnToMainScreen('Returned to the main screen after 30 minutes of stillness.'),
         onChatMessage: (senderId, text) => this._handleIncomingChat(senderId, text),
+        onPodState: (podMsg) => this._handleIncomingPodState(podMsg),
       });
       this.telemetry.attachShadows(this.shadows);
       this.collab.attachShadows(this.shadows);
@@ -627,7 +646,8 @@ class BakerPorterGame {
 
   _syncExteriorHull() {
     if (!this._allFloorsLoadedForHull || !this.activeFloorId) return;
-    const hull = this.building.getExteriorHullGroupForFloor(this.activeFloorId);
+    const visFloor = this.podFlight.active ? '__EXTERIOR__' : this.activeFloorId;
+    const hull = this.building.getExteriorHullGroupForFloor(visFloor);
     if (hull && !hull.parent) {
       this.scene.add(hull);
     }
@@ -699,6 +719,10 @@ class BakerPorterGame {
 
     const apply = () => {
       if (reqId !== this._floorReqId) return;
+      if (this.podFlight.active) {
+        if (this.shadows) this.shadows.sendPodReleaseHoming();
+        this._abortLocalPodFlightToRoof();
+      }
       this._changingFloor = false;
       this._changingTargetFloor = null;
       this._on380CabRoof = false;
@@ -1182,6 +1206,42 @@ class BakerPorterGame {
         }
       }
 
+      if (this.podFlight.active) {
+        if (code === 'KeyX') {
+          e.preventDefault();
+          this._triggerEvaPodClaws();
+          return;
+        }
+        if (code === 'KeyL') {
+          e.preventDefault();
+          this._toggleEvaPodHeadlamps();
+          return;
+        }
+        if (code === 'KeyH') {
+          e.preventDefault();
+          this._toggleEvaPodAutopilot();
+          return;
+        }
+        if (code === 'KeyE') {
+          const st = this.props?.evaPodState;
+          const hm = this.props?.evaPodHome;
+          if (st && hm && Math.hypot(st.x - hm.x, st.y - hm.y, st.z - hm.z) <= 3.85) {
+            e.preventDefault();
+            this.dockAndExitEvaPod();
+          }
+          return;
+        }
+        if (code === 'KeyF') {
+          this.showToast('Fly EVA Pod 4 back to Pod Bay 4 (or press [H]) to dock before using interior lifts.');
+          return;
+        }
+        if (code === 'Space') {
+          // Space is vertical +Y RCS thrust while piloting EVA Pod 4!
+          e.preventDefault();
+          return;
+        }
+      }
+
       if (code === 'KeyM') {
         e.preventDefault();
         this.toggleFullMap();
@@ -1235,6 +1295,10 @@ class BakerPorterGame {
 
     // Compass / shortcut toward Floor 2 and the 219 Suite
     document.getElementById('btn-orb-compass').addEventListener('click', () => {
+      if (this.podFlight.active) {
+        this.showToast('Dock EVA Pod 4 at Pod Bay 4 first ([H] Fly Home) before jumping inside to Suite 219.');
+        return;
+      }
       if (!this.world?.orb219) return;
       if (this.activeFloorId !== '2') {
         const porterLift = this.world.lifts.find((l) => l.id === 'porter_west');
@@ -1258,8 +1322,42 @@ class BakerPorterGame {
     // Tap/click the interaction prompt to interact (primary method on touch screens)
     document.getElementById('interact-prompt').addEventListener('click', () => {
       this.sound.init();
+      if (this.podFlight.active) {
+        this.dockAndExitEvaPod();
+        return;
+      }
       this._interact();
     });
+
+    // EVA Pod 4 Flight Helm UI Buttons
+    document.getElementById('eva-btn-claws')?.addEventListener('click', () => {
+      this.sound.init();
+      this._triggerEvaPodClaws();
+    });
+    document.getElementById('eva-btn-lamps')?.addEventListener('click', () => {
+      this.sound.init();
+      this._toggleEvaPodHeadlamps();
+    });
+    document.getElementById('eva-btn-home')?.addEventListener('click', () => {
+      this.sound.init();
+      this._toggleEvaPodAutopilot();
+    });
+    document.getElementById('eva-btn-dock')?.addEventListener('click', () => {
+      this.sound.init();
+      this.dockAndExitEvaPod();
+    });
+    const bindHoldVert = (btnId, dir) => {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      const start = (ev) => { ev.preventDefault(); this.podFlight.vertBtn = dir; };
+      const stop = () => { if (this.podFlight.vertBtn === dir) this.podFlight.vertBtn = 0; };
+      btn.addEventListener('pointerdown', start);
+      btn.addEventListener('pointerup', stop);
+      btn.addEventListener('pointercancel', stop);
+      btn.addEventListener('pointerleave', stop);
+    };
+    bindHoldVert('eva-btn-up', 1);
+    bindHoldVert('eva-btn-down', -1);
 
     // Proximity shadow messaging UI events
     document.getElementById('shadow-chat-pill').addEventListener('click', () => {
@@ -1396,9 +1494,9 @@ class BakerPorterGame {
     if (px >= -104.46 && px <= -102.54 && pz >= -8.96 && pz <= maxCabZ) {
       return true;
     }
-    // 2. When Porter West Lift is parked on Floor 1, its roof sits at Floor 2 height (podFloorY = y1 + 3.72m),
-    // aligning flush with the Pod Bay 4 umbilical airlock door (z = -9.18) and Kubrick 2001 spherical EVA Pod!
-    if (parked === '1') {
+    // 2. When Porter West Lift is parked on Floor 1 AND EVA Pod 4 is docked at Bay 4,
+    // its roof aligns flush with the Pod Bay 4 umbilical airlock door (z = -9.18) and spherical cabin!
+    if (parked === '1' && this.props?.evaPodState?.status === 0) {
       if (px >= -103.85 && px <= -103.17 && pz >= -10.80 && pz <= -8.80) {
         return true;
       }
@@ -1407,6 +1505,424 @@ class BakerPorterGame {
       }
     }
     return false;
+  }
+
+  _handleIncomingPodState(msg) {
+    if (!msg || !this.props) return;
+    const st = this.props.evaPodState;
+
+    if (this.podFlight.active) {
+      // Ignore our own flight pose echoes
+      if (msg.status === 1 && (msg.pilotId === this.selfGhostId || this.selfGhostId === 0)) {
+        return;
+      }
+      // Rare simultaneous launch contention: another visitor claimed Pod 4 first!
+      if (msg.status === 1 && msg.pilotId !== 0 && this.selfGhostId !== 0 && msg.pilotId !== this.selfGhostId) {
+        this._abortLocalPodFlightToRoof();
+        this.showToast('Another visitor launched EVA Pod 4 moments before you!');
+      }
+    }
+
+    const prevStatus = st.status;
+    st.status = msg.status;
+    st.pilotId = msg.pilotId;
+    st.pilotName = msg.pilotName || '';
+    st.flags = msg.flags;
+    st.tx = msg.x;
+    st.ty = msg.y;
+    st.tz = msg.z;
+    st.tyaw = msg.yaw;
+    st.tpitch = msg.pitch;
+    st.troll = msg.roll;
+
+    // If not yet initialized or transitioning from docked, keep smooth continuity
+    if (prevStatus === 0 && msg.status !== 0 && Math.hypot(st.tx - st.x, st.ty - st.y, st.tz - st.z) > 8.0) {
+      st.x = st.tx;
+      st.y = st.ty;
+      st.z = st.tz;
+      st.yaw = st.tyaw;
+      st.pitch = st.tpitch;
+      st.roll = st.troll;
+    }
+
+    // If another bystander was standing inside docked Pod 4 when a pilot launched it, step them safely behind the airlock seal!
+    if (st.status !== 0 && !this.podFlight.active && this.activeFloorId === '3' && this._on380CabRoof && this.pos.z < -8.96) {
+      this.pos.x = -103.51;
+      this.pos.z = -8.35;
+      this.showToast('Vacuum bulkhead sealed as EVA Pod 4 detached from Pod Bay 4!');
+    }
+  }
+
+  _abortLocalPodFlightToRoof() {
+    this.podFlight.active = false;
+    this.podFlight.autoHome = false;
+    this.podFlight.vel.set(0, 0, 0);
+    this.podFlight.vertBtn = 0;
+    if (this.props?.evaPodState) {
+      this.props.evaPodState.isLocalPilot = false;
+      this.props.evaPodState.speed = 0;
+    }
+    this.camera.rotation.z = 0;
+    document.getElementById('eva-pod-hud')?.classList.add('hidden');
+    document.getElementById('minimap-wrap')?.classList.remove('hidden');
+    if (this.activeBuilding) this.activeBuilding.group.visible = true;
+    if (this.activeProps) this.activeProps.group.visible = true;
+    this._syncExteriorHull();
+    this.setLiftFloor('porter_west', '1', false);
+    const roofY = this.building.getFloorY('1', -103.51) + 3.72 + EYE_HEIGHT;
+    this.pos.set(-103.51, roofY, -7.40);
+    this._on380CabRoof = true;
+  }
+
+  async enterAndUndockEvaPod() {
+    if (this.podFlight.active || !this.props) return;
+    if (this.props.evaPodState.status !== 0) {
+      this.showToast('EVA Pod 4 is currently away from Pod Bay 4.');
+      return;
+    }
+    this.closeObjectInspect(true);
+    this._closeModals();
+
+    // Ensure all 8 exterior hull floors & 3D exterior wall colliders are ready before undocking!
+    try {
+      await Promise.all(['C', 'B', 'B.5', 'A', '1', '2', '3', '4'].map((f) => this.ensureFloorLoaded(f)));
+      this._allFloorsLoadedForHull = true;
+      this.building._ensureEvaPodColliderCache();
+    } catch (_) {}
+
+    if (this.props.evaPodState.status !== 0) return;
+
+    const st = this.props.evaPodState;
+    const hm = this.props.evaPodHome;
+
+    // Anchor walking avatar safely on the cab roof while piloting outside
+    this.pos.set(hm.x, hm.floorY + EYE_HEIGHT, -7.40);
+    this._on380CabRoof = true;
+
+    this.podFlight.active = true;
+    this.podFlight.autoHome = false;
+    this.podFlight.headlamps = true;
+    this.podFlight.clawTimer = 0;
+    this.podFlight.vertBtn = 0;
+    this.podFlight.vel.set(0, 0, -3.6); // Smooth RCS push clear of the umbilical collar!
+
+    st.isLocalPilot = true;
+    st.status = 1;
+    st.pilotId = this.selfGhostId || 1;
+    st.pilotName = this.travelerName || '';
+    st.flags = 1 | 4;
+    st.x = hm.x;
+    st.y = hm.y;
+    st.z = hm.z - 0.72;
+    st.yaw = 0;
+    st.pitch = 0;
+    st.roll = 0;
+    st.speed = 3.6;
+
+    this.yaw = 0;
+    this.pitch = -0.02;
+
+    if (this.activeBuilding) this.activeBuilding.group.visible = false;
+    if (this.activeProps) this.activeProps.group.visible = false;
+    this._syncExteriorHull();
+
+    if (this.shadows) {
+      this.shadows.sendPodUndock(this.travelerName);
+      this.shadows.sendPodPose(st.flags, st.x, st.y, st.z, st.yaw, st.pitch, st.roll, true);
+    }
+    if (this.sound?.playEvaPodLatch) this.sound.playEvaPodLatch(false);
+
+    document.getElementById('eva-pod-hud')?.classList.remove('hidden');
+    document.getElementById('eva-btn-lamps')?.classList.add('active');
+    document.getElementById('eva-btn-home')?.classList.remove('active');
+    document.getElementById('minimap-wrap')?.classList.add('hidden');
+    if (!this.isTouch) this._tryPointerLock();
+    this._updateRoomHUD(true);
+    this._updateAtmosphere(0, true);
+    this.telemetry.send('pod_undock_local', { floor: '3' });
+    this.showToast('EVA Pod 4 detached! Fly around Baker–Porter Hall (WASD + Space/Z + Mouse). Return to Pod Bay 4 (or press [H]) and press [E] to dock.');
+  }
+
+  dockAndExitEvaPod() {
+    if (!this.podFlight.active || !this.props) return;
+    const st = this.props.evaPodState;
+    const hm = this.props.evaPodHome;
+
+    this.podFlight.active = false;
+    this.podFlight.autoHome = false;
+    this.podFlight.vel.set(0, 0, 0);
+    this.podFlight.vertBtn = 0;
+
+    st.isLocalPilot = false;
+    st.status = 0;
+    st.pilotId = 0;
+    st.pilotName = '';
+    st.flags = 1;
+    st.x = st.tx = hm.x;
+    st.y = st.ty = hm.y;
+    st.z = st.tz = hm.z;
+    st.yaw = st.tyaw = 0;
+    st.pitch = st.tpitch = 0;
+    st.roll = st.troll = 0;
+    st.speed = 0;
+    this.camera.rotation.z = 0;
+
+    // Guarantee Porter West Lift is waiting at Floor 1 so its cab roof sits flush outside the Pod Bay 4 airlock!
+    this.setLiftFloor('porter_west', '1');
+    if (this.activeBuilding) this.activeBuilding.group.visible = true;
+    if (this.activeProps) this.activeProps.group.visible = true;
+    this._syncExteriorHull();
+
+    // Stand inside docked Pod 4 facing south toward the open umbilical doorway!
+    this._on380CabRoof = true;
+    this._roofAirborne = false;
+    this._roofFallVel = 0;
+    this.pos.set(hm.x, hm.floorY + EYE_HEIGHT, hm.z + 0.14);
+    this.yaw = Math.PI;
+    this.pitch = -0.02;
+
+    if (this.shadows) this.shadows.sendPodDock();
+    if (this.sound?.playEvaPodLatch) this.sound.playEvaPodLatch(true);
+
+    document.getElementById('eva-pod-hud')?.classList.add('hidden');
+    document.getElementById('interact-prompt')?.classList.add('hidden');
+    document.getElementById('minimap-wrap')?.classList.remove('hidden');
+    this._updateRoomHUD(true);
+    this._updateAtmosphere(0, true);
+    this.telemetry.send('pod_dock_local', { floor: '3' });
+    this.showToast('Mated & pressurized at Pod Bay 4 — walk forward through the airlock collar onto the lift cab roof.');
+  }
+
+  _triggerEvaPodClaws() {
+    if (!this.props) return;
+    this.podFlight.clawTimer = 1.6;
+    this.props.evaPodState.manualClawFlex = 1.35;
+    if (this.sound?.playEvaPodTelemetry) this.sound.playEvaPodTelemetry();
+  }
+
+  _toggleEvaPodHeadlamps() {
+    this.podFlight.headlamps = !this.podFlight.headlamps;
+    document.getElementById('eva-btn-lamps')?.classList.toggle('active', this.podFlight.headlamps);
+    if (this.sound?.playClockTick) this.sound.playClockTick();
+    this.showToast(this.podFlight.headlamps ? 'EVA Pod 4 Xenon Work-Headlamps: ON' : 'EVA Pod 4 Xenon Work-Headlamps: OFF');
+  }
+
+  _toggleEvaPodAutopilot() {
+    if (!this.podFlight.active) return;
+    this.podFlight.autoHome = !this.podFlight.autoHome;
+    document.getElementById('eva-btn-home')?.classList.toggle('active', this.podFlight.autoHome);
+    if (this.sound?.playEvaPodTelemetry) this.sound.playEvaPodTelemetry();
+    this.showToast(
+      this.podFlight.autoHome
+        ? 'Autopilot engaged — guiding EVA Pod 4 safely back around the hull to Pod Bay 4…'
+        : 'Autopilot disengaged — manual 6-DOF RCS helm control.'
+    );
+  }
+
+  _updateEvaPodFlight(dt) {
+    const st = this.props.evaPodState;
+    const hm = this.props.evaPodHome;
+    const pf = this.podFlight;
+    if (pf.clawTimer > 0) pf.clawTimer = Math.max(0, pf.clawTimer - dt);
+
+    // Optional keyboard yaw turn with ArrowLeft/ArrowRight
+    if (this.keys.has('ArrowLeft')) this.yaw += dt * 1.65;
+    if (this.keys.has('ArrowRight')) this.yaw -= dt * 1.65;
+
+    const manualW = this.keys.has('KeyW') || this.keys.has('ArrowUp');
+    const manualS = this.keys.has('KeyS') || this.keys.has('ArrowDown');
+    const manualA = this.keys.has('KeyA');
+    const manualD = this.keys.has('KeyD');
+    const manualUp = this.keys.has('Space') || this.keys.has('KeyR') || pf.vertBtn > 0;
+    const manualDn = this.keys.has('KeyZ') || this.keys.has('KeyQ') || this.keys.has('ControlLeft') || pf.vertBtn < 0;
+    const joyMag = this.touch ? Math.hypot(this.touch.moveX || 0, this.touch.moveY || 0) : 0;
+    const anyManual = manualW || manualS || manualA || manualD || manualUp || manualDn || joyMag > 0.08;
+
+    if (anyManual && pf.autoHome) {
+      pf.autoHome = false;
+      document.getElementById('eva-btn-home')?.classList.remove('active');
+    }
+
+    let thrusting = false;
+
+    if (pf.autoHome) {
+      // Building-safe 3D homing trajectory back to Pod Bay 4!
+      const px = st.x, py = st.y, pz = st.z;
+      const alignedSlot = Math.abs(px - hm.x) < 2.2 && Math.abs(py - hm.y) < 2.2 && pz <= hm.z + 0.15;
+      const clearNorth = pz <= -17.0 || alignedSlot;
+      let tx = hm.x, ty = hm.y, tz = hm.z, maxSpd = 12.0;
+
+      if (!clearNorth) {
+        const overFootprint = px > -168.0 && px < 176.0 && pz > -17.0 && pz < 38.0;
+        if (overFootprint && py < 26.5) {
+          tx = px; ty = 28.5; tz = pz; maxSpd = 16.0;
+        } else {
+          tx = hm.x; ty = 28.5; tz = -21.0; maxSpd = 21.0;
+        }
+      } else if (Math.hypot(px - hm.x, py - hm.y) > 0.72 && pz < -14.0) {
+        tx = hm.x; ty = hm.y; tz = -19.0; maxSpd = 15.0;
+      } else {
+        const rem = Math.hypot(px - hm.x, py - hm.y, pz - hm.z);
+        maxSpd = Math.max(2.4, Math.min(11.0, rem * 1.45));
+      }
+
+      const dx = tx - px, dy = ty - py, dz = tz - pz;
+      const dist = Math.hypot(dx, dy, dz);
+      const totalRem = Math.hypot(px - hm.x, py - hm.y, pz - hm.z);
+      if (totalRem <= 0.48) {
+        this.dockAndExitEvaPod();
+        return true;
+      }
+      if (dist > 1e-4) {
+        const goalVx = (dx / dist) * maxSpd;
+        const goalVy = (dy / dist) * maxSpd;
+        const goalVz = (dz / dist) * maxSpd;
+        const blend = Math.min(1, dt * 5.5);
+        pf.vel.x += (goalVx - pf.vel.x) * blend;
+        pf.vel.y += (goalVy - pf.vel.y) * blend;
+        pf.vel.z += (goalVz - pf.vel.z) * blend;
+        thrusting = true;
+
+        const rotAlpha = Math.min(1, dt * 4.5);
+        if (totalRem < 7.0 && clearNorth) {
+          // Face north (yaw = 0) so the rear umbilical hatch backs neatly into Pod Bay 4!
+          let dyaw = -this.yaw;
+          while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+          while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+          this.yaw += dyaw * rotAlpha;
+          this.pitch += (-0.02 - this.pitch) * rotAlpha;
+        } else if (Math.hypot(dx, dz) > 0.25) {
+          const gYaw = Math.atan2(-dx, -dz);
+          let dyaw = gYaw - this.yaw;
+          while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+          while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+          this.yaw += dyaw * rotAlpha;
+          const gPitch = Math.max(-0.55, Math.min(0.55, Math.asin(dy / dist) * 0.55));
+          this.pitch += (gPitch - this.pitch) * rotAlpha;
+        }
+      }
+      st.yaw = this.yaw;
+      st.pitch = this.pitch;
+      st.roll += (0 - st.roll) * Math.min(1, dt * 6.0);
+    } else {
+      st.yaw = this.yaw;
+      st.pitch = Math.max(-1.28, Math.min(1.28, this.pitch));
+
+      const cosP = Math.cos(st.pitch);
+      const fwdX = -Math.sin(st.yaw) * cosP;
+      const fwdY = Math.sin(st.pitch);
+      const fwdZ = -Math.cos(st.yaw) * cosP;
+      const rgtX = Math.cos(st.yaw);
+      const rgtZ = -Math.sin(st.yaw);
+
+      let inFwd = (manualW ? 1 : 0) - (manualS ? 1 : 0);
+      let inStr = (manualD ? 1 : 0) - (manualA ? 1 : 0);
+      let inUp = (manualUp ? 1 : 0) - (manualDn ? 1 : 0);
+      if (this.touch) {
+        inFwd += this.touch.moveY || 0;
+        inStr += this.touch.moveX || 0;
+      }
+
+      let ax = fwdX * inFwd + rgtX * inStr;
+      let ay = fwdY * inFwd + inUp;
+      let az = fwdZ * inFwd + rgtZ * inStr;
+      const aLen = Math.hypot(ax, ay, az);
+      const isBoost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || Boolean(this.touch?.sprint);
+      this._sprinting = isBoost;
+      const maxSpeed = isBoost ? 24.0 : 12.5;
+
+      if (aLen > 0.04) {
+        thrusting = true;
+        const scale = Math.min(1, aLen) / aLen;
+        const accel = isBoost ? 34.0 : 22.0;
+        pf.vel.x += ax * scale * accel * dt;
+        pf.vel.y += ay * scale * accel * dt;
+        pf.vel.z += az * scale * accel * dt;
+        const vMag = pf.vel.length();
+        if (vMag > maxSpeed) pf.vel.multiplyScalar(maxSpeed / vMag);
+      } else {
+        // Attitude-control station-keeping damping
+        const damp = Math.exp(-2.85 * dt);
+        pf.vel.multiplyScalar(damp);
+        if (pf.vel.lengthSq() < 0.0004) pf.vel.set(0, 0, 0);
+      }
+
+      const goalRoll = Math.max(-0.18, Math.min(0.18, -inStr * 0.12));
+      st.roll += (goalRoll - st.roll) * Math.min(1, dt * 6.5);
+    }
+
+    // Sub-stepped 3D exterior hull collision (guarantees Pod 4 can NEVER enter Baker–Porter Hall!)
+    const stepX = pf.vel.x * dt;
+    const stepY = pf.vel.y * dt;
+    const stepZ = pf.vel.z * dt;
+    const stepDist = Math.hypot(stepX, stepY, stepZ);
+    if (stepDist > 1e-6) {
+      const subs = Math.max(1, Math.min(10, Math.ceil(stepDist / 0.34)));
+      let cx = st.x, cy = st.y, cz = st.z;
+      let bumped = false;
+      for (let s = 0; s < subs; s++) {
+        const wantX = cx + stepX / subs;
+        const wantY = cy + stepY / subs;
+        const wantZ = cz + stepZ / subs;
+        const [rx, ry, rz, hardBlocked] = this.building.resolveEvaPodCollision(cx, cy, cz, wantX, wantY, wantZ);
+        if (Math.hypot(rx - wantX, ry - wantY, rz - wantZ) > 0.008 || hardBlocked) {
+          bumped = true;
+        }
+        cx = rx; cy = ry; cz = rz;
+      }
+      if (bumped) {
+        pf.vel.multiplyScalar(0.55);
+        const now = performance.now();
+        if (now - pf.lastBumpAt > 420 && pf.vel.length() > 1.2) {
+          pf.lastBumpAt = now;
+          this.sound?.playFootstep?.('metal');
+        }
+      }
+      st.x = cx;
+      st.y = cy;
+      st.z = cz;
+    }
+
+    st.speed = pf.vel.length();
+    st.flags = (pf.headlamps ? 1 : 0) | (pf.clawTimer > 0 ? 2 : 0) | (thrusting ? 4 : 0);
+
+    if (thrusting) {
+      const now = performance.now();
+      if (now - pf.lastRcsSoundAt > 210) {
+        pf.lastRcsSoundAt = now;
+        if (this.sound?.playRcsPuff) this.sound.playRcsPuff(this._sprinting ? 1.0 : 0.68);
+      }
+    }
+
+    if (this.shadows) {
+      this.shadows.sendPodPose(st.flags, st.x, st.y, st.z, st.yaw, st.pitch, st.roll, false);
+    }
+
+    // Docking proximity prompt & HUD telemetry strip
+    const distHome = Math.hypot(st.x - hm.x, st.y - hm.y, st.z - hm.z);
+    const telemEl = document.getElementById('eva-pod-telem');
+    if (telemEl) {
+      telemEl.textContent = `BAY 4: ${distHome.toFixed(1)}m · ${st.speed.toFixed(1)} m/s`;
+    }
+    const dockBtn = document.getElementById('eva-btn-dock');
+    const promptEl = document.getElementById('interact-prompt');
+    if (distHome <= 3.85) {
+      dockBtn?.classList.remove('hidden');
+      if (promptEl && !this._isModalOpen()) {
+        document.getElementById('interact-text').textContent = `Dock EVA Pod 4 at Pod Bay 4 & Exit Helm (${distHome.toFixed(1)}m)`;
+        promptEl.classList.remove('hidden');
+      }
+      // Gentle magnetic soft-capture when creeping slowly right into the umbilical collar!
+      if (distHome <= 0.62 && st.speed <= 1.8 && st.z >= hm.z - 0.55) {
+        this.dockAndExitEvaPod();
+        return true;
+      }
+    } else {
+      dockBtn?.classList.add('hidden');
+      promptEl?.classList.add('hidden');
+    }
+
+    return thrusting || st.speed > 0.05;
   }
 
   _step380CabRoofOrPod(curX, curZ, dx, dz) {
@@ -1686,6 +2202,19 @@ class BakerPorterGame {
     const active = this.collab ? this.collab.getActiveWorldEffects() : [];
     const base = this._baseAtmo;
     if (!base) return;
+
+    // Outside in EVA Pod 4: crisp deep-space vacuum clarity so the entire 330m Baker-Porter campus gleams!
+    if (this.podFlight?.active) {
+      this.hemiLight.color.set('#e8f1ff');
+      this.hemiLight.groundColor.set('#38465e');
+      this.hemiLight.intensity = 1.18;
+      this.ambientLight.color.set('#455268');
+      this.ambientLight.intensity = 0.72;
+      this.scene.fog.color.set('#050811');
+      this.scene.fog.density = 0.00065;
+      this.playerLantern.intensity = 0.0;
+      return;
+    }
 
     const PRESETS = {
       amber_hearth: {
@@ -2881,6 +3410,18 @@ class BakerPorterGame {
         }
       }
     }
+    if (this.podFlight.active && this.props?.evaPodState) {
+      const pst = this.props.evaPodState;
+      document.getElementById('hud-floor').textContent = 'Exterior EVA';
+      document.getElementById('hud-room').textContent = 'Discovery Pod 4';
+      document.getElementById('hud-type').textContent = this.podFlight.autoHome ? 'Autopilot Homing' : '6-DOF Free Flight';
+      document.getElementById('hud-dept').textContent = 'Baker–Porter Hull Inspection';
+      const side = pst.z < -12 ? 'North Facade' : (pst.z > 14 ? 'South Facade' : (pst.x > 40 ? 'Baker East' : 'Porter West'));
+      document.getElementById('hud-wing').textContent = `${side} · Alt ${pst.y >= 0 ? '+' : ''}${pst.y.toFixed(1)}m`;
+      this._roofZoneTag = 'eva_flight';
+      return;
+    }
+
     const roofZoneTag = this._on380CabRoof ? (this.pos.z < -9.22 ? 'pod4' : 'roof380') : '';
     if (!force && r && this.currentRoom && r.id === this.currentRoom.id && this.currentRoomFloor === this.activeFloorId && roofZoneTag === this._roofZoneTag) return;
     this.currentRoom = r;
@@ -2953,6 +3494,9 @@ class BakerPorterGame {
   _movePlayer(dt) {
     this._sprinting = false;
     if (!this.started || this._isModalOpen()) return false;
+    if (this.podFlight.active) {
+      return this._updateEvaPodFlight(dt);
+    }
     if (this.inspectState.active) {
       // Allow WASD / Arrow keys to gently orbit & tilt around the inspected 3D object!
       if (this.keys.has('KeyA') || this.keys.has('ArrowLeft') || this.keys.has('KeyQ')) {
@@ -3552,13 +4096,27 @@ class BakerPorterGame {
     const t = this.clock.elapsedTime;
 
     const moved = this._movePlayer(dt);
+    if (this.props?.updateGlobalEvaPod4) {
+      this.props.updateGlobalEvaPod4(t, dt);
+    }
     this._updateSpatialAudio(dt, moved);
 
-    // Camera transform with subtle gentle walking head-bob, or smooth Close-Up 3D Object Inspection!
+    // Camera transform with subtle gentle walking head-bob, EVA Pod 4 6-DOF cockpit helm, or Close-Up Inspection!
     if (!this.started) {
       this.camera.position.copy(this.pos);
       this.camera.rotation.y = this.yaw + Math.sin(t * 0.28) * 0.14;
       this.camera.rotation.x = Math.sin(t * 0.22) * 0.04;
+      this.camera.rotation.z = 0;
+    } else if (this.podFlight.active && this.props?.evaPodRig) {
+      const pst = this.props.evaPodState;
+      const podGrp = this.props.evaPodRig.podGrp;
+      this._podLocalEye.set(0, 0.22, -0.16).applyEuler(podGrp.rotation);
+      this.camera.position.set(
+        pst.x + this._podLocalEye.x,
+        pst.y + this._podLocalEye.y,
+        pst.z + this._podLocalEye.z
+      );
+      this.camera.rotation.set(pst.pitch, pst.yaw, pst.roll);
     } else {
       const bobY = moved ? Math.sin(this.bobPhase) * 0.042 : Math.sin(t * 1.4) * 0.006;
       const walkX = this.pos.x;
@@ -3621,16 +4179,18 @@ class BakerPorterGame {
         this.camera.position.set(walkX, walkY, walkZ);
         this.camera.rotation.y = this.yaw;
         this.camera.rotation.x = this.pitch;
+        this.camera.rotation.z = 0;
       }
     }
 
     // Move personal brass lantern & floating dust motes with player
     this.playerLantern.position.set(this.pos.x, this.pos.y + 0.35, this.pos.z);
+    this.dust.visible = !this.podFlight.active;
     this.dust.position.set(this.pos.x, this.pos.y - 1.5, this.pos.z);
     this.dust.rotation.y = t * 0.03;
 
     // Update living 3D solar system exterior & decaying shared atmospheric phenomena!
-    this.solarSystem.update(t, dt, this.pos);
+    this.solarSystem.update(t, dt, this.podFlight.active ? this.camera.position : this.pos);
     this._updateAtmosphere(t, false);
     if (this.inspectState.active && this.inspectState.item?.minigame && t - this._lastMgUiSync > 0.08) {
       this._lastMgUiSync = t;
@@ -3660,7 +4220,8 @@ class BakerPorterGame {
         moved,
         isSprinting,
         Boolean(this.currentRoom && this.currentRoom.is219Suite),
-        this.hadRecentInput
+        this.hadRecentInput,
+        this.podFlight.active
       );
       this.hadRecentInput = false;
       this.shadows.update(t, dt, this.activeFloorId);

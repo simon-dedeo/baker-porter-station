@@ -84,13 +84,14 @@ export class UsageTelemetry {
 }
 
 export class ShadowVisitorSystem {
-  constructor(scene, building, { onIdleBoot = null, onWelcome = null, onChatMessage = null, onCollabMessage = null, sessionId = '' } = {}) {
+  constructor(scene, building, { onIdleBoot = null, onWelcome = null, onChatMessage = null, onCollabMessage = null, onPodState = null, sessionId = '' } = {}) {
     this.scene = scene;
     this.building = building;
     this.onIdleBoot = onIdleBoot;
     this.onWelcome = onWelcome;
     this.onChatMessage = onChatMessage;
     this.onCollabMessage = onCollabMessage;
+    this.onPodState = onPodState;
     this.sessionId = sessionId;
 
     this.ws = null;
@@ -114,6 +115,9 @@ export class ShadowVisitorSystem {
     this.shadows = new Map();
     this.sendBuf = new ArrayBuffer(10);
     this.sendView = new DataView(this.sendBuf);
+    this.podSendBuf = new ArrayBuffer(27);
+    this.podSendView = new DataView(this.podSendBuf);
+    this.lastPodSendTime = 0;
     this.lastSendTime = 0;
     this.lastSentKey = '';
 
@@ -332,6 +336,28 @@ export class ShadowVisitorSystem {
       } catch (_) {}
       return;
     }
+    if (op === 0x08) {
+      // Authoritative EVA Pod 4 state: [0x08, status, pilotId (u16), flags, x, y, z, yaw, pitch, roll (6x f32 LE), nameLen, utf8...]
+      if (buf.byteLength < 30) return;
+      const status = dv.getUint8(1);
+      const pilotId = dv.getUint16(2, true);
+      const flags = dv.getUint8(4);
+      const x = dv.getFloat32(5, true);
+      const y = dv.getFloat32(9, true);
+      const z = dv.getFloat32(13, true);
+      const yaw = dv.getFloat32(17, true);
+      const pitch = dv.getFloat32(21, true);
+      const roll = dv.getFloat32(25, true);
+      const nameLen = Math.min(28, dv.getUint8(29));
+      let pilotName = '';
+      if (nameLen > 0 && 30 + nameLen <= buf.byteLength) {
+        pilotName = this._textDecoder.decode(new Uint8Array(buf, 30, nameLen)).trim();
+      }
+      if (this.onPodState) {
+        this.onPodState({ status, pilotId, flags, x, y, z, yaw, pitch, roll, pilotName });
+      }
+      return;
+    }
     if (op === 0x03) {
       // Idle eviction from server (>30m idle on non-CMU IP)
       this.disconnect();
@@ -431,7 +457,7 @@ export class ShadowVisitorSystem {
     this.lastSentKey = '';
   }
 
-  sendState(floorId, x, z, yaw, isMoving, isSprinting, in219Suite, activeInput = false) {
+  sendState(floorId, x, z, yaw, isMoving, isSprinting, in219Suite, activeInput = false, inEvaPod = false) {
     if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     const now = performance.now();
     const idx = FLOOR_IDS.indexOf(floorId);
@@ -440,7 +466,7 @@ export class ShadowVisitorSystem {
     const zCm = Math.max(-32000, Math.min(32000, Math.round(z * 100)));
     const normYaw = ((yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     const yawU16 = Math.round((normYaw / (Math.PI * 2)) * 65535) & 0xFFFF;
-    const flags = (isMoving ? 1 : 0) | (isSprinting ? 2 : 0) | (in219Suite ? 4 : 0) | (activeInput ? 8 : 0);
+    const flags = (isMoving ? 1 : 0) | (isSprinting ? 2 : 0) | (in219Suite ? 4 : 0) | (activeInput ? 8 : 0) | (inEvaPod ? 16 : 0);
 
     const key = `${flIdx}:${Math.round(xCm / 4)}:${Math.round(zCm / 4)}:${Math.round(yawU16 / 256)}:${flags}`;
     const elapsed = now - this.lastSendTime;
@@ -551,6 +577,65 @@ export class ShadowVisitorSystem {
       this.headMesh.instanceMatrix.needsUpdate = true;
       this.poolMesh.instanceMatrix.needsUpdate = true;
       this.wispMesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  sendPodUndock(pilotName = '') {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    const nameBytes = this._textEncoder.encode(String(pilotName || '').trim().slice(0, 28));
+    const len = Math.min(28, nameBytes.byteLength);
+    const frame = new Uint8Array(2 + len);
+    frame[0] = 0x08;
+    frame[1] = 1;
+    if (len > 0) frame.set(nameBytes.subarray(0, len), 2);
+    try {
+      this.ws.send(frame.buffer);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  sendPodPose(flags, x, y, z, yaw, pitch, roll, force = false) {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    const now = nowPerfMs();
+    if (!force && now - this.lastPodSendTime < 95) return false;
+    this.lastPodSendTime = now;
+    const dv = this.podSendView;
+    dv.setUint8(0, 0x08);
+    dv.setUint8(1, 2);
+    dv.setUint8(2, flags & 0x07);
+    dv.setFloat32(3, x, true);
+    dv.setFloat32(7, y, true);
+    dv.setFloat32(11, z, true);
+    dv.setFloat32(15, yaw, true);
+    dv.setFloat32(19, pitch, true);
+    dv.setFloat32(23, roll, true);
+    try {
+      this.ws.send(this.podSendBuf);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  sendPodDock() {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this.ws.send(new Uint8Array([0x08, 3]).buffer);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  sendPodReleaseHoming() {
+    if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this.ws.send(new Uint8Array([0x08, 4]).buffer);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
