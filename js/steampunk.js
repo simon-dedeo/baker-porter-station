@@ -13067,11 +13067,11 @@ export class SteampunkPropSystem {
     lamp.add(lampBase, lampStem, lampShade, lampBulb);
     nook.add(lamp);
 
-    // Cozy Graduate Lounge furnishings along West Wall: Thesis Diorama + Bubbling Tea Samovar Cart!
-    this.setpieces.buildGradLoungeDiorama(144.62, loungeY, -19.25, Math.PI * 0.5, group, animators, interactables);
-    this._buildTeaSamovarCart(144.55, loungeY, -16.85, 0.85, group, animators, interactables);
+    // Cozy Graduate Lounge furnishings along West Wall: Miami Gaiasphere Linking Book + Bubbling Tea Samovar Cart (zero sofa/rug overlap!)
+    this.setpieces.buildLinkingBookPedestal(144.75, loungeY, -19.85, -0.55, 'grad_lounge', group, animators, interactables);
+    this._buildTeaSamovarCart(144.48, loungeY, -17.55, Math.PI * 0.5, group, animators, interactables);
 
-    // Graduate Lounge Shared Seminar Chalkboard ("1:161D") on the South Wall (x = 148.68, z = -15.465)
+    // Graduate Lounge Shared Seminar Chalkboard ("1:161D") on the South Wall (x = 148.85, z = -15.468, clear of couch & door!)
     const loungeBoardRoom = {
       id: '161D',
       dept: 'Philosophy · Graduate Lounge',
@@ -13079,11 +13079,11 @@ export class SteampunkPropSystem {
       areaSqFt: 216,
     };
     this.setpieces.buildSharedClassroomChalkboard(
-      148.68,
+      148.85,
       loungeY,
-      -15.465,
+      -15.468,
       Math.PI,
-      1.62,
+      1.52,
       '1',
       loungeBoardRoom,
       group,
@@ -13091,10 +13091,10 @@ export class SteampunkPropSystem {
       false
     );
 
-    // Illuminated Brass Wayfinding Plaque right beside the East Exit Doorway (x = 150.34, z = -18.15)
+    // Illuminated Brass Wayfinding Plaque right beside the East Exit Doorway (x = 150.34, z = -18.55)
     {
       const exitPlaqueGrp = new THREE.Group();
-      exitPlaqueGrp.position.set(150.34, loungeY, -18.15);
+      exitPlaqueGrp.position.set(150.34, loungeY, -18.55);
       exitPlaqueGrp.rotation.y = -Math.PI * 0.5;
       const pCanv = document.createElement('canvas');
       pCanv.width = 512;
@@ -13107,19 +13107,19 @@ export class SteampunkPropSystem {
         pCtx.lineWidth = 5;
         pCtx.strokeRect(10, 10, 492, 236);
         pCtx.fillStyle = '#f8dfa4';
-        pCtx.font = 'bold 21px Georgia, serif';
+        pCtx.font = 'bold 20px Georgia, serif';
         pCtx.textAlign = 'center';
-        pCtx.fillText('DIETRICH GRADUATE LOUNGE · BH 161D', 256, 54);
+        pCtx.fillText('DIETRICH GRADUATE LOUNGE · BH 161D', 256, 54, 456);
         pCtx.fillStyle = '#67e8f9';
-        pCtx.font = 'bold 16px "Courier New", monospace';
-        pCtx.fillText('EXIT DOOR -> SUITE 161 -> GRAND EAST ATRIUM', 256, 104);
+        pCtx.font = 'bold 15px "Courier New", monospace';
+        pCtx.fillText('EXIT DOOR -> SUITE 161 -> GRAND EAST ATRIUM', 256, 104, 456);
         pCtx.fillStyle = '#e2e8f0';
         pCtx.font = 'italic 16px Georgia, serif';
-        pCtx.fillText('Step south through Suite 161 to emerge into', 256, 152);
-        pCtx.fillText('the double-height Guastavino Entrance Hall.', 256, 178);
+        pCtx.fillText('Step south through Suite 161 to emerge into', 256, 152, 456);
+        pCtx.fillText('the double-height Guastavino Entrance Hall.', 256, 178, 456);
         pCtx.fillStyle = '#fde047';
         pCtx.font = 'bold 14px "Courier New", monospace';
-        pCtx.fillText('PRESS [E] OR [G] FOR STATION DIRECTORY', 256, 220);
+        pCtx.fillText('PRESS [E] OR [G] FOR STATION DIRECTORY', 256, 220, 456);
       }
       const pTex = new THREE.CanvasTexture(pCanv);
       pTex.colorSpace = THREE.SRGBColorSpace;
@@ -13140,7 +13140,7 @@ export class SteampunkPropSystem {
       interactables.push({
         x: 150.15,
         y: loungeY + 1.58,
-        z: -18.15,
+        z: -18.55,
         radius: 2.35,
         inspectObj: exitPlaqueGrp,
         noInspect: true,
@@ -13248,10 +13248,10 @@ export class SteampunkPropSystem {
 
     // -----------------------------------------------------------------------
     // 2. BRASS "STATION DIRECTORY & ACTIVE ANOMALIES" ILLUMINATED WALL BOARD
-    //    Mounted flush on North Foyer Wall z = -5.693 at x = 151.18 (yaw = 0)
+    //    Mounted flush on west half of North East Pier z = -5.69 at x = 151.34 (55cm clear of Dietrich Plaque!)
     // -----------------------------------------------------------------------
-    const dirX = 151.18;
-    const dirZ = -5.676;
+    const dirX = 151.34;
+    const dirZ = -5.662;
     const dirGrp = new THREE.Group();
     dirGrp.position.set(dirX, foyerY, dirZ);
     dirGrp.rotation.y = 0;
@@ -13273,10 +13273,10 @@ export class SteampunkPropSystem {
       dCtx.fillStyle = '#f8dfa4';
       dCtx.font = 'bold 26px Georgia, serif';
       dCtx.textAlign = 'center';
-      dCtx.fillText('BAKER–PORTER STATION DIRECTORY', 384, 62);
+      dCtx.fillText('BAKER–PORTER STATION DIRECTORY', 384, 62, 680);
       dCtx.fillStyle = '#8fd4f8';
       dCtx.font = '600 14px "Trebuchet MS", sans-serif';
-      dCtx.fillText('ACTIVE APPARATUS, ANOMALIES & QUICK-JUMP DISPATCH  ·  PRESS [E] OR [G]', 384, 88);
+      dCtx.fillText('ACTIVE APPARATUS, ANOMALIES & QUICK-JUMP DISPATCH  ·  PRESS [E] OR [G]', 384, 88, 680);
 
       const rows = [
         ['FL 3 · 380', 'EVA POD BAY 4 — Exterior 6-DOF Spacewalk Outside the Hull', '#67e8f9'],
@@ -13294,16 +13294,16 @@ export class SteampunkPropSystem {
         dCtx.fillRect(40, ry - 22, 688, 38);
         dCtx.fillStyle = col;
         dCtx.font = 'bold 15px "Courier New", monospace';
-        dCtx.fillText(loc, 54, ry + 2);
+        dCtx.fillText(loc, 52, ry + 2, 128);
         dCtx.fillStyle = '#f3e5c3';
-        dCtx.font = '16px Georgia, serif';
-        dCtx.fillText(desc, 188, ry + 2);
+        dCtx.font = '15.5px Georgia, serif';
+        dCtx.fillText(desc, 188, ry + 2, 522);
       });
 
       dCtx.textAlign = 'center';
       dCtx.fillStyle = '#ffd984';
-      dCtx.font = 'italic 16px Georgia, serif';
-      dCtx.fillText('Inspect [E] or press [G] anywhere to pin a compass breadcrumb or step directly there', 384, 474);
+      dCtx.font = 'italic 15px Georgia, serif';
+      dCtx.fillText('Inspect [E] or press [G] anywhere to pin a compass breadcrumb or step directly there', 384, 474, 680);
     }
     const dirTex = new THREE.CanvasTexture(dirCanvas);
     dirTex.colorSpace = THREE.SRGBColorSpace;
@@ -13316,26 +13316,26 @@ export class SteampunkPropSystem {
       metalness: 0.12,
     });
 
-    const dirBack = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.80, 0.038), this.mats.woodDark);
+    const dirBack = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.74, 0.038), this.mats.woodDark);
     dirBack.position.set(0, 1.66, 0.020);
-    const dirTrim = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.86, 0.026), this.mats.brass);
+    const dirTrim = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.80, 0.026), this.mats.brass);
     dirTrim.position.set(0, 1.66, 0.014);
-    const dirFace = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.72), dirFaceMat);
+    const dirFace = new THREE.Mesh(new THREE.PlaneGeometry(1.00, 0.66), dirFaceMat);
     dirFace.position.set(0, 1.66, 0.042);
     dirGrp.add(dirTrim, dirBack, dirFace);
 
-    for (const lx of [-0.34, 0.34]) {
+    for (const lx of [-0.32, 0.32]) {
       const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.18, 10), this.mats.brass);
       hood.rotation.z = Math.PI * 0.5;
-      hood.position.set(lx, 2.13, 0.09);
+      hood.position.set(lx, 2.10, 0.09);
       const glow = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), this.mats.plasmaAmber);
-      glow.position.set(lx, 2.11, 0.09);
+      glow.position.set(lx, 2.08, 0.09);
       dirGrp.add(hood, glow);
     }
     group.add(dirGrp);
 
     if (Array.isArray(wallFixtures)) {
-      wallFixtures.push({ x: 151.95, z: -5.68, nx: 0, nz: 1, halfSpan: 1.42, kind: 'corkboard' });
+      wallFixtures.push({ x: dirX, z: -5.68, nx: 0, nz: 1, halfSpan: 0.65, kind: 'corkboard' });
     }
 
     interactables.push({
@@ -13437,7 +13437,8 @@ export class SteampunkPropSystem {
 
     // -----------------------------------------------------------------------
     // 4. EAST FOYER LIVE SHARED TRAVELERS' CHALKBOARD (boardId = "1:176")
-    //    Flush on flat South Foyer Wall z = +1.778 (span x = 149.860..152.030)
+    //    Centered cleanly on flat South Foyer Wall edge 206 (x = 149.86..152.03, z = 1.78),
+    //    84cm clear west of the Bas-Relief Plaque (x = 153.02) and clear of benches/stands!
     // -----------------------------------------------------------------------
     const foyerBoardRoom = {
       id: '176',
@@ -13446,11 +13447,11 @@ export class SteampunkPropSystem {
       areaSqFt: 420,
     };
     const boardRes = this.setpieces.buildSharedClassroomChalkboard(
-      150.945,
+      150.95,
       foyerY,
-      1.772,
+      1.748,
       Math.PI,
-      2.08,
+      1.74,
       '1',
       foyerBoardRoom,
       group,
@@ -13458,7 +13459,249 @@ export class SteampunkPropSystem {
       false
     );
     if (Array.isArray(wallFixtures) && boardRes) {
-      wallFixtures.push({ x: 150.945, z: 1.772, nx: 0, nz: -1, halfSpan: boardRes.halfSpan, kind: 'corkboard' });
+      wallFixtures.push({ x: 150.95, z: 1.748, nx: 0, nz: -1, halfSpan: boardRes.halfSpan, kind: 'corkboard' });
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. DROPPED EVACUATION PAPERS TRAIL (BH 161D -> SUITE 161 -> BH 176 MAIN HALL)
+    //    Organic breadcrumb trail of seminar proofs, 21-cm graph plots & a spilled
+    //    manila dossier leading from the 161D Grad Lounge out into the Grand Atrium!
+    // -----------------------------------------------------------------------
+    {
+      const paperTrailGrp = new THREE.Group();
+      paperTrailGrp.name = 'gradLoungePaperTrail';
+
+      const makeSheetMat = (variant) => {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 332;
+        const ctx = c.getContext('2d');
+        if (ctx) {
+          const bgPalette = ['#f4ebd4', '#e8f1ea', '#efe3c6', '#dfc394'];
+          ctx.fillStyle = bgPalette[variant % 4];
+          ctx.fillRect(0, 0, 256, 332);
+          ctx.strokeStyle = 'rgba(72, 56, 38, 0.28)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(6, 6, 244, 320);
+
+          if (variant === 0) {
+            // Cream Seminar Proof Sheet with causal graph diagram
+            ctx.fillStyle = '#3b2c1e';
+            ctx.font = 'bold 12px Georgia, serif';
+            ctx.fillText('PHILOSOPHY · BH 161 SEMINAR', 20, 30, 216);
+            ctx.fillStyle = '#7f1d1d';
+            ctx.fillRect(20, 38, 216, 2);
+            ctx.strokeStyle = '#2c3e50';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(42, 62, 54, 30);
+            ctx.strokeRect(156, 62, 54, 30);
+            ctx.strokeRect(99, 114, 58, 30);
+            ctx.beginPath();
+            ctx.moveTo(96, 77);
+            ctx.lineTo(156, 77);
+            ctx.moveTo(72, 92);
+            ctx.lineTo(114, 114);
+            ctx.moveTo(180, 92);
+            ctx.lineTo(142, 114);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(42, 34, 26, 0.68)';
+            for (let r = 0; r < 8; r++) {
+              ctx.fillRect(22, 166 + r * 17, r % 3 === 2 ? 154 : 208, 2.5);
+            }
+            ctx.save();
+            ctx.translate(178, 294);
+            ctx.rotate(-0.16);
+            ctx.strokeStyle = 'rgba(158, 34, 28, 0.78)';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(-54, -14, 108, 24);
+            ctx.fillStyle = 'rgba(158, 34, 28, 0.82)';
+            ctx.font = 'bold 11px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('EVAC · BOX B', 0, 2, 98);
+            ctx.restore();
+          } else if (variant === 1) {
+            // Pale-green quadrille graph plot (21-cm drift curve)
+            ctx.strokeStyle = 'rgba(46, 125, 107, 0.22)';
+            ctx.lineWidth = 1;
+            for (let gx = 16; gx < 244; gx += 16) {
+              ctx.beginPath();
+              ctx.moveTo(gx, 16);
+              ctx.lineTo(gx, 316);
+              ctx.stroke();
+            }
+            for (let gy = 16; gy < 318; gy += 16) {
+              ctx.beginPath();
+              ctx.moveTo(16, gy);
+              ctx.lineTo(240, gy);
+              ctx.stroke();
+            }
+            ctx.fillStyle = '#1b4332';
+            ctx.font = 'bold 11px "Courier New", monospace';
+            ctx.fillText('21-CM HARMONIC · LOG 137', 22, 32, 210);
+            ctx.strokeStyle = '#1d3557';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            for (let px = 22; px <= 234; px += 4) {
+              const tNorm = (px - 22) / 212;
+              const py = 148 + Math.sin(tNorm * Math.PI * 5.5) * (42 * Math.exp(-tNorm * 0.7));
+              if (px === 22) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(29, 53, 87, 0.62)';
+            for (let r = 0; r < 4; r++) {
+              ctx.fillRect(24, 232 + r * 18, r === 3 ? 136 : 196, 2.5);
+            }
+          } else if (variant === 2) {
+            // Buff mimeographed evacuation manifest
+            ctx.fillStyle = '#2d241b';
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.fillText('DIETRICH TUG MANIFEST #3', 20, 32, 216);
+            ctx.fillStyle = '#4a3b2c';
+            ctx.fillRect(20, 40, 216, 2);
+            for (let r = 0; r < 10; r++) {
+              const ry = 64 + r * 24;
+              ctx.strokeStyle = 'rgba(64, 52, 38, 0.55)';
+              ctx.strokeRect(22, ry - 10, 12, 12);
+              if (r < 8) {
+                ctx.fillStyle = '#7f1d1d';
+                ctx.font = 'bold 13px sans-serif';
+                ctx.fillText('✓', 23, ry, 14);
+              }
+              ctx.fillStyle = 'rgba(48, 38, 28, 0.65)';
+              ctx.fillRect(44, ry - 5, r % 2 === 0 ? 182 : 154, 2.5);
+            }
+          } else {
+            // Manila field dossier jacket with crimson band
+            ctx.fillStyle = '#991b1b';
+            ctx.fillRect(16, 26, 224, 22);
+            ctx.fillStyle = '#fef3c7';
+            ctx.font = 'bold 12px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('SUITE 161 -> ATRIUM -> 219', 128, 42, 210);
+            ctx.textAlign = 'left';
+            ctx.strokeStyle = 'rgba(78, 52, 28, 0.48)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(26, 70, 204, 198);
+            ctx.fillStyle = 'rgba(78, 52, 28, 0.58)';
+            for (let r = 0; r < 6; r++) {
+              ctx.fillRect(40, 96 + r * 24, r === 5 ? 120 : 172, 3);
+            }
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.84,
+          metalness: 0.02,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        });
+      };
+
+      const sheetMats = [0, 1, 2, 3].map(makeSheetMat);
+      const sheetGeo = new THREE.PlaneGeometry(0.24, 0.31);
+      const folderGeo = new THREE.PlaneGeometry(0.30, 0.37);
+
+      // 16 verified walkable breadcrumbs: 161D couch -> east doorway -> north up 161 ->
+      // west along 161 cross-hall -> south out double glass doors -> 176 Grand East Atrium!
+      const trailClusters = [
+        { x: 147.85, z: -16.62, yaw: 0.42, v: 0, fan: false },
+        { x: 149.10, z: -16.36, yaw: -0.28, v: 1, fan: true },
+        { x: 150.22, z: -16.24, yaw: 0.16, v: 2, fan: false },
+        { x: 151.06, z: -15.65, yaw: 1.24, v: 0, fan: false },
+        { x: 151.18, z: -14.35, yaw: 1.68, v: 1, fan: true },
+        { x: 151.10, z: -12.95, yaw: 1.42, v: 2, fan: false },
+        { x: 151.16, z: -11.55, yaw: 1.85, v: 0, fan: false },
+        { x: 150.48, z: -10.78, yaw: 2.68, v: 1, fan: true },
+        { x: 149.25, z: -10.72, yaw: 2.95, v: 3, fan: true, isDossier: true },
+        { x: 148.02, z: -10.68, yaw: -2.72, v: 0, fan: false },
+        { x: 147.46, z: -9.55, yaw: -1.78, v: 2, fan: false },
+        { x: 147.36, z: -8.25, yaw: -1.46, v: 1, fan: true },
+        { x: 147.26, z: -7.05, yaw: -1.62, v: 0, fan: false },
+        { x: 147.18, z: -5.92, yaw: -1.35, v: 2, fan: true },
+        { x: 147.52, z: -4.82, yaw: -0.94, v: 1, fan: false },
+        { x: 148.18, z: -3.98, yaw: -0.68, v: 0, fan: true },
+      ];
+
+      for (let i = 0; i < trailClusters.length; i++) {
+        const cl = trailClusters[i];
+        const baseY = yAt(cl.x) + 0.019; // Proud above both parquet (+0.007) and quarry tile (+0.010)
+        if (cl.isDossier) {
+          const folderMesh = new THREE.Mesh(folderGeo, sheetMats[3]);
+          folderMesh.rotation.x = -Math.PI * 0.5;
+          folderMesh.rotation.z = cl.yaw;
+          folderMesh.position.set(cl.x, baseY, cl.z);
+          paperTrailGrp.add(folderMesh);
+
+          const s1 = new THREE.Mesh(sheetGeo, sheetMats[1]);
+          s1.rotation.x = -Math.PI * 0.5;
+          s1.rotation.z = cl.yaw + 0.36;
+          s1.position.set(cl.x - 0.14, baseY + 0.003, cl.z + 0.08);
+          const s2 = new THREE.Mesh(sheetGeo, sheetMats[0]);
+          s2.rotation.x = -Math.PI * 0.5;
+          s2.rotation.z = cl.yaw - 0.44;
+          s2.position.set(cl.x + 0.15, baseY + 0.005, cl.z - 0.06);
+          const brassClip = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.008, 0.018), this.mats.brass);
+          brassClip.position.set(cl.x - 0.04, baseY + 0.007, cl.z - 0.12);
+          brassClip.rotation.y = cl.yaw;
+          paperTrailGrp.add(s1, s2, brassClip);
+        } else {
+          const primary = new THREE.Mesh(sheetGeo, sheetMats[cl.v % 3]);
+          primary.rotation.x = -Math.PI * 0.5;
+          primary.rotation.z = cl.yaw;
+          primary.position.set(cl.x, baseY, cl.z);
+          paperTrailGrp.add(primary);
+
+          if (cl.fan) {
+            const second = new THREE.Mesh(sheetGeo, sheetMats[(cl.v + 1) % 3]);
+            second.rotation.x = -Math.PI * 0.5;
+            second.rotation.z = cl.yaw + (i % 2 === 0 ? 0.48 : -0.52);
+            second.position.set(
+              cl.x + (i % 2 === 0 ? 0.11 : -0.10),
+              baseY + 0.003,
+              cl.z + (i % 2 === 0 ? -0.08 : 0.09)
+            );
+            paperTrailGrp.add(second);
+          }
+        }
+      }
+
+      group.add(paperTrailGrp);
+
+      const spilledDossierNote = {
+        id: 'spilled_dossier_suite_161_trail',
+        from: 'Modal Epistemology Working Group (BH 161)',
+        to: 'Containment Review Desk · Suite 219 (Floor 2 West)',
+        date: 'Orbit 41,208 · 18m Before Final Tug Bell',
+        subject: 'BOX B SLIPPED LOOSE — Keep Heading South Into the Main Hall',
+        salutation: 'Margin Note (penciled across Folder 4):',
+        body: [
+          'The binder strap snapped at the corner outside 161J while we were hauling the 21-cm harmonic plots from the Graduate Lounge toward the Main Hall stairs. Leave the loose proofs — we only need the primary phase ledger before the Philosophy tug seals its hatch.',
+          'If anyone wakes late in 161D: follow the spilled sheets south through the glass doors into the East Atrium. You will hear the Bach receiver down the sloped corridor long before you reach the Rotunda.',
+        ],
+        signoff: '— K. K. & S. R. (BH 161)',
+        postscript: 'penciled at bottom edge: "p_137 = 773 — check whether the Sperry gyrostat in B50 drifts by the same phase angle."',
+        sourceTitle: 'Spilled from an evacuation crate mid-corridor in Suite 161 between the Grad Lounge and the Main Hall.',
+      };
+
+      interactables.push({
+        x: 149.25,
+        y: loungeY + 0.08,
+        z: -10.72,
+        radius: 1.95,
+        noInspect: true,
+        label: 'Read Spilled Seminar Dossier (Dropped in Evacuation)',
+        action: (sound, game) => {
+          sound?.playPageTurn?.() || sound?.playClockTick?.();
+          if (game && game.openLetterModal) {
+            game.openLetterModal(spilledDossierNote);
+          }
+          return '';
+        },
+      });
     }
 
     // Gentle living animations for mug steam, note halo & lectern lamp

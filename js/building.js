@@ -3791,36 +3791,55 @@ export class BuildingEngine {
   _getMariannaPlaqueMat() {
     if (this._mariannaPlaqueMat) return this._mariannaPlaqueMat;
     const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 320;
+    c.width = 384;
+    c.height = 480;
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#231b14';
-    ctx.fillRect(0, 0, 256, 320);
+    ctx.fillRect(0, 0, 384, 480);
     ctx.strokeStyle = '#cfa24e';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(8, 8, 240, 304);
+    ctx.lineWidth = 10;
+    ctx.strokeRect(12, 12, 360, 456);
     ctx.strokeStyle = '#9c7836';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(18, 18, 220, 284);
-    ctx.fillStyle = '#e6c57a';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 11px Georgia, serif';
-    ctx.fillText('MARIANNA BROWN DIETRICH COLLEGE', 128, 36);
-    // Gold-framed oval/rect portrait silhouette in upper center
-    ctx.strokeStyle = '#d4aa56';
     ctx.lineWidth = 3;
-    ctx.strokeRect(88, 48, 80, 96);
+    ctx.strokeRect(28, 28, 328, 424);
+
+    ctx.fillStyle = '#f2d48f';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px Georgia, serif';
+    ctx.fillText('MARIANNA BROWN DIETRICH', 192, 60, 296);
+    ctx.fillStyle = '#d9b872';
+    ctx.font = 'bold 11.5px Georgia, serif';
+    ctx.fillText('COLLEGE OF HUMANITIES & SOCIAL SCIENCES', 192, 82, 296);
+
+    // Gold-framed portrait medallion in upper center
+    ctx.strokeStyle = '#d4aa56';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(136, 100, 112, 134);
     ctx.fillStyle = '#6e532b';
-    ctx.beginPath(); ctx.arc(128, 82, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(128, 128, 28, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = '#f0d89c';
-    ctx.font = 'italic bold 13px Georgia, serif';
-    ctx.fillText('Marianna Brown Dietrich', 128, 164);
-    ctx.fillStyle = '#cbb68a';
-    ctx.font = '10px Georgia, serif';
-    for (let ln = 0; ln < 8; ln++) {
-      ctx.fillRect(34, 182 + ln * 13, ln === 7 ? 130 : 188, 3);
-    }
+    ctx.beginPath(); ctx.arc(192, 148, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(192, 214, 38, Math.PI, 0); ctx.fill();
+
+    ctx.fillStyle = '#f5dfa6';
+    ctx.font = 'italic bold 19px Georgia, serif';
+    ctx.fillText('Marianna Brown Dietrich', 192, 266, 296);
+    ctx.fillStyle = '#cfa968';
+    ctx.font = '13px Georgia, serif';
+    ctx.fillText('1906 – 1999', 192, 290, 296);
+
+    const lines = [
+      'Named in lasting tribute by her son,',
+      'William S. Dietrich II, whose historic',
+      '2011 endowment sustains inquiry across',
+      'philosophy, history, languages, psychology,',
+      'statistics, and decision sciences aboard',
+      'Baker–Porter Station.',
+    ];
+    ctx.fillStyle = '#dfd0b0';
+    ctx.font = '13.5px Georgia, serif';
+    lines.forEach((ln, idx) => {
+      ctx.fillText(ln, 192, 324 + idx * 21, 292);
+    });
+
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     this._mariannaPlaqueMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.45 });
@@ -3865,18 +3884,18 @@ export class BuildingEngine {
       }
       ctx.restore();
 
-      // Vertical bottom-to-top white serif campus banner typography
+      // Vertical bottom-to-top white serif campus banner typography (explicit maxWidth prevents any clipping!)
       ctx.save();
-      ctx.translate(92, 772);
+      ctx.translate(92, 764);
       ctx.rotate(-Math.PI * 0.5);
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left';
       if (kind === 'cmu') {
-        ctx.font = 'bold 34px Georgia, serif';
-        ctx.fillText('Carnegie Mellon University', 0, 0);
+        ctx.font = 'bold 31px Georgia, serif';
+        ctx.fillText('Carnegie Mellon University', 0, 0, 680);
       } else {
-        ctx.font = 'bold 24px Georgia, serif';
-        ctx.fillText('Dietrich College of Humanities and Social Sciences', 0, -4);
+        ctx.font = 'bold 21.5px Georgia, serif';
+        ctx.fillText('Dietrich College of Humanities and Social Sciences', 0, -4, 700);
       }
       ctx.restore();
     }
@@ -3903,17 +3922,19 @@ export class BuildingEngine {
       ctx.fillRect(0, 0, 512, 256);
       // Red Carnegie Mellon square emblem in top-right corner (Photo 4!)
       ctx.fillStyle = '#c41230';
-      ctx.fillRect(408, 0, 104, 96);
+      ctx.fillRect(396, 0, 116, 96);
       ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
       ctx.font = 'bold 14px "Helvetica Neue", Arial, sans-serif';
-      ctx.fillText('Carnegie', 418, 36);
-      ctx.fillText('Mellon', 418, 54);
-      ctx.fillText('University', 418, 72);
+      ctx.fillText('Carnegie', 454, 34, 100);
+      ctx.fillText('Mellon', 454, 53, 100);
+      ctx.fillText('University', 454, 72, 100);
+      ctx.textAlign = 'left';
 
       // Main "Baker Hall" & "4825 Frew St." lettering
       ctx.fillStyle = '#f8fafc';
       ctx.font = 'bold 42px "Helvetica Neue", Arial, sans-serif';
-      ctx.fillText('Baker Hall', 28, 152);
+      ctx.fillText('Baker Hall', 28, 152, 230);
       ctx.fillStyle = '#c41230';
       ctx.fillRect(262, 132, 34, 18);
       ctx.fillStyle = '#cbd5e1';
@@ -5092,27 +5113,28 @@ export class BuildingEngine {
       lightAnchors.push({ x: 144.0, y: y2(144.0) + 2.2, z: Z_MID, nx: -1, nz: 0 });
     }
 
-    // Marianna Brown Dietrich Gold/Bronze Plaque (north pier) & Bas-Relief Plaque (south pier, Photo 5!)
+    // Marianna Brown Dietrich Gold/Bronze Plaque (east half of north pier, x = 152.84) &
+    // Bas-Relief Plaque (east south pier edge 205, x = 153.02) — zero overlap with Directory & Chalkboard!
     {
-      const mp = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.08), this._getMariannaPlaqueMat());
-      mp.position.set(151.85, y1(151.85) + 1.66, Z_NORTH + 0.035);
+      const mp = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.96), this._getMariannaPlaqueMat());
+      mp.position.set(152.84, y1(152.84) + 1.66, Z_NORTH + 0.035);
       group.add(mp);
 
-      addGeo('darkBronzeMullion', makeOrientedBox(151.85, y1(151.85) + 1.66, Z_SOUTH - 0.03, 0.82, 1.04, 0.045, 0));
-      addGeo('brassTrim', makeOrientedBox(151.85, y1(151.85) + 1.72, Z_SOUTH - 0.058, 0.34, 0.42, 0.02, 0));
+      addGeo('darkBronzeMullion', makeOrientedBox(153.02, y1(153.02) + 1.66, 1.695, 0.72, 0.94, 0.045, -0.035));
+      addGeo('brassTrim', makeOrientedBox(153.02, y1(153.02) + 1.72, 1.665, 0.32, 0.40, 0.02, -0.035));
     }
 
     // Oak 3-Shelf "The Tartan" Newspaper Stand, Waiting Benches & Dark-Framed Glass Display Cases (Photos 1–5!)
     {
-      // Wooden Tartan newspaper stand beside Advising (x = 150.35, z = +1.34)
-      const tx = 150.35, tz = 1.34, ty = y1(tx);
-      addGeo('woodTrim', makeOrientedBox(tx, ty + 0.52, tz, 0.52, 1.04, 0.36, 0));
-      for (const sh of [0.28, 0.58, 0.86]) {
-        addGeo('brassTrim', makeOrientedBox(tx, ty + sh, tz - 0.02, 0.46, 0.025, 0.30, 0));
+      // Wooden Tartan newspaper stand on the bare pier just west of Advising (x = 143.92, z = +1.48)
+      const tx = 143.92, tz = 1.48, ty = y1(tx);
+      addGeo('woodTrim', makeOrientedBox(tx, ty + 0.48, tz, 0.48, 0.96, 0.34, 0));
+      for (const sh of [0.26, 0.54, 0.80]) {
+        addGeo('brassTrim', makeOrientedBox(tx, ty + sh, tz - 0.02, 0.42, 0.025, 0.28, 0));
       }
 
-      // Waiting benches along east & west piers (north & south walls, matching Photos 1–3!)
-      for (const [bx, bz] of [[151.85, Z_NORTH + 0.34], [151.95, Z_SOUTH - 0.34], [142.35, Z_NORTH + 0.34], [142.35, Z_SOUTH - 0.34]]) {
+      // Waiting benches positioned cleanly clear of the South Foyer Chalkboard (x = 153.02 on south east pier!)
+      for (const [bx, bz] of [[152.10, Z_NORTH + 0.34], [153.02, 1.38], [142.35, Z_NORTH + 0.34], [142.35, Z_SOUTH - 0.34]]) {
         const by = y1(bx);
         addGeo('woodTrim', makeOrientedBox(bx, by + 0.44, bz, 1.48, 0.055, 0.46, 0));
         for (const lxOff of [-0.58, 0.58]) {

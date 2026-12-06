@@ -663,6 +663,28 @@ props.setLiftFloor('porter_west', '1');
   if (!props.setpieces.sharedBoards.has('1:176') || !props.setpieces.sharedBoards.has('1:161D')) {
     throw new Error('Shared chalkboards 1:176 or 1:161D not registered in SetpieceBuilder.sharedBoards!');
   }
+  // Ensure East Foyer chalkboard (1:176) & Directory Board have generous clearance from Dietrich & Bas-Relief plaques!
+  if (foyerChalk.x + 0.87 > 152.60 || dirBoard.x + 0.57 > 152.40) {
+    throw new Error(`East Foyer wall overlap detected: chalk.x=${foyerChalk.x}, dir.x=${dirBoard.x}`);
+  }
+  // Verify dropped-papers breadcrumb trail leading from 161D Grad Lounge -> Suite 161 -> 176 Main Hall!
+  const paperTrailGrp = f1Props.group.getObjectByName('gradLoungePaperTrail');
+  const spilledDossier = f1Props.interactables.find(
+    (it) => it.label && it.label.includes('Spilled Seminar Dossier')
+  );
+  if (!paperTrailGrp || paperTrailGrp.children.length < 22 || !spilledDossier) {
+    throw new Error(
+      `Missing or incomplete gradLoungePaperTrail (${paperTrailGrp?.children?.length || 0} meshes, dossier=${Boolean(spilledDossier)})!`
+    );
+  }
+  for (const sheet of paperTrailGrp.children) {
+    const sx = sheet.position.x;
+    const sz = sheet.position.z;
+    const pChk = checkWalkableSegment('1', sx, sz, sx, sz, 0.14);
+    if (!pChk.ok) {
+      throw new Error(`Dropped paper mesh at (${sx.toFixed(2)}, ${sz.toFixed(2)}) clips wall/collider!`);
+    }
+  }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [
     [spawnX, spawnZ],
