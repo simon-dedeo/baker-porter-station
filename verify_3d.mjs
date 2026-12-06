@@ -496,6 +496,10 @@ const ghCommitsItem = f1Props.interactables.find((it) => it.label === 'Inspect G
 if (!ghCommitsItem || !ghCommitsItem.action(sound) || Math.abs(ghCommitsItem.x - 146.85) > 0.5 || Math.abs(ghCommitsItem.z - 5.685) > 0.5) {
   throw new Error('Missing or misplaced Floor 1 Room 160 GitHub Commit Revision Log panel!');
 }
+const ganeshaItem = f1Props.interactables.find((it) => it.label === 'Inspect Ganesha System Health Board (Live)');
+if (!ganeshaItem || !ganeshaItem.action(sound) || Math.abs(ganeshaItem.x - 90.60) > 0.5) {
+  throw new Error('Missing or misplaced Floor 1 Corridor Ganesha System Health board!');
+}
 // Verify Mezzanine B.5 Room B50 Sperry Attitude Gyrostat Minigame & trim_steady world effect
 {
   const fb5Props = props.buildFloorProps('B.5');

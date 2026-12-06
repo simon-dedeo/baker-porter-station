@@ -965,6 +965,10 @@ export class SteampunkPropSystem {
       // Wide brass & mahogany GitHub Commit Revision Panel mounted on the south wall facing the storefront entrance!
       this._buildGithubCommitsPanel(146.85, yAt(146.85), 5.685, Math.PI - 0.0065, group, animators, interactables);
 
+      // Further down the main Floor 1 Baker Hall corridor (west of Room 152 & swivel chair, south wall edge 230):
+      // Old-style dark phosphor System Health Display Board showing live ganesha.html SYSTEM diagnostics!
+      this._buildGaneshaSystemBoard(90.60, yAt(90.60), 0.305, Math.PI, group, animators, interactables);
+
       // Rideable Baker Hall downhill swivel office chair placed past the Riemann sculpture & rolling chalkboard on the open corridor run!
       this._buildRollingOfficeChair(113.5, yAt(113.5), -1.83, -Math.PI * 0.5, floorId, group, interactables);
     }
@@ -8796,6 +8800,471 @@ export class SteampunkPropSystem {
         if (sound?.playEvaPodTelemetry) sound.playEvaPodTelemetry();
         else sound.playClockTick?.();
         refreshCommits();
+        return lastSummary;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 1 Main Corridor (South Wall edge 230, x = 90.60, z = 0.305):
+   * Old-school dark phosphor / retro terminal diagnostic board displaying the live
+   * `ganesha.html` SYSTEM health card (Kernel, Uptime, MCE, ECC, NIC watchdog, emerge,
+   * OOM kills, Hardware/I/O errors, BMC event log, root SSD wear & CMOS battery),
+   * auto-updating every 5 minutes!
+   */
+  _buildGaneshaSystemBoard(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Vintage dark cast-iron rack housing + riveted brass corner trim (strict >= 16mm depth steps)
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.22, 0.056), this.mats.darkIron);
+    housing.position.set(0, 1.58, 0.028);
+    g.add(housing);
+
+    const brassRim = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.15, 0.022), this.mats.brass);
+    brassRim.position.set(0, 1.58, 0.058);
+    g.add(brassRim);
+
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.81, 1.11, 0.016), this.mats.darkIron);
+    bezel.position.set(0, 1.58, 0.070);
+    g.add(bezel);
+
+    const statusLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.009, 10, 8),
+      new THREE.MeshBasicMaterial({ color: '#4ade80' })
+    );
+    statusLed.position.set(0.36, 1.06, 0.082);
+    g.add(statusLed);
+
+    const W = 768;
+    const H = 1024;
+    let c;
+    let ctx = null;
+    if (typeof document !== 'undefined') {
+      c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      ctx = c.getContext('2d');
+    } else {
+      c = { width: W, height: H };
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+
+    const screenMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      emissive: '#ffffff',
+      emissiveMap: tex,
+      emissiveIntensity: 0.80,
+      roughness: 0.26,
+      metalness: 0.10,
+    });
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 1.013), screenMat);
+    screen.position.set(0, 1.58, 0.082);
+    g.add(screen);
+
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const fmtDur = (sec) => {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (d > 0) return `${d}d ${h}h`;
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m`;
+    };
+    const dateClock = (unixS) => {
+      if (!unixS) return '';
+      const dt = new Date(unixS * 1000);
+      if (Number.isNaN(dt.getTime())) return '';
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${dt.getDate()} ${MONTHS[dt.getMonth()]} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+    };
+    const dayMonth = (unixS) => {
+      if (!unixS) return '';
+      const dt = new Date(unixS * 1000);
+      if (Number.isNaN(dt.getTime())) return '';
+      return `${dt.getDate()} ${MONTHS[dt.getMonth()]}`;
+    };
+
+    const drawPill = (px, py, text, tone) => {
+      const palette = {
+        ok:   { stroke: '#3f7d58', fill: 'rgba(34, 92, 58, 0.28)', text: '#6ee7a0' },
+        warn: { stroke: '#926c2d', fill: 'rgba(120, 83, 24, 0.28)', text: '#fcd36d' },
+        bad:  { stroke: '#9b3e45', fill: 'rgba(127, 38, 46, 0.30)', text: '#fda4af' },
+        dim:  { stroke: '#475569', fill: 'rgba(51, 65, 85, 0.28)',   text: '#cbd5e1' },
+      }[tone || 'dim'];
+      ctx.font = 'bold 17px "Courier New", monospace';
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 26;
+      const ph = 28;
+      const r = 13;
+      const x0 = px;
+      const y0 = py - 20;
+      ctx.fillStyle = palette.fill;
+      ctx.strokeStyle = palette.stroke;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x0 + r, y0);
+      ctx.lineTo(x0 + pw - r, y0);
+      ctx.quadraticCurveTo(x0 + pw, y0, x0 + pw, y0 + r);
+      ctx.lineTo(x0 + pw, y0 + ph - r);
+      ctx.quadraticCurveTo(x0 + pw, y0 + ph, x0 + pw - r, y0 + ph);
+      ctx.lineTo(x0 + r, y0 + ph);
+      ctx.quadraticCurveTo(x0, y0 + ph, x0, y0 + ph - r);
+      ctx.lineTo(x0, y0 + r);
+      ctx.quadraticCurveTo(x0, y0, x0 + r, y0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = palette.text;
+      ctx.textAlign = 'left';
+      ctx.fillText(text, x0 + 13, py);
+      return pw;
+    };
+
+    let lastDoc = null;
+    let lastSummary = 'GANESHA SYSTEM HEALTH (LIVE) — Connecting to ganesha.lan.cmu.edu diagnostics…';
+
+    const renderSystemCard = (d, statusNote = '') => {
+      if (!ctx) return;
+      // Old-school dark slate phosphor background + subtle horizontal CRT scanlines
+      ctx.fillStyle = '#0c1016';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.016)';
+      for (let sy = 0; sy < H; sy += 4) {
+        ctx.fillRect(0, sy, W, 1);
+      }
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(14, 14, W - 28, H - 28);
+
+      const h = d?.health || {};
+      const mce = h.mce || {};
+      const wd = h.watchdog || {};
+      const em = h.emerge || {};
+      const sv = h.services || {};
+      const ev = d?.events || {};
+
+      let sinceEm = '';
+      if (em.world && em.world.t) {
+        const d0 = new Date(em.world.t * 1000);
+        const d1 = new Date();
+        d0.setHours(0, 0, 0, 0);
+        d1.setHours(0, 0, 0, 0);
+        const days = Math.round((d1 - d0) / 86400000);
+        sinceEm = days <= 0 ? 'today' : (days === 1 ? 'yesterday' : `${days} days ago`);
+      }
+
+      // Top header: SYSTEM ... 23 services up · updated yesterday
+      ctx.fillStyle = '#7c8a9e';
+      ctx.font = 'bold 19px "Courier New", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('S Y S T E M  ·  G A N E S H A', 30, 52);
+
+      const hdrRight = (sv.started !== undefined ? `${sv.started} services up` : '') +
+        (sinceEm ? ` · updated ${sinceEm}` : '');
+      ctx.fillStyle = '#8b9bb0';
+      ctx.font = '17px "Courier New", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(hdrRight || 'ganesha.lan.cmu.edu', W - 30, 52);
+      ctx.textAlign = 'left';
+
+      if (!d || !d.ok) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '20px "Courier New", monospace';
+        ctx.fillText(statusNote || 'AWAITING GANESHA TELEMETRY…', 30, 128);
+        tex.needsUpdate = true;
+        return;
+      }
+
+      let cy = 96;
+      const drawRule = () => {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(28, cy);
+        ctx.lineTo(W - 28, cy);
+        ctx.stroke();
+      };
+
+      const drawKey = (label, ry) => {
+        ctx.fillStyle = '#9aa8bc';
+        ctx.font = '19px "Courier New", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, 30, ry);
+      };
+
+      // 1. Kernel
+      drawKey('Kernel', cy);
+      ctx.font = '18px "Courier New", monospace';
+      ctx.fillStyle = '#7c8a9e';
+      ctx.textAlign = 'right';
+      ctx.fillText('Gentoo · OpenRC', W - 30, cy);
+      const goW = ctx.measureText('Gentoo · OpenRC  ').width;
+      ctx.fillStyle = '#e6edf6';
+      ctx.font = 'bold 19px "Courier New", monospace';
+      ctx.fillText(String(d.kernel || '—'), W - 30 - goW, cy);
+      ctx.textAlign = 'left';
+      cy += 22; drawRule(); cy += 36;
+
+      // 2. Uptime
+      drawKey('Uptime', cy);
+      ctx.fillStyle = '#e6edf6';
+      ctx.font = 'bold 20px "Courier New", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtDur(d.uptime_s), W - 30, cy);
+      ctx.textAlign = 'left';
+      cy += 22; drawRule(); cy += 38;
+
+      // 3. Machine-check exceptions
+      drawKey('Machine-check exceptions', cy);
+      const mTone = mce.n_7d ? 'bad' : (mce.n_30d ? 'warn' : 'ok');
+      const mPillTxt = `${mce.n_30d || 0} in 30d`;
+      const mSub1 = `${mce.total || 0} since boot`;
+      const mSub2 = mce.last ? `last ${dateClock(mce.last)}` : '';
+      ctx.font = '17px "Courier New", monospace';
+      const mRightW = ctx.measureText('  ' + mSub1).width;
+      const mPillW = ctx.measureText(mPillTxt).width + 26;
+      drawPill(W - 30 - mRightW - mPillW, cy, mPillTxt, mTone);
+      ctx.fillStyle = '#7c8a9e';
+      ctx.font = '17px "Courier New", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(mSub1, W - 30, cy);
+      if (mSub2) {
+        cy += 28;
+        ctx.fillText(mSub2, W - 30, cy);
+      }
+      ctx.textAlign = 'left';
+      cy += 22; drawRule(); cy += 38;
+
+      // 4. ECC memory
+      drawKey('ECC memory', cy);
+      const eccTxt = mce.memory_errors === true ? 'errors logged' : 'no errors';
+      const eccTone = mce.memory_errors === true ? 'bad' : 'ok';
+      const eccSub = h.ecc_sensors_ok ? `${h.ecc_sensors_ok} BMC sensors ok` : '';
+      ctx.font = '17px "Courier New", monospace';
+      const eccSubW = eccSub ? ctx.measureText('  ' + eccSub).width : 0;
+      const eccPW = ctx.measureText(eccTxt).width + 26;
+      drawPill(W - 30 - eccSubW - eccPW, cy, eccTxt, eccTone);
+      if (eccSub) {
+        ctx.fillStyle = '#7c8a9e';
+        ctx.font = '17px "Courier New", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(eccSub, W - 30, cy);
+        ctx.textAlign = 'left';
+      }
+      cy += 22; drawRule(); cy += 38;
+
+      // 5. NIC watchdog
+      drawKey('NIC watchdog', cy);
+      const wdCnt = wd.recoveries_30d || 0;
+      const wdTxt = `${wdCnt} ${wdCnt === 1 ? 'recovery' : 'recoveries'} / 30d`;
+      const wdTone = wd.recoveries_7d ? 'warn' : 'ok';
+      ctx.font = 'bold 17px "Courier New", monospace';
+      const wdPW = ctx.measureText(wdTxt).width + 26;
+      const wdEvt = wd.last_event ? `${String(wd.last_event.msg || '').split(':')[0].toLowerCase()} · ${dateClock(wd.last_event.t)}` : '';
+      drawPill(W - 30 - wdPW, cy, wdTxt, wdTone);
+      if (wdEvt) {
+        cy += 28;
+        ctx.fillStyle = '#7c8a9e';
+        ctx.font = '17px "Courier New", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(wdEvt, W - 30, cy);
+        ctx.textAlign = 'left';
+      }
+      cy += 22; drawRule(); cy += 38;
+
+      // 6. Last emerge update
+      drawKey('Last emerge update', cy);
+      if (em.world) {
+        const w = em.world;
+        const emTone = w.ok === true ? 'ok' : (w.ok === false ? 'bad' : 'warn');
+        const emBadge = w.ok === true ? 'ok' : (w.ok === false ? 'failed' : 'running');
+        const pw = drawPill(W - 30 - (ctx.measureText(emBadge).width + 26), cy, emBadge, emTone);
+        ctx.fillStyle = '#e6edf6';
+        ctx.font = 'bold 19px "Courier New", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(sinceEm, W - 30 - pw - 12, cy);
+        const emLine2 = `${dateClock(w.t)} · ${w.merged || 0} packages` + (w.done ? ` · took ${fmtDur(w.done - w.t)}` : '');
+        cy += 28;
+        ctx.fillStyle = '#7c8a9e';
+        ctx.font = '17px "Courier New", monospace';
+        ctx.fillText(emLine2, W - 30, cy);
+        ctx.textAlign = 'left';
+      }
+      cy += 22; drawRule(); cy += 38;
+
+      // 7. Out-of-memory kills
+      const oom = ev.oom || {};
+      const sinceDay = ev.since ? dayMonth(ev.since) : 'boot';
+      drawKey('Out-of-memory kills', cy);
+      const oomN = oom.n || 0;
+      const oomTone = oom.n_24h ? 'bad' : (oomN > 0 ? 'warn' : 'ok');
+      const oomTxt = `${oomN} since ${sinceDay}`;
+      ctx.font = 'bold 17px "Courier New", monospace';
+      const oomPW = ctx.measureText(oomTxt).width + 26;
+      drawPill(W - 30 - oomPW, cy, oomTxt, oomTone);
+      if (Array.isArray(oom.recent) && oom.recent[0]) {
+        const r0 = oom.recent[0];
+        const mb = r0.rss ? `${Math.round(r0.rss / 1048576)} MB` : '';
+        const l1 = `last ${dateClock(r0.t)} · ${r0.comm || 'proc'}${mb ? ' at ' + mb : ''}`;
+        const l2 = `${r0.where ? 'in ' + r0.where : ''}${r0.user ? ' · ' + r0.user : ''}`.trim();
+        ctx.fillStyle = '#7c8a9e';
+        ctx.font = '16px "Courier New", monospace';
+        ctx.textAlign = 'right';
+        cy += 27; ctx.fillText(l1, W - 30, cy);
+        if (l2) { cy += 24; ctx.fillText(l2, W - 30, cy); }
+        ctx.textAlign = 'left';
+      }
+      cy += 22; drawRule(); cy += 38;
+
+      // 8. Hardware / I/O errors
+      const ioErr = ev.err || {};
+      drawKey('Hardware / I/O errors', cy);
+      const errN = ioErr.n || 0;
+      const errTone = ioErr.n_24h ? 'bad' : (errN > 0 ? 'warn' : 'ok');
+      const errTxt = `${errN} since ${sinceDay}`;
+      ctx.font = 'bold 17px "Courier New", monospace';
+      const errPW = ctx.measureText(errTxt).width + 26;
+      drawPill(W - 30 - errPW, cy, errTxt, errTone);
+      if (Array.isArray(ioErr.recent) && ioErr.recent[0]) {
+        cy += 27;
+        ctx.fillStyle = '#7c8a9e';
+        ctx.font = '17px "Courier New", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(dateClock(ioErr.recent[0].t), W - 30, cy);
+        ctx.textAlign = 'left';
+      }
+      cy += 22; drawRule(); cy += 38;
+
+      // 9. BMC event log
+      const sel = h.sel || {};
+      drawKey('BMC event log', cy);
+      const selTxt = `${sel.entries ?? '—'} entries`;
+      const selSub = sel.pct !== undefined ? `${sel.pct}% full` : '';
+      ctx.font = '17px "Courier New", monospace';
+      const selSubW = selSub ? ctx.measureText('  ' + selSub).width : 0;
+      const selPW = ctx.measureText(selTxt).width + 26;
+      drawPill(W - 30 - selSubW - selPW, cy, selTxt, sel.overflow ? 'bad' : 'dim');
+      if (selSub) {
+        ctx.fillStyle = '#7c8a9e';
+        ctx.font = '17px "Courier New", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(selSub, W - 30, cy);
+        ctx.textAlign = 'left';
+      }
+      cy += 22; drawRule(); cy += 38;
+
+      // 10. root SSD wear
+      const ssd = (d.disk || []).find((k) => k.wear_pct !== null && k.wear_pct !== undefined);
+      if (ssd) {
+        const ssdLbl = `${String(ssd.label || 'root').split(' · ')[0]} SSD wear`;
+        drawKey(ssdLbl, cy);
+        const wTxt = `${ssd.wear_pct}% of rated life used`;
+        const wTone = ssd.wear_pct >= 90 ? 'bad' : (ssd.wear_pct >= 70 ? 'warn' : 'dim');
+        ctx.font = 'bold 17px "Courier New", monospace';
+        const wPW = ctx.measureText(wTxt).width + 26;
+        drawPill(W - 30 - wPW, cy, wTxt, wTone);
+        if (ssd.hours) {
+          cy += 27;
+          ctx.fillStyle = '#7c8a9e';
+          ctx.font = '17px "Courier New", monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${(ssd.hours / 24 / 365.25).toFixed(1)} years powered on`, W - 30, cy);
+          ctx.textAlign = 'left';
+        }
+        cy += 22; drawRule(); cy += 38;
+      }
+
+      // 11. CMOS battery
+      const vbat = ((d.ipmi || {}).volts || []).find((v) => v.n === 'VBAT');
+      if (vbat && typeof vbat.v === 'number') {
+        drawKey('CMOS battery', cy);
+        const vbTxt = `${vbat.v.toFixed(2)} V`;
+        const vbTone = vbat.v < 2.5 ? 'bad' : (vbat.v < 2.8 ? 'warn' : 'ok');
+        const vbSub = '3.0 V cell';
+        ctx.font = '17px "Courier New", monospace';
+        const vbSubW = ctx.measureText('  ' + vbSub).width;
+        const vbPW = ctx.measureText(vbTxt).width + 26;
+        drawPill(W - 30 - vbSubW - vbPW, cy, vbTxt, vbTone);
+        ctx.fillStyle = '#7c8a9e';
+        ctx.font = '17px "Courier New", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(vbSub, W - 30, cy);
+        ctx.textAlign = 'left';
+      }
+
+      // Footer
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 14px "Courier New", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('SRC: proofsandreasons.io/ganesha.html · POLL: 5 MIN', 30, H - 26);
+
+      tex.needsUpdate = true;
+    };
+
+    renderSystemCard(null, 'CONNECTING TO GANESHA SYSTEM MONITOR…');
+
+    const refreshGanesha = async () => {
+      if (typeof fetch !== 'function') return;
+      let doc = null;
+      try {
+        const res = await fetch('ganesha', { cache: 'no-store' });
+        if (res.ok) doc = await res.json();
+      } catch (_) {}
+      if (!doc || !doc.ok) {
+        try {
+          const res2 = await fetch('https://photos.proofsandreasons.io/ganesha/metrics.json', { cache: 'no-store' });
+          if (res2.ok) {
+            const raw = await res2.json();
+            if (raw) doc = { ...raw, ok: true };
+          }
+        } catch (_) {}
+      }
+      if (doc && doc.ok) {
+        lastDoc = doc;
+        renderSystemCard(doc);
+        const up = fmtDur(doc.uptime_s);
+        const svUp = doc.health?.services?.started ?? '—';
+        const vbat = ((doc.ipmi || {}).volts || []).find((v) => v.n === 'VBAT');
+        lastSummary = `GANESHA SYSTEM HEALTH (LIVE · 5-MIN POLL) — Kernel ${doc.kernel || '—'} · Uptime ${up} · ${svUp} services up · ECC ok · CMOS ${vbat ? vbat.v.toFixed(2) + ' V' : 'ok'}.`;
+      } else if (!lastDoc) {
+        renderSystemCard(null, 'SYSTEM TELEMETRY STANDBY · RETRYING EVERY 5 MIN');
+      }
+    };
+
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      refreshGanesha();
+      if (!this._ganeshaTimer) {
+        this._ganeshaTimer = setInterval(refreshGanesha, 5 * 60 * 1000);
+      }
+    }
+
+    animators.push((t) => {
+      statusLed.scale.setScalar(0.92 + 0.14 * Math.sin(t * 2.4));
+    });
+
+    interactables.push({
+      x, y: y + 1.58, z, radius: 2.6,
+      inspectObj: g,
+      label: 'Inspect Ganesha System Health Board (Live)',
+      customInspect: {
+        dist: 1.18,
+        kicker: 'GANESHA.LAN.CMU.EDU · SYSTEM HEALTH (5-MIN REFRESH)',
+        title: 'Ganesha Host Hardware & Kernel Diagnostics',
+        operateLabel: 'Refresh Diagnostics [Space]',
+      },
+      action: (sound) => {
+        if (sound?.playEvaPodTelemetry) sound.playEvaPodTelemetry();
+        else sound.playClockTick?.();
+        refreshGanesha();
         return lastSummary;
       },
     });

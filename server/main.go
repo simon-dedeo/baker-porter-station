@@ -464,6 +464,10 @@ type Hub struct {
 	ghBody  []byte
 	ghAt    time.Time
 
+	gnMu    sync.Mutex
+	gnBody  []byte
+	gnAt    time.Time
+
 	peakOnline atomic.Int64
 	lastTickUs atomic.Int64
 	totalMsgs  atomic.Uint64
@@ -2780,6 +2784,69 @@ func (h *Hub) handleCommits(w http.ResponseWriter, _ *http.Request) {
 	_, _ = w.Write(encoded)
 }
 
+func (h *Hub) handleGanesha(w http.ResponseWriter, _ *http.Request) {
+	h.gnMu.Lock()
+	if len(h.gnBody) > 0 && time.Since(h.gnAt) < 5*time.Minute {
+		cached := h.gnBody
+		h.gnMu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=60")
+		_, _ = w.Write(cached)
+		return
+	}
+	stale := h.gnBody
+	h.gnMu.Unlock()
+
+	var doc map[string]any
+	if raw, err := os.ReadFile("/data/www/ganesha/metrics.json"); err == nil && len(raw) > 0 {
+		_ = json.Unmarshal(raw, &doc)
+	}
+	if doc == nil {
+		hc := &http.Client{Timeout: 6 * time.Second}
+		if resp, err := hc.Get("https://photos.proofsandreasons.io/ganesha/metrics.json"); err == nil {
+			defer resp.Body.Close()
+			if resp.StatusCode == http.StatusOK {
+				if raw, err := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024)); err == nil {
+					_ = json.Unmarshal(raw, &doc)
+				}
+			}
+		}
+	}
+
+	if doc == nil && len(stale) > 0 {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "public, max-age=30")
+		_, _ = w.Write(stale)
+		return
+	}
+
+	summary := map[string]any{
+		"ok":       doc != nil,
+		"fetchedS": time.Now().Unix(),
+	}
+	if doc != nil {
+		for _, k := range []string{"host", "fqdn", "kernel", "ts", "iso", "uptime_s", "health", "events", "disk", "ipmi"} {
+			if v, exists := doc[k]; exists {
+				summary[k] = v
+			}
+		}
+	}
+
+	encoded, err := json.Marshal(summary)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	if doc != nil {
+		h.gnMu.Lock()
+		h.gnBody = encoded
+		h.gnAt = time.Now()
+		h.gnMu.Unlock()
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=60")
+	_, _ = w.Write(encoded)
+}
 func (h *Hub) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
@@ -2852,6 +2919,8 @@ func main() {
 	mux.HandleFunc("/baker-porter/akdeniz", hub.handleAkdeniz)
 	mux.HandleFunc("/commits", hub.handleCommits)
 	mux.HandleFunc("/baker-porter/commits", hub.handleCommits)
+	mux.HandleFunc("/ganesha", hub.handleGanesha)
+	mux.HandleFunc("/baker-porter/ganesha", hub.handleGanesha)
 
 	srv := &http.Server{
 		Addr:              addr,
