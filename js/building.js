@@ -1641,29 +1641,44 @@ export class BuildingEngine {
                 wallMat,
                 makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + roomH, ex, ez, yAt(te), yAt(te) + roomH, inx, inz, 0.26, 1.0 / roomH)
               );
-              rawColliders.push({ x1: sx, z1: sz, x2: ex, z2: ez, nx: inx, nz: inz, isExt: false });
 
-              // Clad any unflagged courtyard/lightwell/outer wall segment on its exterior side with Hornbostel brick & stone cornices!
+              // Clad any unflagged courtyard/lightwell/outer wall segment on its exterior side with Hornbostel brick & stone cornices,
+              // and mark exposed runs as isExt:true so interior doorway carving can NEVER punch through an exterior/courtyard wall!
               if (!isBakerFoyer1 && (sp.e - sp.s) >= 0.08) {
                 const outNx = -inx;
                 const outNz = -inz;
                 const outTopH = roomH + 0.19;
                 const expRuns = this._extractExposedRuns(flObj, room, sx, sz, ex, ez, outNx, outNz);
-                for (const er of expRuns) {
-                  if (!er.exposed) continue;
-                  const ey0 = baseY + this.getSlopeY(er.x1);
-                  const ey1 = baseY + this.getSlopeY(er.x2);
-                  addGeo(
-                    'exteriorBrickWall',
-                    makeSlopedQuad(
-                      er.x1 + outNx * 0.03, er.z1 + outNz * 0.03, ey0 - 0.18, ey0 + outTopH,
-                      er.x2 + outNx * 0.03, er.z2 + outNz * 0.03, ey1 - 0.18, ey1 + outTopH,
-                      outNx, outNz, 0.35, 0.35
-                    )
-                  );
-                  emitActiveStoryBeltCourses(er.x1, er.z1, er.x2, er.z2, outNx, outNz, outTopH);
-                  pushFacadeSeg(er.x1, er.z1, er.x2, er.z2, outNx, outNz, outTopH, false);
+                if (expRuns.length > 0) {
+                  for (const er of expRuns) {
+                    rawColliders.push({
+                      x1: er.x1,
+                      z1: er.z1,
+                      x2: er.x2,
+                      z2: er.z2,
+                      nx: inx,
+                      nz: inz,
+                      isExt: Boolean(er.exposed),
+                    });
+                    if (!er.exposed) continue;
+                    const ey0 = baseY + this.getSlopeY(er.x1);
+                    const ey1 = baseY + this.getSlopeY(er.x2);
+                    addGeo(
+                      'exteriorBrickWall',
+                      makeSlopedQuad(
+                        er.x1 + outNx * 0.03, er.z1 + outNz * 0.03, ey0 - 0.18, ey0 + outTopH,
+                        er.x2 + outNx * 0.03, er.z2 + outNz * 0.03, ey1 - 0.18, ey1 + outTopH,
+                        outNx, outNz, 0.35, 0.35
+                      )
+                    );
+                    emitActiveStoryBeltCourses(er.x1, er.z1, er.x2, er.z2, outNx, outNz, outTopH);
+                    pushFacadeSeg(er.x1, er.z1, er.x2, er.z2, outNx, outNz, outTopH, false);
+                  }
+                } else {
+                  rawColliders.push({ x1: sx, z1: sz, x2: ex, z2: ez, nx: inx, nz: inz, isExt: false });
                 }
+              } else {
+                rawColliders.push({ x1: sx, z1: sz, x2: ex, z2: ez, nx: inx, nz: inz, isExt: false });
               }
 
               // Periodically anchor corridor sconces, structural pilasters, cork bulletin boards & CMU club posters
@@ -1751,7 +1766,7 @@ export class BuildingEngine {
                 const halfCav = sp.perpDist * 0.5;
                 const tx = mx + edge.nx * halfCav;
                 const tz = mz + edge.nz * halfCav;
-                doorPassages.push({ x: tx, z: tz, dx, dz, nx: edge.nx, nz: edge.nz, hw: ow * 0.5 + 0.06, hd: Math.max(0.72, halfCav + 0.46) });
+                doorPassages.push({ x: tx, z: tz, dx, dz, nx: edge.nx, nz: edge.nz, hw: ow * 0.5 + 0.06, hd: Math.max(0.32, halfCav + 0.22), halfCav });
                 const dKey = `sm_${Math.round(tx * 2)}_${Math.round(tz * 2)}`;
                 if (!doorDedup.has(dKey)) {
                   doorDedup.add(dKey);
@@ -1829,8 +1844,8 @@ export class BuildingEngine {
               const tx = mx + edge.nx * halfCav;
               const tz = mz + edge.nz * halfCav;
               const passHalfW = Math.max(0.40, ow * 0.5 + 0.02);
-              const passHalfD = Math.max(0.72, halfCav + 0.46);
-              doorPassages.push({ x: tx, z: tz, dx, dz, nx: edge.nx, nz: edge.nz, hw: passHalfW, hd: passHalfD });
+              const passHalfD = Math.max(0.32, halfCav + 0.22);
+              doorPassages.push({ x: tx, z: tz, dx, dz, nx: edge.nx, nz: edge.nz, hw: passHalfW, hd: passHalfD, halfCav });
 
               // Deduplicate physical door frames/leafs across paired walls at the tunnel midpoint
               const dKey = `${Math.round(tx * 1.1)}_${Math.round(tz * 1.1)}`;
@@ -4208,6 +4223,11 @@ export class BuildingEngine {
     if (!doorPassages || doorPassages.length === 0) return rawColliders;
     const out = [];
     for (const c of rawColliders) {
+      // Never carve holes in exterior or exposed courtyard perimeter walls!
+      if (c.isExt) {
+        if (Math.hypot(c.x2 - c.x1, c.z2 - c.z1) > 0.02) out.push(c);
+        continue;
+      }
       const cMinX = Math.min(c.x1, c.x2);
       const cMaxX = Math.max(c.x1, c.x2);
       const cMinZ = Math.min(c.z1, c.z2);
@@ -4217,12 +4237,9 @@ export class BuildingEngine {
         const p = doorPassages[i];
         const r = p.hw + p.hd + 0.2;
         if (cMaxX < p.x - r || cMinX > p.x + r || cMaxZ < p.z - r || cMinZ > p.z + r) continue;
-        // Trim any stray courtyard-corner tip on exterior-flagged segments if it pokes directly into an interior doorway throat
-        const hwUse = c.isExt ? 0.38 : p.hw;
-        const hdUse = c.isExt ? 0.56 : p.hd;
         const next = [];
         for (let s = 0; s < segs.length; s++) {
-          const pieces = this._clipSegOutsideBox(segs[s], p, hwUse, hdUse);
+          const pieces = this._clipSegOutsideBox(segs[s], p, p.hw, p.hd);
           for (let k = 0; k < pieces.length; k++) next.push(pieces[k]);
         }
         segs = next;
@@ -4231,6 +4248,48 @@ export class BuildingEngine {
       for (const sg of segs) {
         if (Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) > 0.02) {
           out.push(sg);
+        }
+      }
+    }
+
+    // Seal the left & right side jambs of every doorway tunnel across inter-room wall cavities
+    // so players can NEVER turn sideways inside a doorway threshold and walk through hollow wall space!
+    const jambDedup = new Set();
+    for (let i = 0; i < doorPassages.length; i++) {
+      const p = doorPassages[i];
+      const halfDepth = Math.max(0.14, (p.halfCav || 0.12) + 0.08);
+      for (const side of [-1, 1]) {
+        const jx = p.x + p.dx * (side * p.hw);
+        const jz = p.z + p.dz * (side * p.hw);
+        const dKey = `${Math.round(jx * 12)}_${Math.round(jz * 12)}`;
+        if (jambDedup.has(dKey)) continue;
+        jambDedup.add(dKey);
+        let jSegs = [
+          {
+            x1: jx - p.nx * halfDepth,
+            z1: jz - p.nz * halfDepth,
+            x2: jx + p.nx * halfDepth,
+            z2: jz + p.nz * halfDepth,
+            nx: -side * p.dx,
+            nz: -side * p.dz,
+            isExt: false,
+          },
+        ];
+        // Clip against overlapping sibling passages (e.g., wide seamless multi-panel spans) so wide openings stay clear
+        for (let j = 0; j < doorPassages.length; j++) {
+          if (j === i) continue;
+          const q = doorPassages[j];
+          if (Math.hypot(q.x - p.x, q.z - p.z) < 0.18 && Math.abs(q.hw - p.hw) < 0.12) continue;
+          const next = [];
+          for (let s = 0; s < jSegs.length; s++) {
+            const pieces = this._clipSegOutsideBox(jSegs[s], q, Math.max(0.05, q.hw - 0.03), q.hd);
+            for (let k = 0; k < pieces.length; k++) next.push(pieces[k]);
+          }
+          jSegs = next;
+          if (jSegs.length === 0) break;
+        }
+        for (const sg of jSegs) {
+          if (Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) > 0.02) out.push(sg);
         }
       }
     }
@@ -4339,10 +4398,16 @@ export class BuildingEngine {
 
     const W = 512;
     const H = 224;
+    const lowMem =
+      typeof window !== 'undefined' &&
+      ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+        Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 520);
+    const scale = lowMem ? 0.375 : 0.5;
     const c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
+    c.width = Math.round(W * scale);
+    c.height = Math.round(H * scale);
     const ctx = c.getContext('2d');
+    ctx.scale(scale, scale);
 
     const dl = dept.toLowerCase();
     const isSciEng =

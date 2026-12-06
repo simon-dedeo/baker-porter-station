@@ -266,13 +266,19 @@ export function createSetpieceTextures() {
     'alienist_mindmap',
     'grand_unified_station_slate',
   ];
-  const customArt = {};
-  for (const name of artNames) {
-    const t = loader.load(`assets/art/${name}.jpg?v=77`);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    customArt[name] = t;
-  }
+  const artSet = new Set(artNames);
+  const customArtCache = {};
+  const customArt = new Proxy(customArtCache, {
+    get(target, prop) {
+      if (typeof prop !== 'string' || prop in target) return target[prop];
+      if (!artSet.has(prop)) return undefined;
+      const t = loader.load(`assets/art/${prop}.jpg?v=77`);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      target[prop] = t;
+      return t;
+    },
+  });
 
   // Dusty green-black university chalkboard textures (3 distinct variants!)
   function makeChalkboard(variant) {
@@ -445,12 +451,17 @@ export class SetpieceBuilder {
     this._wireBasketGeo = new THREE.CylinderGeometry(0.145, 0.105, 0.29, 10, 2, true);
     this._blueprintTubeGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.72, 10);
 
-    this.artMats = Object.fromEntries(
-      Object.entries(setTex.customArt).map(([k, tex]) => [
-        k,
-        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.04 }),
-      ])
-    );
+    const artMatCache = {};
+    this.artMats = new Proxy(artMatCache, {
+      get(target, prop) {
+        if (typeof prop !== 'string' || prop in target) return target[prop];
+        const tex = setTex.customArt[prop];
+        if (!tex) return undefined;
+        const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.04 });
+        target[prop] = m;
+        return m;
+      },
+    });
     this.chalkMats = setTex.chalkboards.map(
       (tex) => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.90, metalness: 0.02 })
     );
@@ -737,8 +748,12 @@ export class SetpieceBuilder {
 
     let rec = this.sharedBoards.get(boardId);
     if (!rec) {
-      const W = 1024;
-      const H = 576;
+      const lowMem =
+        typeof window !== 'undefined' &&
+        ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+          Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 520);
+      const W = lowMem ? 512 : 1024;
+      const H = lowMem ? 288 : 576;
       const canvas = makeCanvas(W, H);
       const ctx = canvas.getContext('2d');
       const ops = this.collabStore ? this.collabStore.getBoardOps(boardId) : [];

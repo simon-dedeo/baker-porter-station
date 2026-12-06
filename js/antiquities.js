@@ -3,13 +3,48 @@
 // Projector-less Standalone Screens, and Dropped Correspondence Letters.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { makeProjectionScreenTexture } from './media.js?v=86';
+import { makeProjectionScreenTexture } from './media.js?v=108';
 
-function makeCanvas(w, h) {
+const LOW_MEM_ANTIQ =
+  typeof window !== 'undefined' &&
+  ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+    Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 520);
+
+function makeCanvas(w, h, raw = false) {
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  const scale = !raw && LOW_MEM_ANTIQ ? 0.5 : 1.0;
+  c.width = Math.max(64, Math.round(w * scale));
+  c.height = Math.max(64, Math.round(h * scale));
+  if (scale !== 1.0) {
+    const origGetCtx = c.getContext.bind(c);
+    let scaled = false;
+    c.getContext = (type, opts) => {
+      const ctx = origGetCtx(type, opts);
+      if (type === '2d' && ctx && !scaled) {
+        scaled = true;
+        ctx.scale(c.width / w, c.height / h);
+      }
+      return ctx;
+    };
+  }
   return c;
+}
+
+function lazyArray(count, factory) {
+  const arr = new Array(count);
+  return new Proxy(arr, {
+    get(target, prop) {
+      if (prop === 'length') return count;
+      if (typeof prop === 'string') {
+        const idx = Number(prop);
+        if (Number.isInteger(idx) && idx >= 0 && idx < count) {
+          if (target[idx] === undefined) target[idx] = factory(idx);
+          return target[idx];
+        }
+      }
+      return Reflect.get(target, prop);
+    },
+  });
 }
 
 // =========================================================================
@@ -3009,8 +3044,8 @@ function makePET2001ScreenTexture(prog = 0) {
 }
 
 function makeChladniSandTexture(mode = 0) {
-  const S = 320;
-  const c = makeCanvas(S, S);
+  const S = LOW_MEM_ANTIQ ? 160 : 320;
+  const c = makeCanvas(S, S, true);
   const ctx = c.getContext('2d');
   const img = ctx.createImageData(S, S);
   const d = img.data;
@@ -4928,37 +4963,37 @@ export class AntiquitySystem {
     this.manilaMat = new THREE.MeshStandardMaterial({ color: '#e3cf9e', roughness: 0.88, metalness: 0.01 });
     this.crimsonSeal = new THREE.MeshStandardMaterial({ color: '#981e1e', roughness: 0.42, metalness: 0.12 });
 
-    this.appleScreenMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeAppleIIeScreenTexture(m) }));
-    this.appleScreenMat = this.appleScreenMats[0];
-    this.macScreenMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeMacClassicScreenTexture(m) }));
-    this.macScreenMat = this.macScreenMats[0];
-    this.bbcScreenMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture(m) }));
-    this.bbcScreenMat = this.bbcScreenMats[0];
-    this.vt100ScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
-    this.scopeMats = [0, 1, 2, 3].map((m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
+    this.appleScreenMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeAppleIIeScreenTexture(m) }));
+    Object.defineProperty(this, 'appleScreenMat', { get: () => this.appleScreenMats[0] });
+    this.macScreenMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeMacClassicScreenTexture(m) }));
+    Object.defineProperty(this, 'macScreenMat', { get: () => this.macScreenMats[0] });
+    this.bbcScreenMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture(m) }));
+    Object.defineProperty(this, 'bbcScreenMat', { get: () => this.bbcScreenMats[0] });
+    this.vt100ScreenMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
+    this.scopeMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
     this.scopePanelMat = new THREE.MeshStandardMaterial({ map: makeScopeFrontPanelTexture(), roughness: 0.46, metalness: 0.24 });
-    this.fringeMats = [0, 1, 2, 3].map((s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
+    this.fringeMats = lazyArray(4, (s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
     this.opticalBreadboardMat = new THREE.MeshStandardMaterial({ map: makeOpticalBreadboardTexture(), roughness: 0.44, metalness: 0.56 });
-    this.tachiStimMats = [0, 1, 2, 3].map((t) => new THREE.MeshStandardMaterial({ map: makeTachistoscopeStimulusTexture(t), roughness: 0.55, side: THREE.DoubleSide }));
-    this.tachiNixieMats = [0, 1, 2, 3, 4].map((t) => new THREE.MeshBasicMaterial({ map: makeNixieChronoscopeTexture(t) }));
+    this.tachiStimMats = lazyArray(4, (t) => new THREE.MeshStandardMaterial({ map: makeTachistoscopeStimulusTexture(t), roughness: 0.55, side: THREE.DoubleSide }));
+    this.tachiNixieMats = lazyArray(5, (t) => new THREE.MeshBasicMaterial({ map: makeNixieChronoscopeTexture(t) }));
     this.wheatstoneTopMat = new THREE.MeshStandardMaterial({ map: makeWheatstoneTopTexture(), roughness: 0.42, metalness: 0.16 });
     this.galvScaleMat = new THREE.MeshBasicMaterial({ map: makeGalvanometerScaleTexture() });
     this.vacGaugeMat = new THREE.MeshBasicMaterial({ map: makeVacuumGaugeTexture() });
-    this.spectroScaleMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeSpectrophotometerScaleTexture(a) }));
-    this.tapeReelMats = [0, 1, 2, 3].map((r) => new THREE.MeshStandardMaterial({ map: makeTapeReelHubTexture(r), roughness: 0.44, metalness: 0.28 }));
-    this.diagramScreenMats = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
-    this.andrewScreenMats = [0, 1, 2, 3].map((a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
-    this.tekVectorMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
-    this.petScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture(p) }));
-    this.petScreenMat = this.petScreenMats[0];
-    this.chladniMats = [0, 1, 2, 3, 4].map((m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.58, metalness: 0.24 }));
-    this.nextScreenMats = [0, 1, 2, 3].map((v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
-    this.cloudTrackMats = [0, 1, 2, 3, 4].map((b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
-    this.lispScreenMats = [0, 1, 2, 3].map((p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
-    this.ibm029CardMats = [0, 1, 2, 3].map((c) => new THREE.MeshStandardMaterial({ map: makeIBM029CardTexture(c), roughness: 0.78, metalness: 0.02 }));
-    this.paperTapeTexs = [0, 1, 2, 3].map((t) => makePaperTapeStripTexture(t));
+    this.spectroScaleMats = lazyArray(4, (a) => new THREE.MeshBasicMaterial({ map: makeSpectrophotometerScaleTexture(a) }));
+    this.tapeReelMats = lazyArray(4, (r) => new THREE.MeshStandardMaterial({ map: makeTapeReelHubTexture(r), roughness: 0.44, metalness: 0.28 }));
+    this.diagramScreenMats = lazyArray(15, (v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
+    this.andrewScreenMats = lazyArray(4, (a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
+    this.tekVectorMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
+    this.petScreenMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture(p) }));
+    Object.defineProperty(this, 'petScreenMat', { get: () => this.petScreenMats[0] });
+    this.chladniMats = lazyArray(5, (m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.58, metalness: 0.24 }));
+    this.nextScreenMats = lazyArray(4, (v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
+    this.cloudTrackMats = lazyArray(5, (b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
+    this.lispScreenMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
+    this.ibm029CardMats = lazyArray(4, (c) => new THREE.MeshStandardMaterial({ map: makeIBM029CardTexture(c), roughness: 0.78, metalness: 0.02 }));
+    this.paperTapeTexs = lazyArray(4, (t) => makePaperTapeStripTexture(t));
     this.curtaBarrelMat = new THREE.MeshStandardMaterial({ map: makeCurtaBarrelTexture(), roughness: 0.46, metalness: 0.36 });
-    this.curtaCarriageMats = [0, 1, 2, 3].map((o) => new THREE.MeshStandardMaterial({ map: makeCurtaCarriageTexture(o), roughness: 0.38, metalness: 0.44 }));
+    this.curtaCarriageMats = lazyArray(4, (o) => new THREE.MeshStandardMaterial({ map: makeCurtaCarriageTexture(o), roughness: 0.38, metalness: 0.44 }));
     this.slideRuleMat = new THREE.MeshStandardMaterial({ map: makeSlideRuleScaleTexture(), roughness: 0.52, metalness: 0.04 });
     this.nextMagnesium = new THREE.MeshStandardMaterial({ color: '#17181b', roughness: 0.38, metalness: 0.42 });
     this.ibmBlueSteel = new THREE.MeshStandardMaterial({ color: '#38587a', roughness: 0.48, metalness: 0.34 });
@@ -4994,15 +5029,23 @@ export class AntiquitySystem {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
-    this.abmLatticeMats = [0, 1, 2].map((r) => new THREE.MeshBasicMaterial({ map: makeAgentLatticeTexture(r) }));
+    this.abmLatticeMats = lazyArray(3, (r) => new THREE.MeshBasicMaterial({ map: makeAgentLatticeTexture(r) }));
 
-    this.portraitMats = {};
-    for (const [k, info] of Object.entries(HISTORICAL_PORTRAITS)) {
-      const tex = this.loader.load(info.artUrl);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      this.portraitMats[k] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.56, metalness: 0.04 });
-    }
+    const loader = this.loader;
+    const portraitMatCache = {};
+    this.portraitMats = new Proxy(portraitMatCache, {
+      get(target, prop) {
+        if (typeof prop !== 'string' || prop in target) return target[prop];
+        const info = HISTORICAL_PORTRAITS[prop];
+        if (!info) return undefined;
+        const tex = loader.load(info.artUrl);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = LOW_MEM_ANTIQ ? 2 : 4;
+        const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.56, metalness: 0.04 });
+        target[prop] = m;
+        return m;
+      },
+    });
 
     this.screenCache = new Map();
     this.archiveLabels = [

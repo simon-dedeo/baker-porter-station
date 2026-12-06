@@ -2,12 +2,30 @@
 // (Henry Hornbostel buff/red Kittanning brick, Guastavino herringbone terracotta vaults,
 // speckled institutional terrazzo, aged plaster, reclaimed oak, and riveted brass)
 import * as THREE from '../vendor/three.module.min.js';
-import { createCampusFlyerTextures } from './media.js?v=86';
+import { createCampusFlyerTextures } from './media.js?v=108';
+
+const LOW_MEM_TEX =
+  typeof window !== 'undefined' &&
+  ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+    Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 520);
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  const scale = LOW_MEM_TEX && w >= 512 ? 0.5 : 1.0;
+  c.width = Math.max(64, Math.round(w * scale));
+  c.height = Math.max(64, Math.round(h * scale));
+  if (scale !== 1.0) {
+    const origGetCtx = c.getContext.bind(c);
+    let scaled = false;
+    c.getContext = (type, opts) => {
+      const ctx = origGetCtx(type, opts);
+      if (type === '2d' && ctx && !scaled) {
+        scaled = true;
+        ctx.scale(c.width / w, c.height / h);
+      }
+      return ctx;
+    };
+  }
   return c;
 }
 
@@ -363,13 +381,19 @@ export function createTextures() {
     'galileo_moon',
     'vesalius_anatomy',
   ];
-  const archivalPlates = {};
-  for (const name of plateNames) {
-    const t = loader.load(`assets/plates/${name}.jpg?v=25`);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    archivalPlates[name] = t;
-  }
+  const plateSet = new Set(plateNames);
+  const archivalPlatesCache = {};
+  const archivalPlates = new Proxy(archivalPlatesCache, {
+    get(target, prop) {
+      if (typeof prop !== 'string' || prop in target) return target[prop];
+      if (!plateSet.has(prop)) return undefined;
+      const t = loader.load(`assets/plates/${prop}.jpg?v=25`);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = LOW_MEM_TEX ? 2 : 4;
+      target[prop] = t;
+      return t;
+    },
+  });
 
   // Photographic texture maps (generated, then optimized for the web)
   const crateWoodMap = loader.load('assets/textures/crate_wood.jpg?v=25');

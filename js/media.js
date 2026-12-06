@@ -2,10 +2,28 @@
 // & Pre-20th-Century Public-Domain Archival Text Screen/Projector Textures by Department!
 import * as THREE from '../vendor/three.module.min.js';
 
+const LOW_MEM_MEDIA =
+  typeof window !== 'undefined' &&
+  ((typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+    Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 520);
+
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  const scale = LOW_MEM_MEDIA ? 0.5 : 1.0;
+  c.width = Math.max(64, Math.round(w * scale));
+  c.height = Math.max(64, Math.round(h * scale));
+  if (scale !== 1.0) {
+    const origGetCtx = c.getContext.bind(c);
+    let scaled = false;
+    c.getContext = (type, opts) => {
+      const ctx = origGetCtx(type, opts);
+      if (type === '2d' && ctx && !scaled) {
+        scaled = true;
+        ctx.scale(c.width / w, c.height / h);
+      }
+      return ctx;
+    };
+  }
   return c;
 }
 
@@ -1838,7 +1856,13 @@ export const ARCHIVAL_TEXTS = {
   ]
 };
 
+const _projScreenTexCache = new Map();
+
 export function makeProjectionScreenTexture(entry, deptLabel, theme = 'amber') {
+  const cacheKey = `${deptLabel}|${entry?.work || ''}|${theme}`;
+  if (_projScreenTexCache.has(cacheKey)) {
+    return _projScreenTexCache.get(cacheKey);
+  }
   const W = 640, H = 480;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
@@ -1887,14 +1911,18 @@ export function makeProjectionScreenTexture(entry, deptLabel, theme = 'amber') {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = LOW_MEM_MEDIA ? 2 : 4;
+  _projScreenTexCache.set(cacheKey, tex);
   return tex;
 }
+
+const _makingMathTexCache = new Map();
 
 // =========================================================================
 // 4. "MAKING MATH" COURSE ADVERTISEMENT (wall posters + sheets scattered on floors)
 // =========================================================================
 export function makeMakingMathFlyerTexture(variant = 0) {
+  if (_makingMathTexCache.has(variant)) return _makingMathTexCache.get(variant);
   const W = 512, H = 680;
   const c = makeCanvas(W, H);
   const ctx = c.getContext('2d');
@@ -1976,6 +2004,7 @@ export function makeMakingMathFlyerTexture(variant = 0) {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = LOW_MEM_MEDIA ? 2 : 4;
+  _makingMathTexCache.set(variant, tex);
   return tex;
 }

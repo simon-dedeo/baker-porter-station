@@ -2,14 +2,14 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=86';
+import { createTextures } from './textures.js?v=108';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=97';
-import { SteampunkPropSystem } from './steampunk.js?v=107';
+import { BuildingEngine } from './building.js?v=108';
+import { SteampunkPropSystem } from './steampunk.js?v=108';
 import { SoundEngine } from './audio.js?v=107';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=93';
-import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=101';
+import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=108';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -38,17 +38,28 @@ class BakerPorterGame {
     this._fpsFrames = 0;
     this._lastLowFpsAt = -60000;
     this._lastExitBeaconAt = -10000;
+    this._pointerUnlockAt = -5000;
+    this._dprReduced = false;
 
     this.canvas = document.getElementById('game-canvas');
-    // Phones/tablets get touch controls and a lighter render budget
+    // Phones/tablets get touch controls and a lighter render & VRAM budget
     this.isTouch = isTouchDevice();
+    this.isSmallViewport = Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 440;
     document.body.classList.toggle('touch', this.isTouch);
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       antialias: !this.isTouch,
-      powerPreference: 'high-performance',
+      powerPreference: this.isTouch ? 'default' : 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isTouch ? 1.5 : 2));
+    // Skip synchronous gl.getProgramParameter/getProgramInfoLog shader stalls & lost-context null crashes
+    this.renderer.debug.checkShaderErrors = false;
+    this._targetPixelRatio = () => {
+      if (this._dprReduced) return 1.0;
+      const raw = window.devicePixelRatio || 1;
+      if (this.isTouch) return this.isSmallViewport ? 1.0 : Math.min(raw, 1.25);
+      return Math.min(raw, 1.5);
+    };
+    this.renderer.setPixelRatio(this._targetPixelRatio());
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
@@ -477,6 +488,11 @@ class BakerPorterGame {
       await this.setFloor(startFloor, startX, startZ, startYaw, true, 'spawn');
       this._syncReturningTravelerUI();
 
+      // Pre-warm active floor shaders under the loading screen so clicking Enter Station starts at smooth 60 FPS
+      try {
+        this.renderer.compile(this.scene, this.camera);
+      } catch (_) {}
+
       this.worldReady = true;
       statusEl.textContent = '';
       statusEl.classList.add('hidden');
@@ -595,6 +611,8 @@ class BakerPorterGame {
 
       this._stuckAnchorInit = false;
       this._stuckElapsed = 0;
+      this._fpsWindowStart = performance.now();
+      this._fpsFrames = 0;
 
       if (via !== 'spawn' && this.started) {
         this.achievements.onFloorArrival(floorId, via);
@@ -683,8 +701,10 @@ class BakerPorterGame {
 
   _bindEvents() {
     window.addEventListener('resize', () => {
+      this.isSmallViewport = Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 440;
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
+      this.renderer.setPixelRatio(this._targetPixelRatio());
       this.renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
@@ -711,6 +731,12 @@ class BakerPorterGame {
     });
     this.canvas.addEventListener('webglcontextrestored', () => {
       this.telemetry.send('webgl_context_restored', { floor: this.activeFloorId });
+      this._fpsWindowStart = performance.now();
+      this._fpsFrames = 0;
+      if (this.worldReady && !this.stationFull) {
+        const enterBtn = document.getElementById('enter-btn');
+        if (enterBtn) enterBtn.disabled = false;
+      }
       this.showToast('Graphics context restored.');
     });
 
@@ -845,9 +871,16 @@ class BakerPorterGame {
       }
     });
 
-    // Pointer lock & drag-look fallback
+    // Pointer lock & drag-look fallback (track unlock timestamp so we respect Chrome's ~1.25s post-Escape cooldown)
     document.addEventListener('pointerlockchange', () => {
+      const wasLocked = this.pointerLocked;
       this.pointerLocked = document.pointerLockElement === this.canvas;
+      if (wasLocked && !this.pointerLocked) {
+        this._pointerUnlockAt = performance.now();
+      }
+    });
+    document.addEventListener('pointerlockerror', () => {
+      this.pointerLocked = false;
     });
 
     this.canvas.addEventListener('mousedown', (e) => {
@@ -2279,10 +2312,30 @@ class BakerPorterGame {
   }
 
   _tryPointerLock() {
+    if (this.isTouch || document.pointerLockElement === this.canvas) return;
+    if (performance.now() - this._pointerUnlockAt < 1300) return;
     try {
       const p = this.canvas.requestPointerLock?.();
       if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch (_) {}
+  }
+
+  _isInsideStationEnvelope(floorId, px, pz) {
+    if (!this.building) return true;
+    if (this.building.findRoomAt(floorId, px, pz)) return true;
+    for (const [ox, oz] of [[0.42, 0], [-0.42, 0], [0, 0.42], [0, -0.42], [0.30, 0.30], [-0.30, 0.30], [0.30, -0.30], [-0.30, -0.30]]) {
+      if (this.building.findRoomAt(floorId, px + ox, pz + oz)) return true;
+    }
+    const passages = this.activeBuilding?.doorPassages;
+    if (passages) {
+      for (let i = 0; i < passages.length; i++) {
+        const p = passages[i];
+        const u = Math.abs((px - p.x) * p.dx + (pz - p.z) * p.dz);
+        const v = Math.abs((px - p.x) * p.nx + (pz - p.z) * p.nz);
+        if (u <= p.hw + 0.16 && v <= (p.halfCav || 0.2) + 0.26) return true;
+      }
+    }
+    return false;
   }
 
   _prettyType(st) {
@@ -2438,47 +2491,62 @@ class BakerPorterGame {
     if (isMoving) {
       move.normalize();
       const speed = (isSprinting ? SPRINT_SPEED : WALK_SPEED) * moveMag;
-      const stepX = move.x * speed * dt;
-      const stepZ = move.z * speed * dt;
-
-      let nx = this.pos.x + stepX;
-      let nz = this.pos.z + stepZ;
-
-      // Smooth circle-vs-segment wall sliding collision (2 passes for crisp corners!)
+      const totalStepX = move.x * speed * dt;
+      const totalStepZ = move.z * speed * dt;
+      // Sub-step so single-step displacement never exceeds 0.10m (<= 0.5 * PLAYER_RADIUS),
+      // preventing sprint wall-tunneling even at 15-20 FPS (dt = 0.05s -> 0.57m total step)!
+      const totalDist = Math.hypot(totalStepX, totalStepZ);
+      const subSteps = Math.max(1, Math.min(8, Math.ceil(totalDist / 0.10)));
+      const subDx = totalStepX / subSteps;
+      const subDz = totalStepZ / subSteps;
       const cols = this.activeBuilding ? this.activeBuilding.colliders : [];
-      for (let pass = 0; pass < 2; pass++) {
-        for (let i = 0; i < cols.length; i++) {
-          const c = cols[i];
-          // Quick AABB reject
-          const minX = Math.min(c.x1, c.x2) - PLAYER_RADIUS;
-          const maxX = Math.max(c.x1, c.x2) + PLAYER_RADIUS;
-          if (nx < minX || nx > maxX) continue;
-          const minZ = Math.min(c.z1, c.z2) - PLAYER_RADIUS;
-          const maxZ = Math.max(c.z1, c.z2) + PLAYER_RADIUS;
-          if (nz < minZ || nz > maxZ) continue;
 
-          const vx = c.x2 - c.x1;
-          const vz = c.z2 - c.z1;
-          const l2 = vx * vx + vz * vz;
-          if (l2 < 1e-6) continue;
-          let t = ((nx - c.x1) * vx + (nz - c.z1) * vz) / l2;
-          t = Math.max(0, Math.min(1, t));
-          const px = c.x1 + t * vx;
-          const pz = c.z1 + t * vz;
-          const dx = nx - px;
-          const dz = nz - pz;
-          const d2 = dx * dx + dz * dz;
-          if (d2 < PLAYER_RADIUS * PLAYER_RADIUS && d2 > 1e-8) {
-            const d = Math.sqrt(d2);
-            const push = PLAYER_RADIUS - d;
-            nx += (dx / d) * push;
-            nz += (dz / d) * push;
+      let curX = this.pos.x;
+      let curZ = this.pos.z;
+      for (let step = 0; step < subSteps; step++) {
+        let nx = curX + subDx;
+        let nz = curZ + subDz;
+
+        // Smooth circle-vs-segment wall sliding collision (3 passes for crisp acute corners!)
+        for (let pass = 0; pass < 3; pass++) {
+          for (let i = 0; i < cols.length; i++) {
+            const c = cols[i];
+            const minX = Math.min(c.x1, c.x2) - PLAYER_RADIUS;
+            const maxX = Math.max(c.x1, c.x2) + PLAYER_RADIUS;
+            if (nx < minX || nx > maxX) continue;
+            const minZ = Math.min(c.z1, c.z2) - PLAYER_RADIUS;
+            const maxZ = Math.max(c.z1, c.z2) + PLAYER_RADIUS;
+            if (nz < minZ || nz > maxZ) continue;
+
+            const vx = c.x2 - c.x1;
+            const vz = c.z2 - c.z1;
+            const l2 = vx * vx + vz * vz;
+            if (l2 < 1e-6) continue;
+            let t = ((nx - c.x1) * vx + (nz - c.z1) * vz) / l2;
+            t = Math.max(0, Math.min(1, t));
+            const px = c.x1 + t * vx;
+            const pz = c.z1 + t * vz;
+            const dx = nx - px;
+            const dz = nz - pz;
+            const d2 = dx * dx + dz * dz;
+            if (d2 < PLAYER_RADIUS * PLAYER_RADIUS && d2 > 1e-8) {
+              const d = Math.sqrt(d2);
+              const push = PLAYER_RADIUS - d;
+              nx += (dx / d) * push;
+              nz += (dz / d) * push;
+            }
           }
+        }
+
+        // Belt-and-suspenders envelope guard: never allow stepping outside room + doorway polygons
+        if (this._isInsideStationEnvelope(this.activeFloorId, nx, nz) || !this._isInsideStationEnvelope(this.activeFloorId, curX, curZ)) {
+          curX = nx;
+          curZ = nz;
         }
       }
 
-      this.pos.x = nx;
-      this.pos.z = nz;
+      this.pos.x = curX;
+      this.pos.z = curZ;
       this.bobPhase += dt * (isSprinting ? 11.5 : 7.5);
     }
 
@@ -2529,6 +2597,8 @@ class BakerPorterGame {
     } else {
       this._stuckAnchorInit = false;
       this._stuckElapsed = 0;
+      this._fpsWindowStart = performance.now();
+      this._fpsFrames = 0;
     }
 
     // Walkable staircases. A zone only triggers once "armed": after any floor change
@@ -2974,6 +3044,11 @@ class BakerPorterGame {
         const avgFps = this._fpsFrames / elapsedSec;
         this._fpsFrames = 0;
         this._fpsWindowStart = now;
+        if (avgFps < 22 && !this._dprReduced && this.renderer.getPixelRatio() > 1.01) {
+          this._dprReduced = true;
+          this.renderer.setPixelRatio(1.0);
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        }
         if (avgFps < 20 && now - this._lastLowFpsAt > 60000) {
           this._lastLowFpsAt = now;
           this.telemetry.send('low_fps', {

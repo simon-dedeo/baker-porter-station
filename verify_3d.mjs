@@ -207,6 +207,90 @@ if (!regVault.action(sound) || !labPress.action(sound) || !bessemer.action(sound
 for (const fn of props.builtFloors.get('1').animators) fn(2.5, 0.016, 1.0);
 for (const fn of props.builtFloors.get('2').animators) fn(2.5, 0.016, 1.0);
 
+// 5. Watertight 8-Floor BFS Envelope & Doorway Passability Check (prevents 236C / cavity leaks!)
+for (const fid of ALL_FLOORS) {
+  const bf = building.builtFloors.get(fid);
+  const fl = world.floors.find((f) => f.id === fid);
+  const buckets = new Map();
+  const cell = 2.0;
+  for (const c of bf.colliders) {
+    const x0 = Math.floor((Math.min(c.x1, c.x2) - 0.5) / cell);
+    const x1 = Math.floor((Math.max(c.x1, c.x2) + 0.5) / cell);
+    const z0 = Math.floor((Math.min(c.z1, c.z2) - 0.5) / cell);
+    const z1 = Math.floor((Math.max(c.z1, c.z2) + 0.5) / cell);
+    for (let gx = x0; gx <= x1; gx++) {
+      for (let gz = z0; gz <= z1; gz++) {
+        const k = `${gx},${gz}`;
+        if (!buckets.has(k)) buckets.set(k, []);
+        buckets.get(k).push(c);
+      }
+    }
+  }
+  const isBlocked = (px, pz, rad = 0.195) => {
+    const list = buckets.get(`${Math.floor(px / cell)},${Math.floor(pz / cell)}`);
+    if (!list) return false;
+    for (const c of list) {
+      const dx = c.x2 - c.x1;
+      const dz = c.z2 - c.z1;
+      const l2 = dx * dx + dz * dz || 1e-9;
+      const t = Math.max(0, Math.min(1, ((px - c.x1) * dx + (pz - c.z1) * dz) / l2));
+      if (Math.hypot(px - (c.x1 + dx * t), pz - (c.z1 + dz * t)) < rad + (c.r || 0)) return true;
+    }
+    return false;
+  };
+  const isValidInterior = (px, pz) => {
+    if (building.findRoomAt(fid, px, pz)) return true;
+    for (const [ox, oz] of [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9], [0.65, 0.65], [-0.65, 0.65], [0.65, -0.65], [-0.65, -0.65]]) {
+      if (building.findRoomAt(fid, px + ox, pz + oz)) return true;
+    }
+    for (const p of bf.doorPassages) {
+      const u = Math.abs((px - p.x) * p.dx + (pz - p.z) * p.dz);
+      const v = Math.abs((px - p.x) * p.nx + (pz - p.z) * p.nz);
+      if (u <= p.hw + 0.15 && v <= (p.halfCav || 0.2) + 0.25) return true;
+    }
+    return false;
+  };
+  for (const p of bf.doorPassages) {
+    if (isBlocked(p.x, p.z, 0.16)) {
+      throw new Error(`Floor ${fid} doorway at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}) is blocked by a collider!`);
+    }
+  }
+  const step = 0.25;
+  const vis = new Set();
+  const q = [];
+  for (const r of fl.rooms) {
+    const sx = +(Math.round(r.center[0] / step) * step).toFixed(2);
+    const sz = +(Math.round(r.center[1] / step) * step).toFixed(2);
+    if (building.findRoomAt(fid, sx, sz)?.id !== r.id || isBlocked(sx, sz)) continue;
+    const k = `${sx.toFixed(2)},${sz.toFixed(2)}`;
+    if (!vis.has(k)) {
+      vis.add(k);
+      q.push([sx, sz, r.id]);
+    }
+  }
+  let head = 0;
+  while (head < q.length) {
+    const [x, z, srcRoom] = q[head++];
+    if (!isValidInterior(x, z)) {
+      throw new Error(`Floor ${fid} exterior collider leak detected from room ${srcRoom} at (${x}, ${z})!`);
+    }
+    for (const [dx, dz] of [[step, 0], [-step, 0], [0, step], [0, -step]]) {
+      const nx = +(x + dx).toFixed(2);
+      const nz = +(z + dz).toFixed(2);
+      const k = `${nx.toFixed(2)},${nz.toFixed(2)}`;
+      if (vis.has(k) || isBlocked(nx, nz) || isBlocked((x + nx) * 0.5, (z + nz) * 0.5)) continue;
+      vis.add(k);
+      q.push([nx, nz, srcRoom]);
+    }
+  }
+}
+
+// 6. Verify null-guarded WebGL getProgramInfoLog in vendored Three.js
+const threeSrc = fs.readFileSync('./vendor/three.module.min.js', 'utf8');
+if (threeSrc.includes('getProgramInfoLog(f).trim()')) {
+  throw new Error('Unguarded getProgramInfoLog(f).trim() still present in vendor/three.module.min.js!');
+}
+
 // 4. Verify AchievementSystem & lazy off-floor chalkboard flush
 const ach = new AchievementSystem(null, null);
 for (const fid of ALL_FLOORS) ach.onFloorArrival(fid, 'ladder_up');
