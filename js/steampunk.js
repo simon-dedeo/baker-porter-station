@@ -3205,8 +3205,18 @@ export class SteampunkPropSystem {
         label: `Climb Ladder to Floor ${above.floor}`,
         action: (sound, game) => {
           sound.playFootstep('metal');
-          if (game) game.setFloor(above.floor, above.x, above.z, null, false, 'ladder_up');
-          return `Climbed ladder to Floor ${above.floor}.`;
+          if (game) {
+            game.setFloor(
+              above.floor,
+              above.x,
+              above.z,
+              null,
+              false,
+              'ladder_up',
+              `Climbed ladder to Floor ${above.floor}.`
+            );
+          }
+          return '';
         },
       });
     }
@@ -3313,8 +3323,18 @@ export class SteampunkPropSystem {
         label: `Descend Ladder to Floor ${below.floor}`,
         action: (sound, game) => {
           sound.playFootstep('metal');
-          if (game) game.setFloor(below.floor, below.x, below.z, null, false, 'ladder_down');
-          return `Descended ladder to Floor ${below.floor}.`;
+          if (game) {
+            game.setFloor(
+              below.floor,
+              below.x,
+              below.z,
+              null,
+              false,
+              'ladder_down',
+              `Descended ladder to Floor ${below.floor}.`
+            );
+          }
+          return '';
         },
       });
     }

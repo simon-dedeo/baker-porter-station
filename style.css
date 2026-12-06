@@ -631,6 +631,19 @@ html, body {
   margin-bottom: 12px;
 }
 
+.loading-status.warn,
+.noscript-notice {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #ffd394;
+  font-family: 'Trebuchet MS', sans-serif;
+  padding: 10px 14px;
+  margin: 0 auto 14px;
+  border: 1px solid rgba(255, 186, 98, 0.55);
+  border-radius: 6px;
+  background: rgba(82, 42, 14, 0.42);
+}
+
 .ghost-status {
   font-size: 13.5px;
   font-family: 'Trebuchet MS', sans-serif;

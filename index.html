@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=93" />
+  <link rel="stylesheet" href="style.css?v=113" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -345,6 +345,11 @@
         </div>
       </div>
 
+      <noscript>
+        <div class="noscript-notice">
+          JavaScript is disabled (for example, Tor Browser’s <b>Safest</b> security level). Switch your browser’s Shield / Security Level to <b>Standard</b> and reload to enable JavaScript and WebGL 3D exploration.
+        </div>
+      </noscript>
       <div id="loading-status" class="loading-status">Loading station floor plans…</div>
       <button id="enter-btn" class="enter-btn" disabled>Wake Up at Baker Entrance</button>
       <div class="title-controls touch-only">
@@ -385,6 +390,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=112"></script>
+  <script type="module" src="js/main.js?v=113"></script>
 </body>
 </html>

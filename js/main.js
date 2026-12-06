@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=112';
-import { SteampunkPropSystem } from './steampunk.js?v=112';
+import { SteampunkPropSystem } from './steampunk.js?v=113';
 import { SoundEngine } from './audio.js?v=107';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=93';
@@ -57,11 +57,30 @@ class BakerPorterGame {
       !/chrome|chromium|crios|fxios|edgios|android/i.test(navigator.userAgent || '');
     this.isSmallViewport = Math.min(window.innerWidth || 1024, window.innerHeight || 768) <= 440;
     document.body.classList.toggle('touch', this.isTouch);
-    this.renderer = new THREE.WebGLRenderer({
-      canvas: this.canvas,
-      antialias: !this.isTouch && !this.isSafari,
-      powerPreference: (this.isTouch || this.isSafari) ? 'default' : 'high-performance',
-    });
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        canvas: this.canvas,
+        antialias: !this.isTouch && !this.isSafari,
+        powerPreference: (this.isTouch || this.isSafari) ? 'default' : 'high-performance',
+      });
+    } catch (err) {
+      const statusEl = document.getElementById('loading-status');
+      if (statusEl) {
+        statusEl.classList.add('warn');
+        statusEl.textContent =
+          'WebGL 3D rendering is disabled in this browser (for example, Tor Browser’s “Safer” or “Safest” security level). Switch your browser’s Shield / Security Level to Standard and reload to enter Baker–Porter Station.';
+      }
+      this.telemetry.send('webgl_unavailable', {
+        msg: String(err?.message || err),
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+      });
+      this.stationFull = false;
+      this.isCMU = false;
+      this.statusPollTimer = null;
+      this._startTitleStatusPolling();
+      return;
+    }
     // Skip synchronous gl.getProgramParameter/getProgramInfoLog shader stalls & lost-context null crashes
     this.renderer.debug.checkShaderErrors = false;
     this._targetPixelRatio = () => {
@@ -130,6 +149,8 @@ class BakerPorterGame {
     this.activeBuilding = null;
     this.activeProps = null;
     this._floorReqId = 0;
+    this._changingFloor = false;
+    this._changingTargetFloor = null;
     this._curtainTimers = [];
     this._lastMinimapDraw = 0;
 
@@ -577,14 +598,28 @@ class BakerPorterGame {
     }
   }
 
-  async setFloor(floorId, x, z, yaw = null, instant = false, via = 'unknown') {
+  async setFloor(floorId, x, z, yaw = null, instant = false, via = 'unknown', arrivalToast = '') {
+    if (this._changingFloor && this._changingTargetFloor === floorId && via !== 'spawn') {
+      this._floorChangedInAction = true;
+      return;
+    }
     this._floorChangedInAction = true;
+    this._changingFloor = true;
+    this._changingTargetFloor = floorId;
     this.closeObjectInspect(true);
     const prevFloor = this.activeFloorId;
     const reqId = ++this._floorReqId;
+    const flMeta = this.world?.floors?.find((f) => f.id === floorId);
+    if (via !== 'spawn' && flMeta && !flMeta.rooms) {
+      this.showToast(`Loading Floor ${floorId}…`);
+    }
     try {
       await this.ensureFloorLoaded(floorId);
     } catch (err) {
+      if (reqId === this._floorReqId) {
+        this._changingFloor = false;
+        this._changingTargetFloor = null;
+      }
       this.showToast(`Could not load Floor ${floorId}: ${err.message}`);
       return;
     }
@@ -592,6 +627,8 @@ class BakerPorterGame {
 
     const apply = () => {
       if (reqId !== this._floorReqId) return;
+      this._changingFloor = false;
+      this._changingTargetFloor = null;
       if (this.activeBuilding) this.scene.remove(this.activeBuilding.group);
       if (this.activeProps) this.scene.remove(this.activeProps.group);
 
@@ -673,6 +710,9 @@ class BakerPorterGame {
         this.achievements.onPositionSample(this.activeFloorId, this.pos.x, this.pos.z, this.currentRoom, this._visitedRooms.size);
       }
       this._drawMinimap();
+      if (arrivalToast) {
+        this.showToast(arrivalToast);
+      }
     };
 
     for (const id of this._curtainTimers) clearTimeout(id);
@@ -1184,7 +1224,7 @@ class BakerPorterGame {
   }
 
   _interact() {
-    if (!this.started || this._isModalOpen() || this.inspectState.active || !this.nearestInteract) return;
+    if (!this.started || this._changingFloor || this._isModalOpen() || this.inspectState.active || !this.nearestInteract) return;
     this.lastActivityAt = performance.now();
     this.hadRecentInput = true;
     const item = this.nearestInteract;
@@ -2677,12 +2717,20 @@ class BakerPorterGame {
           if (!this.stairArmed) break;
           const prog = along / sz.length;
           stairOffset = prog * sz.maxRise;
-          if (prog >= (sz.triggerProg || 0.28) && this.stairCooldown <= 0) {
+          if (prog >= (sz.triggerProg || 0.28) && this.stairCooldown <= 0 && !this._changingFloor) {
             this.stairCooldown = 1.2;
             this.stairElevOffset = 0;
             this.stairArmed = false;
-            this.setFloor(sz.targetFloor, sz.targetX, sz.targetZ, null, false, sz.direction === 'up' ? 'ladder_up' : 'ladder_down');
-            this.showToast(`${sz.direction === 'up' ? 'Climbed' : 'Descended'} ladder to ${sz.label}.`);
+            const arriveMsg = `${sz.direction === 'up' ? 'Climbed' : 'Descended'} ladder to ${sz.label}.`;
+            this.setFloor(
+              sz.targetFloor,
+              sz.targetX,
+              sz.targetZ,
+              null,
+              false,
+              sz.direction === 'up' ? 'ladder_up' : 'ladder_down',
+              arriveMsg
+            );
             return isMoving;
           }
           break;
