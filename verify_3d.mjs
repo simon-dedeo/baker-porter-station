@@ -1,0 +1,170 @@
+import fs from 'fs';
+import * as THREE from './vendor/three.module.min.js';
+
+globalThis.document = {
+  createElement() {
+    return {
+      width: 64,
+      height: 64,
+      style: {},
+      addEventListener() {},
+      removeEventListener() {},
+      getContext() {
+        return new Proxy(
+          {},
+          {
+            get: (_, k) => {
+              if (k === 'measureText') return () => ({ width: 40 });
+              if (k === 'createImageData' || k === 'getImageData') {
+                return (w = 128, h = 128) => ({ data: new Uint8ClampedArray(w * h * 4) });
+              }
+              return () => ({ addColorStop() {} });
+            },
+          }
+        );
+      },
+    };
+  },
+  createElementNS(_, tag) {
+    return this.createElement(tag);
+  },
+  getElementById() {
+    return null;
+  },
+};
+globalThis.window = { AudioContext: null, webkitAudioContext: null, addEventListener() {} };
+globalThis.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
+
+const { BuildingEngine } = await import('./js/building.js');
+const { SteampunkPropSystem } = await import('./js/steampunk.js');
+const { SoundEngine } = await import('./js/audio.js');
+const { StationCollabStore } = await import('./js/shadows.js');
+const { AchievementSystem } = await import('./js/achievements.js');
+
+const ALL_FLOORS = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
+const world = JSON.parse(fs.readFileSync('./data/meta.json', 'utf8'));
+if (world.floors.length !== 8 || world.floors.map((f) => f.id).join(',') !== ALL_FLOORS.join(',')) {
+  throw new Error(`Expected 8 floors (${ALL_FLOORS.join(',')}), got: ${world.floors.map((f) => f.id).join(',')}`);
+}
+world.floors = ALL_FLOORS.map((fid) => JSON.parse(fs.readFileSync(`./data/floor_${fid}.json`, 'utf8')));
+const dummyTex = new Proxy({ flyerTextures: [] }, { get(t, k) { return k in t ? t[k] : new THREE.Texture(); } });
+
+const collab = new StationCollabStore();
+const building = new BuildingEngine(world, dummyTex);
+const props = new SteampunkPropSystem(world, building, dummyTex, collab);
+const sound = new SoundEngine();
+
+for (const fid of ALL_FLOORS) {
+  const bf = building.buildFloor(fid);
+  if (!bf || !bf.colliders || bf.colliders.length === 0) {
+    throw new Error(`Failed to build Floor ${fid}`);
+  }
+  const pf = props.buildFloorProps(fid);
+  for (const fn of pf.animators) fn(1.0, 0.016, 1.0);
+}
+for (const fid of ALL_FLOORS) {
+  const hull = building.getExteriorHullGroupForFloor(fid);
+  if (!hull) throw new Error(`Missing exterior hull for ${fid}`);
+}
+console.log('PASS: Built all 8 3D floors (C, B, B.5, A, 1, 2, 3, 4) + exterior hull shells cleanly!');
+
+function checkWalkableSegment(fid, ax, az, bx, bz, radius = 0.20) {
+  const cols = building.builtFloors.get(fid).colliders;
+  const steps = Math.max(16, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.04));
+  for (let s = 0; s <= steps; s++) {
+    const px = ax + (bx - ax) * (s / steps);
+    const pz = az + (bz - az) * (s / steps);
+    for (const c of cols) {
+      const dx = c.x2 - c.x1;
+      const dz = c.z2 - c.z1;
+      const l2 = dx * dx + dz * dz || 1e-9;
+      const t = Math.max(0, Math.min(1, ((px - c.x1) * dx + (pz - c.z1) * dz) / l2));
+      const d = Math.hypot(px - (c.x1 + dx * t), pz - (c.z1 + dz * t));
+      if (d < radius - 0.015) {
+        return { ok: false, at: [px, pz], col: c, d };
+      }
+    }
+  }
+  return { ok: true };
+}
+
+// 1. Key blueprint doorway checks + stairwell clearances across all 8 floors
+for (const st of world.stairs) {
+  for (const ld of st.landings) {
+    const rm = building.findRoomAt(ld.floor, ld.x, ld.z);
+    if (!rm) throw new Error(`Stair ${st.id} landing on Floor ${ld.floor} (${ld.x}, ${ld.z}) is outside all rooms!`);
+    const clear = checkWalkableSegment(ld.floor, ld.x, ld.z, ld.x, ld.z, 0.19);
+    if (!clear.ok) throw new Error(`Stair ${st.id} landing on Floor ${ld.floor} collides with wall!`);
+  }
+}
+
+// 2. Interior/exterior boundary integrity & Suite 160 seamless passages
+for (const fid of ALL_FLOORS) {
+  const fl = world.floors.find((f) => f.id === fid);
+  for (const r of fl.rooms) {
+    for (const e of r.edges) {
+      if (e.exterior && e.neighbor != null && e.len >= 0.4) {
+        throw new Error(`Floor ${fid} room ${r.id} has exterior=true on interior wall facing ${fl.rooms[e.neighbor]?.id}!`);
+      }
+    }
+  }
+}
+
+// 3. Shared chalkboards, restroom plumbing, maintenance stockpiles, Level C landmarks & 0 NaN vertices
+let washroomSinkBanks = 0;
+let maintInteractables = 0;
+let chalkDustMeshes = 0;
+let totalPropMeshes = 0;
+for (const fid of ALL_FLOORS) {
+  const pf = props.builtFloors.get(fid);
+  for (const it of pf.interactables) {
+    if (it.label === 'Inspect Ruptured Washroom Sinks') washroomSinkBanks++;
+    if (it.label === 'Inspect Maintenance Stockpile' || it.label === 'Inspect Utility Closet Supplies') maintInteractables++;
+  }
+  pf.group.traverse((obj) => {
+    if (obj.isMesh) {
+      totalPropMeshes++;
+      if (obj.material === props.setpieces._chalkDustMat) chalkDustMeshes++;
+      const pos = obj.geometry?.attributes?.position;
+      if (pos) {
+        for (let i = 0; i < pos.array.length; i++) {
+          if (!Number.isFinite(pos.array[i])) {
+            throw new Error(`NaN/Inf vertex on Floor ${fid} in mesh ${obj.name || obj.uuid}`);
+          }
+        }
+      }
+    }
+  });
+}
+
+const cItems = props.builtFloors.get('C').interactables;
+const bulkhead = cItems.find((it) => it.label === 'Test Hamerschlag Steam-Tunnel Bulkhead');
+const seismo = cItems.find((it) => it.label === 'Advance Separation Seismograph Drum');
+if (!bulkhead || !seismo) {
+  throw new Error('Missing Sub-Basement Level C Hamerschlag Bulkhead or Separation Seismograph landmarks!');
+}
+if (!bulkhead.action(sound) || !seismo.action(sound)) {
+  throw new Error('Sub-Basement Level C landmark action failed to return log text!');
+}
+
+// 4. Verify AchievementSystem & lazy off-floor chalkboard flush
+const ach = new AchievementSystem(null, null);
+for (const fid of ALL_FLOORS) ach.onFloorArrival(fid, 'ladder_up');
+if (!ach.unlocked.has('deep_subbasement') || !ach.unlocked.has('all_six_decks')) {
+  throw new Error('AchievementSystem failed 8-level unlock check!');
+}
+
+props.setpieces.setActiveFloor('1');
+const recOffFloor = Array.from(props.setpieces.sharedBoards.entries()).find(([k]) => k.startsWith('2:'))?.[1];
+const prevVer = recOffFloor.tex.version;
+collab.addChalkOp(recOffFloor.meta.boardId, { k: 's', c: 1, w: 2, p: [100, 120, 220, 260] });
+if (!props.setpieces._dirtyBoards.has(recOffFloor.meta.boardId) || recOffFloor.tex.version !== prevVer) {
+  throw new Error('Off-floor chalkboard failed lazy deferral!');
+}
+props.setpieces.setActiveFloor('2');
+if (props.setpieces._dirtyBoards.has(recOffFloor.meta.boardId) || recOffFloor.tex.version === prevVer) {
+  throw new Error('Off-floor chalkboard failed on-arrival flush!');
+}
+
+console.log(`ALL 3D CHECKS PASSED: ${totalPropMeshes} meshes, ${washroomSinkBanks} restroom banks, ${maintInteractables} maintenance bays, ${chalkDustMeshes} chalk spills, Level C Bulkhead & Seismograph verified!`);
+process.exit(0);

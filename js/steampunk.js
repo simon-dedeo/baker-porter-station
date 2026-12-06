@@ -686,6 +686,22 @@ export class SteampunkPropSystem {
         this.setpieces.buildCustomArtDisplay(this.world.orb219.x - 5.2, yAt(this.world.orb219.x - 5.2), this.world.orb219.z - 4.2, 0.7, 'orb_219_blueprint', 'Suite 219 Containment Rotunda Cross-Section', group, interactables);
         this.setpieces.buildCustomArtDisplay(this.world.orb219.x - 5.2, yAt(this.world.orb219.x - 5.2), this.world.orb219.z + 4.2, 2.4, 'riemannian_signal', 'Intercepted Riemannian Prime-Harmonic Spectrum', group, interactables);
       }
+    } else if (floorId === 'C') {
+      // Sub-Basement Level C (y = -17.6m) Landmarks:
+      // 1) Room C4 — Severed Hamerschlag Hall Steam-Tunnel Pressure Bulkhead & Deep-Space Viewport
+      const roomC4 = flObj.rooms.find((r) => r.id === 'C4');
+      if (roomC4) {
+        const bx = -100.81;
+        const bz = -33.74;
+        reservedPts.push([bx, -33.10]);
+        this._buildHamerschlagTunnelBulkhead(bx, yAt(bx), bz, 0.0, group, animators, interactables);
+      }
+      // 2) Room C1 — Orbital Separation Seismograph & Bedrock-Shear Strip-Chart Drum facing C3 double doors
+      const sx = -95.60;
+      const sz = -25.40;
+      reservedPts.push([sx, sz]);
+      this._buildOrbitalSeparationSeismograph(sx, yAt(sx), sz, -Math.PI * 0.5, group, animators, interactables);
+      soundBeacons.push({ x: sx, z: sz, kind: 'hydraulic', radius: 24, active: true });
     }
 
     // 1b. Shared Writable Slate Chalkboards in ALL Classrooms & Lecture Auditoriums (Floors A, 1, 2, 3)
@@ -7326,6 +7342,350 @@ export class SteampunkPropSystem {
         return 'Facilities maintenance crate, machinist’s red tool chest, and coiled copper steam-line tubing.';
       },
     });
+    group.add(g);
+  }
+
+  /**
+   * Room C4 Landmark — Severed Hamerschlag Hall Steam-Tunnel Pressure Bulkhead:
+   * Heavy riveted steel submarine-style bulkhead sealing the north Porter-to-Hamerschlag
+   * underground steam tunnel, complete with a quartz deep-space viewport showing the sheared
+   * tunnel mains outside the hull, capped 12-inch insulated steam headers, and an interactive
+   * spoked brass dogging handwheel.
+   */
+  _buildHamerschlagTunnelBulkhead(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Stenciled brass tunnel-portal bulkhead plaque (CanvasTexture)
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 512;
+    pCanvas.height = 128;
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.fillStyle = '#1d1914';
+    pCtx.fillRect(0, 0, 512, 128);
+    pCtx.strokeStyle = '#c89e46';
+    pCtx.lineWidth = 5;
+    pCtx.strokeRect(6, 6, 500, 116);
+    pCtx.fillStyle = '#f2d488';
+    pCtx.font = 'bold 20px "Courier New", monospace';
+    pCtx.textAlign = 'center';
+    pCtx.fillText('STEAM TUNNEL C-4 · TO HAMERSCHLAG HALL', 256, 44);
+    pCtx.fillStyle = '#e5e7eb';
+    pCtx.font = 'bold 15px "Courier New", monospace';
+    pCtx.fillText('SEVERED AT ORBITAL LIFT · BULKHEAD SEALED', 256, 76);
+    pCtx.fillStyle = '#f87171';
+    pCtx.font = 'bold 14px "Courier New", monospace';
+    pCtx.fillText('EXTERIOR PRESSURE: 0.000 PSIA (HARD VACUUM)', 256, 104);
+    const plaqueTex = new THREE.CanvasTexture(pCanvas);
+    plaqueTex.colorSpace = THREE.SRGBColorSpace;
+    const plaqueMat = new THREE.MeshStandardMaterial({
+      map: plaqueTex,
+      roughness: 0.42,
+      metalness: 0.35,
+    });
+
+    // Recessed starfield & severed-pipe void behind the quartz porthole
+    const vCanvas = document.createElement('canvas');
+    vCanvas.width = 256;
+    vCanvas.height = 256;
+    const vCtx = vCanvas.getContext('2d');
+    const vGrd = vCtx.createRadialGradient(128, 128, 12, 128, 128, 124);
+    vGrd.addColorStop(0, '#090d1a');
+    vGrd.addColorStop(0.7, '#04060d');
+    vGrd.addColorStop(1, '#010205');
+    vCtx.fillStyle = vGrd;
+    vCtx.fillRect(0, 0, 256, 256);
+    for (let s = 0; s < 52; s++) {
+      const sx = (s * 73 + 19) % 240 + 8;
+      const sy = (s * 137 + 31) % 240 + 8;
+      vCtx.fillStyle = s % 7 === 0 ? '#fde68a' : (s % 5 === 0 ? '#bae6fd' : '#f8fafc');
+      vCtx.beginPath();
+      vCtx.arc(sx, sy, s % 6 === 0 ? 1.9 : 1.1, 0, Math.PI * 2);
+      vCtx.fill();
+    }
+    // Distant sheared brick tunnel collar silhouette & Saturnian amber rim glow
+    vCtx.strokeStyle = 'rgba(217, 155, 78, 0.32)';
+    vCtx.lineWidth = 6;
+    vCtx.beginPath();
+    vCtx.arc(128, 128, 86, -Math.PI * 0.85, -Math.PI * 0.15);
+    vCtx.stroke();
+    const voidTex = new THREE.CanvasTexture(vCanvas);
+    voidTex.colorSpace = THREE.SRGBColorSpace;
+    const voidMat = new THREE.MeshBasicMaterial({ map: voidTex });
+
+    // 2. Arched cast-iron bulkhead frame & riveted steel pressure door (strictly staggered along +Z)
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.08, 24), this.mats.darkIron);
+    collar.rotation.x = Math.PI * 0.5;
+    collar.position.set(0, 1.38, 0.05);
+    g.add(collar);
+
+    const rimTorus = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.045, 10, 28), this.mats.brass);
+    rimTorus.position.set(0, 1.38, 0.10);
+    g.add(rimTorus);
+
+    // 16 perimeter brass rivets & 6 radial dogging clamps
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const riv = new THREE.Mesh(new THREE.SphereGeometry(0.018, 7, 6), this.mats.brass);
+      riv.position.set(Math.cos(a) * 0.82, 1.38 + Math.sin(a) * 0.82, 0.14);
+      g.add(riv);
+    }
+    for (let d = 0; d < 6; d++) {
+      const a = (d / 6) * Math.PI * 2 + 0.25;
+      const dog = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.038, 0.045), this.mats.copper);
+      dog.position.set(Math.cos(a) * 0.76, 1.38 + Math.sin(a) * 0.76, 0.145);
+      dog.rotation.z = a;
+      g.add(dog);
+    }
+
+    // Thick convex hatch plate (+0.11m) + upper quartz deep-space viewport (+0.165m..+0.195m)
+    const hatchPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.06, 24), this.mats.darkIron);
+    hatchPlate.rotation.x = Math.PI * 0.5;
+    hatchPlate.position.set(0, 1.38, 0.11);
+    g.add(hatchPlate);
+
+    const portBezel = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.028, 10, 22), this.mats.brass);
+    portBezel.position.set(0, 1.66, 0.155);
+    const voidDisc = new THREE.Mesh(new THREE.CircleGeometry(0.225, 22), voidMat);
+    voidDisc.position.set(0, 1.66, 0.158);
+    const portGlass = new THREE.Mesh(new THREE.CircleGeometry(0.225, 22), this.mats.glassTube);
+    portGlass.position.set(0, 1.66, 0.180);
+    g.add(portBezel, voidDisc, portGlass);
+
+    // Sheared miniature pipe stub visible inside the porthole recess
+    const shearedStub = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.16, 8), this.mats.copper);
+    shearedStub.position.set(-0.08, 1.56, 0.168);
+    shearedStub.rotation.set(0.35, 0.2, -0.48);
+    g.add(shearedStub);
+
+    // 3. Interactive spoked brass dogging handwheel at chest height (y = 1.12m)
+    const wheelGroup = new THREE.Group();
+    wheelGroup.position.set(0, 1.12, 0.21);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.08, 10), this.mats.brass);
+    hub.rotation.x = Math.PI * 0.5;
+    const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.020, 8, 20), this.mats.brass);
+    wheelGroup.add(hub, wheelRim);
+    for (let k = 0; k < 4; k++) {
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.42, 6), this.mats.copper);
+      spoke.rotation.z = (k * Math.PI) / 4;
+      wheelGroup.add(spoke);
+    }
+    g.add(wheelGroup);
+
+    // Stenciled brass plaque mounted above the bulkhead arch
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.24), plaqueMat);
+    plaque.position.set(0, 2.46, 0.045);
+    const plaqueBack = new THREE.Mesh(new THREE.BoxGeometry(1.00, 0.28, 0.024), this.mats.brass);
+    plaqueBack.position.set(0, 2.46, 0.026);
+    g.add(plaqueBack, plaque);
+
+    // 4. Twin capped 10-inch insulated steam mains flanking the bulkhead with 0-PSIA gauges
+    for (const sx of [-0.74, 0.74]) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.38, 12), this.mats.suitCanvas);
+      pipe.rotation.x = Math.PI * 0.5;
+      pipe.position.set(sx, 0.56, 0.19);
+      const blindFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.032, 12), this.mats.darkIron);
+      blindFlange.rotation.x = Math.PI * 0.5;
+      blindFlange.position.set(sx, 0.56, 0.39);
+      const pGauge = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.028, 10), this.mats.gaugeFace);
+      pGauge.position.set(sx, 0.72, 0.30);
+      pGauge.rotation.x = Math.PI * 0.5;
+      g.add(pipe, blindFlange, pGauge);
+    }
+
+    // Status indicator beacon lamp above the porthole
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), this.mats.plasmaRuby);
+    lamp.position.set(0.36, 1.92, 0.16);
+    g.add(lamp);
+
+    let targetWheelAng = 0;
+    let curWheelAng = 0;
+    let logIdx = 0;
+    animators.push((t, dt) => {
+      curWheelAng += (targetWheelAng - curWheelAng) * Math.min(1, dt * 6.0);
+      wheelGroup.rotation.z = curWheelAng;
+      const s = 0.88 + 0.16 * Math.sin(t * 2.4);
+      lamp.scale.setScalar(s);
+    });
+
+    const logs = [
+      'TUNNEL PORTAL C-4 — Heavy submarine bulkhead dogged shut across the old brick steam tunnel that once ran 380 feet north beneath Frew & Scaife to the Hamerschlag Hall boiler house.',
+      'THROUGH THE QUARTZ VIEWPORT — Beyond the thick pressure glass, the sheared cast-iron 12-inch campus steam mains hang straight out into starlit vacuum.',
+      'PRESSURE INTERLOCK ENGAGED — Differential: 14.7 PSIA cabin / 0.000 PSIA exterior. The brass dogging wheel turns a quarter-stop against the vacuum safety pawl and clunks fast.',
+    ];
+
+    interactables.push({
+      x,
+      y: y + 1.35,
+      z: z + 0.28,
+      radius: 2.35,
+      inspectObj: g,
+      label: 'Test Hamerschlag Steam-Tunnel Bulkhead',
+      action: (sound) => {
+        targetWheelAng += Math.PI * 0.35;
+        sound.playLeverClunk();
+        sound.playSteamHiss(0.06);
+        const msg = logs[logIdx % logs.length];
+        logIdx++;
+        return msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Room C1 Landmark — Orbital Separation Seismograph & Bedrock-Shear Strip-Chart Drum:
+   * Monumental twin-drum seismographic recorder & gimbaled micro-gravity plumb-bob installed in
+   * the deepest Porter sub-basement to log the moment Baker–Porter detached from Schenley bedrock.
+   */
+  _buildOrbitalSeparationSeismograph(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Cast-iron & limestone seismic isolation pier + mahogany instrument table
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.18, 0.92), this.mats.limestone);
+    plinth.position.y = 0.09;
+    const pedestal = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.64, 0.78), this.mats.darkIron);
+    pedestal.position.y = 0.50;
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.06, 0.86), this.mats.mahogany);
+    deck.position.y = 0.85;
+    g.add(plinth, pedestal, deck);
+
+    // 2. Illuminated parchment strip-chart drum with Departure Day bedrock-shear waveform!
+    const cCanvas = document.createElement('canvas');
+    cCanvas.width = 512;
+    cCanvas.height = 256;
+    const cCtx = cCanvas.getContext('2d');
+    cCtx.fillStyle = '#f4e7c8';
+    cCtx.fillRect(0, 0, 512, 256);
+    cCtx.strokeStyle = 'rgba(155, 116, 56, 0.28)';
+    cCtx.lineWidth = 1;
+    for (let gx = 0; gx < 512; gx += 32) {
+      cCtx.beginPath(); cCtx.moveTo(gx, 0); cCtx.lineTo(gx, 256); cCtx.stroke();
+    }
+    for (let gy = 0; gy < 256; gy += 32) {
+      cCtx.beginPath(); cCtx.moveTo(0, gy); cCtx.lineTo(512, gy); cCtx.stroke();
+    }
+    // Red-ink seismic trace: quiet Schenley bedrock -> huge Departure Shear burst -> 0.000g orbital flatline!
+    cCtx.strokeStyle = '#991b1b';
+    cCtx.lineWidth = 2.6;
+    cCtx.beginPath();
+    for (let px = 0; px < 512; px++) {
+      let amp = 3.0 * Math.sin(px * 0.25);
+      if (px >= 165 && px <= 265) {
+        const env = Math.sin(((px - 165) / 100) * Math.PI);
+        amp = env * 92.0 * Math.sin(px * 0.95);
+      } else if (px > 265) {
+        amp = 1.2 * Math.sin(px * 0.08);
+      }
+      const py = 128 + amp;
+      if (px === 0) cCtx.moveTo(px, py);
+      else cCtx.lineTo(px, py);
+    }
+    cCtx.stroke();
+    cCtx.fillStyle = '#1e293b';
+    cCtx.font = 'bold 14px "Courier New", monospace';
+    cCtx.fillText('PITTSBURGH BEDROCK', 14, 28);
+    cCtx.fillStyle = '#991b1b';
+    cCtx.fillText('T=0 BEDROCK SHEAR', 162, 28);
+    cCtx.fillStyle = '#1d4ed8';
+    cCtx.fillText('BELT ORBIT · 0.000g', 320, 28);
+
+    const chartTex = new THREE.CanvasTexture(cCanvas);
+    chartTex.colorSpace = THREE.SRGBColorSpace;
+    const chartMat = new THREE.MeshStandardMaterial({
+      map: chartTex,
+      emissive: '#fff3d1',
+      emissiveMap: chartTex,
+      emissiveIntensity: 0.18,
+      roughness: 0.72,
+    });
+
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.56, 22), chartMat);
+    drum.rotation.z = Math.PI * 0.5;
+    drum.position.set(-0.26, 1.14, 0.02);
+    g.add(drum);
+
+    for (const dx of [-0.55, 0.03]) {
+      const trunnion = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.34, 0.08), this.mats.brass);
+      trunnion.position.set(dx, 1.05, 0.02);
+      g.add(trunnion);
+    }
+
+    // Delicate brass recording stylus arm poised against the drum
+    const stylusPivot = new THREE.Group();
+    stylusPivot.position.set(-0.26, 1.18, 0.32);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.24), this.mats.brass);
+    arm.position.z = -0.10;
+    stylusPivot.add(arm);
+    g.add(stylusPivot);
+
+    // 3. Arched brass tripod & gimbaled micro-gravity plumb-bob on the right half of the pier
+    const archH = 0.76;
+    for (let k = 0; k < 3; k++) {
+      const ang = (k / 3) * Math.PI * 2;
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.020, archH, 8), this.mats.brass);
+      strut.position.set(0.36 + Math.cos(ang) * 0.14, 0.88 + archH * 0.48, Math.sin(ang) * 0.14);
+      strut.rotation.z = Math.cos(ang) * 0.18;
+      strut.rotation.x = -Math.sin(ang) * 0.18;
+      g.add(strut);
+    }
+    const ringOuter = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.014, 8, 22), this.mats.copper);
+    ringOuter.position.set(0.36, 1.32, 0);
+    g.add(ringOuter);
+
+    const bobPivot = new THREE.Group();
+    bobPivot.position.set(0.36, 1.62, 0);
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.44, 6), this.mats.brass);
+    wire.position.y = -0.22;
+    const bob = new THREE.Mesh(this.setpieces.bobLatheGeo, this.mats.brass);
+    bob.scale.setScalar(0.34);
+    bob.position.y = -0.50;
+    bobPivot.add(wire, bob);
+    g.add(bobPivot);
+
+    // Protective glass vitrine hood over the seismograph deck
+    const glassHood = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.86, 0.78), this.mats.glassTube);
+    glassHood.position.set(0, 1.31, 0);
+    g.add(glassHood);
+
+    let speedBoost = 1.0;
+    let readIdx = 0;
+    animators.push((t, dt) => {
+      speedBoost = Math.max(1.0, speedBoost - dt * 1.8);
+      drum.rotation.x += dt * 0.35 * speedBoost;
+      ringOuter.rotation.y = t * 0.45;
+      ringOuter.rotation.x = 0.22 * Math.sin(t * 0.7);
+      bobPivot.rotation.z = 0.065 * Math.sin(t * 1.15);
+      bobPivot.rotation.x = 0.055 * Math.cos(t * 0.92);
+      stylusPivot.rotation.y = 0.05 * Math.sin(t * 7.5 * speedBoost);
+    });
+
+    const entries = [
+      'SEPARATION SEISMOGRAPH (SUB-BASEMENT C-1) — Installed directly on the deepest foundation pier (-17.6 m) to monitor hull stress when the orbital tug lifted Baker–Porter out of Oakland.',
+      'RED-INK TRACE AT T=0 — A violent 4.8-second shear spike marks the instant the Schenley Park sandstone footings parted and the Hamerschlag steam tunnel was guillotined clean.',
+      'CURRENT READING — Vertical acceleration: 1.000 g artificial station trim; lateral bedrock microseism: 0.0000 mm/s (no planetary crust attached).',
+    ];
+
+    interactables.push({
+      x,
+      y: y + 1.25,
+      z,
+      radius: 2.6,
+      inspectObj: g,
+      label: 'Advance Separation Seismograph Drum',
+      action: (sound) => {
+        speedBoost = 4.5;
+        sound.playClockTick();
+        const msg = entries[readIdx % entries.length];
+        readIdx++;
+        return msg;
+      },
+    });
+
     group.add(g);
   }
 
