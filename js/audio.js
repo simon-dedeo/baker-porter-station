@@ -3005,4 +3005,113 @@ export class SoundEngine {
       osc.stop(st + 0.036);
     }
   }
+
+  playPneumaticDispatch() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    // 1. Hollow Lamson brass carrier-tube "THOOMP" pop
+    const pop = ctx.createOscillator();
+    pop.type = 'sine';
+    pop.frequency.setValueAtTime(195, t0);
+    pop.frequency.exponentialRampToValueAtTime(68, t0 + 0.14);
+    const pg = ctx.createGain();
+    pg.gain.setValueAtTime(0.001, t0);
+    pg.gain.linearRampToValueAtTime(0.14, t0 + 0.012);
+    pg.gain.exponentialRampToValueAtTime(0.0006, t0 + 0.16);
+    pop.connect(pg);
+    pg.connect(this.master);
+    pop.start(t0);
+    pop.stop(t0 + 0.18);
+
+    // 2. Compressed-air suction whoosh ascending the ceiling riser + arrival bell
+    const buf = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(420, t0 + 0.04);
+    bp.frequency.exponentialRampToValueAtTime(1650, t0 + 0.55);
+    bp.Q.value = 2.4;
+    const wg = ctx.createGain();
+    wg.gain.setValueAtTime(0.0006, t0 + 0.04);
+    wg.gain.linearRampToValueAtTime(0.075, t0 + 0.14);
+    wg.gain.exponentialRampToValueAtTime(0.0006, t0 + 0.62);
+    src.connect(bp);
+    bp.connect(wg);
+    wg.connect(this.master);
+    src.start(t0 + 0.04, 0.1, 0.60);
+
+    const bell = ctx.createOscillator();
+    bell.type = 'sine';
+    bell.frequency.setValueAtTime(1318.51, t0 + 0.58);
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.0005, t0 + 0.58);
+    bg.gain.linearRampToValueAtTime(0.06, t0 + 0.59);
+    bg.gain.exponentialRampToValueAtTime(0.0005, t0 + 1.02);
+    bell.connect(bg);
+    bg.connect(this.master);
+    bell.start(t0 + 0.58);
+    bell.stop(t0 + 1.05);
+  }
+
+  playLetterpressPull() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    // Heavy cast-iron Albion toggle dwell thud + crisp tacky ink peel
+    const thud = ctx.createOscillator();
+    thud.type = 'triangle';
+    thud.frequency.setValueAtTime(128, t0);
+    thud.frequency.exponentialRampToValueAtTime(46, t0 + 0.16);
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.001, t0);
+    tg.gain.linearRampToValueAtTime(0.13, t0 + 0.01);
+    tg.gain.exponentialRampToValueAtTime(0.0006, t0 + 0.18);
+    thud.connect(tg);
+    tg.connect(this.master);
+    thud.start(t0);
+    thud.stop(t0 + 0.20);
+
+    const buf = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
+    const peel = ctx.createBufferSource();
+    peel.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(2600, t0 + 0.22);
+    hp.Q.value = 3.0;
+    const pg = ctx.createGain();
+    pg.gain.setValueAtTime(0.0005, t0 + 0.22);
+    pg.gain.linearRampToValueAtTime(0.048, t0 + 0.28);
+    pg.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.48);
+    peel.connect(hp);
+    hp.connect(pg);
+    pg.connect(this.master);
+    peel.start(t0 + 0.22, 0.3, 0.28);
+  }
+
+  playBessemerBlow() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    const buf = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
+    const blast = ctx.createBufferSource();
+    blast.buffer = buf;
+    blast.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(260, t0);
+    bp.frequency.exponentialRampToValueAtTime(780, t0 + 0.35);
+    bp.frequency.exponentialRampToValueAtTime(320, t0 + 1.05);
+    bp.Q.value = 1.6;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0006, t0);
+    g.gain.linearRampToValueAtTime(0.088, t0 + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0006, t0 + 1.10);
+    blast.connect(bp);
+    bp.connect(g);
+    g.connect(this.master);
+    blast.start(t0, Math.random() * 0.4);
+    blast.stop(t0 + 1.14);
+  }
 }

@@ -193,6 +193,20 @@ if (!gyrostat.action(sound) || !speakingTube.action(sound) || !plutoRover.action
 for (const fn of props.builtFloors.get('B.5').animators) fn(2.5, 0.016, 1.0);
 for (const fn of props.builtFloors.get('A').animators) fn(2.5, 0.016, 1.0);
 
+const f1Items = props.builtFloors.get('1').interactables;
+const regVault = f1Items.find((it) => it.label === 'Dispatch Registrar Pneumatic Carrier Capsule');
+const f2Items = props.builtFloors.get('2').interactables;
+const labPress = f2Items.find((it) => it.label === 'Pull Broadside on Laboratory Hand Press (1923)');
+const bessemer = f2Items.find((it) => it.label === 'Tilt Bessemer Converter Blow (1875 Braddock Model)');
+if (!regVault || !labPress || !bessemer) {
+  throw new Error('Missing Floor 1 Registrar Pneumatic Vault (140F) or Floor 2 Laboratory Press (233A) / Bessemer Diorama (225C)!');
+}
+if (!regVault.action(sound) || !labPress.action(sound) || !bessemer.action(sound)) {
+  throw new Error('Floor 1 or Floor 2 landmark action failed to return log text!');
+}
+for (const fn of props.builtFloors.get('1').animators) fn(2.5, 0.016, 1.0);
+for (const fn of props.builtFloors.get('2').animators) fn(2.5, 0.016, 1.0);
+
 // 4. Verify AchievementSystem & lazy off-floor chalkboard flush
 const ach = new AchievementSystem(null, null);
 for (const fid of ALL_FLOORS) ach.onFloorArrival(fid, 'ladder_up');

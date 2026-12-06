@@ -619,6 +619,17 @@ export class SteampunkPropSystem {
         this.setpieces.buildLinkingBookPedestal(bx, yAt(aud100.center[0]), bz, bYaw, 'riemannian_signal', group, animators, interactables);
         this.setpieces.buildChalkboardEasel(cx, yAt(aud100.center[0]), cz, cYaw, 0, group, interactables);
       }
+      // Room 140F (885 sf University Registrar's South Pavilion) — 1908 Lamson Brass Pneumatic-Tube Transcript Vault
+      const room140F = flObj.rooms.find((r) => r.id === '140F');
+      if (room140F) {
+        landmarkRoomIds.add('140F');
+        const vx = 51.88;
+        const vz = 30.80;
+        reservedPts.push([vx, vz]);
+        this.setpieces.decorateRoomEnsemble(room140F, 49.30, yAt(49.30), 34.40, Math.PI, group, rand);
+        this.setpieces.decorateRoomEnsemble(room140F, 54.40, yAt(54.40), 34.40, Math.PI, group, rand);
+        this._buildRegistrarPneumaticVault(vx, yAt(vx), vz, Math.PI, group, animators, interactables);
+      }
     } else if (floorId === 'A') {
       // Level A Subterranean Spine — Linking Book III & Harmonic Relay #3 (CEE / Engineering)
       const lvlABook = pickLandmarkRoom((r) => r.spaceType === 'auditorium' || r.areaSqFt > 350, null, 1.25, 1.55);
@@ -694,6 +705,26 @@ export class SteampunkPropSystem {
         // Framed Nano-Banana plates flanking the 219 Suite Rotunda!
         this.setpieces.buildCustomArtDisplay(this.world.orb219.x - 5.2, yAt(this.world.orb219.x - 5.2), this.world.orb219.z - 4.2, 0.7, 'orb_219_blueprint', 'Suite 219 Containment Rotunda Cross-Section', group, interactables);
         this.setpieces.buildCustomArtDisplay(this.world.orb219.x - 5.2, yAt(this.world.orb219.x - 5.2), this.world.orb219.z + 4.2, 2.4, 'riemannian_signal', 'Intercepted Riemannian Prime-Harmonic Spectrum', group, interactables);
+      }
+      // Room 233A (241 sf CMU Press) — Porter Garnett's 1923 "Laboratory Press" Cast-Iron Albion Hand Press
+      const room233A = flObj.rooms.find((r) => r.id === '233A');
+      if (room233A) {
+        landmarkRoomIds.add('233A');
+        const px = 15.90;
+        const pz = -9.09;
+        reservedPts.push([px, pz]);
+        this._buildLaboratoryPressAlbion(px, yAt(px), pz, 0.0, group, animators, interactables);
+      }
+      // Room 225C (848 sf History Gallery) — 1875 Edgar Thomson / Monongahela Bessemer Converter Diorama Table
+      const room225C = flObj.rooms.find((r) => r.id === '225C');
+      if (room225C) {
+        landmarkRoomIds.add('225C');
+        const hx = -48.12;
+        const hz = -11.30;
+        reservedPts.push([hx, hz]);
+        this.setpieces.decorateRoomEnsemble(room225C, -53.60, yAt(-53.60), -13.60, 0.0, group, rand);
+        this.setpieces.decorateRoomEnsemble(room225C, -44.40, yAt(-44.40), -13.60, 0.0, group, rand);
+        this._buildPittsburghBessemerDiorama(hx, yAt(hx), hz, 0.0, group, animators, interactables);
       }
     } else if (floorId === 'C') {
       // Sub-Basement Level C (y = -17.6m) Landmarks:
@@ -9428,6 +9459,469 @@ export class SteampunkPropSystem {
         if (sound.playPolaroidSonarSweep) sound.playPolaroidSonarSweep();
         else sound.playClockTick();
         return msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 1 Room 140F Landmark — University Registrar's 1908 Lamson Brass Pneumatic-Tube
+   * Transcript Dispatch Station & Revolving Kardex Matriculation Drum.
+   */
+  _buildRegistrarPneumaticVault(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Mahogany-and-brass teller dispatch counter + felt receiving basket
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.82, 0.80), this.mats.mahogany);
+    base.position.y = 0.41;
+    const counterTop = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.055, 0.88), this.mats.oak);
+    counterTop.position.y = 0.848;
+    const brassTrim = new THREE.Mesh(new THREE.BoxGeometry(2.20, 0.028, 0.90), this.mats.brass);
+    brassTrim.position.y = 0.805;
+    g.add(base, counterTop, brassTrim);
+
+    // Engraved brass dedication plaque (+20 mm proud of mahogany front face)
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 640;
+    pCanvas.height = 112;
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.fillStyle = '#211810';
+    pCtx.fillRect(0, 0, 640, 112);
+    pCtx.strokeStyle = '#d4a64a';
+    pCtx.lineWidth = 5;
+    pCtx.strokeRect(4, 4, 632, 104);
+    pCtx.fillStyle = '#f5d98e';
+    pCtx.font = 'bold 18px Georgia, serif';
+    pCtx.textAlign = 'center';
+    pCtx.fillText('OFFICE OF THE REGISTRAR · LAMSON PNEUMATIC VAULT (1908)', 320, 38);
+    pCtx.fillStyle = '#e5e7eb';
+    pCtx.font = 'italic 15px Georgia, serif';
+    pCtx.fillText('“My heart is in the work.” — Charter Matriculation & Transcript Dispatch', 320, 68);
+    pCtx.fillStyle = '#c8a048';
+    pCtx.font = 'bold 12px "Courier New", monospace';
+    pCtx.fillText('CARNEGIE TECHNICAL SCHOOLS · ROOM 140F SOUTH PAVILION', 320, 95);
+    const pTex = new THREE.CanvasTexture(pCanvas);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.76, 0.132),
+      new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.36, metalness: 0.44 })
+    );
+    plaque.position.set(0, 0.50, 0.422);
+    g.add(plaque);
+
+    // 2. Left Wing (x = -0.62): Twin Brass & Glass Pneumatic Carrier Riser Tubes + Flying Canister
+    for (const [tx, isSight] of [[-0.78, true], [-0.46, false]]) {
+      const breech = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.095, 0.22, 14), this.mats.brass);
+      breech.position.set(tx, 0.98, -0.10);
+      const lowerTube = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.064, 0.064, 1.08, 14),
+        isSight ? this.mats.glassTube : this.mats.copper
+      );
+      lowerTube.position.set(tx, 1.63, -0.10);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.04, 14), this.mats.brass);
+      collar.position.set(tx, 2.18, -0.10);
+      const upperRiser = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.064, 1.05, 14), this.mats.brass);
+      upperRiser.position.set(tx, 2.72, -0.10);
+      g.add(breech, lowerTube, collar, upperRiser);
+    }
+
+    // Brass-and-leather transcript carrier capsule visible inside left glass sight-tube
+    const capsule = new THREE.Group();
+    capsule.position.set(-0.78, 1.24, -0.10);
+    const capBody = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.18, 12), this.mats.brass);
+    const capFeltT = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.022, 12), this.mats.suitAccent);
+    capFeltT.position.y = 0.085;
+    const capFeltB = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.022, 12), this.mats.suitAccent);
+    capFeltB.position.y = -0.085;
+    capsule.add(capBody, capFeltT, capFeltB);
+    g.add(capsule);
+
+    // 3. Center-Right (x = +0.16): Revolving 6-Sided Kardex Matriculation Card Drum
+    const kardexWheel = new THREE.Group();
+    kardexWheel.position.set(0.14, 1.18, 0.02);
+    const drumHub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.36, 6), this.mats.mahogany);
+    drumHub.rotation.z = Math.PI * 0.5;
+    kardexWheel.add(drumHub);
+    for (let k = 0; k < 6; k++) {
+      const ka = (k / 6) * Math.PI * 2;
+      const tray = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.022, 0.14), this.mats.parchment);
+      tray.position.set(0, Math.sin(ka) * 0.21, Math.cos(ka) * 0.21);
+      tray.rotation.x = -ka;
+      kardexWheel.add(tray);
+    }
+    for (const sx of [-0.22, 0.22]) {
+      const stanchion = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.36, 0.08), this.mats.darkIron);
+      stanchion.position.set(0.14 + sx, 1.05, 0.02);
+      g.add(stanchion);
+    }
+    g.add(kardexWheel);
+
+    // 4. Right Wing (x = +0.74): Backlit Matriculation & Ghost-Census Readout (+18 mm proud)
+    const rCanvas = document.createElement('canvas');
+    rCanvas.width = 512;
+    rCanvas.height = 256;
+    const rCtx = rCanvas.getContext('2d');
+    rCtx.fillStyle = '#0c1618';
+    rCtx.fillRect(0, 0, 512, 256);
+    rCtx.strokeStyle = '#d4a64a';
+    rCtx.lineWidth = 4;
+    rCtx.strokeRect(4, 4, 504, 248);
+    rCtx.fillStyle = '#f5d98e';
+    rCtx.font = 'bold 17px "Courier New", monospace';
+    rCtx.fillText('REGISTRAR MATRICULATION ROLL · 140F', 18, 34);
+    rCtx.fillStyle = '#4ade80';
+    rCtx.font = '14px "Courier New", monospace';
+    rCtx.fillText('1908 CHARTER COHORT ...... 58 DIPLOMAS', 18, 72);
+    rCtx.fillText('1923 MARGARET MORRISON ... SEALED OK', 18, 102);
+    rCtx.fillText('1967 COMP. SCI. DEPT ..... ARCHIVED', 18, 132);
+    rCtx.fillStyle = '#67e8f9';
+    rCtx.fillText('11,984 AD ACTIVE GHOSTS .. INCOMPLETE', 18, 170);
+    rCtx.fillStyle = '#fde68a';
+    rCtx.fillText('LINE PRESSURE: 14.2 PSI · TUBE CLEAR', 18, 224);
+    const rTex = new THREE.CanvasTexture(rCanvas);
+    rTex.colorSpace = THREE.SRGBColorSpace;
+    const rMat = new THREE.MeshStandardMaterial({
+      map: rTex,
+      emissive: '#ffffff',
+      emissiveMap: rTex,
+      emissiveIntensity: 0.50,
+      roughness: 0.34,
+    });
+    const rBox = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.18), this.mats.darkIron);
+    rBox.position.set(0.74, 1.06, 0.02);
+    const rFace = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.26), rMat);
+    rFace.position.set(0.74, 1.06, 0.128);
+    g.add(rBox, rFace);
+
+    const dispatches = [
+      'LAMSON PNEUMATIC CARRIER #14 DISPATCHED — Brass-and-felt canister rockets up the glass riser toward Dietrich Dean’s Suite 160 carrying Arthur Hamerschlag’s June 1908 inaugural commencement roll.',
+      'KARDEX DRUM INDEXED (1923 CROSS-REGISTRATION) — Hand-inked card notes Margaret Morrison Carnegie College students crossing Schenley Bridge for afternoon logic lectures in Porter Hall.',
+      'PNEUMATIC RETURN CAPSULE ARRIVED — A tarnished canister drops from Floor 2 carrying an unsigned Grade-Change Slip dated Semester ∞: “Course 80-210 Logic — Incomplete extended pending return to Earth.”',
+    ];
+    let dispIdx = 0;
+    let shotTimer = 0;
+    let curDrum = 0;
+
+    animators.push((t, dt) => {
+      if (shotTimer > 0) {
+        shotTimer = Math.max(0, shotTimer - dt * 1.35);
+        // Shoot rapidly up (shotTimer 1.0 -> 0.45), then settle smoothly back into breech
+        const phase = 1.0 - shotTimer;
+        const lift = phase < 0.45 ? (phase / 0.45) * 0.92 : (1.0 - (phase - 0.45) / 0.55) * 0.92;
+        capsule.position.y = 1.18 + Math.max(0, lift);
+      } else {
+        capsule.position.y = 1.18 + 0.012 * Math.sin(t * 2.4);
+      }
+      const goalDrum = dispIdx * (Math.PI / 3);
+      curDrum += (goalDrum - curDrum) * Math.min(1, dt * 4.5);
+      kardexWheel.rotation.x = curDrum;
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.18,
+      z,
+      radius: 2.9,
+      inspectObj: g,
+      label: 'Dispatch Registrar Pneumatic Carrier Capsule',
+      action: (sound) => {
+        const msg = dispatches[dispIdx % dispatches.length];
+        dispIdx++;
+        shotTimer = 1.0;
+        if (sound.playPneumaticDispatch) sound.playPneumaticDispatch();
+        else sound.playLeverClunk();
+        return msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 2 Room 233A Landmark — Porter Garnett's 1923 "Laboratory Press" Cast-Iron
+   * Albion Hand Press, Hinged Rag-Paper Tympan & California Lead-Type Job Case (CMU Press).
+   */
+  _buildLaboratoryPressAlbion(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Cast-iron Albion staple frame + gilded brass Acorn counterweight finial
+    for (const fx of [-0.42, 0.42]) {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.72), this.mats.darkIron);
+      foot.position.set(fx, 0.04, -0.08);
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.66, 0.16), this.mats.darkIron);
+      cheek.position.set(fx, 0.91, -0.08);
+      g.add(foot, cheek);
+    }
+    const crossHead = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.16, 0.22), this.mats.darkIron);
+    crossHead.position.set(0, 1.78, -0.08);
+    const acornFinial = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), this.mats.brass);
+    acornFinial.scale.set(1.0, 1.35, 1.0);
+    acornFinial.position.set(0, 1.98, -0.08);
+    g.add(crossHead, acornFinial);
+
+    // Sliding Rounce rails + iron coffin bed + descending cast-iron platen
+    for (const rx of [-0.26, 0.26]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 1.48), this.mats.darkIron);
+      rail.position.set(rx, 0.80, 0.22);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.76, 8), this.mats.darkIron);
+      leg.position.set(rx, 0.38, 0.84);
+      g.add(rail, leg);
+    }
+    const coffinBed = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.84), this.mats.mercury);
+    coffinBed.position.set(0, 0.86, 0.18);
+    g.add(coffinBed);
+
+    const platenGroup = new THREE.Group();
+    platenGroup.position.set(0, 1.18, -0.08);
+    const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.52, 12), this.mats.mercury);
+    piston.position.y = 0.28;
+    const platen = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.055, 0.50), this.mats.darkIron);
+    platenGroup.add(piston, platen);
+    g.add(platenGroup);
+
+    // Swinging Devil's-Tail Brass-Handled Toggle Lever Bar
+    const barPivot = new THREE.Group();
+    barPivot.position.set(0.42, 1.32, -0.08);
+    const leverArm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.82, 10), this.mats.brass);
+    leverArm.rotation.z = Math.PI * 0.5;
+    leverArm.position.set(-0.32, 0, 0.24);
+    leverArm.rotation.y = 0.58;
+    const woodGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.22, 10), this.mats.mahogany);
+    woodGrip.rotation.z = Math.PI * 0.5;
+    woodGrip.position.set(-0.62, 0, 0.44);
+    woodGrip.rotation.y = 0.58;
+    barPivot.add(leverArm, woodGrip);
+    g.add(barPivot);
+
+    // Hinged Parchment Tympan Frame + Freshly Pulled 1923 Laboratory Press Broadside (+18 mm proud)
+    const tympanPivot = new THREE.Group();
+    tympanPivot.position.set(0, 0.90, 0.58);
+    const tympanFrame = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.56, 0.022), this.mats.oak);
+    tympanFrame.position.y = 0.28;
+    tympanPivot.add(tympanFrame);
+
+    const bCanvas = document.createElement('canvas');
+    bCanvas.width = 384;
+    bCanvas.height = 512;
+    const bCtx = bCanvas.getContext('2d');
+    bCtx.fillStyle = '#f6efe0';
+    bCtx.fillRect(0, 0, 384, 512);
+    bCtx.strokeStyle = '#8b261d';
+    bCtx.lineWidth = 6;
+    bCtx.strokeRect(18, 18, 348, 476);
+    bCtx.fillStyle = '#8b261d';
+    bCtx.font = 'bold 22px Georgia, serif';
+    bCtx.textAlign = 'center';
+    bCtx.fillText('THE LABORATORY PRESS', 192, 68);
+    bCtx.fillStyle = '#181410';
+    bCtx.font = 'italic 16px Georgia, serif';
+    bCtx.fillText('Carnegie Institute of Technology · MCMXXIII', 192, 102);
+    bCtx.font = '15px Georgia, serif';
+    bCtx.fillText('“That fine printing is an art disciplined', 192, 168);
+    bCtx.fillText('by proportion, sharp impression, and', 192, 196);
+    bCtx.fillText('the patience of the hand press.”', 192, 224);
+    bCtx.fillStyle = '#8b261d';
+    bCtx.font = 'bold 15px Georgia, serif';
+    bCtx.fillText('PORTER GARNETT, MASTER OF THE PRESS', 192, 286);
+    bCtx.fillStyle = '#292524';
+    bCtx.font = '12px "Courier New", monospace';
+    bCtx.fillText('SET IN 18-PT GOUDY GARAMOND ON DAMP RAG', 192, 368);
+    bCtx.fillText('EDITION OF 10,000 YEARS · ROOM 233A', 192, 396);
+    const bTex = new THREE.CanvasTexture(bCanvas);
+    bTex.colorSpace = THREE.SRGBColorSpace;
+    const broadside = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.46, 0.44),
+      new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.78 })
+    );
+    broadside.position.set(0, 0.28, -0.029);
+    broadside.rotation.y = Math.PI;
+    tympanPivot.add(broadside);
+    tympanPivot.rotation.x = -0.36;
+    g.add(tympanPivot);
+
+    // 2. Adjacent Slanted California Lead-Type Job Case Stand (x = +0.92)
+    const caseStand = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.88, 0.52), this.mats.mahogany);
+    caseStand.position.set(0.94, 0.44, 0.12);
+    const typeCase = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.05, 0.56), this.mats.oak);
+    typeCase.position.set(0.94, 0.94, 0.12);
+    typeCase.rotation.x = 0.28;
+    const brayer = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.24, 12), this.mats.copper);
+    brayer.rotation.z = Math.PI * 0.5;
+    brayer.position.set(0.94, 1.02, 0.22);
+    g.add(caseStand, typeCase, brayer);
+
+    const pulls = [
+      'ALBION HAND PRESS PULLED (SPECIMEN NO. 1 · MCMXXIII) — Devil’s-tail bar locks over center; dampened rag sheet peels cleanly off inked 18-pt Goudy Garamond lead type in crimson and lampblack.',
+      'PORTER GARNETT COMPOSING STICK NOTE — “Never rush the dwell of the platen: three heartbeats under iron pressure bites the serif cleanly into cotton fiber.”',
+      'CMU PRESS ARCHIVAL COLOPHON (11,984 AD) — Stacked beside the California job case: 400 uncut folios of contemporary poetry printed the afternoon before orbital separation, ink still fragrant with linseed oil.',
+    ];
+    let pullIdx = 0;
+    let dwell = 0;
+
+    animators.push((t, dt) => {
+      dwell = Math.max(0, dwell - dt * 1.4);
+      barPivot.rotation.y = dwell * 0.62;
+      platenGroup.position.y = 1.18 - dwell * 0.12;
+      tympanPivot.rotation.x = -0.36 - 0.06 * Math.sin(t * 1.2) + dwell * 0.28;
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.18,
+      z,
+      radius: 2.7,
+      inspectObj: g,
+      label: 'Pull Broadside on Laboratory Hand Press (1923)',
+      action: (sound) => {
+        const msg = pulls[pullIdx % pulls.length];
+        pullIdx++;
+        dwell = 1.0;
+        if (sound.playLetterpressPull) sound.playLetterpressPull();
+        else sound.playLeverClunk();
+        return msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 2 Room 225C Landmark — 1875 Edgar Thomson Steel Works & Monongahela Valley
+   * Topographic Relief Table with Tilting Pear-Shaped Bessemer Converter Model (History Dept.).
+   */
+  _buildPittsburghBessemerDiorama(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Heavy museum-grade mahogany relief table + corner legs
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.14, 1.14), this.mats.mahogany);
+    frame.position.y = 0.78;
+    g.add(frame);
+    for (const sx of [-1.02, 1.02]) {
+      for (const sz of [-0.48, 0.48]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.08), this.mats.mahogany);
+        leg.position.set(sx, 0.36, sz);
+        const ferrule = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.08, 0.095), this.mats.brass);
+        ferrule.position.set(sx, 0.04, sz);
+        g.add(leg, ferrule);
+      }
+    }
+
+    // Engraved brass dedication plaque (+20 mm proud of front mahogany frame)
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 640;
+    pCanvas.height = 112;
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.fillStyle = '#1e1610';
+    pCtx.fillRect(0, 0, 640, 112);
+    pCtx.strokeStyle = '#d4a64a';
+    pCtx.lineWidth = 5;
+    pCtx.strokeRect(4, 4, 632, 104);
+    pCtx.fillStyle = '#f5d98e';
+    pCtx.font = 'bold 18px Georgia, serif';
+    pCtx.textAlign = 'center';
+    pCtx.fillText('EDGAR THOMSON BESSEMER WORKS · BRADDOCK, PA. (1875)', 320, 38);
+    pCtx.fillStyle = '#e5e7eb';
+    pCtx.font = 'italic 15px Georgia, serif';
+    pCtx.fillText('Monongahela Oxbow Industrial Relief & Pneumatic Converter Cutaway', 320, 68);
+    pCtx.fillStyle = '#c8a048';
+    pCtx.font = 'bold 12px "Courier New", monospace';
+    pCtx.fillText('DEPARTMENT OF HISTORY ARCHIVAL MODEL · GALLERY 225C', 320, 95);
+    const pTex = new THREE.CanvasTexture(pCanvas);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.74, 0.13),
+      new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.36, metalness: 0.44 })
+    );
+    plaque.position.set(0, 0.78, 0.590);
+    g.add(plaque);
+
+    // 2. Stepped Non-Overlapping Monongahela River & Limestone Bluff Relief (+20 mm vertical steps)
+    const riverPlane = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.024, 0.98), this.mats.mercury);
+    riverPlane.position.y = 0.862;
+    const northBank = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.048, 0.58), this.mats.limestone);
+    northBank.position.set(0, 0.898, -0.20);
+    const bluff = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.075, 0.34), this.mats.terracotta);
+    bluff.position.set(-0.64, 0.960, -0.30);
+    g.add(riverPlane, northBank, bluff);
+
+    // Four miniature hot-blast Cowper brick stove towers & smokestacks on the east mill yard
+    for (let s = 0; s < 4; s++) {
+      const stove = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.34, 12), this.mats.copper);
+      stove.position.set(0.42 + s * 0.14, 1.09, -0.24);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), this.mats.brass);
+      dome.position.set(0.42 + s * 0.14, 1.26, -0.24);
+      g.add(stove, dome);
+    }
+
+    // 3. Centerpiece Tilting Pear-Shaped Bessemer Converter on Cast-Iron Trunnion Stanchions
+    for (const tx of [-0.22, 0.22]) {
+      const trunnion = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.38, 0.09), this.mats.darkIron);
+      trunnion.position.set(tx, 1.11, -0.06);
+      g.add(trunnion);
+    }
+    const converterPivot = new THREE.Group();
+    converterPivot.position.set(0, 1.24, -0.06);
+    g.add(converterPivot);
+
+    const belly = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.125, 0.26, 16), this.mats.darkIron);
+    const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.145, 0.16, 16), this.mats.copper);
+    nose.position.y = 0.21;
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.150, 0.016, 8, 18), this.mats.brass);
+    belt.rotation.x = Math.PI * 0.5;
+    const plume = new THREE.Mesh(new THREE.ConeGeometry(0.078, 0.30, 12), this.mats.plasmaAmber);
+    plume.position.y = 0.43;
+    const coreFlame = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.20, 10), this.mats.plasmaRuby);
+    coreFlame.position.y = 0.36;
+    converterPivot.add(belly, nose, belt, plume, coreFlame);
+
+    const blows = [
+      {
+        tilt: 0.42,
+        msg: 'BESSEMER PNEUMATIC BLOW (EDGAR THOMSON WORKS, AUG. 1875) — Compressed air roars through bottom tuyeres, burning silicon and carbon from 15 tons of pig iron in a blinding golden flame over Braddock’s Monongahela bend.',
+      },
+      {
+        tilt: 0.92,
+        msg: 'POURING STEEL RAILS — Trunnion rack tilts the pear-shaped vessel toward the ingot ladle; earnings from these Braddock rail mills endowed Carnegie Technical Schools twenty-five years later in 1900.',
+      },
+      {
+        tilt: 0.08,
+        msg: 'SOCIAL & LABOR HISTORY PLACARD (1892–1919) — Engraved along the south rim: “Across this river bend stood Braddock, Homestead, and Rankin — whose twelve-hour shifts built both the rails of Earth and the limestone arches of this hall.”',
+      },
+    ];
+    let blowIdx = 0;
+    let blastHeat = 0;
+    let curTilt = blows[0].tilt;
+
+    animators.push((t, dt) => {
+      blastHeat = Math.max(0, blastHeat - dt * 0.75);
+      const goalTilt = blows[blowIdx % blows.length].tilt;
+      curTilt += (goalTilt - curTilt) * Math.min(1, dt * 3.5);
+      converterPivot.rotation.x = curTilt;
+      const flicker = 0.75 + 0.22 * Math.sin(t * 16.0) + blastHeat * 0.95;
+      plume.scale.set(1.0 + blastHeat * 0.35, flicker, 1.0 + blastHeat * 0.35);
+      coreFlame.scale.setScalar(0.85 + blastHeat * 0.55);
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.18,
+      z,
+      radius: 2.9,
+      inspectObj: g,
+      label: 'Tilt Bessemer Converter Blow (1875 Braddock Model)',
+      action: (sound) => {
+        blowIdx = (blowIdx + 1) % blows.length;
+        blastHeat = 1.4;
+        sound.playLeverClunk();
+        if (sound.playBessemerBlow) sound.playBessemerBlow();
+        return blows[blowIdx].msg;
       },
     });
 
