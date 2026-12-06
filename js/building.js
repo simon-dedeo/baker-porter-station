@@ -2799,7 +2799,14 @@ export class BuildingEngine {
 
       if (floorId === '1' || floorId === '2') {
         const { inside: atrRoof, outside: mainRoof } = splitGeoByXZBox(roofGeo, 139.50, 155.10, -5.75, 1.82);
-        if (mainRoof) pushBucket(targetBuckets, 'exteriorRoofTile', mainRoof);
+        if (mainRoof) {
+          if (floorId === '2' && room.is219Suite) {
+            const { outside: wellRoof } = splitGeoByXZBox(mainRoof, ORB_WELL_X0, ORB_WELL_X1, ORB_WELL_Z0, ORB_WELL_Z1);
+            if (wellRoof) pushBucket(targetBuckets, 'exteriorRoofTile', wellRoof);
+          } else {
+            pushBucket(targetBuckets, 'exteriorRoofTile', mainRoof);
+          }
+        }
         if (atrRoof && floorId === '2') pushBucket(atrBuckets, 'exteriorRoofTile', atrRoof);
       } else {
         pushBucket(targetBuckets, 'exteriorRoofTile', roofGeo);
@@ -2825,6 +2832,9 @@ export class BuildingEngine {
         if (floorId === '1' || floorId === '2') {
           const { outside: keptInFloor } = splitGeoByXZBox(inFloorGeo, 139.50, 155.10, -5.75, 1.82);
           if (keptInFloor) pushBucket(targetBuckets, this._pickFloorMat(room), keptInFloor);
+        } else if (floorId === '3' && room.id === '319') {
+          const { outside: kept319Floor } = splitGeoByXZBox(inFloorGeo, ORB_WELL_X0, ORB_WELL_X1, ORB_WELL_Z0, ORB_WELL_Z1);
+          if (kept319Floor) pushBucket(targetBuckets, this._pickFloorMat(room), kept319Floor);
         } else {
           pushBucket(targetBuckets, this._pickFloorMat(room), inFloorGeo);
         }
@@ -2849,7 +2859,14 @@ export class BuildingEngine {
         inCeilGeo.computeVertexNormals();
         if (floorId === '1' || floorId === '2') {
           const { outside: keptInCeil } = splitGeoByXZBox(inCeilGeo, 139.50, 155.10, -5.75, 1.82);
-          if (keptInCeil) pushBucket(targetBuckets, this._pickCeilingMat(room), keptInCeil);
+          if (keptInCeil) {
+            if (floorId === '2' && room.is219Suite) {
+              const { outside: wellCeil } = splitGeoByXZBox(keptInCeil, ORB_WELL_X0, ORB_WELL_X1, ORB_WELL_Z0, ORB_WELL_Z1);
+              if (wellCeil) pushBucket(targetBuckets, this._pickCeilingMat(room), wellCeil);
+            } else {
+              pushBucket(targetBuckets, this._pickCeilingMat(room), keptInCeil);
+            }
+          }
         } else {
           pushBucket(targetBuckets, this._pickCeilingMat(room), inCeilGeo);
         }

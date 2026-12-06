@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=122';
+import { BuildingEngine } from './building.js?v=123';
 import { SteampunkPropSystem } from './steampunk.js?v=122';
 import { SoundEngine } from './audio.js?v=121';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
@@ -215,6 +215,8 @@ class BakerPorterGame {
       lastBumpAt: 0,
       vertBtn: 0,
     };
+    this._evaVisiblePropFloors = new Set();
+    this._lastEvaShadowFloor = '';
 
     // Player state (set from world.spawn on load)
     this.pos = new THREE.Vector3(152.33, EYE_HEIGHT, -4.55);
@@ -1628,6 +1630,7 @@ class BakerPorterGame {
       this.props.evaPodState.speed = 0;
     }
     this.camera.rotation.z = 0;
+    this._clearEvaExteriorProps();
     document.getElementById('eva-pod-hud')?.classList.add('hidden');
     document.getElementById('minimap-wrap')?.classList.remove('hidden');
     if (this.activeBuilding) this.activeBuilding.group.visible = true;
@@ -1690,6 +1693,7 @@ class BakerPorterGame {
     if (this.activeBuilding) this.activeBuilding.group.visible = false;
     if (this.activeProps) this.activeProps.group.visible = false;
     this._syncExteriorHull();
+    this._syncEvaExteriorProps(st.y, st.x);
 
     if (this.shadows) {
       this.shadows.sendPodUndock(this.travelerName);
@@ -1738,6 +1742,7 @@ class BakerPorterGame {
 
     // Guarantee Porter West Lift is waiting at Floor 1 so its cab roof sits flush outside the Pod Bay 4 airlock!
     this.setLiftFloor('porter_west', '1');
+    this._clearEvaExteriorProps();
     if (this.activeBuilding) this.activeBuilding.group.visible = true;
     if (this.activeProps) this.activeProps.group.visible = true;
     this._syncExteriorHull();
@@ -1760,6 +1765,75 @@ class BakerPorterGame {
     this._updateAtmosphere(0, true);
     this.telemetry.send('pod_dock_local', { floor: '3' });
     this.showToast('Mated & pressurized at Pod Bay 4 — walk forward through the airlock collar onto the lift cab roof.');
+  }
+
+  _nearestFloorForElevation(worldY, worldX = 0) {
+    const order = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
+    let bestId = '2';
+    let bestDiff = Infinity;
+    for (const fid of order) {
+      const midY = this.building.getFloorY(fid, worldX) + 2.1;
+      const d = Math.abs(worldY - midY);
+      if (d < bestDiff) {
+        bestDiff = d;
+        bestId = fid;
+      }
+    }
+    return bestId;
+  }
+
+  _syncEvaExteriorProps(worldY, worldX = 0) {
+    if (!this.podFlight.active || !this.props || !this.building) return;
+    const order = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
+    const scored = order.map((fid) => ({
+      fid,
+      d: Math.abs(worldY - (this.building.getFloorY(fid, worldX) + 2.1)),
+    }));
+    scored.sort((a, b) => a.d - b.d);
+
+    // Always render the 2 floors nearest to the EVA Pod's altitude PLUS Floor 2 (so the two-story
+    // Suite 219 / Suite 319 Glowing Orb & containment spire is always blazing through the windows!)
+    const want = new Set([scored[0].fid, scored[1].fid, '2']);
+
+    for (const oldFid of [...this._evaVisiblePropFloors]) {
+      if (!want.has(oldFid)) {
+        const built = this.props.builtFloors.get(oldFid);
+        if (built?.group) {
+          built.group.visible = false;
+          if (built.group !== this.activeProps?.group && built.group.parent === this.scene) {
+            this.scene.remove(built.group);
+          }
+        }
+        this._evaVisiblePropFloors.delete(oldFid);
+      }
+    }
+
+    for (const fid of want) {
+      if (!this._evaVisiblePropFloors.has(fid)) {
+        const flObj = this.world?.floors?.find((f) => f.id === fid);
+        if (!flObj || !flObj.rooms) continue;
+        const built = this.props.buildFloorProps(fid);
+        if (built?.group) {
+          built.group.visible = true;
+          if (!built.group.parent) this.scene.add(built.group);
+          this._evaVisiblePropFloors.add(fid);
+        }
+      }
+    }
+  }
+
+  _clearEvaExteriorProps() {
+    for (const fid of [...this._evaVisiblePropFloors]) {
+      const built = this.props?.builtFloors?.get(fid);
+      if (built?.group && built.group !== this.activeProps?.group) {
+        built.group.visible = false;
+        if (built.group.parent === this.scene) {
+          this.scene.remove(built.group);
+        }
+      }
+    }
+    this._evaVisiblePropFloors.clear();
+    this._lastEvaShadowFloor = '';
   }
 
   _triggerEvaPodClaws() {
@@ -4278,7 +4352,18 @@ class BakerPorterGame {
     }
 
     // Update animated instruments, lifts, projectors & 219 Suite Orb
-    if (this.activeProps) {
+    if (this.podFlight.active && this.props) {
+      const pst = this.props.evaPodState;
+      this._syncEvaExteriorProps(pst.y, pst.x);
+      for (const fid of this._evaVisiblePropFloors) {
+        const fp = this.props.builtFloors.get(fid);
+        if (fp?.animators) {
+          for (let i = 0; i < fp.animators.length; i++) {
+            fp.animators[i](t, dt, this.machineryBoost);
+          }
+        }
+      }
+    } else if (this.activeProps) {
       for (let i = 0; i < this.activeProps.animators.length; i++) {
         this.activeProps.animators[i](t, dt, this.machineryBoost);
       }
@@ -4292,11 +4377,26 @@ class BakerPorterGame {
     // Update other visitor shadows (instanced silhouettes + 6 Hz binary position sync!)
     if (this.shadows && this.started) {
       const isSprinting = Boolean(this._sprinting);
+      let shadowFloor = this.activeFloorId;
+      let sendX = this.pos.x;
+      let sendZ = this.pos.z;
+      let sendYaw = this.yaw;
+      if (this.podFlight.active && this.props?.evaPodState) {
+        const pst = this.props.evaPodState;
+        shadowFloor = this._nearestFloorForElevation(pst.y, pst.x);
+        if (shadowFloor !== this._lastEvaShadowFloor) {
+          this._lastEvaShadowFloor = shadowFloor;
+          this.shadows.onFloorChanged();
+        }
+        sendX = pst.x;
+        sendZ = pst.z;
+        sendYaw = pst.yaw;
+      }
       this.shadows.sendState(
-        this.activeFloorId,
-        this.pos.x,
-        this.pos.z,
-        this.yaw,
+        shadowFloor,
+        sendX,
+        sendZ,
+        sendYaw,
         moved,
         isSprinting,
         Boolean(this.currentRoom && this.currentRoom.is219Suite),
@@ -4304,7 +4404,7 @@ class BakerPorterGame {
         this.podFlight.active
       );
       this.hadRecentInput = false;
-      this.shadows.update(t, dt, this.activeFloorId);
+      this.shadows.update(t, dt, shadowFloor);
       this._syncProximityChatUI(false);
       if (t - this.lastShadowHudUpdate > 0.8) {
         this.lastShadowHudUpdate = t;
