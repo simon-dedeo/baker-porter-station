@@ -18,8 +18,8 @@ from collections import defaultdict, deque
 import numpy as np
 import pdfplumber
 from PIL import Image, ImageDraw
-from shapely.geometry import LineString, MultiPolygon, Point, Polygon
-from shapely.ops import split as shapely_split, unary_union
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box as shapely_box
+from shapely.ops import polygonize, split as shapely_split, unary_union
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # Directory containing the CMU ESIM floorplan PDFs (BP-<floor>-ESIM-{Base,Type,Dept}.pdf).
@@ -58,14 +58,16 @@ FALLBACK_TYPE_COLORS = [
     ((0.460, 0.460, 0.460), "utility"),
 ]
 
-# Floor order & base elevations (meters)
+# Floor order & base elevations (meters) across all 8 supplied CMU ESIM levels
 FLOOR_DEFS = [
-    {"id": "B", "name": "Basement (Level B)", "index": -2, "y": -8.8},
-    {"id": "A", "name": "Level A (Adamson & Tunnels)", "index": -1, "y": -4.4},
-    {"id": "1", "name": "Floor 1 (Ground Entrance)", "index": 0, "y": 0.0},
-    {"id": "2", "name": "Floor 2 (219 Suite & Offices)", "index": 1, "y": 4.4},
-    {"id": "3", "name": "Floor 3 (Upper Wings)", "index": 2, "y": 8.8},
-    {"id": "4", "name": "Floor 4 (Observatory Attic)", "index": 3, "y": 13.2},
+    {"id": "C",   "name": "Sub-Basement (Level C · Steam Tunnel)", "index": -4, "y": -17.6},
+    {"id": "B",   "name": "Basement (Level B)",                    "index": -3, "y": -13.2},
+    {"id": "B.5", "name": "Mezzanine (Level B.5)",                 "index": -2, "y":  -8.8},
+    {"id": "A",   "name": "Level A (Adamson & Tunnels)",           "index": -1, "y":  -4.4},
+    {"id": "1",   "name": "Floor 1 (Ground Entrance)",             "index":  0, "y":   0.0},
+    {"id": "2",   "name": "Floor 2 (219 Suite & Offices)",         "index":  1, "y":   4.4},
+    {"id": "3",   "name": "Floor 3 (Upper Wings)",                 "index":  2, "y":   8.8},
+    {"id": "4",   "name": "Floor 4 (Observatory Attic)",           "index":  3, "y":  13.2},
 ]
 
 
@@ -92,8 +94,12 @@ def is_ignored_fill(col):
 
 
 def is_in_gross_area_box(x0, top, x1, bottom):
-    """True only for the small 'Exterior/Interior Gross Area' box in the upper-left margin."""
-    return x1 < 235.0 and bottom < 188.0
+    """True only for the 'Exterior/Interior Gross Area' summary table in the top margin."""
+    if x1 < 235.0 and bottom < 188.0:
+        return True
+    if bottom < 142.0 and (x1 - x0) > 100.0 and (bottom - top) < 46.0:
+        return True
+    return False
 
 
 def canonicalize_space_type_label(raw_txt):
@@ -664,6 +670,31 @@ def extract_single_floor(fl_def):
             if not dup:
                 leaf_polys.append(poly)
 
+        # Special exact CAD decomposition for Sub-Basement C (where C1's outer curve encloses C4/C5/C2
+        # and C3 encloses C6) and Mezzanine B.5 (where the SE twin-stairwell landing B5S adjoins B50):
+        if fl == "C":
+            p_c6 = next((g for g in raw_polys if 3000 < g.area < 4500), shapely_box(403.14, 237.18, 458.28, 309.24))
+            p_c5 = next((g for g in raw_polys if 2000 < g.area < 3000), shapely_box(747.30, 554.04, 801.18, 604.70))
+            p_c2 = next((g for g in raw_polys if 4500 < g.area < 5500 and g.bounds[0] > 780), shapely_box(801.18, 558.24, 858.06, 648.24))
+            p_c4 = shapely_box(514.50, 252.18, 557.28, 285.20)
+            p_c3_raw = next((g for g in raw_polys if 11000 < g.area < 15000), shapely_box(351.00, 228.18, 459.78, 408.24))
+            p_c1_raw = next((g for g in raw_polys if 130000 < g.area < 160000), shapely_box(459.78, 252.18, 858.06, 648.24))
+            p_c3 = p_c3_raw.difference(p_c6.buffer(1.4, join_style=2))
+            p_c1 = p_c1_raw.difference(unary_union([p_c5, p_c2, p_c4]).buffer(1.4, join_style=2))
+            leaf_polys = [p_c6, p_c5, p_c2, p_c4, p_c3, p_c1]
+        elif fl == "B.5":
+            # Keep B54, B48, B52, B50 (trimmed at x<=628.8 below y=547.5) + SE stairwell landing B5S
+            kept_b5 = []
+            b5s_box = shapely_box(630.80, 548.00, 672.24, 624.00)
+            for g in leaf_polys:
+                if g.bounds[1] > 590.0:
+                    continue  # exclude non-room Open-To-Below (OTBB) shaft voids
+                if g.area > 20000:
+                    g = g.difference(shapely_box(629.00, 547.50, 680.00, 630.00))
+                kept_b5.append(g)
+            kept_b5.append(b5s_box)
+            leaf_polys = kept_b5
+
         # 3. Extract exact CAD doorway throats (hinge -> latch on wall), grey wall lines, and plumbing ovals from Base.pdf
         s_ft_floor = FLOOR_TO_F1_FEET[fl][0]
         door_throats_pt, grey_walls_pt = extract_cad_doors_and_grey_walls(p, s_ft_floor)
@@ -688,8 +719,12 @@ def extract_single_floor(fl_def):
             "4": r"^4\d{2}[A-Z0-9]*(?:\.\d+)?$",
             "A": r"^A\d+[A-Z0-9.]*$",
             "B": r"^B\d+[A-Z0-9.]*$",
+            "B.5": r"^B\d+[A-Z0-9.]*$",
+            "C": r"^C\d+[A-Z0-9.]*$",
         }.get(fl, r"^[ABC]?\d+[A-Z0-9.]*$")
         id_words = [t for t in raw_tokens if re.match(fl_pat, t["text"]) and not t["text"].endswith("sf")]
+        if fl == "B.5":
+            id_words.append({"text": "B5S", "x": 651.5, "y": 586.0, "lx": 651.5, "ly": 586.0, "snapped": True})
         note_words = [t for t in raw_tokens if not re.match(r"^[\d,]+sf$", t["text"]) and not re.match(fl_pat, t["text"])]
 
         # Snap outside room IDs & sf labels along black CAD leader lines directly into their target room polygons!
@@ -1261,7 +1296,9 @@ FLOOR_TO_F1_FEET = {
     "3": (2.0 / 3.0, -3.8 * (2.0 / 3.0), -1.3 * (2.0 / 3.0)),
     "4": (4.0 / 9.0, 479.7333 - 484.35 * (4.0 / 9.0), 161.2000 - 180.20 * (4.0 / 9.0)),
     "A": (_SA, 479.7333 - 706.40 * _SA, 147.9333 - 257.60 * _SA),
-    "B": (1.0 / 3.0, 328.1333 - 517.90 * (1.0 / 3.0), 161.2000 - 98.80 * (1.0 / 3.0)),
+    "B": (1.0 / 3.0, -57.87, 111.62),
+    "B.5": (13.0 / 72.0, 58.60, 115.23),
+    "C": (1.0 / 9.0, 114.24, 140.54),
 }
 F1_ORIGIN_X_FT = F1_ANCHOR_CX_PT * (2.0 / 3.0)
 F1_ORIGIN_Y_FT = F1_ANCHOR_CY_PT * (2.0 / 3.0)
@@ -2203,284 +2240,11 @@ def main():
                 r["dept"] = "FMS Operations – Maintenance"
                 existing_ids.add("275")
 
-    def room_door_points(fl_obj, r):
-        """Collect all doorway/archway centers affecting room r (both on r's edges and neighbor openings)."""
-        pts = []
-        b = Polygon(r["polygon"]).bounds
-        for rm in fl_obj["rooms"]:
-            for e in rm["edges"]:
-                if e.get("exterior") or not e.get("openings"):
-                    continue
-                for op in e["openings"]:
-                    ox = e["x1"] + (e["x2"] - e["x1"]) * op["t"]
-                    oz = e["z1"] + (e["z2"] - e["z1"]) * op["t"]
-                    if b[0] - 1.5 <= ox <= b[2] + 1.5 and b[1] - 1.5 <= oz <= b[3] + 1.5:
-                        pts.append((ox, oz))
-        return pts
-
-    def safe_interior_point(poly, target_x, target_z, min_wall_clear=0.56, door_pts=None):
-        """
-        Return (x, z) guaranteed strictly INSIDE poly with >= min_wall_clear clearance from walls,
-        doorway clearance (>= 1.45m wherever possible for compact 0.68m ladders), AND tight proximity
-        to (target_x, target_z) so corridor landings never drift to the opposite side of a hallway!
-        """
-        door_pts = door_pts or []
-
-        def min_door_d(px, pz):
-            return min((math.hypot(px - dx, pz - dz) for dx, dz in door_pts), default=99.0)
-
-        tpt = Point(target_x, target_z)
-        for max_drift in (2.6, 4.8, 9.0, 999.0):
-            for min_dd in (1.48, 1.15, 0.88, 0.0):
-                for inset in (0.85, 0.62, 0.46):
-                    eroded = poly.buffer(-inset)
-                    if eroded.is_empty or eroded.area <= 0.04:
-                        continue
-                    geoms = list(eroded.geoms) if isinstance(eroded, MultiPolygon) else [eroded]
-                    best_pt = None
-                    best_sc = 1e9
-                    for g in geoms:
-                        gb = g.bounds
-                        if max_drift < 100.0 and (
-                            gb[2] < target_x - max_drift or gb[0] > target_x + max_drift
-                            or gb[3] < target_z - max_drift or gb[1] > target_z + max_drift
-                        ):
-                            continue
-                        cands = [tpt if g.contains(tpt) else g.exterior.interpolate(g.exterior.project(tpt)), g.representative_point()]
-                        lo_x = max(gb[0], target_x - min(max_drift, 10.0))
-                        hi_x = min(gb[2], target_x + min(max_drift, 10.0))
-                        lo_z = max(gb[1], target_z - min(max_drift, 10.0))
-                        hi_z = min(gb[3], target_z + min(max_drift, 10.0))
-                        step = 0.55
-                        gx = lo_x
-                        while gx <= hi_x + 1e-6:
-                            gz = lo_z
-                            while gz <= hi_z + 1e-6:
-                                gp = Point(gx, gz)
-                                if g.contains(gp):
-                                    cands.append(gp)
-                                gz += step
-                            gx += step
-                        for cand in cands:
-                            rx, rz = round(cand.x, 2), round(cand.y, 2)
-                            drift = math.hypot(rx - target_x, rz - target_z)
-                            if drift > max_drift:
-                                continue
-                            rpt = Point(rx, rz)
-                            if not poly.contains(rpt):
-                                continue
-                            if poly.exterior.distance(rpt) < min(min_wall_clear, inset * 0.85):
-                                continue
-                            dd = min_door_d(rx, rz)
-                            if dd < min_dd:
-                                continue
-                            sc = drift - min(dd, 2.2) * 0.18
-                            if sc < best_sc:
-                                best_sc = sc
-                                best_pt = (rx, rz)
-                    if best_pt is not None:
-                        return best_pt
-        rp = poly.representative_point()
-        rx, rz = round(rp.x, 2), round(rp.y, 2)
-        if poly.contains(Point(rx, rz)) and poly.exterior.distance(Point(rx, rz)) >= 0.32:
-            return (rx, rz)
-        return None
-
-    def nearest_landing(fl_id, target_x, target_z, prefer_room_ids=None, max_dist=36.0, allow_lobby_fallback=False, exclude_pts=None):
-        fl_obj = next((f for f in world_floors if f["id"] == fl_id), None)
-        if not fl_obj:
-            return None
-        exclude_pts = exclude_pts or []
-        if prefer_room_ids:
-            for pid in prefer_room_ids:
-                r = next((rm for rm in fl_obj["rooms"] if rm["id"] == pid), None)
-                if r and r["spaceType"] not in ("restroom", "food"):
-                    poly = Polygon(r["polygon"])
-                    dpts = room_door_points(fl_obj, r)
-                    pt = safe_interior_point(poly, target_x, target_z, min_wall_clear=0.48, door_pts=dpts)
-                    if pt and math.hypot(pt[0] - target_x, pt[1] - target_z) < max_dist:
-                        if all(math.hypot(pt[0] - ox, pt[1] - oz) >= 2.2 for ox, oz in exclude_pts):
-                            return {"floor": fl_id, "x": pt[0], "z": pt[1], "roomId": r["id"]}
-
-        type_tiers = [("corridor", "stairway")]
-        if allow_lobby_fallback:
-            type_tiers.append(("lounge", "study", "office", "classroom"))
-
-        for allowed_types in type_tiers:
-            best = None
-            for r in fl_obj["rooms"]:
-                if r["spaceType"] not in allowed_types:
-                    continue
-                poly = Polygon(r["polygon"])
-                if poly.distance(Point(target_x, target_z)) > max_dist:
-                    continue
-                dpts = room_door_points(fl_obj, r)
-                pt = safe_interior_point(poly, target_x, target_z, door_pts=dpts)
-                if not pt:
-                    continue
-                if any(math.hypot(pt[0] - ox, pt[1] - oz) < 2.2 for ox, oz in exclude_pts):
-                    continue
-                d = math.hypot(pt[0] - target_x, pt[1] - target_z)
-                if best is None or d < best[0]:
-                    best = (d, pt[0], pt[1], r["id"])
-            if best and best[0] < max_dist:
-                return {"floor": fl_id, "x": best[1], "z": best[2], "roomId": best[3]}
-        return None
-
-    orb_x = orb_point["x"] if orb_point else -116.0
-    orb_z = orb_point["z"] if orb_point else -2.2
-    sp_x = spawn_point["x"] if spawn_point else 152.3
-    sp_z = spawn_point["z"] if spawn_point else -4.5
-
-    stair_defs = [
-        {
-            "id": "baker_guastavino",
-            "name": "Baker Grand Stairwell (South · Room 188)",
-            "style": "curved",
-            "yaw": 0.0,
-            "floors": [
-                ("A", 130.0, 4.2, ["A70"], False),
-                ("1", 130.0, 5.2, ["188"], False),
-                ("2", 130.0, 5.2, ["275"], False),
-                ("3", 130.0, 4.8, ["389"], False),
-            ],
-        },
-        {
-            "id": "baker_north_stair",
-            "name": "Baker East Attic Stairwell (North · 186A / 488)",
-            "style": "straight",
-            "yaw": 0.0,
-            "floors": [
-                ("1", 98.5, -8.8, ["186A"], False),
-                ("2", 98.5, -8.8, ["284"], False),
-                ("3", 99.5, -8.8, ["388A"], False),
-                ("4", 100.0, -8.8, ["488", "446"], False),
-            ],
-        },
-        {
-            "id": "psych_wing_stair",
-            "name": "Baker Central Stairwell (North · 180A / 282 / 436)",
-            "style": "straight",
-            "yaw": 0.0,
-            "floors": [
-                ("1", 41.5, -8.8, ["180A"], False),
-                ("2", 41.5, -8.8, ["282"], False),
-                ("3", 43.5, -8.8, ["382A"], False),
-                ("4", 37.5, -6.2, ["436", "485"], False),
-            ],
-        },
-        {
-            "id": "adamson_south_stair",
-            "name": "Adamson Wing Stairwell (South · A36N / 136D)",
-            "style": "straight",
-            "yaw": 0.0,
-            "floors": [
-                ("A", 39.8, 4.6, ["A36N"], False),
-                ("1", 39.8, 4.6, ["136D"], False),
-            ],
-        },
-        {
-            "id": "spine_north_stair",
-            "name": "Central Spine North Stairwell (B46 / 177C / 280)",
-            "style": "straight",
-            "yaw": 0.0,
-            "floors": [
-                ("B", -13.5, -4.6, ["B46"], False),
-                ("A", -13.5, -3.8, ["A80"], False),
-                ("1", -14.8, -8.8, ["177C"], False),
-                ("2", -13.5, -8.8, ["280"], False),
-                ("3", -11.0, -8.8, ["382A"], False),
-            ],
-        },
-        {
-            "id": "central_stair",
-            "name": "South Administration Stairwell (132T / 232R / 434C)",
-            "style": "straight",
-            "yaw": 0.0,
-            "floors": [
-                ("1", 2.2, 11.4, ["132T"], False),
-                ("2", 2.2, 11.2, ["232R"], False),
-                ("3", 3.5, 4.3, ["384C", "384D"], False),
-                ("4", 5.0, 2.7, ["434C", "4-Hall4"], False),
-            ],
-        },
-        {
-            "id": "porter_west_stair",
-            "name": "Porter West Stairwell (South · A43 / 110B / 277)",
-            "style": "straight",
-            "yaw": math.pi * 0.5,
-            "floors": [
-                ("A", -77.5, 3.8, ["A43"], False),
-                ("1", -77.5, 3.8, ["110B"], False),
-                ("2", -77.5, 3.8, ["277"], False),
-            ],
-        },
-        {
-            "id": "suite219_stair",
-            "name": "Porter Far-West Stairwell (North · 219 & 319 Suites)",
-            "style": "straight",
-            "yaw": math.pi * 0.5,
-            "floors": [
-                ("A", -98.5, -7.2, ["A46"], False),
-                ("1", -98.5, -5.8, ["176"], False),
-                ("2", -98.5, -6.5, ["275"], False),
-                ("3", -98.6, -7.2, ["380C"], False),
-            ],
-        },
-        {
-            "id": "porter_south_stair",
-            "name": "Porter South Stairwell (107L / 200)",
-            "style": "straight",
-            "yaw": 0.0,
-            "floors": [
-                ("1", -130.4, 25.8, ["107L"], False),
-                ("2", -130.6, 25.8, ["200", "202", "203"], True),
-            ],
-        },
-    ]
-
-    used_landings = defaultdict(list)
-    stairs = []
-    for sd in stair_defs:
-        landings = []
-        for fl_id, tx, tz, prefs, allow_fb in sd["floors"]:
-            pt = nearest_landing(
-                fl_id, tx, tz, prefer_room_ids=prefs, max_dist=14.0,
-                allow_lobby_fallback=allow_fb, exclude_pts=used_landings[fl_id],
-            )
-            if pt:
-                landings.append(pt)
-                used_landings[fl_id].append((pt["x"], pt["z"]))
-        if len(landings) >= 2:
-            stairs.append({
-                "id": sd["id"],
-                "name": sd["name"],
-                "style": sd["style"],
-                "yaw": sd["yaw"],
-                "landings": landings,
-            })
-            print(f"  Stair '{sd['name']}': {len(landings)} landings -> {[l['floor'] + ':' + l['roomId'] + '@' + str((l['x'], l['z'])) for l in landings]}")
-
-    shaft_defs = [
-        ("Baker East Lift", "baker_east", 106.0, -3.5, [("A", False), ("1", False), ("2", False), ("3", False), ("4", False)]),
-        ("Central Spine Lift", "central", -8.0, -3.2, [("B", False), ("A", False), ("1", False), ("2", False), ("3", False)]),
-        ("Porter West Lift (219 Suite)", "porter_west", -103.6, -7.4, [("A", False), ("1", False), ("2", False), ("3", False)]),
-    ]
-
-    lifts = []
-    for name, sid, tx, tz, fl_specs in shaft_defs:
-        stops = []
-        for fl_id, allow_fb in fl_specs:
-            pt = nearest_landing(
-                fl_id, tx, tz, max_dist=16.0,
-                allow_lobby_fallback=allow_fb, exclude_pts=used_landings[fl_id],
-            )
-            if pt:
-                stops.append(pt)
-                used_landings[fl_id].append((pt["x"], pt["z"]))
-        if len(stops) >= 2:
-            lifts.append({"id": sid, "name": name, "stops": stops})
-            print(f"  Lift '{name}': {len(stops)} stops -> {[s['floor'] + ':' + s['roomId'] + '@' + str((s['x'], s['z'])) for s in stops]}")
+    import blueprint_refine
+    stairs, lifts = blueprint_refine.apply_blueprint_refinements(
+        world_floors, BASE_DIR, FLOOR_TO_F1_FEET, F1_ORIGIN_X_FT, F1_ORIGIN_Y_FT, EXPAND_XZ
+    )
+    print(f"  Applied blueprint refinements: {len(stairs)} stairwells, {len(lifts)} walk-in wall lifts!")
 
     for fl_obj in world_floors:
         fid = fl_obj["id"]

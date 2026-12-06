@@ -2249,7 +2249,7 @@ export class BuildingEngine {
   }
 
   _hasLowerStoryAt(fIdx, x, z) {
-    const order = ['B', 'A', '1', '2', '3', '4'];
+    const order = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
     for (let k = 0; k < fIdx; k++) {
       if (this.findRoomAt(order[k], x, z)) return true;
     }
@@ -2257,38 +2257,43 @@ export class BuildingEngine {
   }
 
   _hasNextUpperStoryAt(fIdx, x, z) {
-    const order = ['B', 'A', '1', '2', '3', '4'];
+    const order = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
     if (fIdx + 1 >= order.length) return false;
-    return Boolean(this.findRoomAt(order[fIdx + 1], x, z));
+    if (this.findRoomAt(order[fIdx + 1], x, z)) return true;
+    // Level B.5 is a partial mezzanine over B41..B46; the rest of Level B sits directly beneath Level A!
+    if (order[fIdx] === 'B') return Boolean(this.findRoomAt('A', x, z));
+    return false;
   }
 
   _isParapetBlockedByUpperStory(fIdx, x, z, sdx, sdz, outNx, outNz) {
-    const order = ['B', 'A', '1', '2', '3', '4'];
+    const order = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
     if (fIdx + 1 >= order.length) return false;
-    const upId = order[fIdx + 1];
-    // 1. Direct overlap, flush upper exterior wall, or masonry-thickness offset (< 1.25m outward / 0.65m inward)
-    for (const d of [-0.65, -0.36, -0.12, 0.0, 0.22, 0.52, 0.88, 1.25]) {
-      if (this.findRoomAt(upId, x + outNx * d, z + outNz * d)) return true;
-    }
-    for (const s of [-0.32, 0.32]) {
-      if (this.findRoomAt(upId, x + sdx * s, z + sdz * s)) return true;
-    }
-    // 2. Sandwiched inside an interior wall cavity, monumental archway threshold, or column shaft on upId
-    const dirs = [[1, 0], [0, 1], [0.7071, 0.7071], [0.7071, -0.7071]];
-    for (const [ux, uz] of dirs) {
-      let pos = false;
-      let neg = false;
-      for (const r of [0.45, 0.90, 1.35, 1.85]) {
-        if (!pos && this.findRoomAt(upId, x + ux * r, z + uz * r)) pos = true;
-        if (!neg && this.findRoomAt(upId, x - ux * r, z - uz * r)) neg = true;
-        if (pos && neg) return true;
+    const upperCandidates = order[fIdx] === 'B' ? ['B.5', 'A'] : [order[fIdx + 1]];
+    for (const upId of upperCandidates) {
+      // 1. Direct overlap, flush upper exterior wall, or masonry-thickness offset (< 1.25m outward / 0.65m inward)
+      for (const d of [-0.65, -0.36, -0.12, 0.0, 0.22, 0.52, 0.88, 1.25]) {
+        if (this.findRoomAt(upId, x + outNx * d, z + outNz * d)) return true;
+      }
+      for (const s of [-0.32, 0.32]) {
+        if (this.findRoomAt(upId, x + sdx * s, z + sdz * s)) return true;
+      }
+      // 2. Sandwiched inside an interior wall cavity, monumental archway threshold, or column shaft on upId
+      const dirs = [[1, 0], [0, 1], [0.7071, 0.7071], [0.7071, -0.7071]];
+      for (const [ux, uz] of dirs) {
+        let pos = false;
+        let neg = false;
+        for (const r of [0.45, 0.90, 1.35, 1.85]) {
+          if (!pos && this.findRoomAt(upId, x + ux * r, z + uz * r)) pos = true;
+          if (!neg && this.findRoomAt(upId, x - ux * r, z - uz * r)) neg = true;
+          if (pos && neg) return true;
+        }
       }
     }
     return false;
   }
 
   _hasTallRoomBelowAt(fIdx, x, z) {
-    const order = ['B', 'A', '1', '2', '3', '4'];
+    const order = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
     if (fIdx <= 0) return false;
     const rb = this.findRoomAt(order[fIdx - 1], x, z);
     return Boolean(rb && (rb.is219Suite || rb.spaceType === 'auditorium'));
@@ -2301,7 +2306,7 @@ export class BuildingEngine {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || !flObj.rooms) return null;
 
-    const order = ['B', 'A', '1', '2', '3', '4'];
+    const order = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
     const fIdx = order.indexOf(floorId);
     const baseY = flObj.baseY;
 
@@ -2514,7 +2519,11 @@ export class BuildingEngine {
         room.center[1] <= 7.4;
 
       const targetBuckets = isRot319 ? rotBuckets : mainBuckets;
-      const shellH = room.is219Suite ? 7.62 : 4.39;
+      const rcX = room.center ? room.center[0] : pts[0][0];
+      const rcZ = room.center ? room.center[1] : pts[0][1];
+      const spansDoubleSub =
+        floorId === 'B' && !this.findRoomAt('B.5', rcX, rcZ) && Boolean(this.findRoomAt('A', rcX, rcZ));
+      const shellH = room.is219Suite ? 7.62 : (spansDoubleSub ? 8.79 : 4.39);
       const innerH = room.is219Suite ? 7.42 : 4.20;
       const isWindowlessShellRoom = room.spaceType === 'elevator' || room.spaceType === 'restroom';
       const hasShellWindows = !isWindowlessShellRoom && (room.edges || []).some((e) => e.exterior && e.len >= 1.45);
@@ -3079,7 +3088,7 @@ export class BuildingEngine {
       this.exteriorHullRoot = new THREE.Group();
       this.exteriorHullRoot.name = 'StationExteriorHull';
     }
-    for (const fid of ['B', 'A', '1', '2', '3', '4']) {
+    for (const fid of ['C', 'B', 'B.5', 'A', '1', '2', '3', '4']) {
       const flObj = this.world.floors.find((f) => f.id === fid);
       if (!flObj || !flObj.rooms) continue;
       let shell = this.builtExteriorShells.get(fid);
@@ -4032,11 +4041,11 @@ export class BuildingEngine {
     return out;
   }
 
-  _normalizeDeptName(dept) {
+  _normalizeDeptName(dept, spaceType = '') {
     if (!dept) return '';
     const dl = dept.toLowerCase();
     if (dl.includes('pghbusiness')) return 'Business Administration';
-    if (dl.includes('enrollment')) return 'Classroom';
+    if (dl.includes('enrollment') && (spaceType === 'classroom' || spaceType === 'auditorium')) return 'Classroom';
     return dept.trim();
   }
 
@@ -4046,7 +4055,7 @@ export class BuildingEngine {
     if (['corridor', 'stairway', 'utility', 'mechanical', 'telecom'].includes(r.spaceType)) {
       return false;
     }
-    const d = this._normalizeDeptName(r.dept);
+    const d = this._normalizeDeptName(r.dept, r.spaceType);
     if (!d) return false;
     const skip = new Set([
       'Baker–Porter Common',
@@ -4088,7 +4097,7 @@ export class BuildingEngine {
       h ^= keyStr.charCodeAt(i);
       h = Math.imul(h, 16777619) >>> 0;
     }
-    const normTargetDept = this._normalizeDeptName(target.dept);
+    const normTargetDept = this._normalizeDeptName(target.dept, target.spaceType);
     const isGeneralClassroom = normTargetDept === 'Classroom';
     const isSpecialAmenity = target.spaceType === 'restroom' || target.spaceType === 'food';
     const isFeaturedSpace = ['classroom', 'auditorium', 'lab', 'conference', 'lounge', 'meeting'].includes(target.spaceType);

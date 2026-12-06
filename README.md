@@ -21,9 +21,10 @@ You wake at the Baker Hall ground-floor entrance. Explore the halls on foot.
 
 ## Features
 
-- **Six floors (B, A, 1, 2, 3, 4) and about 1,000 rooms**, taken from the CAD plans. Each
-  room carries its real number, space type, and department. The famous Baker→Porter slope
-  is built in.
+- **Eight levels (C, B, B.5, A, 1, 2, 3, 4) and nearly 1,000 rooms**, taken from the CAD
+  plans — including Mezzanine Level B.5 and Sub-Basement Level C (with the Hamerschlag steam
+  tunnel). Each room carries its real number, space type, and department. The famous
+  Baker→Porter slope is built in.
 - **Windows on the stars.** Every exterior wall has brass-mullioned windows that look out
   on a live solar system: the Sun, Saturn and its rings, Jupiter and its moons, Mars,
   Neptune, and a drifting asteroid belt.

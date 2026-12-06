@@ -34,7 +34,7 @@ import (
 
 const (
 	wsGUID         = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-	numFloors      = 6
+	numFloors      = 8
 	cellSizeCm     = 3200 // 32m spatial hash cells
 	maxVisible     = 48
 	maxScanPerCell = 96
@@ -53,7 +53,7 @@ const (
 )
 
 var (
-	floorIDs = [numFloors]string{"B", "A", "1", "2", "3", "4"}
+	floorIDs = [numFloors]string{"C", "B", "B.5", "A", "1", "2", "3", "4"}
 	maxConns = envInt("BP_MAX_CONNS", 1000)
 	maxPerIP = envInt("BP_MAX_PER_IP", 120)
 	cmuNets  []*net.IPNet
@@ -398,7 +398,7 @@ type clientSnap struct {
 
 func packState(floorIdx uint8, x, z int16, yaw uint16, flags uint8) uint64 {
 	if floorIdx >= numFloors {
-		floorIdx = 2
+		floorIdx = 4
 	}
 	return uint64(floorIdx&0x7) |
 		(uint64(flags&0x1F) << 3) |
@@ -488,7 +488,7 @@ func (h *Hub) register(conn net.Conn, ip string, sessionID string) (*Client, err
 		sendCh:      make(chan []byte, 24),
 		done:        make(chan struct{}),
 	}
-	c.packedState.Store(packState(2, 15233, -455, 16384, 0))
+	c.packedState.Store(packState(4, 15233, -455, 16384, 0))
 	c.active.Store(false)
 	nowUnix := time.Now().Unix()
 	lastMove := nowUnix
@@ -640,7 +640,7 @@ func (h *Hub) runBroadcastLoop() {
 			s := &snaps[i]
 			fl := s.floorIdx
 			if fl >= numFloors {
-				fl = 2
+				fl = 4
 			}
 			floorCounts[fl]++
 			ck := cellKey{
@@ -754,7 +754,7 @@ func (h *Hub) runBroadcastLoop() {
 						bCount++
 					}
 
-					payloadLen := 6 + len(cands)*10 + 12 + 1 + bCount*5
+					payloadLen := 6 + len(cands)*10 + numFloors*2 + 1 + bCount*5
 					frame := encodeWSBinaryFrame(payloadLen)
 					off := len(frame) - payloadLen
 					frame[off] = 0x02
@@ -1114,18 +1114,25 @@ func sanitizeMultilineUTF8(raw string, maxBytes int, maxLines int) string {
 }
 
 func isValidBoardID(id string) bool {
-	if len(id) < 3 || len(id) > 15 {
+	if len(id) < 3 || len(id) > 16 {
 		return false
 	}
 	colon := strings.IndexByte(id, ':')
-	if colon != 1 {
+	if colon < 1 || colon > 3 {
 		return false
 	}
-	fl := id[0]
-	if fl != 'B' && fl != 'A' && fl != '1' && fl != '2' && fl != '3' && fl != '4' {
+	fl := id[:colon]
+	validFloor := false
+	for _, fid := range floorIDs {
+		if fl == fid {
+			validFloor = true
+			break
+		}
+	}
+	if !validFloor {
 		return false
 	}
-	room := id[2:]
+	room := id[colon+1:]
 	if len(room) < 1 || len(room) > 12 {
 		return false
 	}
@@ -1568,7 +1575,7 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 
 				flIdx := fl
 				if flIdx >= numFloors {
-					flIdx = 2
+					flIdx = 4
 				}
 				floorsMask |= (1 << flIdx)
 				if !wasActive {
@@ -1861,12 +1868,14 @@ func (h *Hub) handleStatus(w http.ResponseWriter, r *http.Request) {
 
 	ip := clientIP(r)
 	floors := map[string]int32{
-		"B": h.byFloor[0].Load(),
-		"A": h.byFloor[1].Load(),
-		"1": h.byFloor[2].Load(),
-		"2": h.byFloor[3].Load(),
-		"3": h.byFloor[4].Load(),
-		"4": h.byFloor[5].Load(),
+		"C":   h.byFloor[0].Load(),
+		"B":   h.byFloor[1].Load(),
+		"B.5": h.byFloor[2].Load(),
+		"A":   h.byFloor[3].Load(),
+		"1":   h.byFloor[4].Load(),
+		"2":   h.byFloor[5].Load(),
+		"3":   h.byFloor[6].Load(),
+		"4":   h.byFloor[7].Load(),
 	}
 	logCount, boardCount, chalkOps := 0, 0, 0
 	if store != nil {
@@ -1897,12 +1906,14 @@ func (h *Hub) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	h.mu.RUnlock()
 
 	floors := map[string]int32{
-		"B": h.byFloor[0].Load(),
-		"A": h.byFloor[1].Load(),
-		"1": h.byFloor[2].Load(),
-		"2": h.byFloor[3].Load(),
-		"3": h.byFloor[4].Load(),
-		"4": h.byFloor[5].Load(),
+		"C":   h.byFloor[0].Load(),
+		"B":   h.byFloor[1].Load(),
+		"B.5": h.byFloor[2].Load(),
+		"A":   h.byFloor[3].Load(),
+		"1":   h.byFloor[4].Load(),
+		"2":   h.byFloor[5].Load(),
+		"3":   h.byFloor[6].Load(),
+		"4":   h.byFloor[7].Load(),
 	}
 	logCount, boardCount, chalkOps := 0, 0, 0
 	if store != nil {

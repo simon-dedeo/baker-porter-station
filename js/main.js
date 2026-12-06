@@ -4,12 +4,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=86';
 import { createSolarSystem } from './solarSystem.js?v=82';
-import { BuildingEngine } from './building.js?v=92';
-import { SteampunkPropSystem } from './steampunk.js?v=92';
+import { BuildingEngine } from './building.js?v=93';
+import { SteampunkPropSystem } from './steampunk.js?v=93';
 import { SoundEngine } from './audio.js?v=92';
-import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=46';
-import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=92';
-import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=92';
+import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
+import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=93';
+import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=93';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -261,7 +261,7 @@ class BakerPorterGame {
   _saveTravelerCookie() {
     if (this.travelerVisits < 1 && !this.started) return;
     const roomId = this.currentRoom?.id || this.savedTraveler?.r || '';
-    const flStr = [...this.achievements.visitedFloors].join('');
+    const flStr = [...this.achievements.visitedFloors].join(',');
     const sb = (this.achievements.sawEastBaker ? 1 : 0) | (this.achievements.sawWestPorter ? 2 : 0);
     const payload = {
       v: 1,
@@ -348,7 +348,7 @@ class BakerPorterGame {
           ghostEl.classList.remove('full');
           let floorSummary = '';
           if (n > 0 && st.byFloor && typeof st.byFloor === 'object') {
-            const parts = ['4', '3', '2', '1', 'A', 'B']
+            const parts = ['4', '3', '2', '1', 'A', 'B.5', 'B', 'C']
               .filter((fid) => Number(st.byFloor[fid] || 0) > 0)
               .map((fid) => (n === 1 ? `Floor ${fid}` : `Floor ${fid}: ${st.byFloor[fid]}`));
             if (parts.length > 0) floorSummary = ` (${parts.join(' · ')})`;
@@ -402,7 +402,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=92');
+      const resp = await fetch('data/meta.json?v=93');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -429,7 +429,7 @@ class BakerPorterGame {
       let startYaw = this.world.spawn.yaw;
 
       const sv = this.savedTraveler;
-      const validFloors = new Set(['B', 'A', '1', '2', '3', '4']);
+      const validFloors = new Set(['C', 'B', 'B.5', 'A', '1', '2', '3', '4']);
       if (this.isReturningTraveler && sv && validFloors.has(sv.f) && Number.isFinite(sv.x) && Number.isFinite(sv.z)) {
         statusEl.textContent = `Restoring Floor ${sv.f}…`;
         await this.ensureFloorLoaded(sv.f);
@@ -475,7 +475,7 @@ class BakerPorterGame {
   }
 
   _initExteriorHull() {
-    Promise.all(['B', 'A', '1', '2', '3', '4'].map((f) => this.ensureFloorLoaded(f)))
+    Promise.all(['C', 'B', 'B.5', 'A', '1', '2', '3', '4'].map((f) => this.ensureFloorLoaded(f)))
       .then(() => {
         this._allFloorsLoadedForHull = true;
         this._syncExteriorHull();
@@ -495,7 +495,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=91`)
+      const p = fetch(`data/floor_${floorId}.json?v=93`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -1048,9 +1048,12 @@ class BakerPorterGame {
       const infoEl = document.getElementById('fullmap-hover-info');
       if (r) {
         const tag = r.is219Suite ? '219 Suite · ' : '';
-        const dClean = (!r.dept || r.dept === 'Classroom' || /enrollment/i.test(r.dept))
-          ? (r.spaceType === 'classroom' ? 'University Classroom' : 'Classroom')
-          : r.dept;
+        const isGenCls =
+          r.dept === 'Classroom' ||
+          ((r.spaceType === 'classroom' || r.spaceType === 'auditorium') && /enrollment/i.test(r.dept || ''));
+        const dClean = !r.dept
+          ? 'Baker–Porter Common'
+          : (isGenCls ? (r.spaceType === 'auditorium' ? 'Lecture Auditorium' : 'University Classroom') : r.dept);
         infoEl.textContent = `${tag}Room ${r.id} · ${this._prettyType(r.spaceType)} · ${dClean} (${r.areaSqFt} sf)`;
       } else {
         infoEl.textContent = 'Exterior — Solar System';
@@ -1219,7 +1222,8 @@ class BakerPorterGame {
     st.zoomMul = 1.0;
 
     const rawRmDept = this.currentRoom?.dept || '';
-    const cleanRmDept = /enrollment/i.test(rawRmDept) ? 'Classroom' : rawRmDept;
+    const isCurCls = this.currentRoom?.spaceType === 'classroom' || this.currentRoom?.spaceType === 'auditorium';
+    const cleanRmDept = (isCurCls && /enrollment/i.test(rawRmDept)) ? 'Classroom' : rawRmDept;
     const deptLabel = item.customInspect?.kicker || (cleanRmDept ? `CLOSE-UP · ${cleanRmDept.toUpperCase()}` : 'CLOSE-UP INSPECTION');
     document.getElementById('inspect-kicker').textContent = deptLabel;
     document.getElementById('inspect-title').textContent = item.customInspect?.title || this._cleanInspectTitle(lbl);
@@ -2315,7 +2319,9 @@ class BakerPorterGame {
         document.getElementById('hud-room').textContent = `Room ${r.id}`;
       }
       document.getElementById('hud-type').textContent = this._prettyType(r.spaceType);
-      const isGenClassroom = r.dept === 'Classroom' || /enrollment/i.test(r.dept || '');
+      const isGenClassroom =
+        r.dept === 'Classroom' ||
+        ((r.spaceType === 'classroom' || r.spaceType === 'auditorium') && /enrollment/i.test(r.dept || ''));
       document.getElementById('hud-dept').textContent = isGenClassroom
         ? 'University Classroom'
         : (r.dept || 'Baker–Porter Common');

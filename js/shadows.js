@@ -4,7 +4,7 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 
-const FLOOR_IDS = ['B', 'A', '1', '2', '3', '4'];
+const FLOOR_IDS = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
 const MAX_SHADOWS = 64;
 const SEND_INTERVAL_MS = 166; // 6 Hz max when moving
 const HEARTBEAT_MS = 2500;    // 0.4 Hz keepalive when standing still
@@ -107,7 +107,7 @@ export class ShadowVisitorSystem {
 
     this.totalOnline = 1;
     this.floorOnline = 1;
-    this.byFloor = { B: 0, A: 0, '1': 0, '2': 0, '3': 0, '4': 0 };
+    this.byFloor = { C: 0, B: 0, 'B.5': 0, A: 0, '1': 0, '2': 0, '3': 0, '4': 0 };
     this.hasByFloor = false;
     this.globalBeacons = [];
 
@@ -387,13 +387,14 @@ export class ShadowVisitorSystem {
       }
     }
 
-    // Optional trailing per-floor counts (6 × uint16) + cross-floor map beacons (bCount × 5)
-    if (off + 12 <= buf.byteLength) {
+    // Optional trailing per-floor counts (FLOOR_IDS.length × uint16) + cross-floor map beacons (bCount × 5)
+    const floorBytes = FLOOR_IDS.length * 2;
+    if (off + floorBytes <= buf.byteLength) {
       for (let f = 0; f < FLOOR_IDS.length; f++) {
         this.byFloor[FLOOR_IDS[f]] = dv.getUint16(off + f * 2, true);
       }
       this.hasByFloor = true;
-      off += 12;
+      off += floorBytes;
       if (off + 1 <= buf.byteLength) {
         const bCount = dv.getUint8(off);
         off += 1;
@@ -433,7 +434,8 @@ export class ShadowVisitorSystem {
   sendState(floorId, x, z, yaw, isMoving, isSprinting, in219Suite, activeInput = false) {
     if (!this.connected || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     const now = performance.now();
-    const flIdx = Math.max(0, FLOOR_IDS.indexOf(floorId));
+    const idx = FLOOR_IDS.indexOf(floorId);
+    const flIdx = idx >= 0 ? idx : 4;
     const xCm = Math.max(-32000, Math.min(32000, Math.round(x * 100)));
     const zCm = Math.max(-32000, Math.min(32000, Math.round(z * 100)));
     const normYaw = ((yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
@@ -679,7 +681,7 @@ export class ShadowVisitorSystem {
     const counts = this.getOtherFloorCounts(floorId);
     const activeEntries = [];
     // Put current floor first if another ghost is here, then remaining floors top-to-bottom
-    const order = [floorId, ...['4', '3', '2', '1', 'A', 'B'].filter((f) => f !== floorId)];
+    const order = [floorId, ...['4', '3', '2', '1', 'A', 'B.5', 'B', 'C'].filter((f) => f !== floorId)];
     for (const fid of order) {
       const c = counts[fid] || 0;
       if (c > 0) activeEntries.push([fid, c]);

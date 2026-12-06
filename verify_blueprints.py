@@ -233,8 +233,10 @@ def main():
 
     floor_objs = {}
     global_adj = defaultdict(set)
+    all_floors = ("C", "B", "B.5", "A", "1", "2", "3", "4")
+    total_unmatched_doors = 0
 
-    for fl in ("B", "A", "1", "2", "3", "4"):
+    for fl in all_floors:
         with open(os.path.join(DATA_DIR, f"floor_{fl}.json")) as f:
             floor_objs[fl] = json.load(f)
         rooms = floor_objs[fl]["rooms"]
@@ -275,6 +277,7 @@ def main():
                 pairs = {(min(a, b), max(a, b)) for a in pos_r for b in neg_r if a != b}
                 if pairs and not any(b in adj[a] for a, b in pairs):
                     unmatched.append((round(mx, 2), round(mz, 2), dk, [(rooms[a]["id"], rooms[b]["id"]) for a, b in sorted(pairs)]))
+            total_unmatched_doors += len(unmatched)
             print(f"Floor {fl}: {len(rooms)} rooms | unmatched inter-room vector CAD doors = {len(unmatched)}")
             if unmatched:
                 for u in unmatched:
@@ -319,16 +322,22 @@ def main():
                 vis.add(v)
                 q.append(v)
 
-    total_rooms = sum(len(floor_objs[fl]["rooms"]) for fl in ("B", "A", "1", "2", "3", "4"))
+    total_rooms = sum(len(floor_objs[fl]["rooms"]) for fl in all_floors)
     print(f"Stairwells: {len(meta['stairs'])} | Elevators: {len(meta['lifts'])} | Reachable from Spawn: {len(vis)} / {total_rooms}")
+    failed = False
+    if total_unmatched_doors > 0:
+        print(f"FAILED: {total_unmatched_doors} unmatched vector CAD doorway(s) detected!")
+        failed = True
     if len(vis) != total_rooms:
         missing = [
             f"{fl}:{floor_objs[fl]['rooms'][i]['id']}"
-            for fl in ("B", "A", "1", "2", "3", "4")
+            for fl in all_floors
             for i in range(len(floor_objs[fl]["rooms"]))
             if (fl, i) not in vis
         ]
         print("UNREACHABLE ROOMS:", missing)
+        failed = True
+    if failed:
         sys.exit(1)
     print("ALL BLUEPRINT VECTOR CHECKS PASSED!")
 

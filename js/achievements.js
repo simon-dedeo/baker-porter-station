@@ -97,11 +97,11 @@ export const ACHIEVEMENTS = [
   { id: 'overslept_evacuation', title: 'Overslept the Evacuation', desc: 'Wake up alone aboard Baker–Porter Station after the departure for the Miami Gaiasphere.', cat: 'Exploration', motif: 'watch', hue: '#f0c66e', bg: '#261e14' },
   { id: 'baker_slope', title: 'Hornbostel’s Inclined Plane', desc: 'Walk the full sloped spine from Baker Hall East all the way into Porter Hall West.', cat: 'Exploration', motif: 'slope', hue: '#eab864', bg: '#241d15' },
   { id: 'subterranean_a', title: 'Industries Hall Lower Deck', desc: 'Reach Level A along the subterranean engineering & computation spine.', cat: 'Exploration', motif: 'deck', hue: '#79c8e8', bg: '#132430' },
-  { id: 'deep_subbasement', title: 'Sub-Basement Vaults', desc: 'Descend to Level B beneath Porter Hall.', cat: 'Exploration', motif: 'vault', hue: '#6bb8de', bg: '#12202c' },
+  { id: 'deep_subbasement', title: 'Sub-Basement Vaults', desc: 'Descend to Levels B, B.5, or C beneath Porter Hall.', cat: 'Exploration', motif: 'vault', hue: '#6bb8de', bg: '#12202c' },
   { id: 'second_deck', title: 'Upper Dietrich Promenade', desc: 'Reach Floor 2 of Baker–Porter Station.', cat: 'Exploration', motif: 'deck', hue: '#e6bd68', bg: '#251e16' },
   { id: 'third_deck_cognitivist', title: 'Third-Floor Cognitivist', desc: 'Reach Floor 3, historic home of CMU Psychology and Social & Decision Sciences.', cat: 'Exploration', motif: 'deck', hue: '#d9a9ff', bg: '#22182d' },
   { id: 'attic_observatory', title: 'Attic & Shortwave Aerie', desc: 'Climb to Floor 4 at the top of Baker–Porter Station.', cat: 'Exploration', motif: 'radio', hue: '#90e0b8', bg: '#142922' },
-  { id: 'all_six_decks', title: 'Master of All Six Decks', desc: 'Set foot on every level of the station: Floors B, A, 1, 2, 3, and 4.', cat: 'Exploration', motif: 'compass', hue: '#ffd978', bg: '#2c2210' },
+  { id: 'all_six_decks', title: 'Master of Every Deck', desc: 'Set foot on every level of the station: Levels C, B, B.5, A, 1, 2, 3, and 4.', cat: 'Exploration', motif: 'compass', hue: '#ffd978', bg: '#2c2210' },
 
   // II. Landmarks, Relays & Linking Books (9–15)
   { id: 'grad_lounge_napper', title: 'Scene of the Nap', desc: 'Visit the Floor 1 Grad Lounge where you slept through the Dietrich evacuation.', cat: 'Landmarks', motif: 'sofa', hue: '#f29e8e', bg: '#2b1718' },
@@ -163,8 +163,10 @@ export class AchievementSystem {
     const ck = readTravelerCookie();
     if (ck?.a) this.mergeBitmaskHex(ck.a);
     if (typeof ck?.fl === 'string') {
-      for (const ch of ck.fl) {
-        if (['B', 'A', '1', '2', '3', '4'].includes(ch)) this.visitedFloors.add(ch);
+      const validSet = new Set(['C', 'B', 'B.5', 'A', '1', '2', '3', '4']);
+      const parts = ck.fl.includes(',') ? ck.fl.split(',') : [...ck.fl];
+      for (const ch of parts) {
+        if (validSet.has(ch)) this.visitedFloors.add(ch);
       }
     }
     if (typeof ck?.sb === 'number') {
@@ -375,11 +377,11 @@ export class AchievementSystem {
   onFloorArrival(floorId, via) {
     this.visitedFloors.add(floorId);
     if (floorId === 'A') this.unlock('subterranean_a');
-    if (floorId === 'B') this.unlock('deep_subbasement');
+    if (floorId === 'B' || floorId === 'B.5' || floorId === 'C') this.unlock('deep_subbasement');
     if (floorId === '2') this.unlock('second_deck');
     if (floorId === '3') this.unlock('third_deck_cognitivist');
     if (floorId === '4') this.unlock('attic_observatory');
-    if (['B', 'A', '1', '2', '3', '4'].every((f) => this.visitedFloors.has(f))) {
+    if (['C', 'B', 'B.5', 'A', '1', '2', '3', '4'].every((f) => this.visitedFloors.has(f))) {
       this.unlock('all_six_decks');
     }
     if (via === 'ladder_up' || via === 'ladder_down') {

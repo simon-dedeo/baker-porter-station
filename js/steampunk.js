@@ -2,7 +2,7 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=86';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=92';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=93';
 import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=79';
 import { zetaCritical } from './zeta.js?v=25';
 
@@ -447,7 +447,9 @@ export class SteampunkPropSystem {
     // Disjoint per-floor pools partitioning all 32 historical CMU photographs (1912–1996) by historical location
     // so every photograph appears at most once across the entire building regardless of floor visit order!
     this.floorPortraitPools = {
+      C: [],
       B: ['otto_stern_beam', 'ibm650_porter', 'navlab5_no_hands'],
+      'B.5': [],
       A: ['alan_perlis', 'porter_materials_press', 'zener_metallurgy', 'cmmp_switch', 'navlab_van', 'dante_volcano_walker'],
       '1': ['baker_guastavino_rotunda', 'henry_hornbostel', 'grace_hopper', 'dana_scott', 'morris_degroot', 'carnegie_calculators', 'andrew_baker_cluster', 'tetrad_causal_seminar'],
       '2': ['humanities_seminar', 'arthur_hamerschlag', 'richard_cyert', 'hornbostel_colonnade', 'raj_reddy', 'lycos_baker_spider', 'mach_microkernel_lab'],
@@ -783,10 +785,7 @@ export class SteampunkPropSystem {
 
     for (const room of flObj.rooms) {
       const isClassroom =
-        (room.spaceType === 'classroom' ||
-          room.spaceType === 'auditorium' ||
-          room.dept === 'Classroom' ||
-          /enrollment/i.test(room.dept || '')) &&
+        (room.spaceType === 'classroom' || room.spaceType === 'auditorium') &&
         (room.areaSqFt || 0) >= 140;
       if (!isClassroom) continue;
 
@@ -1027,7 +1026,10 @@ export class SteampunkPropSystem {
       const entry = this._drawUniqueQuote(tKey);
       if (entry) {
         const theme = rand() > 0.45 ? 'amber' : 'cyan';
-        const isGenCls = dept === 'classroom' || dept.includes('enrollment');
+        const isGenCls =
+          room.spaceType === 'classroom' ||
+          room.spaceType === 'auditorium' ||
+          dept === 'classroom';
         const deptTitle = isGenCls ? 'University Classroom' : (room.dept || 'Baker–Porter Archive');
         if (doorDist < 1.80 || rand() < 0.60) {
           const screenStyle = rand() < 0.52 ? 'suspended' : 'stanchion';
@@ -1054,7 +1056,7 @@ export class SteampunkPropSystem {
       else if (dept.includes('psychology') || dept.includes('neuroscience')) kind = pick(['lispMachine', 'tachistoscope', 'spectroBench', 'nextCube', 'pet2001', 'chladni', 'andrewWS', 'vt100']);
       else if (dept.includes('social & decision')) kind = pick(['curtaCase', 'lispMachine', 'nextCube', 'keypunch', 'andrewWS', 'pet2001', 'punchCabinet', 'vt100', 'reckoner']);
       else if (dept.includes('architecture') || dept.includes('design')) kind = pick(['curtaCase', 'nextCube', 'flatFile', 'tek4014', 'macClassic', 'archiveBoxes', 'polyhedron', 'wardianCase']);
-      else if (dept === 'classroom' || dept.includes('enrollment')) kind = pick(['chalkboard:0', 'chalkboard:1', 'chalkboard:2', 'andrewWS', 'vt100', 'macClassic', 'appleIIe', 'pet2001', 'curtaCase']);
+      else if (room.spaceType === 'classroom' || dept === 'classroom') kind = pick(['chalkboard:0', 'chalkboard:1', 'chalkboard:2', 'andrewWS', 'vt100', 'macClassic', 'appleIIe', 'pet2001', 'curtaCase']);
       else if (dept.includes('mechanical') || dept.includes('electrical') || dept.includes('fms')) kind = pick(['paperTape', 'spectroBench', 'cloudChamber', 'bellJar', 'keypunch', 'wheatstone', 'chladni', 'tek4014', 'pdp11']);
       else kind = pick(['lispMachine', 'curtaCase', 'spectroBench', 'paperTape', 'nextCube', 'cloudChamber', 'keypunch', 'bellJar', 'pet2001', 'chladni', 'wheatstone', 'flatFile']);
     } else if (dept.includes('philosophy')) {
@@ -1075,7 +1077,7 @@ export class SteampunkPropSystem {
       kind = pick(['curtaCase', 'lispMachine', 'nextCube', 'keypunch', 'andrewWS', 'punchCabinet', 'tachistoscope', 'diagram:0', 'diagram:3', 'diagram:11', 'archiveBoxes', 'portrait:lycos_baker_spider', 'portrait:ibm650_porter', 'portrait:herbert_simon', 'portrait:richard_cyert', 'balance', 'reckoner', 'galton']);
     } else if (dept.includes('architecture') || dept.includes('design')) {
       kind = pick(['curtaCase', 'nextCube', 'flatFile', 'tek4014', 'andrewWS', 'diagram:2', 'diagram:14', 'portrait:baker_guastavino_rotunda', 'portrait:hornbostel_colonnade', 'portrait:henry_hornbostel', 'portrait:mach_microkernel_lab', 'archiveBoxes', 'drafting', 'foucault', 'wardianCase', 'art:orb_219_blueprint']);
-    } else if (dept === 'classroom' || dept.includes('enrollment')) {
+    } else if (room.spaceType === 'classroom' || dept === 'classroom') {
       kind = pick([
         'rollingChalk:0', 'rollingChalk:1', 'rollingChalk:2',
         'chalkboard:0', 'chalkboard:1', 'chalkboard:2',
@@ -1274,7 +1276,7 @@ export class SteampunkPropSystem {
     else if (kind === 'pneumatic') this.setpieces.buildPneumaticDispatchTerminal(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
     else if (kind === 'telegraph') this.setpieces.buildTelegraphDesk(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
     else if (kind === 'tapeDeck') {
-      const tdDept = (dept === 'classroom' || dept.includes('enrollment')) ? 'Classroom' : (room.dept || 'Archive');
+      const tdDept = (room.spaceType === 'classroom' || dept === 'classroom') ? 'Classroom' : (room.dept || 'Archive');
       this._buildTapeDeck(cx, cy, cz, yaw, `${tdDept} Recorded Lecture`, group, animators, interactables, soundBeacons);
     } else if (kind === 'radioConsole') {
       this._buildRadioConsole(cx, cy, cz, yaw, group, animators, interactables, soundBeacons);
