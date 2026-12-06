@@ -646,11 +646,10 @@ export class ShadowVisitorSystem {
   }
 
   getShadowsForMap(floorId, activeFloorId) {
+    if (floorId !== activeFloorId) return [];
     const out = [];
-    if (floorId === activeFloorId) {
-      for (const s of this.shadows.values()) {
-        if (s.alpha > 0.1) out.push(s);
-      }
+    for (const s of this.shadows.values()) {
+      if (!s.fadingOut) out.push(s);
     }
     for (const b of this.globalBeacons) {
       if (b.floorId === floorId) out.push(b);

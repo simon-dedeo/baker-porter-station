@@ -8,7 +8,7 @@ import { BuildingEngine } from './building.js?v=112';
 import { SteampunkPropSystem } from './steampunk.js?v=113';
 import { SoundEngine } from './audio.js?v=107';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
-import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=93';
+import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=114';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
@@ -2955,15 +2955,23 @@ class BakerPorterGame {
       ctx.stroke();
     }
 
-    // Draw other visitors as ghostly shadow dots on ANY floor (live AOI + cross-floor relay beacons!)
-    if (this.shadows) {
+    // Draw other ghosts on the same floor as vivid red dots (nearby AOI + full-floor relay beacons)
+    if (this.shadows && floorId === this.activeFloorId) {
       const near = this.shadows.getShadowsForMap(floorId, this.activeFloorId);
       for (const s of near) {
         const [sx, sy] = toPx(s.x, s.z);
-        ctx.fillStyle = `rgba(168, 198, 255, ${(0.82 * (s.alpha ?? 0.85)).toFixed(2)})`;
+        ctx.fillStyle = 'rgba(255, 46, 56, 0.32)';
         ctx.beginPath();
-        ctx.arc(sx, sy, showFull ? 4.6 : 2.5, 0, Math.PI * 2);
+        ctx.arc(sx, sy, showFull ? 8.2 : 4.8, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.fillStyle = '#ff333b';
+        ctx.beginPath();
+        ctx.arc(sx, sy, showFull ? 5.0 : 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 232, 232, 0.9)';
+        ctx.lineWidth = showFull ? 1.1 : 0.8;
+        ctx.stroke();
       }
     }
 
@@ -2972,19 +2980,19 @@ class BakerPorterGame {
       const [px, py] = toPx(this.pos.x, this.pos.z);
       const dirX = -Math.sin(this.yaw);
       const dirZ = -Math.cos(this.yaw);
-      ctx.strokeStyle = 'rgba(255, 224, 130, 0.85)';
+      ctx.strokeStyle = 'rgba(255, 224, 130, 0.9)';
       ctx.lineWidth = showFull ? 2.5 : 1.8;
       ctx.beginPath();
       ctx.moveTo(px, py);
       ctx.lineTo(px + dirX * (showFull ? 22 : 12), py + dirZ * (showFull ? 22 : 12));
       ctx.stroke();
 
-      ctx.fillStyle = '#ff5858';
+      ctx.fillStyle = '#ffd859';
       ctx.beginPath();
       ctx.arc(px, py, showFull ? 5.5 : 3.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.25;
       ctx.stroke();
     }
   }
@@ -3119,16 +3127,22 @@ class BakerPorterGame {
       }
     }
 
-    // Update HUD & minimap when moving, or at a gentle 2 Hz idle cadence for nearby ghosts
+    // Update HUD & minimap (plus expanded floor plan if open) when moving, or at 2 Hz for nearby ghosts
     if (moved) {
       this._updateRoomHUD(false);
       this._drawMinimap();
+      if (!document.getElementById('fullmap-modal')?.classList.contains('hidden')) {
+        this._drawFullMap();
+      }
       this._lastMinimapDraw = t;
       if (performance.now() - this._lastCookieSaveAt > 2500) {
         this._saveTravelerCookie();
       }
     } else if (this.started && t - this._lastMinimapDraw > 0.5) {
       this._drawMinimap();
+      if (!document.getElementById('fullmap-modal')?.classList.contains('hidden')) {
+        this._drawFullMap();
+      }
       this._lastMinimapDraw = t;
     }
 
