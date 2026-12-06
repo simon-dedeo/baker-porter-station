@@ -536,6 +536,29 @@ if (!ganeshaItem || !ganeshaItem.action(sound) || Math.abs(ganeshaItem.x - 90.60
     throw new Error('Gyrostat B50 failed to trigger trim_steady multiplayer world effect!');
   }
 }
+// Verify Basement B Room B6 Otto Stern Molecular-Beam Minigame & vacuum_violet world effect
+{
+  const fbProps = props.buildFloorProps('B');
+  const sternItem = fbProps.interactables.find((it) => it.minigame?.id === 'stern_b6');
+  if (!sternItem) throw new Error('Missing Basement B Room B6 Otto Stern Molecular-Beam minigame!');
+  let firedFx = null;
+  const mockGame = {
+    playerName: 'Verifier',
+    collab: {
+      getWorldEffect: () => firedFx,
+      triggerWorldEffect: (id, spec) => { firedFx = { id, ...spec, active: true, remainSec: spec.durSec }; },
+    },
+  };
+  // Step Chopper [1] (2 -> 5 = 3 clicks) and Magnet Gradient [2] (1 -> 4 = 3 clicks) for Cs-133 spin doublet
+  for (let i = 0; i < 3; i++) sternItem.minigame.getControls(mockGame).buttons[0].onClick(sound);
+  for (let i = 0; i < 3; i++) sternItem.minigame.getControls(mockGame).buttons[1].onClick(sound);
+  const ctrl = sternItem.minigame.getControls(mockGame);
+  if (!ctrl.buttons[2].active) throw new Error('Otto Stern B6 should resolve Cs-133 doublet at chopper=5, grad=4!');
+  ctrl.buttons[2].onClick(sound, mockGame);
+  if (!firedFx || firedFx.preset !== 'vacuum_violet') {
+    throw new Error('Otto Stern B6 failed to trigger vacuum_violet multiplayer world effect!');
+  }
+}
 const mathPoster = f1Props.interactables.find((it) => it.label === 'Read Course Poster (Making Math)');
 if (!mathPoster || mathPoster.z < 2.0 || mathPoster.x > 141.55) {
   throw new Error('Making Math poster should be wall-mounted on Floor 1 south wall clear of the x=142.55 corkboard!');

@@ -10875,56 +10875,14 @@ export class SteampunkPropSystem {
     detBell.position.set(0.96, 1.18, 0);
     g.add(detBell);
 
-    const gCanvas = document.createElement('canvas');
+    const beamLamp = new THREE.PointLight('#c084fc', 0.42, 3.4);
+    beamLamp.position.set(0.0, 1.38, 0.18);
+    g.add(beamLamp);
+
+    const gCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : { width: 512, height: 256 };
     gCanvas.width = 512;
     gCanvas.height = 256;
-    const gCtx = gCanvas.getContext('2d');
-    gCtx.fillStyle = '#091418';
-    gCtx.fillRect(0, 0, 512, 256);
-    gCtx.strokeStyle = '#c89e46';
-    gCtx.lineWidth = 4;
-    gCtx.strokeRect(4, 4, 504, 248);
-    gCtx.fillStyle = '#f5d98e';
-    gCtx.font = 'bold 17px "Courier New", monospace';
-    gCtx.fillText('HOT-WIRE IONIZATION GALVANOMETER (pA)', 18, 32);
-    // Grid lines
-    gCtx.strokeStyle = 'rgba(94, 234, 212, 0.22)';
-    gCtx.lineWidth = 1;
-    for (let gx = 32; gx <= 480; gx += 56) {
-      gCtx.beginPath(); gCtx.moveTo(gx, 48); gCtx.lineTo(gx, 212); gCtx.stroke();
-    }
-    for (let gy = 56; gy <= 208; gy += 38) {
-      gCtx.beginPath(); gCtx.moveTo(28, gy); gCtx.lineTo(484, gy); gCtx.stroke();
-    }
-    // Dashed zero-field Maxwell-Boltzmann envelope
-    gCtx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
-    gCtx.lineWidth = 2;
-    gCtx.beginPath();
-    for (let px = 0; px <= 440; px += 6) {
-      const u = (px - 220) / 72;
-      const py = 204 - 122 * Math.exp(-u * u);
-      if (px === 0) gCtx.moveTo(36 + px, py);
-      else gCtx.lineTo(36 + px, py);
-    }
-    gCtx.stroke();
-    // Solid cyan Stern-Gerlach spin-1/2 doublet curve (m_s = -1/2, +1/2)
-    gCtx.strokeStyle = '#38bdf8';
-    gCtx.lineWidth = 3;
-    gCtx.beginPath();
-    for (let px = 0; px <= 440; px += 4) {
-      const u1 = (px - 132) / 42;
-      const u2 = (px - 308) / 42;
-      const py = 204 - 116 * (Math.exp(-u1 * u1) + Math.exp(-u2 * u2));
-      if (px === 0) gCtx.moveTo(36 + px, py);
-      else gCtx.lineTo(36 + px, py);
-    }
-    gCtx.stroke();
-    gCtx.fillStyle = '#67e8f9';
-    gCtx.font = 'bold 13px "Courier New", monospace';
-    gCtx.fillText('m_s = -1/2', 118, 72);
-    gCtx.fillText('m_s = +1/2', 294, 72);
-    gCtx.fillStyle = '#fde68a';
-    gCtx.fillText('Cs-133 OVEN 460 K · VACUUM 2×10⁻⁷ mmHg', 24, 238);
+    const gCtx = typeof gCanvas.getContext === 'function' ? gCanvas.getContext('2d') : null;
 
     const galvTex = new THREE.CanvasTexture(gCanvas);
     galvTex.colorSpace = THREE.SRGBColorSpace;
@@ -10932,8 +10890,8 @@ export class SteampunkPropSystem {
       map: galvTex,
       emissive: '#ffffff',
       emissiveMap: galvTex,
-      emissiveIntensity: 0.52,
-      roughness: 0.34,
+      emissiveIntensity: 0.58,
+      roughness: 0.32,
     });
     const galvBox = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.30, 0.16), this.mats.darkIron);
     galvBox.position.set(0.96, 1.56, -0.08);
@@ -10959,42 +10917,164 @@ export class SteampunkPropSystem {
       g.add(hgBulb, col, cap);
     }
 
-    const runs = [
-      {
-        rpm: 7.5,
-        needleAng: -0.34,
-        msg: 'STERN MOLECULAR-BEAM BENCH (RUN 1 · SPIN DOUBLET) — Inhomogeneous 12,000-Gauss field splits the collimated Cs-133 beam cleanly into m_s = −½ and +½ peaks on the hot-tungsten galvanometer.',
-      },
-      {
-        rpm: 13.5,
-        needleAng: 0.34,
-        msg: 'RUN 2 (FIZEAU VELOCITY SELECTOR · 4,800 RPM) — Slotted aluminum-brass chopper disks pass only v = 292 m/s atoms, tracing the exact 1947 Estermann–Simpson–Stern Maxwell–Boltzmann curve.',
-      },
-      {
-        rpm: 4.2,
-        needleAng: 0.0,
-        msg: 'RUN 3 (FREE-FALL GRAVITY CALIBRATION) — Zero-gradient check: aboard Baker–Porter Station, free cesium atoms deflect 0.14 mm upward against artificial hull trim, logging 0.982 g local deck gravity.',
-      },
-      {
-        rpm: 9.8,
-        needleAng: -0.18,
-        msg: 'ARCHIVAL LAB NOTE (PORTER BASEMENT, DEC. 1944) — Chalked beside the mercury cold trap in Otto Stern’s hand: “Nobel telegram arrived via Western Union; do NOT shut down the diffusion pumps before Friday’s potassium run.”',
-      },
+    const isotopes = [
+      { sym: 'Cs-133', tempK: 460, vOpt: 292, targetRpm: 5, targetGrad: 4 },
+      { sym: 'K-39',   tempK: 545, vOpt: 590, targetRpm: 7, targetGrad: 6 },
+      { sym: 'Rb-85',  tempK: 495, vOpt: 378, targetRpm: 3, targetGrad: 2 },
     ];
-    let runIdx = 0;
-    let pulseBoost = 0;
-    let curNeedle = runs[0].needleAng;
+
+    const sState = {
+      rpmTap: 2,
+      gradTap: 1,
+      isoIdx: 0,
+      pulseBoost: 0,
+      curNeedle: -0.24,
+      gameRef: null,
+    };
+
+    const calcDoublet = () => {
+      const iso = isotopes[sState.isoIdx % isotopes.length];
+      const dRpm = sState.rpmTap - iso.targetRpm;
+      const dGrad = sState.gradTap - iso.targetGrad;
+      const err = Math.hypot(dRpm, dGrad);
+      const quality = Math.max(0.06, Math.min(1.0, 1 - err / 5.4));
+      const resPower = +(2.5 + quality * 15.5).toFixed(1);
+      const rpmVal = 1800 + sState.rpmTap * 600;
+      const kGauss = 3 + sState.gradTap * 2;
+      const ready = quality >= 0.86;
+      return { iso, dRpm, dGrad, quality, resPower, rpmVal, kGauss, ready };
+    };
+
+    const renderGalvanometer = (lockedActive = false) => {
+      if (!gCtx) return;
+      const { iso, quality, resPower, rpmVal, kGauss, ready } = calcDoublet();
+      gCtx.fillStyle = '#09121a';
+      gCtx.fillRect(0, 0, 512, 256);
+      gCtx.strokeStyle = (ready || lockedActive) ? '#c084fc' : '#c89e46';
+      gCtx.lineWidth = 4;
+      gCtx.strokeRect(4, 4, 504, 248);
+
+      gCtx.fillStyle = '#f5d98e';
+      gCtx.font = 'bold 16px "Courier New", monospace';
+      gCtx.fillText(`HOT-WIRE IONIZATION GALVANOMETER · ${iso.sym}`, 18, 30);
+
+      gCtx.strokeStyle = 'rgba(192, 132, 252, 0.20)';
+      gCtx.lineWidth = 1;
+      for (let gx = 32; gx <= 480; gx += 56) {
+        gCtx.beginPath(); gCtx.moveTo(gx, 46); gCtx.lineTo(gx, 208); gCtx.stroke();
+      }
+      for (let gy = 56; gy <= 204; gy += 37) {
+        gCtx.beginPath(); gCtx.moveTo(28, gy); gCtx.lineTo(484, gy); gCtx.stroke();
+      }
+
+      // Dashed zero-field thermal Maxwell-Boltzmann envelope
+      gCtx.strokeStyle = 'rgba(251, 191, 36, 0.50)';
+      gCtx.lineWidth = 2;
+      gCtx.beginPath();
+      for (let px = 0; px <= 440; px += 6) {
+        const u = (px - 220) / 72;
+        const py = 204 - 114 * Math.exp(-u * u);
+        if (px === 0) gCtx.moveTo(36 + px, py);
+        else gCtx.lineTo(36 + px, py);
+      }
+      gCtx.stroke();
+
+      // Dynamic Stern-Gerlach doublet curve: separation scales with magnet gradient, width narrows with Fizeau velocity match!
+      const sep = 18 + sState.gradTap * 12.5;
+      const width = 68 - quality * 38;
+      const amp = 62 + quality * 62;
+      gCtx.strokeStyle = (ready || lockedActive) ? '#e879f9' : '#38bdf8';
+      gCtx.lineWidth = 3;
+      gCtx.beginPath();
+      for (let px = 0; px <= 440; px += 4) {
+        const u1 = (px - (220 - sep)) / width;
+        const u2 = (px - (220 + sep)) / width;
+        const py = 204 - amp * (Math.exp(-u1 * u1) + Math.exp(-u2 * u2));
+        if (px === 0) gCtx.moveTo(36 + px, py);
+        else gCtx.lineTo(36 + px, py);
+      }
+      gCtx.stroke();
+
+      gCtx.fillStyle = (ready || lockedActive) ? '#f0abfc' : '#67e8f9';
+      gCtx.font = 'bold 13px "Courier New", monospace';
+      gCtx.fillText(`R = ${resPower} ${ready || lockedActive ? '★ SPIN-1/2 DOUBLET RESOLVED' : '(TUNE R >= 15.8)'}`, 24, 64);
+      gCtx.fillStyle = '#fde68a';
+      gCtx.fillText(`FIZEAU ${rpmVal} RPM · dB/dz ${kGauss} kG/cm · 2×10⁻⁷ mmHg`, 24, 236);
+
+      galvTex.needsUpdate = true;
+    };
+    renderGalvanometer(false);
+
+    const stepChopper = (sound) => {
+      sState.rpmTap = (sState.rpmTap + 1) % 8;
+      sState.pulseBoost = Math.max(sState.pulseBoost, 0.7);
+      sound?.playClockTick?.();
+      renderGalvanometer(false);
+      const { rpmVal, resPower } = calcDoublet();
+      return `Set Fizeau Slotted-Disk Chopper to ${rpmVal} RPM (tap ${sState.rpmTap}/7) — doublet resolving power R = ${resPower}.`;
+    };
+
+    const stepGradient = (sound) => {
+      sState.gradTap = (sState.gradTap + 1) % 8;
+      sState.pulseBoost = Math.max(sState.pulseBoost, 0.7);
+      sound?.playClockTick?.();
+      renderGalvanometer(false);
+      const { kGauss, resPower } = calcDoublet();
+      return `Set Two-Wire Deflecting Magnet gradient to ${kGauss} kG/cm (tap ${sState.gradTap}/7) — doublet resolving power R = ${resPower}.`;
+    };
+
+    const cycleIsotope = (sound) => {
+      sState.isoIdx = (sState.isoIdx + 1) % isotopes.length;
+      sState.pulseBoost = 1.1;
+      sound?.playSteamHiss?.(0.07);
+      renderGalvanometer(false);
+      const { iso } = calcDoublet();
+      return `Loaded ${iso.sym} effusion ampoule (${iso.tempK} K, v_opt ≈ ${iso.vOpt} m/s) — match Fizeau RPM [1] and Magnet Gradient [2]!`;
+    };
+
+    const pulseBeam = (sound, game) => {
+      const gm = game || sState.gameRef;
+      const { iso, resPower, rpmVal, kGauss, ready } = calcDoublet();
+      sState.pulseBoost = 2.0;
+      if (sound?.playMolecularBeamPulse) sound.playMolecularBeamPulse();
+      else sound?.playLeverClunk?.();
+      if (!ready) {
+        renderGalvanometer(false);
+        return `THERMAL SMEAR (R = ${resPower} < 15.8) — Adjust [1] Fizeau Chopper RPM and [2] Magnet Gradient until ${iso.sym} splits into two crisp m_s = ±½ peaks!`;
+      }
+      renderGalvanometer(true);
+      if (gm?.collab?.triggerWorldEffect) {
+        const by = gm.playerName ? String(gm.playerName).trim() : '';
+        const who = by ? ` (${by})` : '';
+        gm.collab.triggerWorldEffect('stern_vacuum_violet', {
+          preset: 'vacuum_violet',
+          level: 1.0,
+          durSec: 390,
+          mode: 'doublet_locked',
+          floor: 'B',
+          room: 'B6',
+          label: `Otto Stern ${iso.sym} Spin Doublet`,
+          toast: `Porter B6 Molecular-Beam Bench${who} resolved the ${iso.sym} spin-½ doublet — mercury-vapor violet glow fills the station…`,
+          by,
+        });
+      }
+      return `NOBEL SPIN-½ DOUBLET LOCKED (${iso.sym} · ${rpmVal} RPM · ${kGauss} kG/cm · R = ${resPower}) — Mercury-vapor cold traps & alkali resonance bathe all 8 decks in luminous vacuum-violet light for 6.5 minutes!`;
+    };
 
     animators.push((t, dt) => {
-      pulseBoost = Math.max(0, pulseBoost - dt * 0.75);
-      const cfg = runs[runIdx % runs.length];
-      selectorSpin.rotation.x += dt * (cfg.rpm + pulseBoost * 10.0);
-      const targetAng = cfg.needleAng + 0.035 * Math.sin(t * 3.4);
-      curNeedle += (targetAng - curNeedle) * Math.min(1, dt * 4.5);
-      needlePivot.rotation.z = curNeedle;
-      const glow = 1.0 + pulseBoost * 0.85;
+      sState.pulseBoost = Math.max(0, sState.pulseBoost - dt * 0.75);
+      const fxActive = Boolean(this.collabStore?.getWorldEffect?.('stern_vacuum_violet')?.active);
+      const { quality, ready } = calcDoublet();
+      const spinSpd = 3.5 + sState.rpmTap * 2.1 + sState.pulseBoost * 9.0 + (fxActive ? 4.0 : 0);
+      selectorSpin.rotation.x += dt * spinSpd;
+      const targetAng = (ready || fxActive ? 0.36 : (quality - 0.5) * 0.65) + 0.03 * Math.sin(t * 3.4);
+      sState.curNeedle += (targetAng - sState.curNeedle) * Math.min(1, dt * 4.8);
+      needlePivot.rotation.z = sState.curNeedle;
+      const glow = 0.85 + quality * 0.75 + sState.pulseBoost * 0.85;
       beamRay.scale.set(glow, 1.0, glow);
-      ovenSlit.scale.setScalar(1.0 + 0.08 * Math.sin(t * 6.0) + pulseBoost * 0.22);
+      ovenSlit.scale.setScalar(1.0 + 0.08 * Math.sin(t * 6.0) + sState.pulseBoost * 0.22);
+      beamLamp.intensity = fxActive ? (1.05 + 0.22 * Math.sin(t * 4.2)) : (ready ? 0.72 : 0.36);
+      beamLamp.color.set(fxActive || ready ? '#d946ef' : '#38bdf8');
     });
 
     interactables.push({
@@ -11004,13 +11084,47 @@ export class SteampunkPropSystem {
       radius: 2.8,
       inspectObj: g,
       label: 'Pulse Otto Stern Molecular-Beam Oven',
-      action: (sound) => {
-        runIdx = (runIdx + 1) % runs.length;
-        pulseBoost = 1.6;
-        if (sound.playMolecularBeamPulse) sound.playMolecularBeamPulse();
-        else sound.playLeverClunk();
-        return runs[runIdx].msg;
+      customInspect: {
+        kicker: 'NOBEL MOLECULAR-BEAM MINIGAME · BASEMENT B6',
+        title: 'Otto Stern Fizeau Velocity-Selector & Spin-Deflection Bench',
+        operateLabel: 'Pulse Atomic Beam [Space]',
       },
+      minigame: {
+        id: 'stern_b6',
+        fxId: 'stern_vacuum_violet',
+        getControls: (game) => {
+          sState.gameRef = game || sState.gameRef;
+          const fx = game?.collab?.getWorldEffect?.('stern_vacuum_violet');
+          const { iso, quality, resPower, rpmVal, kGauss, ready } = calcDoublet();
+          let status = `${iso.sym} · Chopper ${rpmVal} RPM · dB/dz ${kGauss} kG/cm · R=${resPower}`;
+          if (fx?.active) {
+            status = `SPIN-½ DOUBLET LOCKED (${fx.remainSec}s) · Mercury-vapor vacuum violet active station-wide`;
+          } else if (ready) {
+            status += ' · ★ DOUBLET RESOLVED! Press [3] Pulse Atomic Beam!';
+          } else {
+            status += ' · Tune R >= 15.8';
+          }
+          return {
+            status,
+            meter: {
+              value: quality,
+              zoneMin: 0.86,
+              zoneMax: 1.00,
+              color: ready
+                ? 'linear-gradient(90deg, #a855f7, #f0abfc)'
+                : 'linear-gradient(90deg, #0284c7, #f59e0b)',
+              label: `R = ${resPower}`,
+            },
+            buttons: [
+              { key: '1', label: `Chopper: ${rpmVal} RPM`, onClick: stepChopper },
+              { key: '2', label: `Magnet: ${kGauss} kG/cm`, onClick: stepGradient },
+              { key: '3', label: 'Lock Spin Doublet', active: ready, onClick: pulseBeam },
+              { key: '4', label: `Isotope: ${iso.sym}`, onClick: cycleIsotope },
+            ],
+          };
+        },
+      },
+      action: (sound, game) => pulseBeam(sound, game),
     });
 
     group.add(g);
@@ -11671,6 +11785,12 @@ export class SteampunkPropSystem {
     const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.04, 0.16, 8), this.mats.darkIron);
     baseRing.position.y = 0.08;
     const brassCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.88, 0.06, 16), this.mats.brass);
+    brassCollar.position.y = 0.19;
+    g.add(baseRing, brassCollar);
+
+    for (let k = 0; k < 4; k++) {
+      const ang = (k / 4) * Math.PI * 2 + Math.PI * 0.25;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 1.24, 10), this.mats.darkIron);
       post.position.set(Math.cos(ang) * 0.78, 0.78, Math.sin(ang) * 0.78);
       g.add(post);
     }
