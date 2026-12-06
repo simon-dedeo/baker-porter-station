@@ -788,8 +788,14 @@ export class SteampunkPropSystem {
         this._buildChiefEngineerTrimDesk(dx, yAt(dx), dz, -1.25, group, animators, interactables);
       }
     } else if (floorId === '3') {
-      // Keep Suite 319 Mezzanine Gallery catwalk clear around the open two-story Orb Well!
+    // 1.15m -> 0.85m), while Floor 3's 319 Gallery sits cleanly open above!
       landmarkRoomIds.add('319');
+      // Room 380 — Open Upper Elevator Hoistway Shaft (no 3rd-floor lift stop; drop through cab roof escape hatch to Floor 2!)
+      const room380 = flObj.rooms.find((r) => r.id === '380');
+      if (room380) {
+        landmarkRoomIds.add('380');
+        this._build380OpenHoistwayShaft(yAt, group, animators, interactables);
+      }
       // Floor 3 (y = +8.8m) SDS & Psychology Historical Landmarks:
       // 1) Room 321 East Sky-Gallery (Social & Decision Sciences) — Simon, Newell & Shaw's 1956 "Logic Theorist" Console
       const room321 = flObj.rooms.find((r) => r.id === '321');
@@ -5062,22 +5068,64 @@ export class SteampunkPropSystem {
     medallion.position.set(cabMidX, yCab + 0.024, cabMidZ);
     g.add(medallion);
 
-    // Overhead recessed brass & warm milk-glass cab ceiling dome + gentle interior PointLight
+    // Overhead cab ceiling: on Floor 2 Room 279, build an open emergency roof escape hatch (one-way drop from Floor 3 Room 380!)
     const ceilH = 3.96;
-    const domeRim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 8, 20), this.mats.brass);
-    domeRim.rotation.x = Math.PI * 0.5;
-    domeRim.position.set(cabMidX, yCab + ceilH, cabMidZ);
-    g.add(domeRim);
-    const domeGlass = new THREE.Mesh(
-      new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
-      this.mats.plasmaAmber
-    );
-    domeGlass.rotation.x = Math.PI;
-    domeGlass.position.set(cabMidX, yCab + ceilH + 0.01, cabMidZ);
-    g.add(domeGlass);
-    const cabLight = new THREE.PointLight('#ffd796', 1.35, 5.8, 1.8);
-    cabLight.position.set(cabMidX, yCab + 3.25, cabMidZ);
-    g.add(cabLight);
+    if (floorId === '2' && stop.roomId === '279') {
+      const hatchX = -103.71;
+      const hatchZ = -7.39;
+      const hSize = 0.94;
+      for (const s of [-1, 1]) {
+        const xBar = new THREE.Mesh(new THREE.BoxGeometry(hSize + 0.12, 0.08, 0.06), this.mats.brass);
+        xBar.position.set(hatchX, yCab + ceilH + 0.04, hatchZ + s * (hSize * 0.5 + 0.03));
+        const zBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, hSize + 0.12), this.mats.brass);
+        zBar.position.set(hatchX + s * (hSize * 0.5 + 0.03), yCab + ceilH + 0.04, hatchZ);
+        g.add(xBar, zBar);
+      }
+      // Visible upper hoistway shaft throat, hoisting cables & caged amber shaft lamp overhead (unreachable 4m up!)
+      const shaftH = 3.40;
+      const shaftMat = this.mats.darkIron;
+      for (const [wx, wz, ww, wd] of [
+        [hatchX, hatchZ - 0.52, 1.12, 0.05],
+        [hatchX, hatchZ + 0.52, 1.12, 0.05],
+        [hatchX - 0.52, hatchZ, 0.05, 1.12],
+        [hatchX + 0.52, hatchZ, 0.05, 1.12],
+      ]) {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(ww, shaftH, wd), shaftMat);
+        w.position.set(wx, yCab + ceilH + shaftH * 0.5 + 0.08, wz);
+        g.add(w);
+      }
+      // Propped-open hatch door leaf visible just above the coaming + hoisting cables
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.86, 0.04), this.mats.copper);
+      lid.position.set(hatchX, yCab + ceilH + 0.52, hatchZ - 0.42);
+      lid.rotation.x = -0.22;
+      g.add(lid);
+      for (const cxOff of [-0.18, -0.06, 0.06, 0.18]) {
+        const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, shaftH, 6), this.mats.steel);
+        cable.position.set(hatchX + cxOff, yCab + ceilH + shaftH * 0.5 + 0.10, hatchZ - 0.24);
+        g.add(cable);
+      }
+      const upperBulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), this.mats.plasmaAmber);
+      upperBulb.position.set(hatchX + 0.34, yCab + ceilH + 1.35, hatchZ);
+      g.add(upperBulb);
+      const cabLight = new THREE.PointLight('#ffd796', 1.65, 7.2, 1.6);
+      cabLight.position.set(cabMidX, yCab + 3.45, cabMidZ);
+      g.add(cabLight);
+    } else {
+      const domeRim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.035, 8, 20), this.mats.brass);
+      domeRim.rotation.x = Math.PI * 0.5;
+      domeRim.position.set(cabMidX, yCab + ceilH, cabMidZ);
+      g.add(domeRim);
+      const domeGlass = new THREE.Mesh(
+        new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        this.mats.plasmaAmber
+      );
+      domeGlass.rotation.x = Math.PI;
+      domeGlass.position.set(cabMidX, yCab + ceilH + 0.01, cabMidZ);
+      g.add(domeGlass);
+      const cabLight = new THREE.PointLight('#ffd796', 1.35, 5.8, 1.8);
+      cabLight.position.set(cabMidX, yCab + 3.25, cabMidZ);
+      g.add(cabLight);
+    }
 
     // Interior floor-selector control panel mounted on the wider front return wall right beside the elevator door!
     const frontWallCoord = nx !== 0 ? (nx > 0 ? xMax : xMin) : (nz > 0 ? zMax : zMin);
@@ -5151,6 +5199,171 @@ export class SteampunkPropSystem {
         sound.playSwitchClick?.();
         if (game && game.openLiftModal) game.openLiftModal(lift, true);
         return null;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 3 Room 380 — Illuminated Open Elevator Hoistway & Parked Floor 2 Cab Roof with Open Escape Hatch!
+   * In Baker–Porter Hall, the Porter West Lift stops at Floor 2 (279) and does not serve Floor 3.
+   * Entering 380 from 319H puts you on an inspection sill overlooking the lit shaft, traction cables,
+   * and the open emergency roof hatch of the Floor 2 cab below — step off or press E to drop safely inside!
+   */
+  _build380OpenHoistwayShaft(yAt, group, animators, interactables) {
+    const cx = -103.51;
+    const cz = -7.68;
+    const y3 = yAt(cx);
+    const y2 = y3 - 4.40; // Floor 2 cab floor elevation 4.40m below Floor 3!
+    const cabRoofY = y3 - 0.88; // Parked Floor 2 cab roof ~0.88m below the 380 sill ledge
+
+    const g = new THREE.Group();
+
+    // 1. Lower hoistway shaft walls extending from y3 + 0.05m down to y2 - 0.15m so zero void shows around cab!
+    const shaftDepth = (y3 + 0.08) - (y2 - 0.12);
+    const shaftMidY = (y3 + 0.08 + y2 - 0.12) * 0.5;
+    const shaftWallSpecs = [
+      [-103.51, shaftMidY, -9.18, 2.74, shaftDepth, 0.08], // north shaft wall
+      [-103.51, shaftMidY, -6.18, 2.74, shaftDepth, 0.08], // south under-sill apron wall
+      [-104.85, shaftMidY, -7.68, 0.08, shaftDepth, 3.04], // west shaft wall
+      [-102.17, shaftMidY, -7.68, 0.08, shaftDepth, 3.04], // east shaft wall
+    ];
+    for (const [wx, wy, wz, ww, wh, wd] of shaftWallSpecs) {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, wd), this.mats.darkIron);
+      w.position.set(wx, wy, wz);
+      g.add(w);
+    }
+
+    // Riveted brass-and-iron hazard toe-curb along the walkable z = -6.22 inspection sill edge (+24 mm proud)
+    const sillCurb = new THREE.Mesh(new THREE.BoxGeometry(2.56, 0.075, 0.09), this.mats.brass);
+    sillCurb.position.set(-103.51, y3 + 0.038, -6.21);
+    g.add(sillCurb);
+
+    // Dual steel T-section vertical guide rails + counterweight carriage on north wall
+    const railH = (y3 + 4.10) - (y2 - 0.05);
+    const railMidY = (y3 + 4.10 + y2 - 0.05) * 0.5;
+    for (const rx of [-104.74, -102.28]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, railH, 0.11), this.mats.steel);
+      rail.position.set(rx, railMidY, -7.55);
+      g.add(rail);
+    }
+    const counterWeight = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.45, 0.14), this.mats.castIron || this.mats.darkIron);
+    counterWeight.position.set(-103.51, y3 + 1.35, -9.04);
+    g.add(counterWeight);
+
+    // 2. Overhead cast-iron traction sheave wheel + 4 steel hoisting cables descending to the cab crosshead!
+    const sheaveBeam = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.16, 0.24), this.mats.darkIron);
+    sheaveBeam.position.set(-103.51, y3 + 3.92, -7.55);
+    const sheaveWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 20), this.mats.brass);
+    sheaveWheel.rotation.z = Math.PI * 0.5;
+    sheaveWheel.position.set(-103.68, y3 + 3.68, -7.82);
+    g.add(sheaveBeam, sheaveWheel);
+
+    const cableH = (y3 + 3.68) - (cabRoofY + 0.16);
+    const cableMidY = (y3 + 3.68 + cabRoofY + 0.16) * 0.5;
+    for (const dx of [-0.18, -0.06, 0.06, 0.18]) {
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, cableH, 8), this.mats.steel);
+      cable.position.set(-103.68 + dx, cableMidY, -7.82);
+      g.add(cable);
+    }
+
+    // 3. Warm caged hoistway maintenance lamps + PointLights so the shaft & open hatch are brightly, warmly lit!
+    for (const [lx, ly, lz] of [
+      [-104.70, y3 + 2.05, -6.78],
+      [-102.32, y3 + 0.42, -7.38],
+    ]) {
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.14), this.mats.brass);
+      bracket.position.set(lx, ly, lz);
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), this.mats.plasmaAmber);
+      globe.position.set(lx + (lx < -103.5 ? 0.09 : -0.09), ly, lz);
+      g.add(bracket, globe);
+    }
+    const upperShaftLight = new THREE.PointLight('#ffd58c', 2.15, 10.5, 1.45);
+    upperShaftLight.position.set(-103.51, y3 + 1.95, -7.15);
+    const lowerCabGlow = new THREE.PointLight('#ffe0a3', 1.95, 8.5, 1.45);
+    lowerCabGlow.position.set(-103.68, y2 + 2.65, -7.39);
+    g.add(upperShaftLight, lowerCabGlow);
+
+    // 4. Parked Floor 2 Elevator Cab Roof at cabRoofY with 0.94m × 0.94m Open Emergency Escape Hatch!
+    // Roof surrounds hatch [-104.18..-103.24, -7.86..-6.92] with 4 non-overlapping iron deck plates:
+    const hx0 = -104.18, hx1 = -103.24, hz0 = -7.86, hz1 = -6.92;
+    const rx0 = -104.70, rx1 = -102.32, rz0 = -8.98, rz1 = -6.26;
+    const roofSlabs = [
+      [(rx0 + rx1) * 0.5, (rz0 + hz0) * 0.5, rx1 - rx0, hz0 - rz0], // north roof strip
+      [(rx0 + rx1) * 0.5, (hz1 + rz1) * 0.5, rx1 - rx0, rz1 - hz1], // south roof strip
+      [(rx0 + hx0) * 0.5, (hz0 + hz1) * 0.5, hx0 - rx0, hz1 - hz0], // west roof strip
+      [(hx1 + rx1) * 0.5, (hz0 + hz1) * 0.5, rx1 - hx1, hz1 - hz0], // east roof strip
+    ];
+    for (const [sx, sz, sw, sd] of roofSlabs) {
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.07, sd), this.mats.copper);
+      slab.position.set(sx, cabRoofY, sz);
+      g.add(slab);
+    }
+
+    // Structural steel crosshead beam behind the hatch + brass hatch coaming curb (+45 mm proud of roof)
+    const crosshead = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.16, 0.22), this.mats.darkIron);
+    crosshead.position.set(-103.51, cabRoofY + 0.12, -8.12);
+    g.add(crosshead);
+    const hatchMidX = (hx0 + hx1) * 0.5;
+    const hatchMidZ = (hz0 + hz1) * 0.5;
+    const hSpan = hx1 - hx0;
+    for (const s of [-1, 1]) {
+      const cX = new THREE.Mesh(new THREE.BoxGeometry(hSpan + 0.12, 0.08, 0.06), this.mats.brass);
+      cX.position.set(hatchMidX, cabRoofY + 0.075, hatchMidZ + s * (hSpan * 0.5 + 0.03));
+      const cZ = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, hSpan + 0.12), this.mats.brass);
+      cZ.position.set(hatchMidX + s * (hSpan * 0.5 + 0.03), cabRoofY + 0.075, hatchMidZ);
+      g.add(cX, cZ);
+    }
+
+    // Hinged emergency hatch cover propped open at 76° on the north edge with a brass stay rod!
+    const hatchCover = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.88, 0.045), this.mats.brass);
+    hatchCover.position.set(hatchMidX, cabRoofY + 0.50, hz0 - 0.08);
+    hatchCover.rotation.x = 0.24;
+    const stayRod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 8), this.mats.steel);
+    stayRod.position.set(hx1 - 0.06, cabRoofY + 0.32, hz0 + 0.12);
+    stayRod.rotation.x = -0.52;
+    g.add(hatchCover, stayRod);
+
+    // 5. Visible Floor 2 Cab Interior directly beneath the open hatch so looking down shows the warm cab floor & brass medallion!
+    const cabWallH = cabRoofY - y2 - 0.04;
+    const cabWallMidY = y2 + cabWallH * 0.5;
+    for (const [wx, wz, ww, wd] of [
+      [-103.51, -8.94, 2.32, 0.05],
+      [-103.51, -6.30, 2.32, 0.05],
+      [-104.66, -7.62, 0.05, 2.64],
+      [-102.36, -7.62, 0.05, 2.64],
+    ]) {
+      const cw = new THREE.Mesh(new THREE.BoxGeometry(ww, cabWallH, wd), this.mats.mahogany);
+      cw.position.set(wx, cabWallMidY, wz);
+      g.add(cw);
+    }
+    const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(2.30, 0.04, 2.64), this.mats.oak);
+    cabFloor.position.set(-103.51, y2, -7.62);
+    const cabMat = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.016, 2.16), this.mats.darkIron);
+    cabMat.position.set(-103.51, y2 + 0.032, -7.62);
+    const cabMedallion = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.016, 20), this.mats.brass);
+    cabMedallion.position.set(-103.71, y2 + 0.052, -7.39);
+    const cabHandrail = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.035, 0.035), this.mats.brass);
+    cabHandrail.position.set(-103.51, y2 + 0.96, -8.88);
+    g.add(cabFloor, cabMat, cabMedallion, cabHandrail);
+
+    animators.push((t) => {
+      sheaveWheel.rotation.x = Math.sin(t * 0.7) * 0.05;
+    });
+
+    interactables.push({
+      x: hatchMidX,
+      y: y3 + 0.85,
+      z: -6.35,
+      radius: 2.35,
+      isShaftDrop: true,
+      label: 'Drop Through Cab Roof Escape Hatch (Floor 2 Lift)',
+      action: (sound, game) => {
+        if (game?.dropDown380ElevatorShaft) {
+          game.dropDown380ElevatorShaft();
+        }
+        return '';
       },
     });
 

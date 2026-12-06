@@ -4,9 +4,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=112';
-import { SteampunkPropSystem } from './steampunk.js?v=116';
-import { SoundEngine } from './audio.js?v=116';
+import { BuildingEngine } from './building.js?v=118';
+import { SteampunkPropSystem } from './steampunk.js?v=118';
+import { SoundEngine } from './audio.js?v=118';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=115';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
@@ -206,6 +206,7 @@ class BakerPorterGame {
     this.stairCooldown = 0;
     this.stairElevOffset = 0;
     this.stairArmed = true;
+    this._shaftDrop = null;
     this.worldReady = false;
     this.stationFull = false;
     this.isCMU = false;
@@ -499,7 +500,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=117');
+      const resp = await fetch('data/meta.json?v=118');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -592,7 +593,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=117`)
+      const p = fetch(`data/floor_${floorId}.json?v=118`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -1278,11 +1279,35 @@ class BakerPorterGame {
     // Ladders change floors; books, photos, letters, text screens, and lifts open their own modals.
     // Every other 3D computer, instrument, cabinet, diagram screen, chalkboard, or apparatus opens Close-Up 3D View!
     const isLadder = /^(Climb|Descend) Ladder/i.test(label);
-    if (!this._isModalOpen() && !this._floorChangedInAction && !isLadder) {
+    if (!this._isModalOpen() && !this._floorChangedInAction && !isLadder && !item.isShaftDrop) {
       this.openObjectInspect(item, msg || '');
     } else if (msg) {
       this.showToast(msg);
     }
+  }
+
+  async dropDown380ElevatorShaft() {
+    if (this._shaftDrop?.active || this._changingFloor || this.activeFloorId !== '3') return;
+    this.closeObjectInspect(true);
+    this._floorChangedInAction = true;
+    try {
+      await this.ensureFloorLoaded('2');
+    } catch (err) {
+      this.showToast(`Could not load Floor 2 shaft cab: ${err.message}`);
+      return;
+    }
+    if (this.activeFloorId !== '3') return;
+    if (this.sound?.playCabHatchDrop) this.sound.playCabHatchDrop();
+    this._shaftDrop = {
+      active: true,
+      elapsed: 0,
+      switchedFloor: false,
+      startX: this.pos.x,
+      startY: this.pos.y,
+      startZ: this.pos.z,
+      targetX: -103.71,
+      targetZ: -7.39,
+    };
   }
 
   _maxInspectRayDist(fx, fz, dirX, dirZ, desiredDist) {
@@ -2804,6 +2829,40 @@ class BakerPorterGame {
       return false;
     }
 
+    // Smooth non-fatal gravity drop from Floor 3 Room 380 open hoistway through the cab roof escape hatch into Floor 2 Lift 279!
+    if (this._shaftDrop?.active) {
+      const sd = this._shaftDrop;
+      sd.elapsed += dt;
+      if (!sd.switchedFloor) {
+        const u = Math.min(1, sd.elapsed / 0.44);
+        this.pos.x = sd.startX + (sd.targetX - sd.startX) * Math.min(1, u * 1.35);
+        this.pos.z = sd.startZ + (sd.targetZ - sd.startZ) * Math.min(1, u * 1.35);
+        this.pos.y = sd.startY - 0.5 * 16.5 * sd.elapsed * sd.elapsed;
+        this.pitch += (-0.36 - this.pitch) * Math.min(1, dt * 8);
+        if (sd.elapsed >= 0.44) {
+          sd.switchedFloor = true;
+          this.setFloor('2', -103.71, -7.35, Math.PI, true, 'shaft_drop');
+          const y2 = this.building.getFloorY('2', -103.71);
+          this.pos.y = y2 + 3.45;
+        }
+        return true;
+      } else {
+        const u2 = Math.min(1, (sd.elapsed - 0.44) / 0.30);
+        const y2 = this.building.getFloorY('2', this.pos.x);
+        const landY = y2 + EYE_HEIGHT;
+        const fallPart = (y2 + 3.45) * (1 - u2) + landY * u2;
+        const kneeBounce = u2 > 0.45 ? -0.22 * Math.sin(((u2 - 0.45) / 0.55) * Math.PI) : 0;
+        this.pos.y = fallPart + kneeBounce;
+        this.pitch += (-0.04 - this.pitch) * Math.min(1, dt * 10);
+        if (sd.elapsed >= 0.74) {
+          this._shaftDrop = null;
+          this.pos.y = landY;
+          this.showToast('Dropped safely through the roof escape hatch into the Porter Hall West Lift cab (Floor 2)!');
+        }
+        return true;
+      }
+    }
+
     // Optional keyboard turn (Q/E or Left/Right arrow keys!)
     if (this.keys.has('KeyQ') || this.keys.has('ArrowLeft')) this.yaw += dt * 1.9;
     if (this.keys.has('ArrowRight')) this.yaw -= dt * 1.9;
@@ -2979,6 +3038,20 @@ class BakerPorterGame {
     }
     if (!insideAnyZone && this.stairCooldown <= 0) this.stairArmed = true;
     this.stairElevOffset += (stairOffset - this.stairElevOffset) * Math.min(1, dt * 12);
+
+    // Stepping off the Floor 3 Room 380 inspection sill ledge drops smoothly through the open cab roof hatch into Floor 2 Lift 279!
+    if (
+      this.activeFloorId === '3' &&
+      !this._changingFloor &&
+      !this._shaftDrop?.active &&
+      this.pos.x >= -104.88 &&
+      this.pos.x <= -102.15 &&
+      this.pos.z <= -6.36 &&
+      this.pos.z >= -9.20
+    ) {
+      this.dropDown380ElevatorShaft();
+      return true;
+    }
 
     // Smoothly follow Baker-Porter Hall's sloped floor + stair climb!
     const targetY = this.building.getFloorY(this.activeFloorId, this.pos.x) + EYE_HEIGHT + this.stairElevOffset;

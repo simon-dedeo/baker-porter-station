@@ -1013,11 +1013,13 @@ export class BuildingEngine {
               ? 'open_wall'
               : ((opA.kind === 'elevator_door' || opB.kind === 'elevator_door' || rA.spaceType === 'elevator' || rB.spaceType === 'elevator')
                   ? 'elevator_door'
-                  : (bothCorr
-                      ? 'arch'
-                      : ((opA.kind === 'door' || opB.kind === 'door')
-                          ? 'door'
-                          : ((opA.kind === 'orb_arch' || opB.kind === 'orb_arch') ? 'orb_arch' : 'arch')))));
+                  : ((opA.kind === 'shaft_door' || opB.kind === 'shaft_door')
+                      ? 'shaft_door'
+                      : (bothCorr
+                          ? 'arch'
+                          : ((opA.kind === 'door' || opB.kind === 'door')
+                              ? 'door'
+                              : ((opA.kind === 'orb_arch' || opB.kind === 'orb_arch') ? 'orb_arch' : 'arch'))))));
 
         const perp = Math.max(0.0, (perpA + perpB) * 0.5);
         const dist = Math.hypot(opB.x - opA.x, opB.z - opA.z);
@@ -1128,6 +1130,10 @@ export class BuildingEngine {
           ORB_WELL_Z1
         );
         if (galleryFloor) addGeo(this._pickFloorMat(room), galleryFloor);
+      } else if (floorId === '3' && room.id === '380') {
+        // Carve open hoistway shaft behind a 0.68m inspection sill ledge (z = -5.525 .. -6.22) so players can look & drop into the Floor 2 lift cab!
+        const { outside: sillFloor } = splitGeoByXZBox(floorGeo, -104.80, -102.22, -9.14, -6.22);
+        if (sillFloor) addGeo(this._pickFloorMat(room), sillFloor);
       } else {
         addGeo(this._pickFloorMat(room), floorGeo);
       }
@@ -1157,6 +1163,10 @@ export class BuildingEngine {
         // Floor 2 (275) stops at x = 139.672 and keeps 100% of its y2 + 4.20m ceiling!
         const { outside: keptCeil } = splitGeoByXZBox(ceilGeo, 135.33, 160.0, -5.69, 1.77);
         if (keptCeil) addGeo(this._pickCeilingMat(room), keptCeil);
+      } else if (floorId === '2' && room.id === '279') {
+        // Open emergency roof access hatch in the Floor 2 Porter West Lift cab ceiling (one-way drop from 380 overhead!)
+        const { outside: keptCabCeil } = splitGeoByXZBox(ceilGeo, -104.18, -103.24, -7.86, -6.92);
+        if (keptCabCeil) addGeo(this._pickCeilingMat(room), keptCabCeil);
       } else {
         addGeo(this._pickCeilingMat(room), ceilGeo);
       }
@@ -1788,8 +1798,12 @@ export class BuildingEngine {
                 sp.kind === 'elevator_door' ||
                 room.spaceType === 'elevator' ||
                 Boolean(openPartner && openPartner.spaceType === 'elevator');
+              const isShaftDoor =
+                sp.kind === 'shaft_door' ||
+                (floorId === '3' && (room.id === '380' || Boolean(openPartner && openPartner.id === '380')));
               const isRestroomDoor =
                 !isElevatorDoor &&
+                !isShaftDoor &&
                 (room.spaceType === 'restroom' || Boolean(openPartner && openPartner.spaceType === 'restroom'));
               const capH = sp.sharedRoomH || roomH;
               if (sp.kind === 'seamless') {
@@ -1822,7 +1836,7 @@ export class BuildingEngine {
                 }
                 continue;
               }
-              const openH = isElevatorDoor
+              const openH = (isElevatorDoor || isShaftDoor)
                 ? 2.52
                 : (isRestroomDoor
                     ? 2.58
@@ -1895,12 +1909,12 @@ export class BuildingEngine {
                 const isStorefrontDoor = isStorefrontFoyerSide || isStorefrontRoomSide;
                 const trimMat = sp.kind === 'orb_arch'
                   ? 'brassTrim'
-                  : ((isStorefrontDoor || isElevatorDoor) ? 'darkBronzeMullion' : 'woodTrim');
+                  : ((isStorefrontDoor || isElevatorDoor || isShaftDoor) ? 'darkBronzeMullion' : 'woodTrim');
                 // Full-depth top lintel soffit, left & right jambs, AND watertight floor bridge sealing the entire wall cavity!
                 addGeo(trimMat, makeOrientedBox(tx, my + openH + 0.04, tz, ow + 0.16, 0.16, tunnelD, angleY));
                 addGeo(trimMat, makeOrientedBox(sx + edge.nx * halfCav, my + openH * 0.5, sz + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
                 addGeo(trimMat, makeOrientedBox(ex + edge.nx * halfCav, my + openH * 0.5, ez + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
-                if (isElevatorDoor) {
+                if (isElevatorDoor || isShaftDoor) {
                   // Grooved brass hoistway threshold sill & polished outer brass architrave trim
                   addGeo('brassTrim', makeOrientedBox(tx, my + 0.010, tz, ow + 0.20, 0.028, tunnelD + 0.10, angleY));
                   addGeo('brassTrim', makeOrientedBox(tx, my + openH + 0.13, tz, ow + 0.28, 0.07, tunnelD + 0.08, angleY));
@@ -1915,7 +1929,7 @@ export class BuildingEngine {
                 }
 
                 // Add parting sliding doors (brushed bronze hoistway doors for elevators; walnut for restrooms; etched glass elsewhere!)
-                if (isElevatorDoor || (sp.kind === 'door' && ow <= 2.35) || (isRestroomDoor && ow <= 2.45)) {
+                if (isElevatorDoor || isShaftDoor || (sp.kind === 'door' && ow <= 2.35) || (isRestroomDoor && ow <= 2.45)) {
                   const doorGroup = new THREE.Group();
                   doorGroup.position.set(tx, my, tz);
                   doorGroup.rotation.y = angleY;
@@ -1926,8 +1940,8 @@ export class BuildingEngine {
 
                   const makeSlidingLeaf = (side) => {
                     const leaf = new THREE.Group();
-                    if (isElevatorDoor) {
-                      // Solid satin-bronze elevator hoistway door with crisp 12mm proud panels & 20mm brass stiles!
+                    if (isElevatorDoor || isShaftDoor) {
+                      // Solid satin-bronze elevator / hoistway door with crisp 12mm proud panels & 20mm brass stiles!
                       const slab = new THREE.Mesh(
                         new THREE.BoxGeometry(halfW - 0.008, leafH, 0.038),
                         this.materials.elevatorDoorBronze
@@ -1964,6 +1978,15 @@ export class BuildingEngine {
                       const seam = new THREE.Mesh(new THREE.BoxGeometry(0.048, leafH, 0.082), this.materials.brassTrim);
                       seam.position.set(-side * (halfW * 0.5 - 0.024), leafH * 0.5, 0);
                       leaf.add(seam);
+                      if (isShaftDoor) {
+                        const warnMat = this._getShaftWarningMaterial(side < 0 ? 'door_left' : 'door_right');
+                        for (const fzSign of [-1, 1]) {
+                          const wPlate = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.28, halfW - 0.12), 0.24), warnMat);
+                          wPlate.position.set(0, 1.48, fzSign * 0.050);
+                          if (fzSign < 0) wPlate.rotation.y = Math.PI;
+                          leaf.add(wPlate);
+                        }
+                      }
                     } else if (isRestroomDoor) {
                       // 100% opaque solid dark-walnut paneled door for public restrooms!
                       const slab = new THREE.Mesh(
@@ -2040,14 +2063,16 @@ export class BuildingEngine {
                   // Occasionally mount an engraved brass-framed department transom plaque ABOVE the door lintel
                   // so it remains clearly legible down the hallway even when the glass doors slide open!
                   const partnerRoom = openPartner;
-                  const signSpec = isElevatorDoor ? null : this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW);
+                  const signSpec = isShaftDoor
+                    ? { header: '⚠ DANGER · ROOM 380', dept: 'Warning: Open Elevator Shaft', subtitle: 'NO 3RD FLOOR STOP · STEP CLEAR OF LEDGE' }
+                    : (isElevatorDoor ? null : this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW));
                   if (signSpec && capH - (openH + 0.14) >= 0.34) {
                     const plaqueW = Math.min(0.86, Math.max(0.44, Math.min(ow - 0.16, ow * 0.62)));
                     const plaqueH = Math.min(capH - openH - 0.18, plaqueW * (224 / 512));
                     const signMat = this._getDoorSignMaterial(signSpec);
 
-                    const aIsHall = room.spaceType === 'corridor' || room.spaceType === 'stairway';
-                    const bIsHall = partnerRoom && (partnerRoom.spaceType === 'corridor' || partnerRoom.spaceType === 'stairway');
+                    const aIsHall = room.spaceType === 'corridor' || room.spaceType === 'stairway' || (isShaftDoor && room.id === '319H');
+                    const bIsHall = partnerRoom && (partnerRoom.spaceType === 'corridor' || partnerRoom.spaceType === 'stairway' || (isShaftDoor && partnerRoom.id === '319H'));
                     // Center strictly on the clipped doorway midpoint (mx, mz) so recessed pocket doors never clip into side jamb walls!
                     const onSideB = !aIsHall && bIsHall;
                     const wallX = onSideB ? mx + edge.nx * sp.perpDist : mx;
@@ -4590,6 +4615,74 @@ export class BuildingEngine {
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
+    });
+    this.doorSignMatCache.set(cacheKey, mat);
+    return mat;
+  }
+
+  _getShaftWarningMaterial(sideKey = 'door') {
+    const cacheKey = `__shaft_warn_${sideKey}`;
+    if (this.doorSignMatCache.has(cacheKey)) {
+      return this.doorSignMatCache.get(cacheKey);
+    }
+    const W = 256;
+    const H = 160;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+
+    ctx.fillStyle = '#18120a';
+    ctx.fillRect(0, 0, W, H);
+
+    // Diagonal yellow-and-black industrial hazard border along top & bottom bands
+    ctx.fillStyle = '#e5a922';
+    ctx.fillRect(0, 0, W, 22);
+    ctx.fillRect(0, H - 22, W, 22);
+    ctx.fillStyle = '#14100b';
+    for (let sx = -24; sx < W + 24; sx += 24) {
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx + 12, 0);
+      ctx.lineTo(sx + 4, 22);
+      ctx.lineTo(sx - 8, 22);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(sx, H - 22);
+      ctx.lineTo(sx + 12, H - 22);
+      ctx.lineTo(sx + 4, H);
+      ctx.lineTo(sx - 8, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = '#e5a922';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(4, 25, W - 8, H - 50);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffcc4d';
+    ctx.font = 'bold 21px "Trebuchet MS", Helvetica, sans-serif';
+    ctx.fillText('⚠ WARNING', W * 0.5, 56);
+    ctx.fillStyle = '#fff3d6';
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.fillText('ELEVATOR SHAFT', W * 0.5, 88);
+    ctx.fillStyle = '#eab85c';
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.fillText('NO 3RD FLOOR CAR STOP', W * 0.5, 118);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.38,
+      metalness: 0.22,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     this.doorSignMatCache.set(cacheKey, mat);
     return mat;

@@ -389,13 +389,22 @@ if (!w3vcFx.active || w3vcFx.preset !== 'ion_clear') {
   throw new Error('W3VC 446G/H minigame failed to trigger w3vc_ion_clear world effect!');
 }
 
-// Verify Floor 3 380 / 380A / 380B shaft cluster opens ONLY onto 319H (zero opening to 380C)
+// Verify Floor 3 380 / 380A / 380B shaft cluster opens ONLY onto 319H, Porter West Lift stops at Floor 2 (not Floor 3),
+// and 380 has the open hoistway cab-hatch drop interactable!
 const f3Rooms = world.floors.find((f) => f.id === '3').rooms;
 const r380cIdx = f3Rooms.findIndex((r) => r.id === '380C');
 for (const rid of ['380', '380A', '380B']) {
   const rm = f3Rooms.find((r) => r.id === rid);
   const bad = rm.edges.some((e) => e.neighbor === r380cIdx && e.openings && e.openings.length > 0);
   if (bad) throw new Error(`${rid} still has an opening into 380C!`);
+}
+const pwLift = world.lifts.find((l) => l.id === 'porter_west');
+if (pwLift.stops.some((s) => s.floor === '3')) {
+  throw new Error('Porter West Lift should not stop on Floor 3!');
+}
+const f3ShaftProps = props.buildFloorProps('3');
+if (!f3ShaftProps.interactables.some((it) => it.isShaftDrop)) {
+  throw new Error('Missing Room 380 cab roof escape hatch drop interactable on Floor 3!');
 }
 
 console.log(`ALL 3D CHECKS PASSED: ${totalPropMeshes} meshes, ${washroomSinkBanks} restroom banks, ${maintInteractables} maintenance bays, ${chalkDustMeshes} chalk spills, Bessemer 225C & W3VC 446G/H Minigames verified!`);

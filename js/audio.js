@@ -3167,4 +3167,54 @@ export class SoundEngine {
     osc.start(t0 + 0.02);
     osc.stop(t0 + 0.24);
   }
+
+  playCabHatchDrop() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    const buf = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
+
+    // 1. Brief shaft-air whoosh during drop
+    const whoosh = ctx.createBufferSource();
+    whoosh.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(320, t0);
+    bp.frequency.exponentialRampToValueAtTime(640, t0 + 0.36);
+    bp.Q.value = 1.2;
+    const wg = ctx.createGain();
+    wg.gain.setValueAtTime(0.001, t0);
+    wg.gain.linearRampToValueAtTime(0.055, t0 + 0.22);
+    wg.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.44);
+    whoosh.connect(bp);
+    bp.connect(wg);
+    wg.connect(this.master);
+    whoosh.start(t0, 0.1, 0.46);
+
+    // 2. Cushioned oak-and-brass elevator cab floor landing thud + spring suspension creak at +0.44s
+    const tLand = t0 + 0.44;
+    const thud = ctx.createOscillator();
+    const tg = ctx.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(118, tLand);
+    thud.frequency.exponentialRampToValueAtTime(38, tLand + 0.22);
+    tg.gain.setValueAtTime(0.14, tLand);
+    tg.gain.exponentialRampToValueAtTime(0.0008, tLand + 0.26);
+    thud.connect(tg);
+    tg.connect(this.master);
+    thud.start(tLand);
+    thud.stop(tLand + 0.28);
+
+    const creak = ctx.createOscillator();
+    const cg = ctx.createGain();
+    creak.type = 'triangle';
+    creak.frequency.setValueAtTime(280, tLand + 0.03);
+    creak.frequency.linearRampToValueAtTime(196, tLand + 0.20);
+    cg.gain.setValueAtTime(0.035, tLand + 0.03);
+    cg.gain.exponentialRampToValueAtTime(0.0006, tLand + 0.24);
+    creak.connect(cg);
+    cg.connect(this.master);
+    creak.start(tLand + 0.03);
+    creak.stop(tLand + 0.26);
+  }
 }
