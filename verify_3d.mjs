@@ -310,6 +310,25 @@ shell2.group.traverse((obj) => {
   }
 });
 
+// 8. Verify Two-Story Suite 219 / Suite 319 Atrium Well, Catwalk Clearances & Synced Overlook Console
+const orb2Cons = props.builtFloors.get('2').interactables.find((it) => it.label === 'Shift Orb Resonance');
+const orb3Cons = props.builtFloors.get('3').interactables.find((it) => it.label === 'Modulate Suite 219 Containment from 319 Overlook');
+if (!orb2Cons || !orb3Cons) {
+  throw new Error('Missing Floor 2 or Floor 3 Suite 219/319 Orb Containment Console!');
+}
+if (!orb2Cons.action(sound) || !orb3Cons.action(sound) || props._orb219ModeIdx !== 2) {
+  throw new Error('Suite 219/319 cross-floor Orb harmonic synchronization failed!');
+}
+if (!checkWalkableSegment('3', -109.5, -3.92, -119.6, -3.92, 0.19).ok) {
+  throw new Error('Suite 319 north mezzanine catwalk (-3.92) is obstructed!');
+}
+if (!checkWalkableSegment('3', -109.5, -1.46, -119.6, -1.46, 0.19).ok) {
+  throw new Error('Suite 319 south mezzanine catwalk (-1.46) is obstructed!');
+}
+if (checkWalkableSegment('3', -115.0, -3.92, -115.0, -2.69, 0.19).ok) {
+  throw new Error('Suite 319 mezzanine well balustrade collider failed to guard open shaft!');
+}
+
 // 4. Verify AchievementSystem & lazy off-floor chalkboard flush
 const ach = new AchievementSystem(null, null);
 for (const fid of ALL_FLOORS) ach.onFloorArrival(fid, 'ladder_up');

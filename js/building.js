@@ -348,6 +348,12 @@ const ATRIUM_LUNETTE_ATR_RISE = 2.08; // crown at y1(x) + 6.64 (matches room cro
 const ATRIUM_LUNETTE_Z_RM_N = -7.223; // Room 259 south wall
 const ATRIUM_LUNETTE_Z_RM_S = 1.831;  // Room 260 north wall
 
+// Two-Story Suite 219 / Suite 319 Orb Containment Mezzanine Well (Floor 2 <-> Floor 3)
+const ORB_WELL_X0 = -119.08;
+const ORB_WELL_X1 = -110.22; // 8.86m open span (clears west -119.21 & east -108.97 doors)
+const ORB_WELL_Z0 = -3.40;   // leaves 1.026m north catwalk [-4.426..-3.40]
+const ORB_WELL_Z1 = -1.98;   // leaves 1.017m south catwalk [-1.98..-0.963]
+
 export class BuildingEngine {
   constructor(worldData, textures, { maxLights = 16 } = {}) {
     this.world = worldData;
@@ -677,7 +683,7 @@ export class BuildingEngine {
   }
 
   _pickFloorMat(room) {
-    if (room.is219Suite) return 'suite219Floor';
+    if (room.is219Suite || room.id === '319') return 'suite219Floor';
     if (room.spaceType === 'corridor' || room.spaceType === 'stairway' || room.spaceType === 'food') return 'terrazzoFloor';
     if (room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'restroom' || room.spaceType === 'utility') return 'labFloor';
     return 'parquetFloor';
@@ -700,7 +706,7 @@ export class BuildingEngine {
   }
 
   _pickCeilingMat(room) {
-    if (room.is219Suite || room.spaceType === 'corridor' || room.spaceType === 'stairway') return 'guastavinoCeiling';
+    if (room.is219Suite || room.id === '319' || room.spaceType === 'corridor' || room.spaceType === 'stairway') return 'guastavinoCeiling';
     return 'roomCeiling';
   }
 
@@ -913,7 +919,7 @@ export class BuildingEngine {
     const mergedEdgeIntervals = flObj.rooms.map(() => []);
     for (let ri = 0; ri < flObj.rooms.length; ri++) {
       const r = flObj.rooms[ri];
-      const rH = r.is219Suite ? 7.6 : (r.spaceType === 'auditorium' ? 5.2 : defaultH);
+      const rH = r.is219Suite ? 8.60 : (r.spaceType === 'auditorium' ? 5.2 : defaultH);
       for (let ei = 0; ei < r.edges.length; ei++) {
         const e = r.edges[ei];
         if (e.exterior || e.len < 0.01) {
@@ -1061,7 +1067,7 @@ export class BuildingEngine {
       const pts = room.polygon;
       if (!pts || pts.length < 3) continue;
 
-      const roomH = room.is219Suite ? 7.6 : (room.spaceType === 'auditorium' ? 5.2 : defaultH);
+      const roomH = room.is219Suite ? 8.60 : (room.spaceType === 'auditorium' ? 5.2 : defaultH);
 
       // 1. Floor & Ceiling Polygon Geometry (using Three.Shape triangulation, then applying slopeY!)
       const shape = new THREE.Shape();
@@ -1112,6 +1118,16 @@ export class BuildingEngine {
         );
         if (westSpineFloor) addGeo('terrazzoFloor', westSpineFloor);
         if (eastFoyerFloor) addGeo('bakerQuarryFloor', eastFoyerFloor);
+      } else if (floorId === '3' && room.id === '319') {
+        // Carve open two-story Mezzanine Atrium Well down into Floor 2's Suite 219 Orb Sanctuary!
+        const { outside: galleryFloor } = splitGeoByXZBox(
+          floorGeo,
+          ORB_WELL_X0,
+          ORB_WELL_X1,
+          ORB_WELL_Z0,
+          ORB_WELL_Z1
+        );
+        if (galleryFloor) addGeo(this._pickFloorMat(room), galleryFloor);
       } else {
         addGeo(this._pickFloorMat(room), floorGeo);
       }
@@ -1173,17 +1189,38 @@ export class BuildingEngine {
           x2 > 139.60 &&
           Math.min(z1, z2) >= -5.30 &&
           Math.max(z1, z2) <= 1.65;
-        // Full-height dark-bronze mullioned glass storefronts for Philosophy (BH 161) & Dietrich Advising (BH 160)!
+        // Full-height dark-bronze mullioned glass storefronts for Philosophy (BH 161), Dietrich Advising (BH 160),
+        // AND Floor 3 Suite 319A–319H interior observation windows overlooking the Suite 219 Orb Containment Well!
+        const edgeNbr = edge.neighbor != null ? flObj.rooms[edge.neighbor] : null;
+        const is319GalleryWall =
+          floorId === '3' &&
+          room.id === '319' &&
+          !exterior &&
+          Boolean(edgeNbr && edgeNbr.id.startsWith('319'));
+        const is319OfficeInnerWall =
+          floorId === '3' &&
+          room.id !== '319' &&
+          room.id.startsWith('319') &&
+          !exterior &&
+          (Boolean(edgeNbr && edgeNbr.id === '319') ||
+            (eMidX >= -121.35 &&
+              eMidX <= -106.35 &&
+              (Math.abs(eMidZ - (-4.68)) < 0.20 ||
+                Math.abs(eMidZ - (-0.70)) < 0.20 ||
+                (Math.abs(eMidX - (-121.31)) < 0.20 && eMidZ >= -4.70 && eMidZ <= -0.70) ||
+                (Math.abs(eMidX - (-106.42)) < 0.20 && eMidZ >= -4.70 && eMidZ <= -0.70))));
         const isStorefrontFoyerSide =
-          floorId === '1' &&
-          room.id === '176' &&
-          eMidX > 144.15 &&
-          eMidX < 149.90 &&
-          (eMidZ < -5.65 || eMidZ > 1.35);
+          is319GalleryWall ||
+          (floorId === '1' &&
+            room.id === '176' &&
+            eMidX > 144.15 &&
+            eMidX < 149.90 &&
+            (eMidZ < -5.65 || eMidZ > 1.35));
         const isStorefrontRoomSide =
-          floorId === '1' &&
-          ((room.id === '161' && eMidX > 144.40 && eMidX < 149.70 && eMidZ > -7.02) ||
-           (room.id === '160' && eMidX > 144.40 && eMidX < 149.70 && eMidZ < 1.85));
+          is319OfficeInnerWall ||
+          (floorId === '1' &&
+            ((room.id === '161' && eMidX > 144.40 && eMidX < 149.70 && eMidZ > -7.02) ||
+             (room.id === '160' && eMidX > 144.40 && eMidX < 149.70 && eMidZ < 1.85)));
 
         // Seal any missing short polygon jog (< 0.50m) dropped during CAD extraction so ZERO vertical wall slits exist!
         if (nextEdge && !isBakerEastPortal1 && !isBakerBalconyEdge2) {
@@ -1621,9 +1658,13 @@ export class BuildingEngine {
                     'storefrontGlass',
                     makeSlopedQuad(sx, sz, yAt(ts) + 0.36, yAt(ts) + 3.88, ex, ez, yAt(te) + 0.36, yAt(te) + 3.88, inx, inz, 1, 1)
                   );
-                  // Horizontal dark-bronze transom & muntin bars (matching Photos 1, 3, 4!)
+                  // Horizontal dark-bronze transom & muntin bars (deepened across 319 wall cavity so zero sill gap shows!)
+                  const barDepth = is319GalleryWall ? 0.36 : 0.14;
+                  const barCenterX = is319GalleryWall ? sfMidX - inx * 0.12 : sfMidX;
+                  const barCenterZ = is319GalleryWall ? sfMidZ - inz * 0.12 : sfMidZ;
                   for (const barH of [0.38, 1.82, 2.58, 3.24, 3.86]) {
-                    addGeo('darkBronzeMullion', makeOrientedBox(sfMidX, sfY + barH, sfMidZ, sfLen + 0.04, 0.055, 0.14, angleY));
+                    const dUse = (is319GalleryWall && (barH === 0.38 || barH === 3.86)) ? 0.38 : barDepth;
+                    addGeo('darkBronzeMullion', makeOrientedBox(barCenterX, sfY + barH, barCenterZ, sfLen + 0.04, 0.055, dUse, angleY));
                   }
                   const vPosts = Math.max(1, Math.round(sfLen / 0.85));
                   for (let vp = 0; vp <= vPosts; vp++) {
@@ -2099,6 +2140,11 @@ export class BuildingEngine {
     // Baker Hall East Double-Height Guastavino Entrance Foyer & Floor 2 English Balcony Overlook!
     if (floorId === '1' || floorId === '2') {
       this._buildBakerEastAtrium(floorId, addGeo, group, lightAnchors);
+    }
+
+    // Suite 219 / Suite 319 Two-Story Orb Containment Rotunda & Mezzanine Atrium Well!
+    if (floorId === '2' || floorId === '3') {
+      this._buildOrb219TwoStoryAtrium(floorId, addGeo, rawColliders, lightAnchors);
     }
 
     // Merge every material bucket into a SINGLE draw call!
@@ -4565,5 +4611,193 @@ export class BuildingEngine {
     const fl = this.world.floors.find((f) => f.id === floorId);
     if (!fl || !fl.rooms) return null;
     return this._findRoomOnFloorAt(fl, x, z);
+  }
+
+  // =========================================================================
+  // SUITE 219 / SUITE 319 TWO-STORY ORB CONTAINMENT ROTUNDA & MEZZANINE WELL
+  // Connects Floor 2's Suite 219 Orb Sanctuary (baseY = +4.4m, roomH = 8.60m)
+  // directly up through Floor 3's Suite 319 Mezzanine Gallery (baseY = +8.8m)
+  // so 319's brass-railed catwalk & 319A–319H interior observation windows look
+  // straight down onto the glowing Orb & armillary containment below!
+  // =========================================================================
+  _buildOrb219TwoStoryAtrium(floorId, addGeo, rawColliders, lightAnchors) {
+    const X0 = ORB_WELL_X0;
+    const X1 = ORB_WELL_X1;
+    const Z0 = ORB_WELL_Z0;
+    const Z1 = ORB_WELL_Z1;
+    const wellLenX = X1 - X0;
+    const wellLenZ = Z1 - Z0;
+    const midX = (X0 + X1) * 0.5;
+    const midZ = (Z0 + Z1) * 0.5;
+
+    const y2 = (x) => this.getFloorY('2', x);
+    const y3 = (x) => this.getFloorY('3', x);
+    const SOFFIT_THICK = 0.24;
+    const RAIL_H = 0.94;
+
+    // 1. Shared Mezzanine Well Throat Fascia & Turned-Brass Balustrade at y3(x) (visible from BOTH Floor 2 & Floor 3!)
+    // North & South throat cheeks (facing inward into the well)
+    addGeo('woodTrim', makeSlopedQuad(X0, Z0, y3(X0) - SOFFIT_THICK, y3(X0) + 0.04, X1, Z0, y3(X1) - SOFFIT_THICK, y3(X1) + 0.04, 0, 1, 0.4, 1));
+    addGeo('woodTrim', makeSlopedQuad(X1, Z1, y3(X1) - SOFFIT_THICK, y3(X1) + 0.04, X0, Z1, y3(X0) - SOFFIT_THICK, y3(X0) + 0.04, 0, -1, 0.4, 1));
+    // West & East throat cheeks
+    addGeo('woodTrim', makeSlopedQuad(X0, Z1, y3(X0) - SOFFIT_THICK, y3(X0) + 0.04, X0, Z0, y3(X0) - SOFFIT_THICK, y3(X0) + 0.04, 1, 0, 0.4, 1));
+    addGeo('woodTrim', makeSlopedQuad(X1, Z0, y3(X1) - SOFFIT_THICK, y3(X1) + 0.04, X1, Z1, y3(X1) - SOFFIT_THICK, y3(X1) + 0.04, -1, 0, 0.4, 1));
+
+    // Brass curb molding + mahogany/brass top handrails along all 4 sides of the well
+    const slopeAng = Math.atan2(y3(X1) - y3(X0), wellLenX);
+    for (const rz of [Z0 - 0.03, Z1 + 0.03]) {
+      const curbBox = makeOrientedBox(midX, (y3(X0) + y3(X1)) * 0.5 + 0.04, rz, wellLenX + 0.14, 0.075, 0.09, 0);
+      const topRail = makeOrientedBox(midX, (y3(X0) + y3(X1)) * 0.5 + RAIL_H, rz, wellLenX + 0.16, 0.055, 0.085, 0);
+      const midRail = makeOrientedBox(midX, (y3(X0) + y3(X1)) * 0.5 + 0.16, rz, wellLenX + 0.12, 0.032, 0.05, 0);
+      addGeo('brassTrim', curbBox);
+      addGeo('woodTrim', topRail);
+      addGeo('brassTrim', midRail);
+      const nPosts = 22;
+      for (let i = 1; i < nPosts; i++) {
+        const px = X0 + (i / nPosts) * wellLenX;
+        addGeo('brassTrim', makeOrientedBox(px, y3(px) + RAIL_H * 0.5, rz, 0.026, RAIL_H - 0.06, 0.026, 0));
+      }
+    }
+    for (const rx of [X0 - 0.03, X1 + 0.03]) {
+      const yR = y3(rx);
+      addGeo('brassTrim', makeOrientedBox(rx, yR + 0.04, midZ, wellLenZ + 0.14, 0.075, 0.09, Math.PI * 0.5));
+      addGeo('woodTrim', makeOrientedBox(rx, yR + RAIL_H, midZ, wellLenZ + 0.16, 0.055, 0.085, Math.PI * 0.5));
+      addGeo('brassTrim', makeOrientedBox(rx, yR + 0.16, midZ, wellLenZ + 0.12, 0.032, 0.05, Math.PI * 0.5));
+      for (let i = 1; i < 4; i++) {
+        const pz = Z0 + (i / 4) * wellLenZ;
+        addGeo('brassTrim', makeOrientedBox(rx, yR + RAIL_H * 0.5, pz, 0.026, RAIL_H - 0.06, 0.026, 0));
+      }
+    }
+    // Four corner brass newel posts + glowing milk-glass finials
+    for (const cx of [X0 - 0.03, X1 + 0.03]) {
+      for (const cz of [Z0 - 0.03, Z1 + 0.03]) {
+        const yn = y3(cx);
+        addGeo('brassTrim', makeOrientedBox(cx, yn + 0.54, cz, 0.105, 1.08, 0.105, 0));
+        const globe = new THREE.SphereGeometry(0.068, 10, 8);
+        globe.translate(cx, yn + 1.14, cz);
+        addGeo('milkGlassGlobe', globe);
+      }
+    }
+
+    if (floorId === '3') {
+      // Watertight Floor 3 balustrade colliders (marked isExt:true so doorway carving never clips them!)
+      rawColliders.push(
+        { x1: X0 - 0.04, z1: Z0 - 0.04, x2: X1 + 0.04, z2: Z0 - 0.04, nx: 0, nz: -1, isExt: true },
+        { x1: X1 + 0.04, z1: Z1 + 0.04, x2: X0 - 0.04, z2: Z1 + 0.04, nx: 0, nz: 1, isExt: true },
+        { x1: X0 - 0.04, z1: Z0 - 0.04, x2: X0 - 0.04, z2: Z1 + 0.04, nx: -1, nz: 0, isExt: true },
+        { x1: X1 + 0.04, z1: Z0 - 0.04, x2: X1 + 0.04, z2: Z1 + 0.04, nx: 1, nz: 0, isExt: true }
+      );
+
+      // 2. Render Lower Floor 2 Suite 219 Containment Sanctuary (y2 .. y3 - SOFFIT_THICK) below the Floor 3 well!
+      const SX0 = -126.24;
+      const SX1 = -106.88;
+      const SZ0 = -12.22;
+      const SZ1 = 7.00;
+      const lowerShape = new THREE.Shape();
+      lowerShape.moveTo(SX0, -SZ0);
+      lowerShape.lineTo(SX1, -SZ0);
+      lowerShape.lineTo(SX1, -SZ1);
+      lowerShape.lineTo(SX0, -SZ1);
+      lowerShape.closePath();
+
+      // Lower Floor 2 sanctuary parquet/mahogany floor at y2(x)
+      const f2Geo = new THREE.ShapeGeometry(lowerShape);
+      f2Geo.rotateX(-Math.PI * 0.5);
+      const fp = f2Geo.attributes.position;
+      const fu = f2Geo.attributes.uv;
+      for (let i = 0; i < fp.count; i++) {
+        const vx = fp.getX(i);
+        const vz = fp.getZ(i);
+        fp.setY(i, y2(vx));
+        fu.setXY(i, vx * 0.34, vz * 0.34);
+      }
+      f2Geo.computeVertexNormals();
+      addGeo('suite219Floor', f2Geo);
+
+      // Lower soffit ceiling at y3(x) - SOFFIT_THICK with the exact ORB_WELL hole cut out
+      const sofGeo = new THREE.ShapeGeometry(lowerShape);
+      sofGeo.rotateX(Math.PI * 0.5);
+      const sp = sofGeo.attributes.position;
+      const su = sofGeo.attributes.uv;
+      for (let i = 0; i < sp.count; i++) {
+        const vx = sp.getX(i);
+        const vz = -sp.getZ(i);
+        sp.setZ(i, vz);
+        sp.setY(i, y3(vx) - SOFFIT_THICK);
+        su.setXY(i, vx * 0.32, vz * 0.32);
+      }
+      const sIdx = sofGeo.index.array;
+      for (let i = 0; i < sIdx.length; i += 3) {
+        const t = sIdx[i + 1];
+        sIdx[i + 1] = sIdx[i + 2];
+        sIdx[i + 2] = t;
+      }
+      sofGeo.computeVertexNormals();
+      const { outside: keptSoffit } = splitGeoByXZBox(sofGeo, X0, X1, Z0, Z1);
+      if (keptSoffit) addGeo('guastavinoDouble', keptSoffit);
+
+      // Watertight lower Suite 219 perimeter walls + brass colonnade piers visible from upstairs
+      const wallTopOff = 4.40 - SOFFIT_THICK;
+      addGeo('suite219Wall', makeSlopedQuad(SX0, SZ0, y2(SX0), y2(SX0) + wallTopOff, SX1, SZ0, y2(SX1), y2(SX1) + wallTopOff, 0, 1, 0.25, 0.25));
+      addGeo('suite219Wall', makeSlopedQuad(SX1, SZ1, y2(SX1), y2(SX1) + wallTopOff, SX0, SZ1, y2(SX0), y2(SX0) + wallTopOff, 0, -1, 0.25, 0.25));
+      addGeo('suite219Wall', makeSlopedQuad(SX0, SZ1, y2(SX0), y2(SX0) + wallTopOff, SX0, SZ0, y2(SX0), y2(SX0) + wallTopOff, 1, 0, 0.25, 0.25));
+      addGeo('suite219Wall', makeSlopedQuad(SX1, SZ0, y2(SX1), y2(SX1) + wallTopOff, SX1, SZ1, y2(SX1), y2(SX1) + wallTopOff, -1, 0, 0.25, 0.25));
+
+      for (const px of [-121.8, -119.4, -113.1, -107.0]) {
+        for (const pz of [-5.20, 0.02]) {
+          addGeo('brassTrim', makeOrientedBox(px, y2(px) + wallTopOff * 0.5, pz, 0.24, wallTopOff, 0.36, 0));
+        }
+      }
+      lightAnchors.push({ x: -116.8, y: y3(-116.8) + 1.8, z: midZ, nx: 0, nz: 1 });
+    } else if (floorId === '2') {
+      // 3. On Floor 2: Render the cantilevered 3rd-Floor Suite 319 Mezzanine Catwalk Deck & Mullioned Observation Windows overhead!
+      const GX0 = -121.19;
+      const GX1 = -106.92;
+      const GZ0 = -4.55;
+      const GZ1 = -0.83;
+      const galShape = new THREE.Shape();
+      galShape.moveTo(GX0, -GZ0);
+      galShape.lineTo(GX1, -GZ0);
+      galShape.lineTo(GX1, -GZ1);
+      galShape.lineTo(GX0, -GZ1);
+      galShape.closePath();
+
+      // Underside soffit & top surface of 319 Mezzanine Catwalk at y3(x) - SOFFIT_THICK .. y3(x) (minus ORB_WELL!)
+      for (const [yOff, matKey] of [[-SOFFIT_THICK, 'guastavinoDouble'], [0.0, 'suite219Floor']]) {
+        const gDeck = new THREE.ShapeGeometry(galShape);
+        gDeck.rotateX(-Math.PI * 0.5);
+        const gp = gDeck.attributes.position;
+        const gu = gDeck.attributes.uv;
+        for (let i = 0; i < gp.count; i++) {
+          const vx = gp.getX(i);
+          const vz = gp.getZ(i);
+          gp.setY(i, y3(vx) + yOff);
+          gu.setXY(i, vx * 0.32, vz * 0.32);
+        }
+        gDeck.computeVertexNormals();
+        const { outside: keptDeck } = splitGeoByXZBox(gDeck, X0, X1, Z0, Z1);
+        if (keptDeck) addGeo(matKey, keptDeck);
+      }
+
+      // Upper 319 Observation Window Walls along North (GZ0) & South (GZ1) from y3(x) up to y3(x) + 4.20m!
+      for (const [wz, inNz] of [[GZ0, 1], [GZ1, -1]]) {
+        addGeo('darkBronzeMullion', makeSlopedQuad(GX0, wz, y3(GX0) - SOFFIT_THICK, y3(GX0) + 0.38, GX1, wz, y3(GX1) - SOFFIT_THICK, y3(GX1) + 0.38, 0, inNz, 0.25, 0.25));
+        addGeo('suite219Wall', makeSlopedQuad(GX0, wz, y3(GX0) + 3.86, y3(GX0) + 4.20, GX1, wz, y3(GX1) + 3.86, y3(GX1) + 4.20, 0, inNz, 0.25, 0.25));
+        addGeo('storefrontGlass', makeSlopedQuad(GX0, wz, y3(GX0) + 0.38, y3(GX0) + 3.86, GX1, wz, y3(GX1) + 0.38, y3(GX1) + 3.86, 0, inNz, 1, 1));
+        const gMidX = (GX0 + GX1) * 0.5;
+        const gLen = GX1 - GX0;
+        const gyMid = (y3(GX0) + y3(GX1)) * 0.5;
+        for (const barH of [0.38, 1.82, 2.58, 3.24, 3.86]) {
+          addGeo('darkBronzeMullion', makeOrientedBox(gMidX, gyMid + barH, wz, gLen + 0.06, 0.055, 0.14, 0));
+        }
+        for (let vp = 0; vp <= 12; vp++) {
+          const vx = GX0 + (vp / 12) * gLen;
+          addGeo('darkBronzeMullion', makeOrientedBox(vx, y3(vx) + 2.12, wz, 0.055, 3.50, 0.14, 0));
+        }
+      }
+      // East & West upper gallery end-walls
+      addGeo('suite219Wall', makeSlopedQuad(GX0, GZ1, y3(GX0) - SOFFIT_THICK, y3(GX0) + 4.20, GX0, GZ0, y3(GX0) - SOFFIT_THICK, y3(GX0) + 4.20, 1, 0, 0.25, 0.25));
+      addGeo('suite219Wall', makeSlopedQuad(GX1, GZ0, y3(GX1) - SOFFIT_THICK, y3(GX1) + 4.20, GX1, GZ1, y3(GX1) - SOFFIT_THICK, y3(GX1) + 4.20, -1, 0, 0.25, 0.25));
+    }
   }
 }

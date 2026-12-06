@@ -788,6 +788,8 @@ export class SteampunkPropSystem {
         this._buildChiefEngineerTrimDesk(dx, yAt(dx), dz, -1.25, group, animators, interactables);
       }
     } else if (floorId === '3') {
+      // Keep Suite 319 Mezzanine Gallery catwalk clear around the open two-story Orb Well!
+      landmarkRoomIds.add('319');
       // Floor 3 (y = +8.8m) SDS & Psychology Historical Landmarks:
       // 1) Room 321 East Sky-Gallery (Social & Decision Sciences) — Simon, Newell & Shaw's 1956 "Logic Theorist" Console
       const room321 = flObj.rooms.find((r) => r.id === '321');
@@ -929,12 +931,13 @@ export class SteampunkPropSystem {
       this._buildLiftStation(stop, floorId, lift, group, animators, interactables, yAt);
     }
 
-    // 5. The 219 Suite Massive Glowing Orb (Floor 2) + Riemannian signal beacon nearby
-    if (floorId === '2' && this.world.orb219) {
-      const ox = this.world.orb219.x;
-      const oz = this.world.orb219.z;
-      this._build219SuiteMassiveOrb(ox, yAt(ox), oz, group, animators, interactables);
-      soundBeacons.push({ x: ox + 12, z: oz, kind: 'riemann', radius: 34 });
+    // 5. The Two-Story 219 / 319 Suite Massive Glowing Orb & Containment Spire (visible & interactive on BOTH Floor 2 & Floor 3!)
+    if ((floorId === '2' || floorId === '3') && this.world.orb219) {
+      const ox = -116.80;
+      const oz = -2.69;
+      const oy2 = this.building.getFloorY('2', ox);
+      this._build219SuiteMassiveOrb(ox, oy2, oz, group, animators, interactables, floorId === '3');
+      soundBeacons.push({ x: ox + 8, z: oz, kind: 'riemann', radius: 34 });
     }
     // Baker Entrance subtle warning chime & radio signal near east portico on Floor 1
     if (floorId === '1') {
@@ -5137,12 +5140,19 @@ export class SteampunkPropSystem {
   // =========================================================================
   // THE 219 SUITE MASSIVE GLOWING ORB
   // =========================================================================
-  _build219SuiteMassiveOrb(x, y, z, group, animators, interactables) {
+  _build219SuiteMassiveOrb(x, y, z, group, animators, interactables, isUpperFloor = false) {
     const sanctuary = new THREE.Group();
     sanctuary.position.set(x, y, z);
     group.add(sanctuary);
 
-    const orbCenterY = 3.7;
+    if (this._orb219ModeIdx === undefined) this._orb219ModeIdx = 0;
+    if (!this._orb219Updaters) this._orb219Updaters = [];
+
+    // Lower Orb sits majestically in Floor 2's wide sanctuary (top cleanly below Floor 3's y2 + 4.16m soffit),
+    // while the Upper Containment Spire & Secondary Harmonic Crown soar straight up through Floor 3's 319 Well to y2 + 8.52m!
+    const orbCenterY = 2.12;
+    const upperFocusY = 5.95; // y3 + 1.55m (exact eye height of Floor 3 319 windows & balustrade!)
+    const vaultCrownY = 8.52; // y3 + 4.12m (anchored into Floor 3 Guastavino vault!)
 
     const dais1 = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.2, 0.14, 32), this.mats.brass);
     dais1.position.y = 0.07;
@@ -5157,38 +5167,38 @@ export class SteampunkPropSystem {
       { name: 'Indigo Violet', core: '#f6e8ff', inner: '#b56bff', outer: '#44c8ff', light1: '#c682ff', light2: '#5cd8ff' },
       { name: 'Pale Emerald', core: '#ebfff4', inner: '#42ffaa', outer: '#ffd55e', light1: '#55ffba', light2: '#ffe078' },
     ];
-    let modeIdx = 0;
+    const initMode = modes[this._orb219ModeIdx % modes.length];
 
-    const coreMat = new THREE.MeshBasicMaterial({ color: modes[0].core });
-    const orbCore = new THREE.Mesh(new THREE.SphereGeometry(1.68, 40, 32), coreMat);
+    const coreMat = new THREE.MeshBasicMaterial({ color: initMode.core });
+    const orbCore = new THREE.Mesh(new THREE.SphereGeometry(1.45, 40, 32), coreMat);
     orbCore.position.y = orbCenterY;
     sanctuary.add(orbCore);
 
     const innerShellMat = new THREE.MeshBasicMaterial({
-      color: modes[0].inner,
+      color: initMode.inner,
       transparent: true,
       opacity: 0.42,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const innerShell = new THREE.Mesh(new THREE.SphereGeometry(2.10, 32, 24), innerShellMat);
+    const innerShell = new THREE.Mesh(new THREE.SphereGeometry(1.76, 32, 24), innerShellMat);
     innerShell.position.y = orbCenterY;
     sanctuary.add(innerShell);
 
     const latticeMat = new THREE.MeshBasicMaterial({
-      color: modes[0].outer,
+      color: initMode.outer,
       wireframe: true,
       transparent: true,
       opacity: 0.34,
       blending: THREE.AdditiveBlending,
     });
-    const lattice = new THREE.Mesh(new THREE.IcosahedronGeometry(2.38, 2), latticeMat);
+    const lattice = new THREE.Mesh(new THREE.IcosahedronGeometry(1.96, 2), latticeMat);
     lattice.position.y = orbCenterY;
     sanctuary.add(lattice);
 
     const haloMat1 = new THREE.SpriteMaterial({
       map: this.textures.orbGlowMap,
-      color: modes[0].inner,
+      color: initMode.inner,
       transparent: true,
       opacity: 0.86,
       blending: THREE.AdditiveBlending,
@@ -5196,47 +5206,107 @@ export class SteampunkPropSystem {
     });
     const halo1 = new THREE.Sprite(haloMat1);
     halo1.position.y = orbCenterY;
-    halo1.scale.set(10.0, 10.0, 1);
+    halo1.scale.set(8.6, 8.6, 1);
     sanctuary.add(halo1);
 
     const haloMat2 = new THREE.SpriteMaterial({
       map: this.textures.sunGlowMap,
-      color: modes[0].outer,
+      color: initMode.outer,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.50,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const halo2 = new THREE.Sprite(haloMat2);
     halo2.position.y = orbCenterY;
-    halo2.scale.set(14.5, 14.5, 1);
+    halo2.scale.set(11.8, 11.8, 1);
     sanctuary.add(halo2);
 
+    // Lower wide equatorial armillary rings (horizontal nutation <= 0.34 rad so they stay cleanly below Floor 3 soffit!)
     const armillaryRings = [];
     const ringSpecs = [
-      { r: 2.55, tube: 0.06, mat: this.mats.brass, speeds: [0.38, 0.28, 0.16] },
-      { r: 2.98, tube: 0.065, mat: this.mats.copper, speeds: [-0.30, 0.40, -0.18] },
-      { r: 3.42, tube: 0.055, mat: this.mats.brass, speeds: [0.22, -0.32, 0.34] },
-      { r: 3.85, tube: 0.07, mat: this.mats.brass, speeds: [-0.15, 0.19, -0.26] },
+      { r: 2.32, tube: 0.058, mat: this.mats.brass, spin: 0.48, phase: 0.0, tilt: 0.32 },
+      { r: 2.74, tube: 0.062, mat: this.mats.copper, spin: -0.36, phase: 1.4, tilt: 0.27 },
+      { r: 3.16, tube: 0.054, mat: this.mats.brass, spin: 0.28, phase: 2.9, tilt: 0.23 },
+      { r: 3.58, tube: 0.068, mat: this.mats.brass, spin: -0.20, phase: 4.3, tilt: 0.19 },
     ];
-    ringSpecs.forEach((sp, idx) => {
+    ringSpecs.forEach((sp) => {
       const rg = new THREE.Group();
       rg.position.y = orbCenterY;
       const mesh = new THREE.Mesh(new THREE.TorusGeometry(sp.r, sp.tube, 10, 48), sp.mat);
+      mesh.rotation.x = Math.PI * 0.5;
       rg.add(mesh);
       for (let k = 0; k < 4; k++) {
         const ang = (k / 4) * Math.PI * 2;
-        const node = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), k % 2 === 0 ? this.mats.plasmaAmber : this.mats.brass);
-        node.position.set(Math.cos(ang) * sp.r, Math.sin(ang) * sp.r, 0);
+        const node = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), k % 2 === 0 ? this.mats.plasmaAmber : this.mats.brass);
+        node.position.set(Math.cos(ang) * sp.r, 0, Math.sin(ang) * sp.r);
         rg.add(node);
       }
-      rg.rotation.set(idx * 0.7, idx * 1.1, idx * 0.5);
       sanctuary.add(rg);
-      armillaryRings.push({ group: rg, speeds: sp.speeds });
+      armillaryRings.push({ group: rg, spin: sp.spin, phase: sp.phase, tilt: sp.tilt });
     });
 
+    // =======================================================================
+    // TWO-STORY UPPER CONTAINMENT SPIRE & FLOOR-3 HARMONIC FOCUS CROWN
+    // Pierces cleanly through the center of Floor 3's 319 Mezzanine Well!
+    // =======================================================================
+    const spireColH = vaultCrownY - orbCenterY;
+    const plasmaSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.24, spireColH, 16), coreMat);
+    plasmaSpire.position.y = orbCenterY + spireColH * 0.5;
+    const magBottle = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, spireColH - 0.16, 20), innerShellMat);
+    magBottle.position.y = orbCenterY + spireColH * 0.5;
+    sanctuary.add(plasmaSpire, magBottle);
+
+    // Upper Harmonic Focusing Sphere & 3 freely tumbling Upper Armillary Rings at Floor 3 eye height (y = 5.95m)
+    const upperCore = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 18), coreMat);
+    upperCore.position.y = upperFocusY;
+    const upperLattice = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 1), latticeMat);
+    upperLattice.position.y = upperFocusY;
+    const upperHalo = new THREE.Sprite(haloMat1);
+    upperHalo.position.y = upperFocusY;
+    upperHalo.scale.set(3.4, 3.4, 1);
+    sanctuary.add(upperCore, upperLattice, upperHalo);
+
+    const upperRings = [];
+    for (const [idx, ur] of [[0, 0.51], [1, 0.56], [2, 0.61]]) {
+      const urg = new THREE.Group();
+      urg.position.y = upperFocusY;
+      const uMesh = new THREE.Mesh(
+        new THREE.TorusGeometry(ur, 0.024, 8, 32),
+        idx === 1 ? this.mats.copper : this.mats.brass
+      );
+      urg.add(uMesh);
+      urg.rotation.set(idx * 0.9, idx * 1.2, idx * 0.6);
+      sanctuary.add(urg);
+      upperRings.push({
+        group: urg,
+        speeds: [0.65 * (idx % 2 ? -1 : 1), 0.48 * (idx === 1 ? 1 : -1), 0.35],
+      });
+    }
+
+    // Four vertical brass containment tension rods & copper induction coils rising to the Floor 3 vault rosette
+    const upperStayH = vaultCrownY - 4.16;
+    for (const sx of [-0.46, 0.46]) {
+      for (const sz of [-0.46, 0.46]) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, upperStayH, 8), this.mats.brass);
+        rod.position.set(sx, 4.16 + upperStayH * 0.5, sz);
+        sanctuary.add(rod);
+      }
+    }
+    for (const coilY of [4.42, 4.95, 5.42, 6.48, 7.15, 7.85]) {
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.028, 8, 28), this.mats.copper);
+      coil.rotation.x = Math.PI * 0.5;
+      coil.position.y = coilY;
+      sanctuary.add(coil);
+    }
+    const crownRosette = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.56, 0.14, 24), this.mats.brass);
+    crownRosette.position.y = vaultCrownY;
+    const crownHub = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.18, 20), this.mats.mahogany);
+    crownHub.position.y = vaultCrownY - 0.10;
+    sanctuary.add(crownRosette, crownHub);
+
     const beamMat = new THREE.MeshBasicMaterial({
-      color: modes[0].inner,
+      color: initMode.inner,
       transparent: true,
       opacity: 0.62,
       blending: THREE.AdditiveBlending,
@@ -5250,21 +5320,21 @@ export class SteampunkPropSystem {
       pylon.position.set(px, 0, pz);
       pylon.rotation.y = -ang + Math.PI / 2;
 
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.2, 10), this.mats.darkIron);
-      col.position.y = 1.6;
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.0, 10), this.mats.darkIron);
+      col.position.y = 1.5;
       pylon.add(col);
       for (let c = 0; c < 4; c++) {
         const coil = new THREE.Mesh(new THREE.TorusGeometry(0.32 - c * 0.03, 0.045, 8, 18), this.mats.copper);
         coil.rotation.x = Math.PI / 2;
-        coil.position.y = 2.05 + c * 0.34;
+        coil.position.y = 1.85 + c * 0.32;
         pylon.add(coil);
       }
       const emitter = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), this.mats.plasmaCyan);
-      emitter.position.y = 3.3;
+      emitter.position.y = 3.1;
       pylon.add(emitter);
       sanctuary.add(pylon);
 
-      const pStart = new THREE.Vector3(px, 3.3, pz);
+      const pStart = new THREE.Vector3(px, 3.1, pz);
       const pEnd = new THREE.Vector3(0, orbCenterY, 0);
       const bLen = pStart.distanceTo(pEnd);
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.065, bLen, 8), beamMat);
@@ -5273,14 +5343,16 @@ export class SteampunkPropSystem {
       sanctuary.add(beam);
     }
 
-    const moteCount = 240;
+    const moteCount = 260;
     const motePos = new Float32Array(moteCount * 3);
     const moteData = [];
     for (let i = 0; i < moteCount; i++) {
-      const r = 2.1 + Math.random() * 5.6;
+      const inSpire = i >= 140;
+      const r = inSpire ? (0.14 + Math.random() * 0.40) : (2.0 + Math.random() * 3.8);
       const a = Math.random() * Math.PI * 2;
-      const h = 0.4 + Math.random() * 6.6;
-      moteData.push({ r, a, h, speed: 0.22 + Math.random() * 0.48, rise: 0.18 + Math.random() * 0.35 });
+      const maxH = inSpire ? 8.35 : 3.95;
+      const h = 0.4 + Math.random() * (maxH - 0.4);
+      moteData.push({ r, a, h, maxH, speed: 0.24 + Math.random() * 0.52, rise: 0.20 + Math.random() * 0.42 });
       motePos[i * 3] = Math.cos(a) * r;
       motePos[i * 3 + 1] = h;
       motePos[i * 3 + 2] = Math.sin(a) * r;
@@ -5290,7 +5362,7 @@ export class SteampunkPropSystem {
     const moteMat = new THREE.PointsMaterial({
       map: this.textures.orbGlowMap,
       color: '#ffefc2',
-      size: 0.28,
+      size: 0.25,
       transparent: true,
       opacity: 0.9,
       blending: THREE.AdditiveBlending,
@@ -5298,54 +5370,99 @@ export class SteampunkPropSystem {
     });
     sanctuary.add(new THREE.Points(moteGeo, moteMat));
 
-    const light1 = new THREE.PointLight(modes[0].light1, 10.5, 44, 1.3);
-    light1.position.set(0, orbCenterY + 0.5, 0);
+    const light1 = new THREE.PointLight(initMode.light1, isUpperFloor ? 7.5 : 10.5, 44, 1.3);
+    light1.position.set(0, isUpperFloor ? upperFocusY : orbCenterY + 0.6, 0);
     sanctuary.add(light1);
-    const light2 = new THREE.PointLight(modes[0].light2, 6.5, 34, 1.35);
-    light2.position.set(0, orbCenterY - 1.2, 0);
+    const light2 = new THREE.PointLight(initMode.light2, 6.2, 34, 1.35);
+    light2.position.set(0, orbCenterY + 0.2, 0);
     sanctuary.add(light2);
 
-    const consX = x + 4.3, consZ = z;
-    const cons = new THREE.Group();
-    cons.position.set(4.3, 0, 0);
-    const cPed = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.15, 0.88), this.mats.mahogany);
-    cPed.position.y = 0.575;
-    cons.add(cPed);
-    const cTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 0.95), this.mats.brass);
-    cTop.position.y = 1.18;
-    cons.add(cTop);
-    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), this.mats.plasmaCyan);
-    crystal.position.y = 1.52;
-    cons.add(crystal);
-    sanctuary.add(cons);
+    const applyMode = (m) => {
+      coreMat.color.set(m.core);
+      innerShellMat.color.set(m.inner);
+      latticeMat.color.set(m.outer);
+      haloMat1.color.set(m.inner);
+      haloMat2.color.set(m.outer);
+      beamMat.color.set(m.inner);
+      light1.color.set(m.light1);
+      light2.color.set(m.light2);
+    };
+    this._orb219Updaters.push(applyMode);
 
-    interactables.push({
-      x: consX, y: y + 1.3, z: consZ, radius: 3.4,
-      label: 'Shift Orb Resonance',
-      action: (sound) => {
-        modeIdx = (modeIdx + 1) % modes.length;
-        const m = modes[modeIdx];
-        coreMat.color.set(m.core);
-        innerShellMat.color.set(m.inner);
-        latticeMat.color.set(m.outer);
-        haloMat1.color.set(m.inner);
-        haloMat2.color.set(m.outer);
-        beamMat.color.set(m.inner);
-        light1.color.set(m.light1);
-        light2.color.set(m.light2);
-        sound.playLiftBell();
-        return `219 Suite orb shifted to ${m.name}.`;
-      },
-    });
+    let crystal = null;
+    if (!isUpperFloor) {
+      const consX = x + 4.3;
+      const consZ = z;
+      const cons = new THREE.Group();
+      cons.position.set(4.3, 0, 0);
+      const cPed = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.15, 0.88), this.mats.mahogany);
+      cPed.position.y = 0.575;
+      cons.add(cPed);
+      const cTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 0.95), this.mats.brass);
+      cTop.position.y = 1.18;
+      cons.add(cTop);
+      crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), this.mats.plasmaCyan);
+      crystal.position.y = 1.52;
+      cons.add(crystal);
+      sanctuary.add(cons);
 
+      interactables.push({
+        x: consX,
+        y: y + 1.3,
+        z: consZ,
+        radius: 3.4,
+        label: 'Shift Orb Resonance',
+        action: (sound) => {
+          this._orb219ModeIdx = (this._orb219ModeIdx + 1) % modes.length;
+          const m = modes[this._orb219ModeIdx];
+          for (const fn of this._orb219Updaters) fn(m);
+          sound.playLiftBell();
+          return `219 Suite orb & upper 319 containment spire shifted to ${m.name}.`;
+        },
+      });
+    } else {
+      // Floor 3 Suite 319 East Overlook Pedestal right beside the brass balustrade!
+      const overX = -109.72;
+      const overZ = -2.69;
+      const overY = this.building.getFloorY('3', overX);
+      const overGroup = new THREE.Group();
+      overGroup.position.set(overX - x, overY - y, overZ - z);
+      const oPed = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.02, 0.62), this.mats.mahogany);
+      oPed.position.y = 0.51;
+      const oTop = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.08, 0.68), this.mats.brass);
+      oTop.position.y = 1.05;
+      crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), this.mats.plasmaCyan);
+      crystal.position.y = 1.32;
+      overGroup.add(oPed, oTop, crystal);
+      sanctuary.add(overGroup);
+
+      interactables.push({
+        x: overX,
+        y: overY + 1.15,
+        z: overZ,
+        radius: 2.8,
+        inspectObj: overGroup,
+        label: 'Modulate Suite 219 Containment from 319 Overlook',
+        action: (sound) => {
+          this._orb219ModeIdx = (this._orb219ModeIdx + 1) % modes.length;
+          const m = modes[this._orb219ModeIdx];
+          for (const fn of this._orb219Updaters) fn(m);
+          sound.playLiftBell();
+          return `319 Upper Overlook Console — Suite 219 Orb & two-story containment spire shifted to ${m.name}.`;
+        },
+      });
+    }
+
+    const crystalBaseY = isUpperFloor ? 1.32 : 1.52;
     animators.push((t, dt, boost) => {
-      const pulse = 1 + Math.sin(t * 1.9) * 0.05;
-      const hoverY = orbCenterY + Math.sin(t * 1.0) * 0.16;
+      const pulse = 1 + Math.sin(t * 1.9) * 0.045;
+      const hoverY = orbCenterY + Math.sin(t * 1.0) * 0.08;
+      const upperHoverY = upperFocusY + Math.cos(t * 1.3) * 0.09;
 
       orbCore.position.y = hoverY;
       orbCore.scale.setScalar(pulse);
       innerShell.position.y = hoverY;
-      innerShell.scale.setScalar(1 + Math.cos(t * 1.6) * 0.07);
+      innerShell.scale.setScalar(1 + Math.cos(t * 1.6) * 0.06);
       innerShell.rotation.y = t * 0.32;
 
       lattice.position.y = hoverY;
@@ -5353,29 +5470,44 @@ export class SteampunkPropSystem {
       lattice.rotation.x = t * 0.18;
 
       halo1.position.y = hoverY;
-      halo1.scale.set(10.0 * pulse, 10.0 * pulse, 1);
+      halo1.scale.set(8.6 * pulse, 8.6 * pulse, 1);
       halo2.position.y = hoverY;
-      halo2.scale.set(14.5 * (1 + Math.cos(t * 1.2) * 0.08), 14.5 * (1 + Math.cos(t * 1.2) * 0.08), 1);
+      halo2.scale.set(11.8 * (1 + Math.cos(t * 1.2) * 0.07), 11.8 * (1 + Math.cos(t * 1.2) * 0.07), 1);
 
-      crystal.rotation.y = t * 1.4;
-      crystal.position.y = 1.52 + Math.sin(t * 2.2) * 0.05;
+      upperCore.position.y = upperHoverY;
+      upperCore.scale.setScalar(pulse);
+      upperLattice.position.y = upperHoverY;
+      upperLattice.rotation.y = t * 0.55;
+      upperLattice.rotation.z = -t * 0.32;
+      upperHalo.position.y = upperHoverY;
+
+      if (crystal) {
+        crystal.rotation.y = t * 1.4;
+        crystal.position.y = crystalBaseY + Math.sin(t * 2.2) * 0.04;
+      }
 
       armillaryRings.forEach((ar) => {
         ar.group.position.y = hoverY;
-        ar.group.rotation.x += dt * ar.speeds[0] * boost;
-        ar.group.rotation.y += dt * ar.speeds[1] * boost;
-        ar.group.rotation.z += dt * ar.speeds[2] * boost;
+        ar.group.rotation.y += dt * ar.spin * boost;
+        ar.group.rotation.x = Math.sin(t * 0.45 + ar.phase) * ar.tilt;
+        ar.group.rotation.z = Math.cos(t * 0.38 + ar.phase) * ar.tilt;
+      });
+      upperRings.forEach((ur) => {
+        ur.group.position.y = upperHoverY;
+        ur.group.rotation.x += dt * ur.speeds[0] * boost;
+        ur.group.rotation.y += dt * ur.speeds[1] * boost;
+        ur.group.rotation.z += dt * ur.speeds[2] * boost;
       });
 
-      light1.intensity = 9.8 + Math.sin(t * 2.3) * 1.4;
-      light2.intensity = 6.0 + Math.cos(t * 1.7) * 1.1;
+      light1.intensity = (isUpperFloor ? 7.2 : 9.8) + Math.sin(t * 2.3) * 1.2;
+      light2.intensity = 5.8 + Math.cos(t * 1.7) * 1.0;
 
       const posAttr = moteGeo.attributes.position;
       for (let i = 0; i < moteCount; i++) {
         const md = moteData[i];
         md.a += dt * md.speed * boost;
         md.h += dt * md.rise;
-        if (md.h > 7.0) md.h = 0.4;
+        if (md.h > md.maxH) md.h = 0.4;
         posAttr.setXYZ(i, Math.cos(md.a) * md.r, md.h, Math.sin(md.a) * md.r);
       }
       posAttr.needsUpdate = true;
