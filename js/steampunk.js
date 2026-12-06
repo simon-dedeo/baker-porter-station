@@ -2,7 +2,7 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=86';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=93';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=99';
 import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=79';
 import { zetaCritical } from './zeta.js?v=25';
 
@@ -432,6 +432,17 @@ export class SteampunkPropSystem {
       suitAccent: new THREE.MeshStandardMaterial({ color: '#9e472d', roughness: 0.65, metalness: 0.15 }),
       porcelain: new THREE.MeshStandardMaterial({ color: '#ebe6dc', roughness: 0.24, metalness: 0.04, side: THREE.DoubleSide }),
       cobaltRim: new THREE.MeshStandardMaterial({ color: '#2b4d7e', roughness: 0.30, metalness: 0.08, side: THREE.DoubleSide }),
+      mineralStain: new THREE.MeshStandardMaterial({
+        color: '#5a6b5c',
+        transparent: true,
+        opacity: 0.36,
+        roughness: 0.92,
+        metalness: 0.04,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
       projBeam: new THREE.MeshBasicMaterial({ color: '#ffe09c', transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       plateMats: Object.fromEntries(
         Object.entries(textures.archivalPlates || {}).map(([k, tex]) => [
@@ -683,6 +694,10 @@ export class SteampunkPropSystem {
 
       const isAmenityRoom = room.spaceType === 'restroom' || room.spaceType === 'food';
       if (room.spaceType === 'stairway' || room.spaceType === 'elevator' || room.spaceType === 'utility' || (!isAmenityRoom && room.areaSqFt < 85) || (isAmenityRoom && room.areaSqFt < 16)) continue;
+
+      if (room.spaceType === 'restroom') {
+        this._decorateRestroomWalls(room, flObj, floorId, group, animators, interactables, yAt, rand);
+      }
 
       const anchor = isAmenityRoom
         ? (this._bestRoomAnchor(room, 0.72, 1.15, floorId) || this._bestRoomAnchor(room, 0.42, 0.78, floorId))
@@ -4220,8 +4235,132 @@ export class SteampunkPropSystem {
             this.antiquities.buildBBCMicro(px, py, pz, faceYaw, group, animators, interactables);
           }
         }
+
+        // Low-profile (< 0.28m tall, walk-overable) baseboard floor detritus between major corridor stations:
+        // spilled chalk, drifted bulletin flyers, overturned wire wastebaskets, dropped satchels & punch cards!
+        if (spanLen >= 5.6) {
+          const detCount = Math.min(2, Math.floor(spanLen / 6.8));
+          for (let d = 0; d < detCount; d++) {
+            const sd = s0 + ((d + 0.27) / detCount) * spanLen + (rand() - 0.5) * 0.65;
+            if (sd < s0 + 0.55 || sd > s1 - 0.55) continue;
+            const dpx = edge.x1 + dx * sd + inx * 0.42;
+            const dpz = edge.z1 + dz * sd + inz * 0.42;
+            if (!this._pointInPoly(dpx, dpz, room.polygon)) continue;
+            if (!this._pointInPoly(dpx + inx * 1.15, dpz + inz * 1.15, room.polygon)) continue;
+            if (floorId === '1' && dpx > 126.0) continue;
+            if (floorId === '1' && Math.hypot(dpx - spawnX, dpz - spawnZ) < 6.0) continue;
+            if (reservedPts.some(([rx, rz]) => Math.hypot(dpx - rx, dpz - rz) < 2.6)) continue;
+            if (placedPts.some(([qx, qz]) => Math.hypot(dpx - qx, dpz - qz) < 2.25)) continue;
+            this._buildCorridorBaseboardDetritus(dpx, yAt(dpx), dpz, faceYaw, (slot + d) % 5, group, rand);
+          }
+        }
       }
     }
+  }
+
+  _buildCorridorBaseboardDetritus(x, y, z, faceYaw, kindIdx, group, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = faceYaw;
+
+    if (kindIdx === 0) {
+      // Spilled chalk box, powdery chalk-dust smudge & loose seminar notes along the hallway baseboard
+      this.setpieces.addSpilledChalkCluster(g, 0, 0, 0.06, rand, {
+        spread: 0.30,
+        count: 13,
+        withBox: true,
+        withEraser: true,
+      });
+      for (let i = 0; i < 3; i++) {
+        const sh = new THREE.Mesh(this.setpieces._sheetGeo, this.mats.parchment);
+        sh.rotation.x = -Math.PI * 0.5;
+        sh.rotation.z = rand() * Math.PI * 2;
+        sh.position.set((rand() - 0.5) * 0.56, 0.024 + i * 0.002, (rand() - 0.5) * 0.34);
+        g.add(sh);
+      }
+    } else if (kindIdx === 1) {
+      // Drifted bulletin-board flyers & mimeographed handouts + toppled ledger book
+      for (let i = 0; i < 6; i++) {
+        const sh = new THREE.Mesh(
+          this.setpieces._sheetGeo,
+          i % 3 === 0 ? this.setpieces._sharedManilaMat : this.mats.parchment
+        );
+        sh.rotation.x = -Math.PI * 0.5;
+        sh.rotation.z = rand() * Math.PI * 2;
+        sh.position.set(-0.42 + rand() * 0.84, 0.023 + i * 0.002, -0.14 + rand() * 0.38);
+        g.add(sh);
+      }
+      const bk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.18), this.mats.bookBlue);
+      bk.position.set(0.18, 0.032, 0.04);
+      bk.rotation.y = 0.52;
+      g.add(bk);
+    } else if (kindIdx === 2) {
+      // Overturned wire wastepaper basket with spilled crumpled paper balls
+      const basket = new THREE.Mesh(this.setpieces._wireBasketGeo, this.setpieces._sharedWireMeshMat);
+      basket.rotation.z = Math.PI * 0.45;
+      basket.rotation.y = 0.35;
+      basket.position.set(-0.12, 0.13, -0.04);
+      const bBot = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.104, 0.012, 10), this.mats.darkIron);
+      bBot.rotation.z = Math.PI * 0.45;
+      bBot.rotation.y = 0.35;
+      bBot.position.set(-0.25, 0.11, -0.08);
+      g.add(basket, bBot);
+      for (let b = 0; b < 7; b++) {
+        const ball = new THREE.Mesh(
+          this.setpieces._crumpledPaperGeo,
+          b % 3 === 0 ? this.setpieces._sharedManilaMat : this.mats.parchment
+        );
+        ball.position.set(-0.02 + rand() * 0.48, 0.038, -0.14 + rand() * 0.38);
+        ball.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+        g.add(ball);
+      }
+    } else if (kindIdx === 3) {
+      // Dropped canvas student satchel with leather buckle straps, spilled books & chalk stubs
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.28), this.mats.suitCanvas);
+      bag.position.set(-0.10, 0.08, -0.02);
+      bag.rotation.set(0.08, 0.28, -0.12);
+      g.add(bag);
+      for (const sx of [-0.11, 0.11]) {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.155, 0.295), this.mats.suitAccent);
+        strap.position.set(-0.10 + sx, 0.082, -0.02);
+        strap.rotation.set(0.08, 0.28, -0.12);
+        g.add(strap);
+      }
+      const bk1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.044, 0.16), this.mats.bookRed);
+      bk1.position.set(0.20, 0.030, 0.08);
+      bk1.rotation.y = -0.45;
+      const bk2 = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.040, 0.15), this.mats.bookGreen);
+      bk2.position.set(0.28, 0.028, -0.08);
+      bk2.rotation.y = 0.65;
+      g.add(bk1, bk2);
+      this.setpieces.addSpilledChalkCluster(g, 0.16, 0, 0.16, rand, {
+        spread: 0.18,
+        count: 6,
+        withBox: false,
+        withEraser: false,
+      });
+    } else {
+      // Rolled blueprint tube + scattered 80-column punch cards & brass thermos
+      const tube = new THREE.Mesh(this.setpieces._blueprintTubeGeo, this.setpieces._sharedBlueprintTubeMat);
+      tube.rotation.z = Math.PI * 0.5;
+      tube.rotation.y = 0.22;
+      tube.position.set(-0.04, 0.044, -0.06);
+      g.add(tube);
+      for (let c = 0; c < 8; c++) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.185, 0.082), this.setpieces._sharedManilaMat);
+        card.rotation.x = -Math.PI * 0.5;
+        card.rotation.z = rand() * Math.PI * 2;
+        card.position.set(-0.32 + rand() * 0.72, 0.023 + c * 0.0015, 0.02 + rand() * 0.30);
+        g.add(card);
+      }
+      const thermos = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.24, 10), this.mats.brass);
+      thermos.rotation.z = Math.PI * 0.5;
+      thermos.rotation.y = -0.62;
+      thermos.position.set(0.26, 0.048, -0.02);
+      g.add(thermos);
+    }
+
+    group.add(g);
   }
 
   _buildCorridorWallMachine(x, y, z, yaw, group, animators, interactables, rand) {
@@ -5527,6 +5666,15 @@ export class SteampunkPropSystem {
     backSlate.rotation.y = Math.PI;
     pivot.add(backSlate);
 
+    // Spilled colored chalk sticks, chalk-dust smudge & tipped chalk box beneath the rolling frame!
+    const rcSeed = Math.floor(Math.abs(x * 59 + z * 113)) + variant * 23 + 3;
+    this.setpieces.addSpilledChalkCluster(g, 0.20, 0, 0.24, rcSeed, {
+      spread: 0.28,
+      count: 12,
+      withBox: true,
+      withEraser: false,
+    });
+
     let targetRotX = 0.06;
     let curRotX = 0.06;
     animators.push((t, dt) => {
@@ -5913,6 +6061,384 @@ export class SteampunkPropSystem {
     group.add(g);
   }
 
+  /**
+   * Wall-aligned public restroom architecture & broken plumbing:
+   *   1) Primary wall span: bank of vitreous china washbasins (one hanging askew, one fractured),
+   *      tarnished cracked mirror bank, burst overhead copper/cast-iron water main, and unspooled paper towels.
+   *   2) Secondary wall span (restrooms >= 75 sf): Hornbostel marble & oak toilet partitions with unhinged/ajar
+   *      doors, elevated pull-chain cisterns, bent copper flush pipes, and fractured porcelain bowls.
+   *   3) Custodial corner clutter: overturned galvanized wringer mop bucket, wooden mop, coiled hose & mineral stains.
+   */
+  _decorateRestroomWalls(room, flObj, floorId, group, animators, interactables, yAt, rand) {
+    if (!room.edges || room.edges.length === 0) return;
+
+    const spans = [];
+    for (const edge of room.edges) {
+      if (edge.len < 1.15) continue;
+      const dx = (edge.x2 - edge.x1) / edge.len;
+      const dz = (edge.z2 - edge.z1) / edge.len;
+      const inx = -edge.nx;
+      const inz = -edge.nz;
+      const faceYaw = Math.atan2(inx, inz);
+
+      const blocked = [];
+      for (const op of (edge.openings || [])) {
+        const half = Math.min(op.width * 0.5, edge.len * 0.46) + 0.88;
+        blocked.push([op.t * edge.len - half, op.t * edge.len + half]);
+      }
+      blocked.sort((a, b) => a[0] - b[0]);
+
+      let cur = 0.24;
+      const pushIfValid = (a, b) => {
+        if (b - a < 1.12) return;
+        const mid = (a + b) * 0.5;
+        const mx = edge.x1 + dx * mid;
+        const mz = edge.z1 + dz * mid;
+        // Verify clear interior depth in front of this wall segment so we never crowd narrow passages
+        if (!this._pointInPoly(mx + inx * 0.55, mz + inz * 0.55, room.polygon)) return;
+        if (!this._pointInPoly(mx + inx * 1.05, mz + inz * 1.05, room.polygon)) return;
+        spans.push({ edge, dx, dz, inx, inz, faceYaw, s0: a, s1: b, len: b - a });
+      };
+
+      for (const [b0, b1] of blocked) {
+        pushIfValid(cur, b0);
+        if (b1 > cur) cur = b1;
+      }
+      pushIfValid(cur, edge.len - 0.24);
+    }
+
+    if (spans.length === 0) return;
+    spans.sort((a, b) => b.len - a.len);
+
+    // --- 1. Primary wall span: Washbasin bank, cracked tarnished mirror, ruptured header pipe & towel dispenser ---
+    const sinkSpan = spans[0];
+    {
+      const { edge, dx, dz, inx, inz, faceYaw, s0, s1, len } = sinkSpan;
+      const mid = (s0 + s1) * 0.5;
+      const wx = edge.x1 + dx * mid + inx * 0.025;
+      const wz = edge.z1 + dz * mid + inz * 0.025;
+      const wy = yAt(wx);
+
+      const sg = new THREE.Group();
+      sg.position.set(wx, wy, wz);
+      sg.rotation.y = faceYaw;
+
+      const sinkCount = Math.max(1, Math.min(4, Math.floor((len - 0.25) / 0.72)));
+      const bankW = sinkCount * 0.68;
+
+      // Overhead ruptured cast-iron & copper supply header pipe + 0-PSI brass pressure gauge
+      const pipeW = Math.min(len - 0.16, bankW + 0.55);
+      const headerPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, pipeW, 10), this.mats.darkIron);
+      headerPipe.rotation.z = Math.PI * 0.5;
+      headerPipe.position.set(0, 2.62, 0.09);
+      sg.add(headerPipe);
+
+      // Burst copper branch pipe bent outward from the overhead header
+      const burstBranch = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.64, 8), this.mats.copper);
+      burstBranch.position.set(-pipeW * 0.22, 2.34, 0.18);
+      burstBranch.rotation.set(0.34, 0.12, -0.26);
+      sg.add(burstBranch);
+
+      const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.032, 12), this.mats.gaugeFace);
+      gauge.rotation.x = Math.PI * 0.5;
+      gauge.position.set(pipeW * 0.28, 2.62, 0.13);
+      const gaugeRim = new THREE.Mesh(new THREE.TorusGeometry(0.070, 0.010, 6, 14), this.mats.brass);
+      gaugeRim.position.set(pipeW * 0.28, 2.62, 0.145);
+      sg.add(gauge, gaugeRim);
+
+      // Oak-framed tarnished silver mirror bank with diagonal fracture lines (strictly staggered in +Z)
+      const mirW = Math.max(0.58, bankW - 0.08);
+      const mirH = 0.76;
+      const mirY = 1.50;
+      const mirFrame = new THREE.Mesh(new THREE.BoxGeometry(mirW + 0.08, mirH + 0.08, 0.024), this.mats.oak);
+      mirFrame.position.set(0, mirY, 0.014);
+      sg.add(mirFrame);
+
+      const mirPlate = new THREE.Mesh(new THREE.PlaneGeometry(mirW, mirH), this.mats.mercury);
+      mirPlate.position.set(0, mirY, 0.030);
+      sg.add(mirPlate);
+
+      // Missing dark-iron backing corner + 2 diagonal fracture lines across the silvered mirror
+      const brokenCorner = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.22), this.mats.darkIron);
+      brokenCorner.position.set(mirW * 0.5 - 0.09, mirY - mirH * 0.5 + 0.11, 0.034);
+      sg.add(brokenCorner);
+
+      for (let cr = 0; cr < 2; cr++) {
+        const crack = new THREE.Mesh(new THREE.BoxGeometry(0.46 - cr * 0.12, 0.007, 0.004), this.mats.darkIron);
+        crack.position.set((cr === 0 ? -0.14 : 0.22), mirY + (cr === 0 ? 0.08 : -0.12), 0.038);
+        crack.rotation.z = cr === 0 ? 0.62 : -0.78;
+        sg.add(crack);
+      }
+
+      // Row of wall-hung vitreous china washbasins
+      for (let k = 0; k < sinkCount; k++) {
+        const sx = (k - (sinkCount - 1) * 0.5) * 0.68;
+        const isAskew = k === 0 && sinkCount >= 2;
+        const isCracked = k === sinkCount - 1;
+
+        const bg = new THREE.Group();
+        bg.position.set(sx, 0.80, 0.23);
+        if (isAskew) {
+          bg.rotation.z = -0.15;
+          bg.rotation.x = 0.08;
+          bg.position.y = 0.74;
+        }
+
+        // Backsplash apron + basin rim + recessed drain bowl
+        const apron = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.18, 0.05), this.mats.porcelain);
+        apron.position.set(0, 0.08, -0.20);
+        bg.add(apron);
+
+        const arcSpan = isCracked ? Math.PI * 1.52 : Math.PI * 2;
+        const bowl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.15, 0.15, 12, 1, true, isCracked ? 0.45 : 0, arcSpan),
+          this.mats.porcelain
+        );
+        bg.add(bowl);
+
+        const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.025, 10), this.mats.porcelain);
+        bot.position.y = -0.065;
+        bg.add(bot);
+
+        const drain = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.030, 8), this.mats.brass);
+        drain.position.y = -0.062;
+        bg.add(drain);
+
+        // Dual brass taps + exposed copper P-trap & supply risers
+        for (const tx of [-0.09, 0.09]) {
+          const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.019, 0.075, 7), this.mats.brass);
+          tap.position.set(tx, 0.11, -0.15);
+          if (isAskew && tx > 0) tap.rotation.z = 0.45;
+          bg.add(tap);
+        }
+        const ptrap = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.018, 7, 11, Math.PI), this.mats.copper);
+        ptrap.position.set(0.02, -0.22, -0.04);
+        ptrap.rotation.z = Math.PI + (isAskew ? 0.32 : 0);
+        bg.add(ptrap);
+
+        const tailPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.22, 7), this.mats.copper);
+        tailPipe.rotation.x = Math.PI * 0.5;
+        tailPipe.position.set(0.09, -0.22, -0.13);
+        bg.add(tailPipe);
+
+        sg.add(bg);
+
+        // Mineral stain decal & broken porcelain/mirror shards beneath damaged basins
+        if (isAskew || isCracked) {
+          const stain = new THREE.Mesh(new THREE.CircleGeometry(0.28, 12), this.mats.mineralStain);
+          stain.rotation.x = -Math.PI * 0.5;
+          stain.position.set(sx, 0.022, 0.30);
+          sg.add(stain);
+          for (let sh = 0; sh < 5; sh++) {
+            const frag = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.038, 0.030, 0.014, 4),
+              sh === 0 ? this.mats.mercury : this.mats.porcelain
+            );
+            frag.position.set(sx + (rand() - 0.5) * 0.36, 0.018 + sh * 0.001, 0.18 + rand() * 0.32);
+            frag.rotation.y = rand() * Math.PI * 2;
+            sg.add(frag);
+          }
+        }
+      }
+
+      // Popped-open brass & dark-iron paper-towel dispenser + unspooled paper ribbon on floor
+      if (len >= 1.55) {
+        const dispX = Math.min(len * 0.5 - 0.24, bankW * 0.5 + 0.26);
+        const dispBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.13), this.mats.darkIron);
+        dispBox.position.set(dispX, 1.24, 0.075);
+        const dispDoor = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.32, 0.018), this.mats.brass);
+        dispDoor.position.set(dispX, 1.12, 0.19);
+        dispDoor.rotation.x = 0.68;
+        sg.add(dispBox, dispDoor);
+
+        for (let t = 0; t < 4; t++) {
+          const tow = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.25), this.mats.parchment);
+          tow.rotation.x = -Math.PI * 0.5;
+          tow.rotation.z = rand() * Math.PI * 2;
+          tow.position.set(dispX + (rand() - 0.5) * 0.28, 0.023 + t * 0.002, 0.22 + rand() * 0.28);
+          sg.add(tow);
+        }
+      }
+
+      interactables.push({
+        x: wx + inx * 0.30,
+        y: wy + 1.15,
+        z: wz + inz * 0.30,
+        radius: 2.35,
+        inspectObj: sg,
+        label: 'Inspect Ruptured Washroom Sinks',
+        action: (sound) => {
+          sound.playSteamHiss(0.08);
+          return 'Vitreous china washbasins and silvered mirrors cracked along their wall brackets; the brass header gauge reads 0 PSI.';
+        },
+      });
+      group.add(sg);
+    }
+
+    // --- 2. Secondary wall span: Marble & oak toilet stalls + vintage high-tank pull-chain cisterns ---
+    const stallSpan = spans.length >= 2 ? spans[1] : (sinkSpan.len >= 3.6 ? {
+      ...sinkSpan,
+      s0: sinkSpan.s1 - 1.95,
+      s1: sinkSpan.s1,
+      len: 1.95,
+    } : null);
+
+    if (stallSpan && room.areaSqFt >= 75 && stallSpan.len >= 1.35) {
+      const { edge, dx, dz, inx, inz, faceYaw, s0, s1, len } = stallSpan;
+      // Extra depth check for 0.86m partition depth + walkable aisle
+      const mid = (s0 + s1) * 0.5;
+      const mx = edge.x1 + dx * mid;
+      const mz = edge.z1 + dz * mid;
+      if (this._pointInPoly(mx + inx * 1.38, mz + inz * 1.38, room.polygon)) {
+        const wx = mx + inx * 0.025;
+        const wz = mz + inz * 0.025;
+        const wy = yAt(wx);
+
+        const tg = new THREE.Group();
+        tg.position.set(wx, wy, wz);
+        tg.rotation.y = faceYaw;
+
+        const stallCount = Math.max(1, Math.min(3, Math.floor((len - 0.12) / 0.92)));
+        const stallW = 0.88;
+        const stallD = 0.86;
+        const partH = 1.62;
+        const totalW = stallCount * stallW;
+
+        // Top brass headrail tying the marble stall pilasters together
+        const headRail = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.08, 0.04, 0.045), this.mats.brass);
+        headRail.position.set(0, 1.84, stallD);
+        tg.add(headRail);
+
+        // Marble partition dividers + front pilasters
+        for (let p = 0; p <= stallCount; p++) {
+          const px = -totalW * 0.5 + p * stallW;
+          const divider = new THREE.Mesh(new THREE.BoxGeometry(0.038, partH, stallD), this.mats.limestone);
+          divider.position.set(px, 0.20 + partH * 0.5, stallD * 0.5);
+          tg.add(divider);
+
+          const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.095, 1.84, 0.055), this.mats.limestone);
+          pilaster.position.set(px, 0.92, stallD);
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.07), this.mats.brass);
+          shoe.position.set(px, 0.04, stallD);
+          tg.add(pilaster, shoe);
+        }
+
+        // Commode bowls, high-tank pull-chain cisterns & unhinged/ajar oak stall doors
+        for (let k = 0; k < stallCount; k++) {
+          const cx = -totalW * 0.5 + (k + 0.5) * stallW;
+
+          // Vitreous china pedestal & commode bowl
+          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.36, 10), this.mats.porcelain);
+          ped.position.set(cx, 0.18, 0.38);
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.042, 8, 12), this.mats.porcelain);
+          rim.rotation.x = Math.PI * 0.5;
+          rim.position.set(cx, 0.38, 0.40);
+          tg.add(ped, rim);
+
+          // Tilted or propped dark-oak seat
+          const seat = new THREE.Mesh(new THREE.TorusGeometry(0.162, 0.028, 7, 12), this.mats.mahogany);
+          seat.rotation.x = k === 0 ? -0.35 : Math.PI * 0.5;
+          seat.rotation.z = k === 0 ? 0.18 : 0.06;
+          seat.position.set(cx, k === 0 ? 0.52 : 0.42, k === 0 ? 0.26 : 0.40);
+          tg.add(seat);
+
+          // Elevated oak & copper pull-chain cistern + bent vertical flush pipe
+          const tank = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.20), k % 2 === 0 ? this.mats.oak : this.mats.copper);
+          tank.position.set(cx, 1.92, 0.12);
+          if (k === 1) tank.rotation.z = 0.09;
+          tg.add(tank);
+
+          const flushPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 1.38, 8), this.mats.copper);
+          flushPipe.position.set(cx + (k === 1 ? 0.05 : 0), 1.14, 0.14);
+          if (k === 1) flushPipe.rotation.z = -0.11;
+          tg.add(flushPipe);
+
+          // Dangling brass pull-chain + porcelain pull handle
+          const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.68, 5), this.mats.brass);
+          chain.position.set(cx + 0.16, 1.46, 0.20);
+          const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.075, 8), this.mats.porcelain);
+          pull.position.set(cx + 0.16, 1.10, 0.20);
+          tg.add(chain, pull);
+
+          // Paneled oak stall door: stall 0 unhinged & leaning, others swung ajar
+          const doorW = stallW - 0.12;
+          const doorH = 1.42;
+          const doorPivot = new THREE.Group();
+          if (k === 0) {
+            // Unhinged stall door resting on the floor & leaning crookedly against the pilaster
+            doorPivot.position.set(cx - 0.08, doorH * 0.5, stallD + 0.10);
+            doorPivot.rotation.set(-0.11, 0.58, 0.09);
+          } else {
+            doorPivot.position.set(cx - stallW * 0.5 + 0.05, 0.24 + doorH * 0.5, stallD);
+            doorPivot.rotation.y = k === 1 ? -0.92 : -0.48;
+            doorPivot.rotation.z = k === 1 ? -0.04 : 0;
+          }
+          const doorMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(doorW, doorH, 0.032),
+            this.mats.oak
+          );
+          if (k > 0) doorMesh.position.x = doorW * 0.5;
+          const latch = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.035, 0.048), this.mats.brass);
+          latch.position.set(k > 0 ? doorW - 0.06 : doorW * 0.38, 0.05, 0.012);
+          doorPivot.add(doorMesh, latch);
+          tg.add(doorPivot);
+
+          // Fallen paper roll cylinder on the tile floor
+          const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.11, 10), this.mats.parchment);
+          if (k % 2 === 0) roll.rotation.z = Math.PI * 0.5;
+          roll.position.set(cx + 0.18, k % 2 === 0 ? 0.054 : 0.056, 0.58 + (k % 2) * 0.14);
+          tg.add(roll);
+        }
+
+        group.add(tg);
+      }
+    }
+
+    // --- 3. Custodial corner clutter (overturned galvanized wringer mop bucket + wooden mop + coiled hose) ---
+    if (spans.length >= 3 && room.areaSqFt >= 105) {
+      const cSpan = spans[2];
+      const cs = cSpan.s0 + Math.min(0.55, cSpan.len * 0.35);
+      const cx = cSpan.edge.x1 + cSpan.dx * cs + cSpan.inx * 0.34;
+      const cz = cSpan.edge.z1 + cSpan.dz * cs + cSpan.inz * 0.34;
+      if (this._pointInPoly(cx, cz, room.polygon)) {
+        const mg = new THREE.Group();
+        mg.position.set(cx, yAt(cx), cz);
+        mg.rotation.y = cSpan.faceYaw;
+
+        // Overturned galvanized iron mop bucket + spilled mineral stain
+        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.32, 12, 1, true), this.mats.mercury);
+        bucket.rotation.z = Math.PI * 0.46;
+        bucket.position.set(-0.08, 0.15, 0.04);
+        const bucketBot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.018, 12), this.mats.darkIron);
+        bucketBot.rotation.z = Math.PI * 0.46;
+        bucketBot.position.set(-0.23, 0.13, 0.04);
+        mg.add(bucket, bucketBot);
+
+        const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.34, 12), this.mats.mineralStain);
+        puddle.rotation.x = -Math.PI * 0.5;
+        puddle.position.set(0.12, 0.022, 0.08);
+        mg.add(puddle);
+
+        // Leaning wooden mop handle + cotton mop head
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 1.38, 7), this.mats.oak);
+        handle.position.set(0.22, 0.66, -0.10);
+        handle.rotation.set(0.22, 0, -0.14);
+        const mopHead = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.20, 9), this.mats.suitCanvas);
+        mopHead.position.set(0.31, 0.10, 0.04);
+        mopHead.rotation.z = 0.35;
+        mg.add(handle, mopHead);
+
+        // Coiled drain hose beside bucket
+        const hose = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 7, 16), this.mats.darkIron);
+        hose.rotation.x = Math.PI * 0.5;
+        hose.position.set(-0.18, 0.024, 0.32);
+        mg.add(hose);
+
+        group.add(mg);
+      }
+    }
+  }
+
   // RESTROOM PLUMBING DETRITUS — fractured vitreous porcelain washbasin, copper cistern, detached P-trap, brass valves & pipe wrench
   _buildRestroomPlumbingDetritus(x, y, z, yaw, compact, group, interactables, rand) {
     const g = new THREE.Group();
@@ -5992,11 +6518,21 @@ export class SteampunkPropSystem {
         g.add(flg);
       }
 
-      // Brass gate-valve handwheel
+      // Brass gate-valve handwheel + burst cast-iron T-coupling & mineral floor stain
       const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.014, 8, 14), this.mats.brass);
       wheel.rotation.x = Math.PI * 0.42;
       wheel.position.set(0.18, 0.09, 0.22);
       g.add(wheel);
+
+      const stain = new THREE.Mesh(new THREE.CircleGeometry(0.38, 14), this.mats.mineralStain);
+      stain.rotation.x = -Math.PI * 0.5;
+      stain.position.set(0.04, 0.022, 0.08);
+      g.add(stain);
+
+      const copperCoil = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.016, 7, 14), this.mats.copper);
+      copperCoil.rotation.x = Math.PI * 0.5;
+      copperCoil.position.set(-0.34, 0.022, 0.26);
+      g.add(copperCoil);
     }
 
     // Heavy dropped pipe wrench on the tile floor

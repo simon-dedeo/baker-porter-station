@@ -425,6 +425,21 @@ export class SetpieceBuilder {
     this._sharedChalkStickMats = CHALK_PALETTE.slice(0, 5).map(
       (p) => new THREE.MeshStandardMaterial({ color: p.hex, roughness: 0.89 })
     );
+    this._sharedManilaMat = new THREE.MeshStandardMaterial({ color: '#d8be86', roughness: 0.88, side: THREE.DoubleSide });
+    this._sharedBlueprintTubeMat = new THREE.MeshStandardMaterial({ color: '#25456b', roughness: 0.78 });
+    this._sharedWireMeshMat = new THREE.MeshStandardMaterial({
+      color: '#525862',
+      roughness: 0.52,
+      metalness: 0.68,
+      wireframe: true,
+    });
+    this._chalkDustMat = this._createChalkDustMat();
+    this._chalkStickGeo = new THREE.CylinderGeometry(0.0062, 0.0062, 0.078, 7);
+    this._chalkStubGeo = new THREE.CylinderGeometry(0.0062, 0.0058, 0.041, 7);
+    this._crumpledPaperGeo = new THREE.IcosahedronGeometry(0.040, 0);
+    this._sheetGeo = new THREE.PlaneGeometry(0.23, 0.30);
+    this._wireBasketGeo = new THREE.CylinderGeometry(0.145, 0.105, 0.29, 10, 2, true);
+    this._blueprintTubeGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.72, 10);
 
     this.artMats = Object.fromEntries(
       Object.entries(setTex.customArt).map(([k, tex]) => [
@@ -481,6 +496,152 @@ export class SetpieceBuilder {
     tfShape.closePath();
     this.tuningForkGeo = new THREE.ExtrudeGeometry(tfShape, { depth: 0.06, bevelEnabled: false });
     this.tuningForkGeo.translate(0, 0, -0.03);
+  }
+
+  _createChalkDustMat() {
+    const W = 256;
+    const c = makeCanvas(W, W);
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, W, W);
+
+    // Soft multi-layered powdery chalk smudge cloud
+    const puffs = [
+      [128, 128, 96, 'rgba(248, 250, 252, 0.34)'],
+      [96, 118, 66, 'rgba(253, 230, 138, 0.22)'],
+      [158, 138, 62, 'rgba(186, 230, 253, 0.20)'],
+      [122, 152, 54, 'rgba(253, 164, 175, 0.16)'],
+    ];
+    for (const [cx, cy, rad, col] of puffs) {
+      const grd = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+      grd.addColorStop(0, col);
+      grd.addColorStop(0.55, col.replace(/[\d.]+\)$/, '0.11)'));
+      grd.addColorStop(1, 'rgba(248, 250, 252, 0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Chalky boot/sweep streaks & fine powder specks
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.24)';
+    for (let i = 0; i < 9; i++) {
+      const y0 = 76 + i * 13;
+      ctx.lineWidth = 1.5 + (i % 3);
+      ctx.beginPath();
+      ctx.moveTo(46 + (i * 17) % 36, y0);
+      ctx.quadraticCurveTo(128, y0 + ((i % 2 ? 1 : -1) * 12), 206 - (i * 13) % 34, y0 + 5);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 48; i++) {
+      const ang = (i * 2.39996);
+      const r = 10 + ((i * 19) % 82);
+      const px = 128 + Math.cos(ang) * r;
+      const py = 128 + Math.sin(ang) * r * 0.82;
+      ctx.fillStyle = i % 5 === 0 ? 'rgba(253, 224, 71, 0.48)' : (i % 7 === 0 ? 'rgba(125, 211, 252, 0.45)' : 'rgba(248, 250, 252, 0.52)');
+      ctx.beginPath();
+      ctx.arc(px, py, 1.2 + (i % 3) * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.96,
+      metalness: 0.0,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+  }
+
+  /**
+   * Reusable spilled-chalk & powdery chalk-dust cluster on the floor:
+   * optional tipped wooden chalk-gross box, dropped felt eraser, powdery smudge decal,
+   * and 10–16 whole & snapped colored chalk sticks fanned across the floor.
+   */
+  addSpilledChalkCluster(parentGroup, lx, ly, lz, randOrSeed = 17, opts = {}) {
+    let s = typeof randOrSeed === 'number' ? (Math.abs(Math.floor(randOrSeed)) || 17) : 0;
+    const rng = typeof randOrSeed === 'function'
+      ? randOrSeed
+      : () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+
+    const spread = opts.spread || 0.34;
+    const stickCount = opts.count || (11 + Math.floor(rng() * 6));
+    const withBox = opts.withBox !== false;
+    const withEraser = opts.withEraser !== false;
+
+    const cg = new THREE.Group();
+    cg.position.set(lx, ly, lz);
+
+    // 1. Powdery chalk-dust floor smudge (elevated +22mm with polygonOffset so zero Z-fighting on any slab)
+    const dustSz = spread * 2.35;
+    const dust = new THREE.Mesh(new THREE.PlaneGeometry(dustSz, dustSz * 0.82), this._chalkDustMat);
+    dust.rotation.x = -Math.PI * 0.5;
+    dust.rotation.z = rng() * Math.PI * 2;
+    dust.position.y = 0.022;
+    cg.add(dust);
+
+    // 2. Tipped-over dovetailed wooden gross-of-chalk box with open sliding lid
+    const spillYaw = rng() * Math.PI * 2;
+    if (withBox) {
+      const boxG = new THREE.Group();
+      boxG.position.set(-Math.cos(spillYaw) * (spread * 0.36), 0.044, -Math.sin(spillYaw) * (spread * 0.36));
+      boxG.rotation.y = spillYaw;
+      boxG.rotation.z = 0.14;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.068, 0.115), this.mats.crateWood || this._sharedOakMat);
+      boxG.add(body);
+      const cav = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.052, 0.095), this.mats.darkIron);
+      cav.position.set(0.014, 0.008, 0);
+      boxG.add(cav);
+      const slideLid = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.010, 0.105), this._sharedOakMat);
+      slideLid.position.set(-0.085, -0.026, 0.045);
+      slideLid.rotation.set(0.12, 0.32, -0.22);
+      boxG.add(slideLid);
+      cg.add(boxG);
+    }
+
+    // 3. Dropped felt-and-oak chalkboard eraser lying askew in the chalk dust
+    if (withEraser) {
+      const erYaw = spillYaw + 1.35 + (rng() - 0.5) * 0.6;
+      const erDist = spread * (0.28 + rng() * 0.32);
+      const erG = new THREE.Group();
+      erG.position.set(Math.cos(erYaw) * erDist, 0.028, Math.sin(erYaw) * erDist);
+      erG.rotation.y = erYaw * 1.7;
+      erG.rotation.z = rng() > 0.45 ? Math.PI : 0.08;
+      const erBack = new THREE.Mesh(new THREE.BoxGeometry(0.152, 0.018, 0.048), this._sharedOakMat);
+      erBack.position.y = 0.009;
+      const erFelt = new THREE.Mesh(new THREE.BoxGeometry(0.152, 0.022, 0.048), this._sharedFeltMat);
+      erFelt.position.y = -0.009;
+      erG.add(erBack, erFelt);
+      cg.add(erG);
+    }
+
+    // 4. Whole & snapped colored chalk sticks fanned out across the floor
+    const mats = this._sharedChalkStickMats;
+    for (let i = 0; i < stickCount; i++) {
+      const ang = spillYaw + (rng() - 0.5) * 2.35;
+      const dist = 0.05 + rng() * spread;
+      const isStub = i % 3 !== 0;
+      const mat = i % 3 === 0 ? mats[0] : mats[i % mats.length];
+      const stick = new THREE.Mesh(isStub ? this._chalkStubGeo : this._chalkStickGeo, mat);
+      stick.rotation.z = Math.PI * 0.5;
+      stick.rotation.y = ang + (rng() - 0.5) * 1.4;
+      stick.position.set(
+        Math.cos(ang) * dist,
+        0.017 + (i % 4) * 0.0012,
+        Math.sin(ang) * dist
+      );
+      cg.add(stick);
+    }
+
+    parentGroup.add(cg);
+    return cg;
   }
 
   attachCollabStore(collabStore) {
@@ -629,6 +790,21 @@ export class SetpieceBuilder {
       st.rotation.y = (c - 2) * 0.06;
       st.position.set(0.14 + c * 0.095, trayY + 0.017, 0.078 + (c % 2) * 0.008);
       g.add(st);
+    }
+
+    // Spilled chalk sticks, chalk-dust smudge, and dropped eraser/chalk box on the floor beneath the tray!
+    let rHash = 2166136261;
+    for (let k = 0; k < boardId.length; k++) {
+      rHash = Math.imul(rHash ^ boardId.charCodeAt(k), 16777619) >>> 0;
+    }
+    if (rHash % 5 !== 0) {
+      const offX = (((rHash >>> 4) % 100) / 100 - 0.5) * Math.max(0.45, slateW * 0.52);
+      this.addSpilledChalkCluster(g, offX, 0, 0.34 + ((rHash % 7) * 0.022), rHash, {
+        spread: isAud ? 0.44 : 0.32,
+        count: isAud ? 16 : 12,
+        withBox: (rHash % 3) === 0,
+        withEraser: (rHash % 2) === 0,
+      });
     }
 
     const inx = Math.sin(yaw);
@@ -965,6 +1141,15 @@ export class SetpieceBuilder {
     back.rotation.y = Math.PI;
     g.add(back);
 
+    // Spilled chalk & powdery dust smudge beneath the easel legs
+    const cSeed = Math.floor(Math.abs(x * 73 + z * 137)) + variant * 19 + 5;
+    this.addSpilledChalkCluster(g, (variant % 2 ? 0.28 : -0.26), 0, 0.26, cSeed, {
+      spread: 0.30,
+      count: 11,
+      withBox: variant % 2 === 0,
+      withEraser: true,
+    });
+
     interactables.push({
       x, y: y + 1.5, z, radius: 2.8,
       label: 'Inspect Chalkboard Equations',
@@ -1080,6 +1265,14 @@ export class SetpieceBuilder {
     blueStick.rotation.z = Math.PI * 0.5;
     blueStick.position.set(0.42, trayY + 0.029, 0.077);
     g.add(stick1, stick2, blueStick);
+
+    // Spilled chalk sticks & dust smudge on the floor beneath the Grand Unified timetable board
+    this.addSpilledChalkCluster(g, 0.38, 0, 0.34, 255101, {
+      spread: 0.36,
+      count: 14,
+      withBox: true,
+      withEraser: false,
+    });
 
     const notes = [
       'GRAND UNIFIED STATION · SUMMER ARRANGEMENT (Except on Sundays) — Hand-chalked interplanetary railway schedule listing departures across Pluto (+10.77.21), Mercury (+10.78.20), Jupiter (+10.71.20), Uranus ([no time coordinate]), Venus, Neptune (-10.84.00), Nirvana (∞), Mars, and Saturn (+10.48.27).',
@@ -1499,9 +1692,9 @@ export class SetpieceBuilder {
     this.buildLinkingBookPedestal(x + Math.cos(yaw) * 1.4, y, z - Math.sin(yaw) * 1.4, yaw - 0.5, 'grad_lounge', group, animators, interactables);
   }
 
-  // K. COMPANION ROOM FURNISHINGS (adds woven rug + warm side lamp/books strictly inside room bounds!)
+  // K. COMPANION ROOM FURNISHINGS & FLOOR DETRITUS (adds woven rug + side lamp + scattered papers, wastebaskets & chalk!)
   decorateRoomEnsemble(room, cx, cy, cz, yaw, group, rand) {
-    if (room.areaSqFt < 185 || room.spaceType === 'corridor' || room.spaceType === 'stairway' || room.spaceType === 'restroom' || room.spaceType === 'food') return;
+    if (room.areaSqFt < 92 || room.spaceType === 'corridor' || room.spaceType === 'stairway' || room.spaceType === 'restroom' || room.spaceType === 'food') return;
 
     const ptInPoly = (px, pz, pts) => {
       let inside = false;
@@ -1515,7 +1708,7 @@ export class SetpieceBuilder {
       return inside;
     };
 
-    // Collect doorway positions on this room so furniture never blocks a door
+    // Collect doorway positions on this room so furniture & detritus never block a door
     const doorPts = [];
     for (const e of (room.edges || [])) {
       if (!e.openings || e.len < 0.1) continue;
@@ -1527,8 +1720,8 @@ export class SetpieceBuilder {
       }
     }
 
-    // 1. Ornate woven rug beneath centerpiece — cardinally aligned & verified strictly inside polygon!
-    if (room.spaceType !== 'lab' && room.spaceType !== 'mechanical' && rand() < 0.62) {
+    // 1. Ornate woven rug beneath centerpiece (in rooms >= 185 sf) — cardinally aligned & verified strictly inside polygon!
+    if (room.areaSqFt >= 185 && room.spaceType !== 'lab' && room.spaceType !== 'mechanical' && rand() < 0.62) {
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
       for (const [px, pz] of room.polygon) {
         if (px < minX) minX = px;
@@ -1557,8 +1750,8 @@ export class SetpieceBuilder {
       }
     }
 
-    // 2. Companion side table with glowing green-glass banker's lamp — verified clear of walls & doorways!
-    if (rand() < 0.55) {
+    // 2. Companion side table with glowing green-glass banker's lamp (rooms >= 185 sf) — verified clear of walls & doorways!
+    if (room.areaSqFt >= 185 && rand() < 0.55) {
       const sideDist = 1.75;
       for (let attempt = 0; attempt < 4; attempt++) {
         const ang = yaw + 1.1 + attempt * (Math.PI * 0.5);
@@ -1600,6 +1793,151 @@ export class SetpieceBuilder {
         group.add(nook);
         break;
       }
+    }
+
+    // 3. Ambient scholarly & technical floor detritus (overturned wire wastebasket + crumpled paper,
+    //    scattered folios/folders, toppled books, blueprint tubes, or spilled chalk!)
+    const deptLower = String(room.dept || '').toLowerCase();
+    const isChalkHeavy =
+      room.spaceType === 'classroom' ||
+      room.spaceType === 'auditorium' ||
+      deptLower.includes('statistics') ||
+      deptLower.includes('philosophy') ||
+      deptLower.includes('social & decision') ||
+      deptLower.includes('computer');
+    const isDraftingOrLab =
+      room.spaceType === 'lab' ||
+      room.spaceType === 'mechanical' ||
+      deptLower.includes('architecture') ||
+      deptLower.includes('civil') ||
+      deptLower.includes('engineering');
+
+    const clusterTarget = room.areaSqFt >= 240 ? 2 : 1;
+    let placedDetritus = 0;
+    for (let attempt = 0; attempt < 7 && placedDetritus < clusterTarget; attempt++) {
+      const dist = (room.areaSqFt >= 180 ? 1.15 : 0.82) + rand() * 0.75;
+      const ang = yaw + 2.15 + attempt * 1.05 + (rand() - 0.5) * 0.35;
+      const dx = cx + Math.cos(ang) * dist;
+      const dz = cz + Math.sin(ang) * dist;
+      const pad = 0.42;
+      const ok =
+        ptInPoly(dx, dz, room.polygon) &&
+        ptInPoly(dx - pad, dz - pad, room.polygon) &&
+        ptInPoly(dx + pad, dz - pad, room.polygon) &&
+        ptInPoly(dx - pad, dz + pad, room.polygon) &&
+        ptInPoly(dx + pad, dz + pad, room.polygon);
+      if (!ok) continue;
+      if (doorPts.some(([ox, oz]) => Math.hypot(dx - ox, dz - oz) < 1.12)) continue;
+
+      const dg = new THREE.Group();
+      dg.position.set(dx, cy, dz);
+      dg.rotation.y = rand() * Math.PI * 2;
+
+      const roll = rand();
+      if (isChalkHeavy && roll < 0.38) {
+        // Spilled chalk box + chalk-dust smudge + loose manuscript pages!
+        this.addSpilledChalkCluster(dg, 0, 0, 0, rand, {
+          spread: 0.30,
+          count: 11 + Math.floor(rand() * 5),
+          withBox: true,
+          withEraser: rand() < 0.65,
+        });
+        for (let p = 0; p < 3; p++) {
+          const pg = new THREE.Mesh(this._sheetGeo, p % 2 === 0 ? this.mats.parchment : this._sharedManilaMat);
+          pg.rotation.x = -Math.PI * 0.5;
+          pg.rotation.z = rand() * Math.PI * 2;
+          pg.position.set((rand() - 0.5) * 0.55, 0.024 + p * 0.002, (rand() - 0.5) * 0.55);
+          dg.add(pg);
+        }
+      } else if (roll < 0.56) {
+        // Overturned wire wastepaper basket + spilled crumpled paper balls & loose sheets
+        const tipped = rand() < 0.68;
+        const basket = new THREE.Mesh(this._wireBasketGeo, this._sharedWireMeshMat);
+        const bBot = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.104, 0.012, 10), this.mats.darkIron);
+        if (tipped) {
+          basket.rotation.z = Math.PI * 0.44;
+          basket.position.set(-0.10, 0.13, 0);
+          bBot.rotation.z = Math.PI * 0.44;
+          bBot.position.set(-0.23, 0.11, 0);
+        } else {
+          basket.position.set(0, 0.145, 0);
+          bBot.position.set(0, 0.012, 0);
+        }
+        dg.add(basket, bBot);
+        const ballCount = 5 + Math.floor(rand() * 4);
+        for (let b = 0; b < ballCount; b++) {
+          const ba = (b / ballCount) * Math.PI * 1.5 - 0.6 + (rand() - 0.5) * 0.4;
+          const bd = (tipped ? 0.12 : 0.18) + rand() * 0.34;
+          const ball = new THREE.Mesh(this._crumpledPaperGeo, b % 3 === 0 ? this._sharedManilaMat : this.mats.parchment);
+          ball.position.set(Math.cos(ba) * bd, 0.036, Math.sin(ba) * bd);
+          ball.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+          ball.scale.set(0.85 + rand() * 0.35, 0.72 + rand() * 0.25, 0.85 + rand() * 0.35);
+          dg.add(ball);
+        }
+        for (let s = 0; s < 3; s++) {
+          const sh = new THREE.Mesh(this._sheetGeo, this.mats.parchment);
+          sh.rotation.x = -Math.PI * 0.5;
+          sh.rotation.z = rand() * Math.PI * 2;
+          sh.position.set(0.10 + (rand() - 0.5) * 0.48, 0.023 + s * 0.002, (rand() - 0.5) * 0.48);
+          dg.add(sh);
+        }
+      } else if (isDraftingOrLab && roll < 0.82) {
+        // Rolled architectural blueprint tubes with brass end-caps + loose schematics & brass caliper/wrench
+        for (let t = 0; t < 2; t++) {
+          const tube = new THREE.Mesh(this._blueprintTubeGeo, t === 0 ? this._sharedBlueprintTubeMat : this.mats.cardboard);
+          tube.rotation.z = Math.PI * 0.5;
+          tube.rotation.y = (t - 0.5) * 0.42 + (rand() - 0.5) * 0.2;
+          tube.position.set((t - 0.5) * 0.08, 0.042 + t * 0.034, (t - 0.5) * 0.12);
+          dg.add(tube);
+          for (const endS of [-0.36, 0.36]) {
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.039, 0.022, 10), this.mats.brass);
+            cap.rotation.z = Math.PI * 0.5;
+            cap.rotation.y = tube.rotation.y;
+            cap.position.set(
+              tube.position.x + Math.cos(tube.rotation.y) * endS,
+              tube.position.y,
+              tube.position.z - Math.sin(tube.rotation.y) * endS
+            );
+            dg.add(cap);
+          }
+        }
+        for (let s = 0; s < 3; s++) {
+          const sh = new THREE.Mesh(this._sheetGeo, s === 0 ? this._sharedManilaMat : this.mats.parchment);
+          sh.rotation.x = -Math.PI * 0.5;
+          sh.rotation.z = rand() * Math.PI * 2;
+          sh.position.set((rand() - 0.5) * 0.52, 0.023 + s * 0.002, 0.16 + (rand() - 0.5) * 0.34);
+          dg.add(sh);
+        }
+      } else {
+        // Toppled stack of hardcover books, manila folder & abandoned porcelain coffee mug
+        const bMats = [this.mats.bookRed, this.mats.bookBlue, this.mats.bookGreen];
+        for (let b = 0; b < 3; b++) {
+          const bk = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.048, 0.17), bMats[b]);
+          bk.position.set((b - 1) * 0.05, 0.030 + b * 0.046, (b % 2) * 0.04);
+          bk.rotation.y = b * 0.38 + rand() * 0.3;
+          if (b === 2) bk.rotation.z = 0.24;
+          dg.add(bk);
+        }
+        for (let s = 0; s < 4; s++) {
+          const sh = new THREE.Mesh(this._sheetGeo, s === 0 ? this._sharedManilaMat : this.mats.parchment);
+          sh.rotation.x = -Math.PI * 0.5;
+          sh.rotation.z = rand() * Math.PI * 2;
+          sh.position.set((rand() - 0.5) * 0.62, 0.023 + s * 0.002, (rand() - 0.5) * 0.56);
+          dg.add(sh);
+        }
+        if (this.mats.porcelain) {
+          const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.036, 0.088, 10), this.mats.porcelain);
+          mug.position.set(0.24, 0.048, -0.14);
+          if (rand() < 0.4) {
+            mug.rotation.z = Math.PI * 0.48;
+            mug.position.y = 0.042;
+          }
+          dg.add(mug);
+        }
+      }
+
+      group.add(dg);
+      placedDetritus++;
     }
   }
 }
