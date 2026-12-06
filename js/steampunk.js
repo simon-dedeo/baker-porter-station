@@ -623,17 +623,13 @@ export class SteampunkPropSystem {
     };
 
     if (floorId === '1') {
-      // East Entrance Foyer (176) Welcome Ensemble — Grad-Lounge Wake-Up Couch Nook, Urgent Evacuation Note,
-      // Illuminated Visitor Logbook Lectern, Brass Station Directory Board, and Live Shared Foyer Chalkboard (1:176)!
-      this._buildEastFoyerWelcomeEnsemble(yAt, group, animators, interactables);
+      // Reserve BH 161D (Dietrich Graduate Lounge) & BH 161 (Philosophy Anteroom to East Atrium)
+      landmarkRoomIds.add('161D');
+      landmarkRoomIds.add('161');
 
-      // THE GRAD LOUNGE (where you were napping!) — Floor 1 lounge closest to Baker Entrance!
-      const gradLounge = pickLandmarkRoom((r) => r.spaceType === 'lounge', this.world.spawn.x - 25, 2.05, 1.85) ||
-                         pickLandmarkRoom((r) => r.spaceType === 'study' || r.spaceType === 'conference', this.world.spawn.x - 25, 2.05, 1.85);
-      if (gradLounge) {
-        const { x: gx, z: gz } = gradLounge.anchor;
-        this.setpieces.buildGradLoungeDiorama(gx, yAt(gx), gz, 0, group, animators, interactables);
-      }
+      // Grad-Lounge Wake-Up Ensemble in BH 161D (panoramic North windows facing Saturn!) +
+      // East Entrance Foyer (176) Visitor Logbook Lectern, Brass Station Directory Board & Shared Chalkboard (1:176)!
+      this._buildEastFoyerWelcomeEnsemble(yAt, group, animators, interactables);
       // Linking Book I — Pittsburgh Miracle (Philosophy room on Floor 1)
       const philBook = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('philosophy'), null, 1.20, 1.50);
       if (philBook) {
@@ -1280,9 +1276,9 @@ export class SteampunkPropSystem {
       return;
     }
 
-    // Floor 1 Room 160 (Dietrich College Dean's Office, first room on the left from Baker East entrance):
-    // Keep center sightline completely open for the wall-mounted GitHub Commits Revision Panel!
-    if (floorId === '1' && room.id === '160') {
+    // Floor 1 Room 160 (Dean's Office) + Room 161D (Dietrich Graduate Lounge) + Room 161 (Philosophy Walk to Atrium):
+    // Keep center sightlines & exit path completely open!
+    if (floorId === '1' && (room.id === '160' || room.id === '161D' || room.id === '161')) {
       return;
     }
 
@@ -12973,22 +12969,26 @@ export class SteampunkPropSystem {
   }
 
   /**
-   * Floor 1 East Entrance Foyer (Room 176, x = 149.5..153.4) Welcome Ensemble:
-   *  1) Napping Grad-Student Settee Nook + Side Table + Steaming Mug + Urgent Evacuation Note (1.43m from spawn!)
-   *  2) Illuminated Brass "Station Directory & Active Anomalies" Wall Board ([G] / Postcards Modal)
-   *  3) Illuminated Brass Visitor Logbook Lectern (synced with the ζ sculpture logbook)
-   *  4) Live Shared Writable Travelers' Chalkboard (boardId = "1:176") on the South Foyer Wall
+   * Floor 1 Wake-Up & Welcome Ensemble:
+   *  1) BH 161D (Dietrich Graduate Lounge — panoramic North Mall windows looking straight at Saturn!):
+   *     Napping Grad-Student Settee Nook + Side Table + Steaming Mug + Urgent Evacuation Note,
+   *     Graduate Lounge Seminar Diorama & Tea Samovar, Shared Lounge Chalkboard ("1:161D"), and Atrium Exit Plaque.
+   *  2) BH 176 (Grand Two-Story Guastavino East Entrance Foyer — revealed as you step out of Suite 161!):
+   *     Illuminated Brass "Station Directory & Active Anomalies" Wall Board ([G]),
+   *     Illuminated Brass Visitor Logbook Lectern, and Live Shared Foyer Chalkboard ("1:176").
    */
   _buildEastFoyerWelcomeEnsemble(yAt, group, animators, interactables) {
+    const loungeY = yAt(146.6);
     const foyerY = yAt(151.5);
     const wallFixtures = this.building.builtFloors?.get('1')?.wallFixtures;
 
     // -----------------------------------------------------------------------
-    // 1. GRAD-LOUNGE NAP SETTEE, FLOOR LAMP & WAKE-UP EVACUATION NOTE
-    //    Flush against North Foyer Wall z = -5.693 (span x = 150.595..153.434)
+    // 1. DIETRICH GRADUATE LOUNGE (BH 161D) NAP SETTEE, SATURN VIEW & WAKE-UP NOTE
+    //    Couch against South Lounge Wall z = -15.44, facing North (-Z) toward Saturn!
     // -----------------------------------------------------------------------
     const nook = new THREE.Group();
-    nook.position.set(152.62, foyerY, -5.24);
+    nook.position.set(146.45, loungeY, -15.92);
+    nook.rotation.y = Math.PI; // Faces due North (-Z) toward the 6.6m panoramic Saturn windows!
     group.add(nook);
 
     const cordovanMat = new THREE.MeshStandardMaterial({ color: '#581f1c', roughness: 0.56, metalness: 0.08 });
@@ -13003,14 +13003,19 @@ export class SteampunkPropSystem {
       metalness: 0.05,
     });
 
+    // Warm ambient lounge reading light so the wake-up room glows softly against the starry Saturn view
+    const loungeLight = new THREE.PointLight('#ffd28a', 0.85, 7.5);
+    loungeLight.position.set(146.6, loungeY + 2.35, -17.6);
+    group.add(loungeLight);
+
     // Woven runner rug beneath couch nook
-    const rug = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.012, 1.38), tartanStripeMat);
-    rug.position.set(-0.08, 0.006, 0.48);
-    const rugInner = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.014, 1.16), tartanMat);
-    rugInner.position.set(-0.08, 0.008, 0.48);
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.012, 1.48), tartanStripeMat);
+    rug.position.set(0.0, 0.006, 0.52);
+    const rugInner = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.014, 1.26), tartanMat);
+    rugInner.position.set(0.0, 0.008, 0.52);
     nook.add(rug, rugInner);
 
-    // Carved walnut settee frame & legs (1.46m wide x 0.72m deep, facing +Z toward spawn)
+    // Carved walnut settee frame & legs (1.46m wide x 0.72m deep)
     const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.14, 0.70), this.mats.woodDark);
     sofaBase.position.set(0, 0.23, 0);
     nook.add(sofaBase);
@@ -13048,9 +13053,9 @@ export class SteampunkPropSystem {
     throwDrape.rotation.set(0.18, 0.12, -0.08);
     nook.add(pillow, throwTop, throwDrape);
 
-    // Tall warm brass floor lamp beside the right bolster (x = 153.34, z = -5.30)
+    // Tall warm brass floor lamp beside the left bolster
     const lamp = new THREE.Group();
-    lamp.position.set(0.72, 0, -0.06);
+    lamp.position.set(0.84, 0, -0.06);
     const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.045, 16), this.mats.brass);
     lampBase.position.y = 0.022;
     const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.56, 10), this.mats.brass);
@@ -13062,11 +13067,97 @@ export class SteampunkPropSystem {
     lamp.add(lampBase, lampStem, lampShade, lampBulb);
     nook.add(lamp);
 
-    // Octagonal walnut side table at (151.48, y, -3.52) — 1.43m from spawn, immediately in [E] range!
-    const sideX = 151.48;
-    const sideZ = -3.52;
+    // Cozy Graduate Lounge furnishings along West Wall: Thesis Diorama + Bubbling Tea Samovar Cart!
+    this.setpieces.buildGradLoungeDiorama(144.62, loungeY, -19.25, Math.PI * 0.5, group, animators, interactables);
+    this._buildTeaSamovarCart(144.55, loungeY, -16.85, 0.85, group, animators, interactables);
+
+    // Graduate Lounge Shared Seminar Chalkboard ("1:161D") on the South Wall (x = 148.68, z = -15.465)
+    const loungeBoardRoom = {
+      id: '161D',
+      dept: 'Philosophy · Graduate Lounge',
+      spaceType: 'lounge',
+      areaSqFt: 216,
+    };
+    this.setpieces.buildSharedClassroomChalkboard(
+      148.68,
+      loungeY,
+      -15.465,
+      Math.PI,
+      1.62,
+      '1',
+      loungeBoardRoom,
+      group,
+      interactables,
+      false
+    );
+
+    // Illuminated Brass Wayfinding Plaque right beside the East Exit Doorway (x = 150.34, z = -18.15)
+    {
+      const exitPlaqueGrp = new THREE.Group();
+      exitPlaqueGrp.position.set(150.34, loungeY, -18.15);
+      exitPlaqueGrp.rotation.y = -Math.PI * 0.5;
+      const pCanv = document.createElement('canvas');
+      pCanv.width = 512;
+      pCanv.height = 256;
+      const pCtx = pCanv.getContext('2d');
+      if (pCtx) {
+        pCtx.fillStyle = '#121824';
+        pCtx.fillRect(0, 0, 512, 256);
+        pCtx.strokeStyle = '#d6a84f';
+        pCtx.lineWidth = 5;
+        pCtx.strokeRect(10, 10, 492, 236);
+        pCtx.fillStyle = '#f8dfa4';
+        pCtx.font = 'bold 21px Georgia, serif';
+        pCtx.textAlign = 'center';
+        pCtx.fillText('DIETRICH GRADUATE LOUNGE · BH 161D', 256, 54);
+        pCtx.fillStyle = '#67e8f9';
+        pCtx.font = 'bold 16px "Courier New", monospace';
+        pCtx.fillText('EXIT DOOR -> SUITE 161 -> GRAND EAST ATRIUM', 256, 104);
+        pCtx.fillStyle = '#e2e8f0';
+        pCtx.font = 'italic 16px Georgia, serif';
+        pCtx.fillText('Step south through Suite 161 to emerge into', 256, 152);
+        pCtx.fillText('the double-height Guastavino Entrance Hall.', 256, 178);
+        pCtx.fillStyle = '#fde047';
+        pCtx.font = 'bold 14px "Courier New", monospace';
+        pCtx.fillText('PRESS [E] OR [G] FOR STATION DIRECTORY', 256, 220);
+      }
+      const pTex = new THREE.CanvasTexture(pCanv);
+      pTex.colorSpace = THREE.SRGBColorSpace;
+      const pMat = new THREE.MeshStandardMaterial({
+        map: pTex,
+        emissive: '#ffffff',
+        emissiveMap: pTex,
+        emissiveIntensity: 0.42,
+        roughness: 0.40,
+      });
+      const pBack = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.38, 0.026), this.mats.brass);
+      pBack.position.set(0, 1.58, 0.014);
+      const pFace = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.34), pMat);
+      pFace.position.set(0, 1.58, 0.030);
+      exitPlaqueGrp.add(pBack, pFace);
+      group.add(exitPlaqueGrp);
+
+      interactables.push({
+        x: 150.15,
+        y: loungeY + 1.58,
+        z: -18.15,
+        radius: 2.35,
+        inspectObj: exitPlaqueGrp,
+        noInspect: true,
+        label: 'Consult Lounge Exit Sign & Station Directory [G]',
+        action: (sound, game) => {
+          sound?.playClockTick?.();
+          if (game && game.openGuideModal) game.openGuideModal();
+          return '';
+        },
+      });
+    }
+
+    // Octagonal walnut side table at (147.55, loungeY, -16.95) — 1.02m right of spawn, immediately in [E] range!
+    const sideX = 147.55;
+    const sideZ = -16.95;
     const tableGrp = new THREE.Group();
-    tableGrp.position.set(sideX, foyerY, sideZ);
+    tableGrp.position.set(sideX, loungeY, sideZ);
     const tBase = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 0.04, 8), this.mats.woodDark);
     tBase.position.y = 0.02;
     const tCol = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.055, 0.64, 10), this.mats.woodDark);
@@ -13122,26 +13213,26 @@ export class SteampunkPropSystem {
     group.add(tableGrp);
 
     const wakeUpLetter = {
-      id: 'evacuation_warden_wakeup_176',
+      id: 'evacuation_warden_wakeup_161d',
       from: 'Chief Warden H. V. Hornbostel-IX (Dietrich Evacuation Watch)',
-      to: 'Sleeping Graduate Fellow, Baker East Loggia',
+      to: 'Sleeping Graduate Fellow, Dietrich Graduate Lounge (BH 161D)',
       date: 'Orbit 41,208 · Final Launch Bell + 00h 14m',
       subject: 'DO NOT PANIC — Last Transport to Miami Gaiasphere Has Cleared Dock',
       salutation: 'Fellow Traveler,',
       body: [
-        'We shook your shoulder twice when the Riemannian prime-harmonic surge tripped the Hull Breakers, and a third time when the Philosophy & Statistics tugs cast off for the Miami Gaiasphere. You pulled the tartan blanket over your ears and muttered something about boundary conditions, so I left your coffee hot and sealed the East Pavilion behind us.',
-        'Baker–Porter Station is holding stable orbit past Saturn, though the apparatus across all eight decks was left running mid-experiment when the faculty bolted:',
-        '• SUITE 219 CONTAINMENT ROTUNDA (Floor 2 West): The luminous Orb is still resonating inside the sealed 219 rotunda.\n• EVA POD BAY 4 (Floor 3 · Upper Hoistway 380): Pod 4 is fuelled on its umbilical — step onto the lift cab roof or open [G] to fly a 6-DOF spacewalk outside the hull.\n• MONIAC-IX & JOHN MILLER’S LAB (Floor 2 · Rooms 222D & 208D): The hydraulic water computer and agent-based apparatus are still cycling live.\n• PLUTO ROVER & SPERRY GYROSTAT (Floor A Room A7C · Mezzanine B50): Moravec’s 1983 sonar rover and the twin-gimbal hull gyrostat await trim.',
-        'Sign the illuminated Visitor Logbook on the brass lectern just ahead, chalk a note on the Travelers’ Slate across the foyer so the next ghost knows you woke up, or press [G] anytime to consult the Station Directory.',
+        'We shook your shoulder twice in the 161D Grad Lounge when the Riemannian prime-harmonic surge tripped the Hull Breakers, and a third time when the Philosophy & Statistics tugs cast off for the Miami Gaiasphere. You pulled the tartan blanket over your ears while Saturn’s ringlight drifted across the seminar table, so I left your coffee hot on the walnut stand and sealed the East Pavilion behind us.',
+        'Step out the east door of the lounge and walk south through the BH 161 Philosophy Suite to reach the Grand East Atrium — the apparatus across all eight decks was left running mid-experiment when the faculty bolted:',
+        '• GRAND EAST ATRIUM & DEAN’S SUITE (Floor 1 · Rooms 176 & 160): Sign the Visitor Logbook on the brass lectern, check live Akdeniz GPU & GitHub revision boards, or coast the downhill swivel chair west past the Bach radio.\n• SUITE 219 CONTAINMENT ROTUNDA (Floor 2 West): The luminous Orb is still resonating inside the sealed 219 rotunda.\n• EVA POD BAY 4 (Floor 3 · Upper Hoistway 380): Pod 4 is fuelled on its umbilical — step onto the lift cab roof or press [G] to fly a 6-DOF spacewalk outside the hull.\n• OTTO STERN, SPERRY GYROSTAT & MONIAC-IX (Rooms B6, B50 & 222D): Each laboratory instrument still responds to live calibration.',
+        'Chalk a note on the Graduate Lounge slate behind your couch (or on the Travelers’ Slate out in the East Foyer) so the next ghost knows you woke up.',
       ],
       signoff: 'Clear skies & steady gyros,\nH. V. Hornbostel-IX\nDietrich Night-Watch Warden',
-      postscript: 'P.S. Press [G] (or inspect the Brass Directory Board on the north wall) to pin a compass bearing to any anomaly — or jump straight there.',
-      sourceTitle: 'Left beside your grad-lounge couch in the Baker East Entrance Foyer (Room 176).',
+      postscript: 'P.S. Press [G] anytime to consult the Station Directory, pin a compass bearing to any anomaly, or jump straight there.',
+      sourceTitle: 'Left beside your nap couch in the Dietrich Graduate Lounge (Floor 1 · Room 161D).',
     };
 
     interactables.push({
       x: sideX,
-      y: foyerY + 0.72,
+      y: loungeY + 0.72,
       z: sideZ,
       radius: 2.40,
       noInspect: true,

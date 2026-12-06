@@ -635,10 +635,14 @@ if (!shaftDropItem.getDynamicLabel().includes('Floor A')) {
 for (const fn of f3ShaftProps.animators) fn(1.0, 0.016, 1.0);
 props.setLiftFloor('porter_west', '1');
 
-// Verify East Foyer (176) Welcome Ensemble & all 7 Station Highlight jump points
+// Verify Grad Lounge (161D) Wake-Up Nook, clear walk into East Foyer (176), & all 7 Station Highlight jump points
 {
   const spawnX = world.spawn.x;
   const spawnZ = world.spawn.z;
+  const spawnRm = building.findRoomAt('1', spawnX, spawnZ);
+  if (!spawnRm || spawnRm.id !== '161D' || spawnRm.spaceType !== 'lounge') {
+    throw new Error(`Expected spawn in Floor 1 Room 161D Graduate Lounge, got ${spawnRm?.id} (${spawnRm?.spaceType})!`);
+  }
   const wakeNote = f1Props.interactables.find((it) => it.label && it.label.includes('Urgent Evacuation Note'));
   const dirBoard = f1Props.interactables.find((it) => it.label && it.label.includes('Station Directory'));
   const foyerLogbook = f1Props.interactables.find(
@@ -648,15 +652,33 @@ props.setLiftFloor('porter_west', '1');
     (it) => it.x < 130 && it.label && it.label.includes('Open Station Logbook')
   );
   const foyerChalk = f1Props.interactables.find((it) => it.boardId === '1:176');
-  if (!wakeNote || !dirBoard || !foyerLogbook || !zetaLogbook || !foyerChalk) {
-    throw new Error('Missing East Foyer welcome ensemble interactables (note, directory, lectern logbook, zeta logbook, or 1:176 chalkboard)!');
+  const loungeChalk = f1Props.interactables.find((it) => it.boardId === '1:161D');
+  if (!wakeNote || !dirBoard || !foyerLogbook || !zetaLogbook || !foyerChalk || !loungeChalk) {
+    throw new Error('Missing Grad Lounge (161D) or East Foyer (176) welcome ensemble interactables!');
   }
   const dNote = Math.hypot(wakeNote.x - spawnX, wakeNote.z - spawnZ);
   if (dNote > 2.0 || dNote >= wakeNote.radius) {
     throw new Error(`Wake-Up Evacuation Note (${dNote.toFixed(2)}m) must be immediately within [E] reach of spawn!`);
   }
-  if (!props.setpieces.sharedBoards.has('1:176')) {
-    throw new Error('Shared East Foyer chalkboard 1:176 not registered in SetpieceBuilder.sharedBoards!');
+  if (!props.setpieces.sharedBoards.has('1:176') || !props.setpieces.sharedBoards.has('1:161D')) {
+    throw new Error('Shared chalkboards 1:176 or 1:161D not registered in SetpieceBuilder.sharedBoards!');
+  }
+  // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
+  const routePts = [
+    [spawnX, spawnZ],
+    [149.60, -16.25],
+    [151.35, -16.25],
+    [151.35, -10.75],
+    [147.55, -10.75],
+    [147.55, -5.00],
+  ];
+  for (let i = 0; i < routePts.length - 1; i++) {
+    const [ax, az] = routePts[i];
+    const [bx, bz] = routePts[i + 1];
+    const stepChk = checkWalkableSegment('1', ax, az, bx, bz, 0.20);
+    if (!stepChk.ok) {
+      throw new Error(`Grad Lounge -> East Atrium walk blocked on segment ${i} at (${stepChk.x?.toFixed(2)}, ${stepChk.z?.toFixed(2)})!`);
+    }
   }
   const highlightSpots = [
     ['3', '380', -103.51, -8.25],

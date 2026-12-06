@@ -4,9 +4,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=135';
-import { SteampunkPropSystem } from './steampunk.js?v=135';
-import { SoundEngine } from './audio.js?v=135';
+import { BuildingEngine } from './building.js?v=136';
+import { SteampunkPropSystem } from './steampunk.js?v=136';
+import { SoundEngine } from './audio.js?v=136';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=134';
@@ -320,10 +320,10 @@ class BakerPorterGame {
     this._evaVisiblePropFloors = new Set();
     this._lastEvaShadowFloor = '';
 
-    // Player state (set from world.spawn on load)
-    this.pos = new THREE.Vector3(152.33, EYE_HEIGHT, -4.55);
-    this.yaw = Math.PI * 0.5; // Looking West (-X) straight down the Baker-Porter corridor!
-    this.pitch = -0.02;
+    // Player state (set from world.spawn on load — BH 161D Dietrich Graduate Lounge facing Saturn!)
+    this.pos = new THREE.Vector3(146.55, EYE_HEIGHT, -17.15);
+    this.yaw = 0.38;
+    this.pitch = 0.04;
     this.bobPhase = 0;
 
     this.started = false;
@@ -705,7 +705,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=118');
+      const resp = await fetch('data/meta.json?v=136');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -834,7 +834,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=118`)
+      const p = fetch(`data/floor_${floorId}.json?v=136`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -1229,7 +1229,7 @@ class BakerPorterGame {
       this._hoverMouseInit = false;
       this._wakeUpProgress = (!wasReturning && wakeUpRise && this.activeFloorId === '1') ? 0.0 : 1.0;
       if (!wasReturning && wakeUpRise && this.activeFloorId === '1') {
-        this.pitch = -0.05;
+        this.pitch = 0.04;
       }
       this._startMoveOnboarding();
       this.lastActivityAt = performance.now();
@@ -1265,7 +1265,7 @@ class BakerPorterGame {
           const rmTxt = this.currentRoom?.id ? ` · Room ${this.currentRoom.id}` : '';
           this.showToast(`Welcome back${who} — resumed on Floor ${this.activeFloorId}${rmTxt}.`);
         } else {
-          this.showToast('You wake up in the Baker East Foyer — check the Evacuation Note beside your couch [E] or press [G] for the Station Directory.');
+          this.showToast('You blink awake in the Dietrich Grad Lounge (161D) as Saturn drifts outside the windows — read the Evacuation Note [E] or step out the east door toward the Atrium.');
         }
       }
       return true;
