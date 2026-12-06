@@ -242,6 +242,101 @@ function splitGeoByXZBox(geo, xMin, xMax, zMin, zMax) {
   };
 }
 
+/**
+ * Continuous vertex-shared 3D mitered arch ring in the YZ plane (sweeping North t=0 -> Crown t=PI/2 -> South t=PI).
+ * Eliminates both BoxGeometry tangent-sign spikes and inter-segment coplanar Z-fighting at arch joints!
+ */
+function makeArchRingYZ(xMin, xMax, yCenter, zCenter, rInner, rOuter, thStart = 0, thEnd = Math.PI, segs = 24, uScale = 0.34, includeExtrados = false) {
+  const pos = [];
+  const nrm = [];
+  const uv = [];
+  const idx = [];
+  const pushQuad = (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, u0, v0, u1, v1, flip) => {
+    const base = pos.length / 3;
+    pos.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
+    nrm.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    if (flip) idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    else idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  const rMid = (rInner + rOuter) * 0.5;
+  const thick = rOuter - rInner;
+  const xSpan = xMax - xMin;
+  for (let i = 0; i < segs; i++) {
+    const t0 = thStart + (i / segs) * (thEnd - thStart);
+    const t1 = thStart + ((i + 1) / segs) * (thEnd - thStart);
+    const tm = (t0 + t1) * 0.5;
+    const yi0 = yCenter + Math.sin(t0) * rInner, zi0 = zCenter - Math.cos(t0) * rInner;
+    const yo0 = yCenter + Math.sin(t0) * rOuter, zo0 = zCenter - Math.cos(t0) * rOuter;
+    const yi1 = yCenter + Math.sin(t1) * rInner, zi1 = zCenter - Math.cos(t1) * rInner;
+    const yo1 = yCenter + Math.sin(t1) * rOuter, zo1 = zCenter - Math.cos(t1) * rOuter;
+    const s0 = t0 * rMid * uScale;
+    const s1 = t1 * rMid * uScale;
+
+    // -X side face (normal -1, 0, 0) & +X side face (normal +1, 0, 0)
+    pushQuad(xMin, yi0, zi0, xMin, yo0, zo0, xMin, yo1, zo1, xMin, yi1, zi1, -1, 0, 0, 0, s0, thick * uScale, s1, true);
+    pushQuad(xMax, yi0, zi0, xMax, yo0, zo0, xMax, yo1, zo1, xMax, yi1, zi1, 1, 0, 0, 0, s0, thick * uScale, s1, false);
+    // Intrados underside face (normal pointing inward toward arch center: 0, -sin(tm), +cos(tm))
+    pushQuad(xMin, yi0, zi0, xMax, yi0, zi0, xMax, yi1, zi1, xMin, yi1, zi1, 0, -Math.sin(tm), Math.cos(tm), 0, s0, xSpan * uScale, s1, false);
+    if (includeExtrados) {
+      pushQuad(xMin, yo0, zo0, xMax, yo0, zo0, xMax, yo1, zo1, xMin, yo1, zo1, 0, Math.sin(tm), -Math.cos(tm), 0, s0, xSpan * uScale, s1, true);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nrm), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+  g.setIndex(idx);
+  return g;
+}
+
+/**
+ * Continuous vertex-shared 3D mitered arch ring in the XY plane (sweeping West a=0 -> Crown a=PI/2 -> East a=PI).
+ */
+function makeArchRingXY(zMin, zMax, xCenter, yBaseFn, rInner, riseInner, thickness, segs = 16, uScale = 0.34, includeExtrados = true) {
+  const pos = [];
+  const nrm = [];
+  const uv = [];
+  const idx = [];
+  const pushQuad = (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, u0, v0, u1, v1, flip) => {
+    const base = pos.length / 3;
+    pos.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
+    nrm.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    if (flip) idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+    else idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  const rOuter = rInner + thickness;
+  const riseOuter = riseInner + thickness;
+  const zSpan = zMax - zMin;
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * Math.PI;
+    const a1 = ((i + 1) / segs) * Math.PI;
+    const am = (a0 + a1) * 0.5;
+    const xi0 = xCenter - Math.cos(a0) * rInner, yi0 = yBaseFn(xi0) + Math.sin(a0) * riseInner;
+    const xo0 = xCenter - Math.cos(a0) * rOuter, yo0 = yBaseFn(xo0) + Math.sin(a0) * riseOuter;
+    const xi1 = xCenter - Math.cos(a1) * rInner, yi1 = yBaseFn(xi1) + Math.sin(a1) * riseInner;
+    const xo1 = xCenter - Math.cos(a1) * rOuter, yo1 = yBaseFn(xo1) + Math.sin(a1) * riseOuter;
+    const s0 = a0 * rInner * uScale;
+    const s1 = a1 * rInner * uScale;
+
+    // -Z face (normal 0, 0, -1) & +Z face (normal 0, 0, +1)
+    pushQuad(xi0, yi0, zMin, xo0, yo0, zMin, xo1, yo1, zMin, xi1, yi1, zMin, 0, 0, -1, 0, s0, thickness * uScale, s1, false);
+    pushQuad(xi0, yi0, zMax, xo0, yo0, zMax, xo1, yo1, zMax, xi1, yi1, zMax, 0, 0, 1, 0, s0, thickness * uScale, s1, true);
+    // Intrados face (normal +cos(am), -sin(am), 0)
+    pushQuad(xi0, yi0, zMin, xi0, yi0, zMax, xi1, yi1, zMax, xi1, yi1, zMin, Math.cos(am), -Math.sin(am), 0, 0, s0, zSpan * uScale, s1, true);
+    if (includeExtrados) {
+      pushQuad(xo0, yo0, zMin, xo0, yo0, zMax, xo1, yo1, zMax, xo1, yo1, zMin, -Math.cos(am), Math.sin(am), 0, 0, s0, zSpan * uScale, s1, false);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nrm), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+  g.setIndex(idx);
+  return g;
+}
+
 // Shared Baker East Atrium <-> Floor 2 (Rooms 259 & 260) Clerestory Lunette Geometry
 const ATRIUM_LUNETTE_XC = 147.05;
 const ATRIUM_LUNETTE_RAD = 2.25;      // spans x = 144.80 .. 149.30
@@ -1243,18 +1338,12 @@ export class BuildingEngine {
                 gFan.setAttribute('uv', new THREE.BufferAttribute(uvFan, 2));
                 gFan.setIndex(inz > 0 ? [0, 1, 2] : [0, 2, 1]);
                 addGeo('storefrontGlass', gFan);
-
-                // Molded dark-wood interior arch casing framing the perimeter without blocking glass
-                const am = (a0 + a1) * 0.5;
-                const xm = lxC - Math.cos(am) * (lRad + 0.055);
-                const ym = y2At(xm) + sillH + (lRise + 0.055) * Math.sin(am);
-                const dxA = xb - xa;
-                const dyA = yBotB - yBotA;
-                const segL = Math.hypot(dxA, dyA) + 0.025;
-                const archTrim = new THREE.BoxGeometry(segL, 0.10, 0.06);
-                archTrim.rotateZ(Math.atan2(dyA, dxA));
-                archTrim.translate(xm, ym, wzWall + inz * 0.025);
-                addGeo('woodTrim', archTrim);
+              }
+              // Continuous mitered dark-wood interior arch casing (proud of wzWall so zero Z-fighting!)
+              {
+                const zA = Math.min(wzWall + inz * 0.008, wzWall + inz * 0.062);
+                const zB = Math.max(wzWall + inz * 0.008, wzWall + inz * 0.062);
+                addGeo('woodTrim', makeArchRingXY(zA, zB, lxC, (wx) => y2At(wx) + sillH, lRad + 0.005, lRise + 0.005, 0.095, ATRIUM_LUNETTE_SEGS, 0.34, true));
               }
               addGeo('woodTrim', makeOrientedBox(lxC, yCenterBase - 0.03, wzWall + inz * 0.03, lRad * 2.08, 0.07, 0.10, 0));
               for (const mxOff of [-1.25, -0.42, 0.42, 1.25]) {
@@ -3259,26 +3348,25 @@ export class BuildingEngine {
     }
 
     // Projecting transverse Guastavino arch ribs framing the lunette cross-vault piers + Triumphal Arch at X_BALCONY!
+    // Built as continuous mitered 3D arch rings strictly inside R_VAULT and offset cleanly from X_BALCONY & X_EAST spandrels.
     const ribSpecs = [
-      { x: X_BALCONY + 0.14, mat: 'creamGlazedBrick',  w: 0.28, thick: 0.18, minHAboveY1: 5.52 }, // strictly above parapet coping!
-      { x: 144.45,           mat: 'guastavinoCeiling', w: 0.28, thick: 0.10, minHAboveY1: 4.56 },
-      { x: 149.65,           mat: 'guastavinoCeiling', w: 0.28, thick: 0.10, minHAboveY1: 4.56 },
-      { x: X_EAST - 0.18,    mat: 'creamGlazedBrick',  w: 0.32, thick: 0.18, minHAboveY1: 4.56 },
+      { xMin: X_BALCONY + 0.045, xMax: X_BALCONY + 0.305, mat: 'creamGlazedBrick',  thick: 0.18, thPad: 0.28 }, // strictly above parapet coping & proud of spandrel!
+      { xMin: 144.31,            xMax: 144.59,            mat: 'guastavinoCeiling', thick: 0.11, thPad: 0.02 },
+      { xMin: 149.51,            xMax: 149.79,            mat: 'guastavinoCeiling', thick: 0.11, thPad: 0.02 },
+      { xMin: X_EAST - 0.38,     xMax: X_EAST - 0.12,     mat: 'creamGlazedBrick',  thick: 0.18, thPad: 0.02 }, // strictly clear of xPortal & bronze mullions!
     ];
     for (const rb of ribSpecs) {
-      const ry0 = y1(rb.x) + VAULT_SPRING_H;
-      for (let it = 0; it < 22; it++) {
-        const tm = ((it + 0.5) / 22) * Math.PI;
-        const hCenter = VAULT_SPRING_H + Math.sin(tm) * (R_VAULT - rb.thick * 0.45);
-        if (hCenter < rb.minHAboveY1) continue;
-        const segLen = (Math.PI * R_VAULT) / 22 + 0.025;
-        const rz = Z_MID - Math.cos(tm) * (R_VAULT - rb.thick * 0.45);
-        const ry = ry0 + Math.sin(tm) * (R_VAULT - rb.thick * 0.45);
-        const box = new THREE.BoxGeometry(rb.w, rb.thick, segLen);
-        box.rotateX(-tm + Math.PI * 0.5);
-        box.translate(rb.x, ry, rz);
-        addGeo(rb.mat, box);
-      }
+      const xMid = (rb.xMin + rb.xMax) * 0.5;
+      addGeo(
+        rb.mat,
+        makeArchRingYZ(
+          rb.xMin, rb.xMax,
+          y1(xMid) + VAULT_SPRING_H, Z_MID,
+          R_VAULT - rb.thick, R_VAULT - 0.008,
+          rb.thPad, Math.PI - rb.thPad,
+          28, 0.34, false
+        )
+      );
     }
 
     // Upper spandrel closure at x = X_BALCONY above the Triumphal Arch up to Floor 2's ceiling (y2 + 4.20 = y1 + 8.60)
@@ -3292,16 +3380,16 @@ export class BuildingEngine {
         const t1 = ((it + 1) / 24) * Math.PI;
         const z0 = Z_MID - Math.cos(t0) * R_VAULT;
         const z1 = Z_MID - Math.cos(t1) * R_VAULT;
-        const archY0 = ySpring + Math.sin(t0) * R_VAULT - 0.06;
-        const archY1 = ySpring + Math.sin(t1) * R_VAULT - 0.06;
-        // Exact X_BALCONY plane (both -X and +X faces) so ZERO seam exists against the barrel vault or Floor 2 ceiling!
+        const archY0 = ySpring + Math.sin(t0) * R_VAULT - 0.04;
+        const archY1 = ySpring + Math.sin(t1) * R_VAULT - 0.04;
+        // 50mm separation between -X and +X faces, and >=20mm clear of ribSpecs[0] (X_BALCONY + 0.045) — zero Z-fighting!
         addGeo(
           'creamGlazedBrick',
-          makeSlopedQuad(xb, z0, archY0, yCeil2, xb, z1, archY1, yCeil2, -1, 0, 0.32, 0.32)
+          makeSlopedQuad(xb - 0.025, z0, archY0, yCeil2, xb - 0.025, z1, archY1, yCeil2, -1, 0, 0.32, 0.32)
         );
         addGeo(
           'creamGlazedBrick',
-          makeSlopedQuad(xb + 0.008, z0, archY0, yCeil2, xb + 0.008, z1, archY1, yCeil2, 1, 0, 0.32, 0.32)
+          makeSlopedQuad(xb + 0.025, z0, archY0, yCeil2, xb + 0.025, z1, archY1, yCeil2, 1, 0, 0.32, 0.32)
         );
       }
       // If on Floor 1, cap the Floor 2 Balcony ceiling (x = 135.33..139.672) at y2 + 4.19m so looking up over the
@@ -3344,7 +3432,7 @@ export class BuildingEngine {
           gShelf.computeVertexNormals();
           addGeo('creamGlazedBrick', gShelf);
 
-          // Matching floor bridge across the entire foyer & storefront wall recesses (x = 139.5..154.9)
+          // Matching floor bridge tucked strictly below 176's quarry-tile slab (y1 - 0.012 vs y1 + 0.010) to seal recesses without Z-fighting
           const gFloorBridge = new THREE.PlaneGeometry(X_EAST - 139.5, zB - zA + 0.30, 3, 1);
           gFloorBridge.rotateX(-Math.PI * 0.5);
           const pFB = gFloorBridge.attributes.position;
@@ -3352,18 +3440,20 @@ export class BuildingEngine {
           for (let i = 0; i < pFB.count; i++) {
             const wx = pFB.getX(i) + fbMidX;
             const wz = pFB.getZ(i) + mSZ;
-            pFB.setXYZ(i, wx, y1(wx) + 0.003, wz);
+            pFB.setXYZ(i, wx, y1(wx) - 0.012, wz);
           }
           gFloorBridge.computeVertexNormals();
           addGeo('bakerQuarryFloor', gFloorBridge);
         }
-        // Seal North & South side walls at Z_NORTH / Z_SOUTH next to the East Airlock (x = 153.20..X_EAST)
-        for (const [wzSide, inNz] of [[Z_NORTH, 1], [Z_SOUTH, -1]]) {
-          addGeo(
-            'creamGlazedBrick',
-            makeSlopedQuad(153.20, wzSide, y1(153.20), y1(153.20) + 4.21, X_EAST, wzSide, y1(X_EAST), y1(X_EAST) + 4.21, 0, inNz, 0.32, 0.32)
-          );
-        }
+        // Seal North & South side walls strictly east of 176's corridor side edges (153.44..X_EAST / 154.03..X_EAST) so zero coplanar overlap!
+        addGeo(
+          'creamGlazedBrick',
+          makeSlopedQuad(153.44, Z_NORTH, y1(153.44), y1(153.44) + 4.21, X_EAST, Z_NORTH, y1(X_EAST), y1(X_EAST) + 4.21, 0, 1, 0.32, 0.32)
+        );
+        addGeo(
+          'creamGlazedBrick',
+          makeSlopedQuad(154.03, Z_SOUTH, y1(154.03), y1(154.03) + 4.21, X_EAST, Z_SOUTH, y1(X_EAST), y1(X_EAST) + 4.21, 0, -1, 0.32, 0.32)
+        );
       } else if (floorId === '2') {
         // Seal Floor 2 Balcony North/South corner pockets between 275 (z=-5.19..+1.59) and Triumphal Arch (z=-5.69..+1.77)!
         for (const [zA, zB] of [[-5.78, -5.12], [1.52, 1.88]]) {
@@ -3479,14 +3569,15 @@ export class BuildingEngine {
         gRev.setAttribute('uv', new THREE.BufferAttribute(uvRev, 2));
         gRev.setIndex([0, 1, 2, 0, 2, 3]);
         addGeo('creamGlazedBrickDouble', gRev);
-
-        // Molded cream-glazed-brick archivolt ring framing the Atrium side of the lunette opening
-        const xm = lxC - Math.cos(am) * (lRad + 0.09);
-        const ym = y1(xm) + VAULT_SPRING_H + (ATRIUM_LUNETTE_ATR_RISE + 0.09) * Math.sin(am);
-        const archBox = new THREE.BoxGeometry(Math.hypot(xb - xa, ybAtr - yaAtr) + 0.03, 0.14, 0.12);
-        archBox.rotateZ(Math.atan2(ybAtr - yaAtr, xb - xa));
-        archBox.translate(xm, ym, wz + inNz * 0.04);
-        addGeo('creamGlazedBrick', archBox);
+      }
+      // Continuous mitered cream-glazed-brick archivolt ring framing the Atrium side of the lunette opening (strictly proud of wz!)
+      {
+        const zA = Math.min(wz + inNz * 0.010, wz + inNz * 0.095);
+        const zB = Math.max(wz + inNz * 0.010, wz + inNz * 0.095);
+        addGeo(
+          'creamGlazedBrick',
+          makeArchRingXY(zA, zB, lxC, (wx) => y1(wx) + VAULT_SPRING_H, lRad + 0.01, ATRIUM_LUNETTE_ATR_RISE + 0.01, 0.14, ATRIUM_LUNETTE_SEGS, 0.34, true)
+        );
       }
 
       // When Floor 1 is active, Floor 2's Rooms 259 & 260 aren't loaded: enclose a warm-lit 2nd-floor room
@@ -3692,9 +3783,9 @@ export class BuildingEngine {
       );
     }
     // Semicircular arch spandrel between the 3.22m window arch and the 3.73m Guastavino vault above!
-    for (let a = 0; a < 18; a++) {
-      const th0 = (a / 18) * Math.PI;
-      const th1 = ((a + 1) / 18) * Math.PI;
+    for (let a = 0; a < 24; a++) {
+      const th0 = (a / 24) * Math.PI;
+      const th1 = ((a + 1) / 24) * Math.PI;
       const za = pZMid - Math.cos(th0) * pHalfW;
       const zb = pZMid - Math.cos(th1) * pHalfW;
       const winYa = yEast1 + pSpringH + Math.sin(th0) * pHalfW;
@@ -3706,12 +3797,12 @@ export class BuildingEngine {
         makeSlopedQuad(xPortal, za, winYa, Math.max(winYa + 0.15, vltYa + 0.08), xPortal, zb, winYb, Math.max(winYb + 0.15, vltYb + 0.08), -1, 0, 0.32, 0.32)
       );
 
-      // Transparent starship viewport fanlight wedge looking out toward Saturn!
+      // Transparent starship viewport fanlight wedge (DoubleSide windowGlass at xPortal + 0.06 — visible cleanly from both inside & outside!)
       const gWin = new THREE.BufferGeometry();
       const pWin = new Float32Array([
-        xPortal + 0.03, yEast1 + pSpringH - 0.04, pZMid,
-        xPortal + 0.03, yEast1 + pSpringH + Math.sin(th0) * (pHalfW + 0.08), pZMid - Math.cos(th0) * (pHalfW + 0.08),
-        xPortal + 0.03, yEast1 + pSpringH + Math.sin(th1) * (pHalfW + 0.08), pZMid - Math.cos(th1) * (pHalfW + 0.08),
+        xPortal + 0.06, yEast1 + pSpringH - 0.04, pZMid,
+        xPortal + 0.06, yEast1 + pSpringH + Math.sin(th0) * (pHalfW + 0.04), pZMid - Math.cos(th0) * (pHalfW + 0.04),
+        xPortal + 0.06, yEast1 + pSpringH + Math.sin(th1) * (pHalfW + 0.04), pZMid - Math.cos(th1) * (pHalfW + 0.04),
       ]);
       const nWin = new Float32Array([-1, 0, 0, -1, 0, 0, -1, 0, 0]);
       const uvWin = new Float32Array([0.5, 0, 0, 1, 1, 1]);
@@ -3720,93 +3811,72 @@ export class BuildingEngine {
       gWin.setAttribute('uv', new THREE.BufferAttribute(uvWin, 2));
       gWin.setIndex([0, 1, 2]);
       addGeo('windowGlass', gWin);
-
-      // Outer & concentric inner dark-bronze fanlight arch rings (Photo 5!)
-      const tm = (th0 + th1) * 0.5;
-      for (const radMul of [1.0, 0.58]) {
-        const bar = new THREE.BoxGeometry(0.14, 0.075, (Math.PI * pHalfW * radMul) / 18 + 0.02);
-        bar.rotateX(-tm + Math.PI * 0.5);
-        bar.translate(xPortal - 0.02, yEast1 + pSpringH + Math.sin(tm) * pHalfW * radMul, pZMid - Math.cos(tm) * pHalfW * radMul);
-        addGeo('darkBronzeMullion', bar);
-      }
     }
-    // Lower rectangular glass pane below fanlight springing (yEast1 .. yEast1 + pSpringH)
+    // Outer & concentric inner dark-bronze fanlight arch rings — continuous mitered rings (Tier 1: x = xPortal - 0.075 .. xPortal + 0.045)
+    for (const radMul of [1.0, 0.58]) {
+      const rM = pHalfW * radMul;
+      addGeo(
+        'darkBronzeMullion',
+        makeArchRingYZ(xPortal - 0.075, xPortal + 0.045, yEast1 + pSpringH, pZMid, rM - 0.042, rM + 0.042, 0, Math.PI, 28, 0.4, true)
+      );
+    }
+    // Lower rectangular glass pane below fanlight springing (yEast1 .. yEast1 + pSpringH, DoubleSide at xPortal + 0.06)
     addGeo(
       'windowGlass',
-      makeSlopedQuad(xPortal + 0.03, pZMid - pHalfW, yEast1, yEast1 + pSpringH, xPortal + 0.03, pZMid + pHalfW, yEast1, yEast1 + pSpringH, -1, 0, 1, 1)
+      makeSlopedQuad(xPortal + 0.06, pZMid - pHalfW, yEast1, yEast1 + pSpringH, xPortal + 0.06, pZMid + pHalfW, yEast1, yEast1 + pSpringH, -1, 0, 1, 1)
     );
     // Outward (+X) Hornbostel Brick & Limestone Portico Facade + Granite Portico Terrace & Steps
-    // so looking out Room 160D or 161G's exterior portico window toward xPortal sees a solid exterior entrance arch!
     {
       const xOut = xPortal + 0.14; // 154.99 — strictly outside xPortal (154.85) with zero coplanar overlap
-      // Lower story (+X) side piers spanning full width between 161G (z = -7.06) and 160D (z = +2.01)
       for (const [za, zb] of [[-7.08, pZMid - pHalfW], [pZMid + pHalfW, 2.04]]) {
         addGeo(
           'exteriorBrickWall',
           makeSlopedQuad(xOut, za, yEast1 - 0.18, yEast1 + 4.40, xOut, zb, yEast1 - 0.18, yEast1 + 4.40, 1, 0, 0.35, 0.35)
         );
       }
-      // Upper story (+X) side piers spanning between 267 (z = -7.22) and 260A (z = +1.83)
       for (const [za, zb] of [[-7.24, pZMid - pHalfW], [pZMid + pHalfW, 1.85]]) {
         addGeo(
           'exteriorBrickWall',
-          makeSlopedQuad(xOut, za, yEast1 + 4.40, yEast1 + 8.76, xOut, zb, yEast1 + 4.40, yEast1 + 8.76, 1, 0, 0.35, 0.35)
+          makeSlopedQuad(xOut, za, yEast1 + 4.40, yEast1 + 8.75, xOut, zb, yEast1 + 4.40, yEast1 + 8.75, 1, 0, 0.35, 0.35)
         );
       }
-      // Semicircular arch spandrel (+X) & outward-facing portal fanlight glass + carved stone archivolt
-      for (let a = 0; a < 18; a++) {
-        const th0 = (a / 18) * Math.PI;
-        const th1 = ((a + 1) / 18) * Math.PI;
+      for (let a = 0; a < 24; a++) {
+        const th0 = (a / 24) * Math.PI;
+        const th1 = ((a + 1) / 24) * Math.PI;
         const za = pZMid - Math.cos(th0) * pHalfW;
         const zb = pZMid - Math.cos(th1) * pHalfW;
         const winYa = yEast1 + pSpringH + Math.sin(th0) * pHalfW;
         const winYb = yEast1 + pSpringH + Math.sin(th1) * pHalfW;
         addGeo(
           'exteriorBrickWall',
-          makeSlopedQuad(xOut, za, winYa, yEast1 + 8.76, xOut, zb, winYb, yEast1 + 8.76, 1, 0, 0.35, 0.35)
+          makeSlopedQuad(xOut, za, winYa, yEast1 + 8.75, xOut, zb, winYb, yEast1 + 8.75, 1, 0, 0.35, 0.35)
         );
-        const gWinOut = new THREE.BufferGeometry();
-        const pWinOut = new Float32Array([
-          xPortal + 0.06, yEast1 + pSpringH - 0.04, pZMid,
-          xPortal + 0.06, yEast1 + pSpringH + Math.sin(th0) * (pHalfW + 0.06), pZMid - Math.cos(th0) * (pHalfW + 0.06),
-          xPortal + 0.06, yEast1 + pSpringH + Math.sin(th1) * (pHalfW + 0.06), pZMid - Math.cos(th1) * (pHalfW + 0.06),
-        ]);
-        const nWinOut = new Float32Array([1, 0, 0, 1, 0, 0, 1, 0, 0]);
-        const uvWinOut = new Float32Array([0.5, 0, 0, 1, 1, 1]);
-        gWinOut.setAttribute('position', new THREE.BufferAttribute(pWinOut, 3));
-        gWinOut.setAttribute('normal', new THREE.BufferAttribute(nWinOut, 3));
-        gWinOut.setAttribute('uv', new THREE.BufferAttribute(uvWinOut, 2));
-        gWinOut.setIndex([0, 2, 1]);
-        addGeo('windowGlass', gWinOut);
-
-        const tm = (th0 + th1) * 0.5;
-        const stoneArch = new THREE.BoxGeometry(0.12, 0.22, (Math.PI * (pHalfW + 0.14)) / 18 + 0.03);
-        stoneArch.rotateX(-tm + Math.PI * 0.5);
-        stoneArch.translate(xOut + 0.04, yEast1 + pSpringH + Math.sin(tm) * (pHalfW + 0.11), pZMid - Math.cos(tm) * (pHalfW + 0.11));
-        addGeo('corniceStone', stoneArch);
       }
+      // Smooth continuous carved limestone archivolt ring proud of xOut (+15mm)
       addGeo(
-        'windowGlass',
-        makeSlopedQuad(xPortal + 0.06, pZMid - pHalfW, yEast1, yEast1 + pSpringH, xPortal + 0.06, pZMid + pHalfW, yEast1, yEast1 + pSpringH, 1, 0, 1, 1)
+        'corniceStone',
+        makeArchRingYZ(xOut + 0.015, xOut + 0.095, yEast1 + pSpringH, pZMid, pHalfW + 0.01, pHalfW + 0.23, 0, Math.PI, 28, 0.35, true)
       );
-      // Granite East Portico landing terrace (x = 154.96..159.05, z = -7.05..+2.00) & 3 entrance steps (matching BP-1-ESIM-Base.pdf!)
       addGeo('corniceStone', makeOrientedBox(157.00, yEast1 - 0.10, -2.525, 4.10, 0.14, 9.05, 0));
       for (let st = 1; st <= 3; st++) {
         addGeo('corniceStone', makeOrientedBox(159.05 + st * 0.26, yEast1 - 0.10 - st * 0.15, -2.525, 0.30, 0.16, 9.05, 0));
       }
     }
-    // Vertical & horizontal dark-bronze curtain-wall mullions + radial fanlight spokes (Photo 5!)
-    for (const zOff of [-pHalfW, -1.82, 1.82, pHalfW]) {
-      const topH = pSpringH + Math.sqrt(Math.max(0, pHalfW * pHalfW - zOff * zOff));
-      addGeo('darkBronzeMullion', makeOrientedBox(xPortal - 0.02, yEast1 + topH * 0.5, pZMid + zOff, 0.14, topH, 0.09, 0));
+    // Staggered dark-bronze curtain-wall mullions & radial fanlight spokes (distinct X tiers -> zero coplanar intersection flicker!)
+    // Tier 2 (Vertical mullions: x = xPortal - 0.090 .. xPortal + 0.050, inset 5cm from brick jambs)
+    for (const zOff of [-pHalfW + 0.05, -1.82, 1.82, pHalfW - 0.05]) {
+      const topH = pSpringH + Math.sqrt(Math.max(0, pHalfW * pHalfW - zOff * zOff)) - 0.03;
+      addGeo('darkBronzeMullion', makeOrientedBox(xPortal - 0.020, yEast1 + topH * 0.5, pZMid + zOff, 0.140, topH, 0.085, 0));
     }
+    // Tier 3 (Horizontal transoms: x = xPortal - 0.102 .. xPortal + 0.056)
     for (const hBar of [2.98, pSpringH]) {
-      addGeo('darkBronzeMullion', makeOrientedBox(xPortal - 0.02, yEast1 + hBar, pZMid, 0.14, 0.09, pHalfW * 2, 0));
+      addGeo('darkBronzeMullion', makeOrientedBox(xPortal - 0.023, yEast1 + hBar, pZMid, 0.158, 0.085, pHalfW * 2 - 0.04, 0));
     }
+    // Tier 4 (Radial fanlight spokes: exact radial angle Math.PI + ang, x = xPortal - 0.060 .. xPortal + 0.030)
     for (const ang of [0.22, 0.45, 0.70, 0.95, 2.19, 2.44, 2.69, 2.92]) {
-      const spoke = new THREE.BoxGeometry(0.10, 0.05, pHalfW * 0.42);
-      spoke.rotateX(-ang + Math.PI * 0.5);
-      spoke.translate(xPortal - 0.02, yEast1 + pSpringH + Math.sin(ang) * pHalfW * 0.79, pZMid - Math.cos(ang) * pHalfW * 0.79);
+      const spoke = new THREE.BoxGeometry(0.090, 0.05, pHalfW * 0.40);
+      spoke.rotateX(Math.PI + ang);
+      spoke.translate(xPortal - 0.015, yEast1 + pSpringH + Math.sin(ang) * pHalfW * 0.79, pZMid - Math.cos(ang) * pHalfW * 0.79);
       addGeo('darkBronzeMullion', spoke);
     }
 
@@ -3930,7 +4000,7 @@ export class BuildingEngine {
       }
     }
 
-    // Charcoal Entrance Carpet Runner down the center of the quarry-tile foyer + storefront mats (Photos 1, 2, 5!)
+    // Charcoal Entrance Carpet Runner down the center of the quarry-tile foyer + storefront mats (sloped 18mm proud of 176's slab!)
     {
       const rX0 = 139.85, rX1 = 153.20;
       const rMidX = (rX0 + rX1) * 0.5;
@@ -3940,15 +4010,21 @@ export class BuildingEngine {
       for (let i = 0; i < pR.count; i++) {
         const wx = pR.getX(i) + rMidX;
         const wz = pR.getZ(i) + pZMid;
-        pR.setXYZ(i, wx, y1(wx) + 0.015, wz);
+        pR.setXYZ(i, wx, y1(wx) + 0.028, wz);
       }
       gRun.computeVertexNormals();
       addGeo('entranceMatRunner', gRun);
 
       for (const mz of [-4.72, 0.55]) {
-        const gMat = new THREE.PlaneGeometry(2.55, 1.15);
+        const gMat = new THREE.PlaneGeometry(2.55, 1.15, 2, 1);
         gMat.rotateX(-Math.PI * 0.5);
-        gMat.translate(147.05, y1(147.05) + 0.015, mz);
+        const pM = gMat.attributes.position;
+        for (let i = 0; i < pM.count; i++) {
+          const wx = pM.getX(i) + 147.05;
+          const wz = pM.getZ(i) + mz;
+          pM.setXYZ(i, wx, y1(wx) + 0.028, wz);
+        }
+        gMat.computeVertexNormals();
         addGeo('entranceMatRunner', gMat);
       }
     }
