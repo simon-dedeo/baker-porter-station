@@ -168,6 +168,17 @@ if (!sternBench.action(sound) || !thomasFlume.action(sound)) {
 }
 for (const fn of props.builtFloors.get('B').animators) fn(2.5, 0.016, 1.0);
 
+const f3Items = props.builtFloors.get('3').interactables;
+const logicTheorist = f3Items.find((it) => it.label === 'Step Logic Theorist Proof Search (*2.85)');
+const tachisto = f3Items.find((it) => it.label === 'Flash Tachistoscope & Log Saccade');
+if (!logicTheorist || !tachisto) {
+  throw new Error('Missing Floor 3 Logic Theorist Console (321) or Psychology Tachistoscope Rig (332P)!');
+}
+if (!logicTheorist.action(sound) || !tachisto.action(sound)) {
+  throw new Error('Floor 3 landmark action failed to return log text!');
+}
+for (const fn of props.builtFloors.get('3').animators) fn(2.5, 0.016, 1.0);
+
 // 4. Verify AchievementSystem & lazy off-floor chalkboard flush
 const ach = new AchievementSystem(null, null);
 for (const fid of ALL_FLOORS) ach.onFloorArrival(fid, 'ladder_up');

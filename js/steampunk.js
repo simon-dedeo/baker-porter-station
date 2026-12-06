@@ -727,6 +727,28 @@ export class SteampunkPropSystem {
         this._buildThomasHydraulicFlume(fx, yAt(fx), fz, 0.0, group, animators, interactables);
         soundBeacons.push({ x: fx, z: fz, kind: 'hydraulic', radius: 22, active: true });
       }
+    } else if (floorId === '3') {
+      // Floor 3 (y = +8.8m) SDS & Psychology Historical Landmarks:
+      // 1) Room 321 East Sky-Gallery (Social & Decision Sciences) — Simon, Newell & Shaw's 1956 "Logic Theorist" Console
+      const room321 = flObj.rooms.find((r) => r.id === '321');
+      if (room321) {
+        const lx = -75.80;
+        const lz = -8.95;
+        reservedPts.push([lx, lz]);
+        this._buildLogicTheoristConsole(lx, yAt(lx), lz, -Math.PI * 0.5, group, animators, interactables);
+        soundBeacons.push({ x: lx, z: lz, kind: 'telegraph', radius: 20, active: true });
+      }
+      // 2) Room 332P South Glass Pavilion (Psychology) — Bingham / Just & Carpenter Mirror Tachistoscope & Saccade Rig
+      const room332P = flObj.rooms.find((r) => r.id === '332P');
+      if (room332P) {
+        landmarkRoomIds.add('332P');
+        const px = 5.40;
+        const pz = 32.20;
+        reservedPts.push([px, pz]);
+        this.setpieces.decorateRoomEnsemble(room332P, 1.40, yAt(1.40), 34.00, Math.PI, group, rand);
+        this.setpieces.decorateRoomEnsemble(room332P, 9.40, yAt(9.40), 34.00, Math.PI, group, rand);
+        this._buildPsychologyTachistoscopeRig(px, yAt(px), pz, Math.PI, group, animators, interactables);
+      }
     } else if (floorId === '4') {
       // Floor 4 Observatory Attic (y = +13.2m) Landmarks:
       // 1) Room 434 (3-sided glass West Attic Pavilion) — John A. Brashear 9-Inch Equatorial Refractor & Clockwork Governor
@@ -8519,6 +8541,466 @@ export class SteampunkPropSystem {
         sound.playLeverClunk();
         if (sound.playHydraulicSurge) sound.playHydraulicSurge();
         return modes[modeIdx].msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 3 Room 321 East Sky-Gallery Landmark — Herbert A. Simon, Allen Newell & Cliff Shaw's
+   * 1955–1956 "Logic Theorist" (LT) Heuristic Proof-Tree & IPL-V Relay Console.
+   * Celebrates the birth of artificial intelligence at Carnegie Tech, where LT proved 38 of the
+   * first 52 theorems of Principia Mathematica and discovered the famous 3-step proof of *2.85.
+   */
+  _buildLogicTheoristConsole(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Dual-bay dark-iron 1956 relay rack + cantilevered oak operator writing shelf
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.10, 0.68), this.mats.darkIron);
+    plinth.position.set(0, 0.05, 0);
+    const leftRack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.82, 0.48), this.mats.darkIron);
+    leftRack.position.set(-0.48, 1.01, -0.06);
+    const rightRack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.82, 0.48), this.mats.darkIron);
+    rightRack.position.set(0.48, 1.01, -0.06);
+    const crownCornice = new THREE.Mesh(new THREE.BoxGeometry(2.00, 0.06, 0.54), this.mats.brass);
+    crownCornice.position.set(0, 1.95, -0.06);
+    const deskShelf = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.048, 0.42), this.mats.oak);
+    deskShelf.position.set(0, 0.78, 0.36);
+    g.add(plinth, leftRack, rightRack, crownCornice, deskShelf);
+
+    for (const sx of [-0.84, 0.0, 0.84]) {
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.24, 0.34), this.mats.brass);
+      bracket.position.set(sx, 0.64, 0.32);
+      g.add(bracket);
+    }
+
+    // Engraved brass dedication plaque (+20 mm proud of rack fascia at z = +0.18)
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 640;
+    pCanvas.height = 112;
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.fillStyle = '#201810';
+    pCtx.fillRect(0, 0, 640, 112);
+    pCtx.strokeStyle = '#d4a64a';
+    pCtx.lineWidth = 5;
+    pCtx.strokeRect(4, 4, 632, 104);
+    pCtx.fillStyle = '#f5d98e';
+    pCtx.font = 'bold 19px Georgia, serif';
+    pCtx.textAlign = 'center';
+    pCtx.fillText('SIMON · NEWELL · SHAW — “THE LOGIC THEORIST” (1956)', 320, 38);
+    pCtx.fillStyle = '#e5e7eb';
+    pCtx.font = 'italic 15px Georgia, serif';
+    pCtx.fillText('IPL-V Heuristic Subgoal Tree & Principia Mathematica Proof Engine', 320, 68);
+    pCtx.fillStyle = '#c8a048';
+    pCtx.font = 'bold 12px "Courier New", monospace';
+    pCtx.fillText('SOCIAL & DECISION SCIENCES SKY-GALLERY 321 · CARNEGIE TECH', 320, 95);
+    const pTex = new THREE.CanvasTexture(pCanvas);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.84, 0.145),
+      new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.36, metalness: 0.44 })
+    );
+    plaque.position.set(-0.48, 0.42, 0.202);
+    g.add(plaque);
+
+    // 2. Left Bay (x = -0.48): Illuminated 4-Level Brass & Vacuum-Bulb Heuristic Proof-Search Tree
+    const treeBack = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.78, 0.024), this.mats.mahogany);
+    treeBack.position.set(-0.48, 1.38, 0.194);
+    g.add(treeBack);
+
+    const treeCoords = [
+      // Level 0 (Root Theorem Goal)
+      [-0.48, 1.68],
+      // Level 1 (Substitution / Detachment / Forward Chaining)
+      [-0.72, 1.50], [-0.48, 1.50], [-0.24, 1.50],
+      // Level 2 (Subgoals)
+      [-0.80, 1.30], [-0.64, 1.30], [-0.54, 1.30], [-0.42, 1.30], [-0.30, 1.30], [-0.16, 1.30],
+      // Level 3 (Axiom Leaves *1.2..*1.6)
+      [-0.76, 1.10], [-0.58, 1.10], [-0.44, 1.10], [-0.28, 1.10], [-0.14, 1.10],
+    ];
+    const treeEdges = [
+      [0, 1], [0, 2], [0, 3],
+      [1, 4], [1, 5], [2, 6], [2, 7], [3, 8], [3, 9],
+      [4, 10], [5, 11], [7, 12], [8, 13], [9, 14],
+    ];
+    for (const [a, b] of treeEdges) {
+      const [x1, y1] = treeCoords[a];
+      const [x2, y2] = treeCoords[b];
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, len, 6), this.mats.brass);
+      bar.position.set((x1 + x2) * 0.5, (y1 + y2) * 0.5, 0.218);
+      bar.rotation.z = Math.atan2(y2 - y1, x2 - x1) - Math.PI * 0.5;
+      g.add(bar);
+    }
+
+    const treeBulbs = [];
+    for (let i = 0; i < treeCoords.length; i++) {
+      const [nx, ny] = treeCoords[i];
+      const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.018, 10), this.mats.brass);
+      bezel.rotation.x = Math.PI * 0.5;
+      bezel.position.set(nx, ny, 0.220);
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.016, 10, 8),
+        i % 3 === 0 ? this.mats.plasmaCyan : this.mats.plasmaAmber
+      );
+      bulb.position.set(nx, ny, 0.234);
+      g.add(bezel, bulb);
+      treeBulbs.push(bulb);
+    }
+
+    // 3. Right Bay (x = +0.48): Backlit Principia Mathematica CRT Scope + Dual Punched-Paper Tape Reels
+    const sCanvas = document.createElement('canvas');
+    sCanvas.width = 512;
+    sCanvas.height = 288;
+    const sCtx = sCanvas.getContext('2d');
+    sCtx.fillStyle = '#071512';
+    sCtx.fillRect(0, 0, 512, 288);
+    sCtx.strokeStyle = '#c89e46';
+    sCtx.lineWidth = 4;
+    sCtx.strokeRect(4, 4, 504, 280);
+    sCtx.fillStyle = '#4ade80';
+    sCtx.font = 'bold 19px "Courier New", monospace';
+    sCtx.fillText('IPL-V LIST MEMORY · THEOREM *2.85', 18, 34);
+    sCtx.fillStyle = '#fef08a';
+    sCtx.font = 'bold 16px "Courier New", monospace';
+    sCtx.fillText('⊢ (p ∨ q ⊃ p ∨ r) ⊃ [p ∨ (q ⊃ r)]', 18, 68);
+    sCtx.fillStyle = '#67e8f9';
+    sCtx.font = '14px "Courier New", monospace';
+    sCtx.fillText('1. SUBGOAL DETACHMENT FROM AXIOM *1.3', 20, 104);
+    sCtx.fillText('2. SUBSTITUTION [q/p, (q ⊃ r)/q] -> *2.06', 20, 128);
+    sCtx.fillText('3. Q.E.D. IN 3 STEPS (RUSSELL USED 5)', 20, 152);
+    sCtx.strokeStyle = 'rgba(74, 222, 128, 0.35)';
+    sCtx.beginPath(); sCtx.moveTo(18, 174); sCtx.lineTo(494, 174); sCtx.stroke();
+    sCtx.fillStyle = '#e2e8f0';
+    sCtx.font = 'italic 14px Georgia, serif';
+    sCtx.fillText('“I am delighted to know that Principia', 22, 202);
+    sCtx.fillText('Mathematica can now be done by machinery.”', 22, 224);
+    sCtx.fillStyle = '#fbbf24';
+    sCtx.font = 'bold 12px "Courier New", monospace';
+    sCtx.fillText('— BERTRAND RUSSELL TO H. A. SIMON, 2 NOV 1956', 22, 254);
+
+    const crtTex = new THREE.CanvasTexture(sCanvas);
+    crtTex.colorSpace = THREE.SRGBColorSpace;
+    const crtMat = new THREE.MeshStandardMaterial({
+      map: crtTex,
+      emissive: '#ffffff',
+      emissiveMap: crtTex,
+      emissiveIntensity: 0.55,
+      roughness: 0.32,
+    });
+    const crtFace = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.43), crtMat);
+    crtFace.position.set(0.48, 1.52, 0.202);
+    g.add(crtFace);
+
+    // Punched-paper tape reels & optical reader head at y = 1.04 on the right bay
+    const reels = [];
+    for (const rx of [0.24, 0.72]) {
+      const reelGroup = new THREE.Group();
+      reelGroup.position.set(rx, 1.04, 0.212);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.020, 18), this.mats.brass);
+      hub.rotation.x = Math.PI * 0.5;
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.028, 12), this.mats.darkIron);
+      core.rotation.x = Math.PI * 0.5;
+      reelGroup.add(hub, core);
+      for (let s = 0; s < 3; s++) {
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.014, 0.026), this.mats.copper);
+        slot.rotation.z = (s / 3) * Math.PI;
+        reelGroup.add(slot);
+      }
+      g.add(reelGroup);
+      reels.push(reelGroup);
+    }
+    const tapeStrip = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.028, 0.006), this.mats.parchment);
+    tapeStrip.position.set(0.48, 1.04, 0.228);
+    const readHead = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.04), this.mats.copper);
+    readHead.position.set(0.48, 1.04, 0.215);
+    g.add(tapeStrip, readHead);
+
+    // Stack of Christmas 1955 hand-simulation index cards on the oak operator shelf (+24 mm above shelf top)
+    for (let c = 0; c < 3; c++) {
+      const cardDeck = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.036, 0.14), this.mats.parchment);
+      cardDeck.position.set(-0.52 + c * 0.28, 0.824, 0.36);
+      cardDeck.rotation.y = (c - 1) * 0.12;
+      g.add(cardDeck);
+    }
+
+    const proofs = [
+      {
+        activeNodes: [0, 2, 7, 12],
+        msg: 'THE LOGIC THEORIST (*2.85 · ELEGANT PROOF) — Chaining + Substitution prunes 9 dead branches and derives Whitehead & Russell’s Theorem *2.85 in 3 steps instead of 5. (J. Symbolic Logic declined co-authoring “Logic Theorist” in 1957!)',
+      },
+      {
+        activeNodes: [0, 1, 4, 10],
+        msg: 'CHRISTMAS BREAK HAND-SIMULATION (DEC. 1955) — Index cards on the desk trace Herb Simon & Allen Newell’s human subroutine run, where grad students held IPL list cells in hand to prove Principia *2.01 before machine code existed.',
+      },
+      {
+        activeNodes: [0, 3, 9, 14],
+        msg: 'BERTRAND RUSSELL REPLY (PLAS PENRHYN, 2 NOV. 1956) — “If you had told me this forty-five years ago, Whitehead and I would not have wasted ten years doing it by hand.”',
+      },
+      {
+        activeNodes: [0, 1, 5, 11, 2, 6],
+        msg: 'GENERAL PROBLEM SOLVER EXTENSION (11,984 AD) — Means–Ends Analysis subgoal table remains active, reducing orbital drift differences between Baker–Porter Station and Saturn’s L4 Trojan point.',
+      },
+    ];
+    let proofIdx = 0;
+    let tapeSpin = 0;
+
+    animators.push((t, dt) => {
+      tapeSpin = Math.max(0, tapeSpin - dt * 0.75);
+      const spd = 0.55 + tapeSpin * 6.5;
+      reels[0].rotation.z -= dt * spd;
+      reels[1].rotation.z -= dt * spd * 1.18;
+      const active = proofs[proofIdx % proofs.length].activeNodes;
+      for (let i = 0; i < treeBulbs.length; i++) {
+        const onPath = active.includes(i);
+        const pulse = onPath ? 1.32 + 0.18 * Math.sin(t * 7.5 + i) : 0.72;
+        treeBulbs[i].scale.setScalar(pulse);
+      }
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.25,
+      z,
+      radius: 2.8,
+      inspectObj: g,
+      label: 'Step Logic Theorist Proof Search (*2.85)',
+      action: (sound) => {
+        proofIdx = (proofIdx + 1) % proofs.length;
+        tapeSpin = 1.6;
+        if (sound.playRelayProofStep) sound.playRelayProofStep();
+        else sound.playClockTick();
+        return proofs[proofIdx].msg;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 3 Room 332P South Glass Pavilion Landmark — Carnegie Tech Psychology Mirror
+   * Tachistoscope, Gerbrands Revolving Memory Drum & Just–Carpenter Corneal Eye-Tracker.
+   * Honors Walter Van Dyke Bingham's 1915 Applied Psychology lab, Feigenbaum & Simon's EPAM
+   * nonsense-syllable drum experiments, and Marcel Just & Patricia Carpenter's eye-fixation studies.
+   */
+  _buildPsychologyTachistoscopeRig(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Wide oak experimental psychology bench + brass leg ferrules
+    const top = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.06, 0.92), this.mats.oak);
+    top.position.y = 0.78;
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.13, 0.05), this.mats.mahogany);
+    apron.position.set(0, 0.68, 0.40);
+    g.add(top, apron);
+    for (const sx of [-0.96, 0.96]) {
+      for (const sz of [-0.36, 0.36]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.75, 0.065), this.mats.oak);
+        leg.position.set(sx, 0.375, sz);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.08, 0.078), this.mats.brass);
+        foot.position.set(sx, 0.04, sz);
+        g.add(leg, foot);
+      }
+    }
+
+    // Engraved brass dedication plaque (+20 mm proud of front mahogany apron)
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 640;
+    pCanvas.height = 112;
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.fillStyle = '#221912';
+    pCtx.fillRect(0, 0, 640, 112);
+    pCtx.strokeStyle = '#d4a64a';
+    pCtx.lineWidth = 5;
+    pCtx.strokeRect(4, 4, 632, 104);
+    pCtx.fillStyle = '#f5d98e';
+    pCtx.font = 'bold 18px Georgia, serif';
+    pCtx.textAlign = 'center';
+    pCtx.fillText('DODGE MIRROR TACHISTOSCOPE & EYE-FIXATION BENCH · 332P', 320, 38);
+    pCtx.fillStyle = '#e5e7eb';
+    pCtx.font = 'italic 15px Georgia, serif';
+    pCtx.fillText('Bingham (1915) · EPAM Memory Drum · Just & Carpenter Reading Lab (1980)', 320, 68);
+    pCtx.fillStyle = '#c8a048';
+    pCtx.font = 'bold 12px "Courier New", monospace';
+    pCtx.fillText('DEPT. OF PSYCHOLOGY · 15-MS FOCAL SHUTTER & CORNEAL REFLECTION', 320, 95);
+    const pTex = new THREE.CanvasTexture(pCanvas);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.68, 0.12),
+      new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.36, metalness: 0.44 })
+    );
+    plaque.position.set(0, 0.68, 0.445);
+    g.add(plaque);
+
+    // 2. Center: T-Shaped Dodge Two-Field Mirror Tachistoscope + Subject Brass Chin-Rest
+    for (const cx of [-0.09, 0.09]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 8), this.mats.brass);
+      post.position.set(cx, 1.02, 0.36);
+      g.add(post);
+    }
+    const chinCup = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.022, 0.08), this.mats.brass);
+    chinCup.position.set(0, 0.98, 0.36);
+    const browBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.020, 0.04), this.mats.copper);
+    browBar.position.set(0, 1.21, 0.36);
+    g.add(chinCup, browBar);
+
+    // Central beam-splitter cube + 45-deg half-silvered glass mirror + orthogonal stimulus tunnels
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.30), this.mats.darkIron);
+    hood.position.set(0, 1.12, 0.14);
+    const splitterBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.30, 0.32), this.mats.glassTube);
+    splitterBox.position.set(0, 1.13, -0.14);
+    const halfMirror = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.010), this.mats.leydenGlass);
+    halfMirror.position.set(0, 1.13, -0.14);
+    halfMirror.rotation.y = Math.PI * 0.25;
+    const rearArm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.34), this.mats.mahogany);
+    rearArm.position.set(0, 1.13, -0.44);
+    const sideArm = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.26), this.mats.mahogany);
+    sideArm.position.set(-0.34, 1.13, -0.14);
+    const flashLamp = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), this.mats.plasmaAmber);
+    flashLamp.position.set(-0.56, 1.13, -0.14);
+    const fixLamp = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), this.mats.plasmaCyan);
+    fixLamp.position.set(0, 1.13, -0.63);
+    g.add(hood, splitterBox, halfMirror, rearArm, sideArm, flashLamp, fixLamp);
+
+    // 3. Left Wing (x = -0.78): Gerbrands Stepping Brass Memory Drum (Nonsense-Syllable Cylinder)
+    const drumStand = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.30), this.mats.darkIron);
+    drumStand.position.set(-0.78, 0.88, 0.08);
+    const drumGroup = new THREE.Group();
+    drumGroup.position.set(-0.78, 1.10, 0.08);
+    const drumCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.26, 18), this.mats.parchment);
+    drumCyl.rotation.z = Math.PI * 0.5;
+    drumGroup.add(drumCyl);
+    for (const dx of [-0.135, 0.135]) {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.018, 18), this.mats.brass);
+      cap.rotation.z = Math.PI * 0.5;
+      cap.position.x = dx;
+      drumGroup.add(cap);
+    }
+    for (let r = 0; r < 8; r++) {
+      const a = (r / 8) * Math.PI * 2;
+      const tick = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.014, 0.008), this.mats.darkIron);
+      tick.position.set(0, Math.sin(a) * 0.139, Math.cos(a) * 0.139);
+      tick.rotation.x = -a;
+      drumGroup.add(tick);
+    }
+    const drumShield = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.016), this.mats.brass);
+    drumShield.position.set(-0.78, 1.10, 0.238);
+    g.add(drumStand, drumGroup, drumShield);
+
+    // 4. Right Wing (x = +0.68): Backlit Corneal-Reflection Saccade & Mental-Rotation Scanpath Scope
+    const eCanvas = document.createElement('canvas');
+    eCanvas.width = 512;
+    eCanvas.height = 288;
+    const eCtx = eCanvas.getContext('2d');
+    eCtx.fillStyle = '#0a131c';
+    eCtx.fillRect(0, 0, 512, 288);
+    eCtx.strokeStyle = '#c89e46';
+    eCtx.lineWidth = 4;
+    eCtx.strokeRect(4, 4, 504, 280);
+    eCtx.fillStyle = '#67e8f9';
+    eCtx.font = 'bold 18px "Courier New", monospace';
+    eCtx.fillText('CORNEAL EYE-TRACKER · SCANPATH LOG', 18, 34);
+    eCtx.fillStyle = '#f8fafc';
+    eCtx.font = 'italic 17px Georgia, serif';
+    eCtx.fillText('“The horse raced past the barn fell.”', 28, 92);
+    // Saccade arcs + fixation circles showing regression from "fell" back to "raced"!
+    const fixPts = [
+      [52, 92, 11, '180ms'],
+      [132, 92, 14, '240ms'],
+      [226, 92, 13, '210ms'],
+      [328, 92, 12, '195ms'],
+      [414, 92, 22, '540ms!'],
+      [182, 92, 18, '390ms'],
+    ];
+    eCtx.strokeStyle = '#38bdf8';
+    eCtx.lineWidth = 2.5;
+    for (let i = 0; i < fixPts.length - 1; i++) {
+      const [x1] = fixPts[i];
+      const [x2] = fixPts[i + 1];
+      const reg = x2 < x1;
+      eCtx.strokeStyle = reg ? '#fbbf24' : '#38bdf8';
+      eCtx.beginPath();
+      eCtx.moveTo(x1, 96);
+      eCtx.quadraticCurveTo((x1 + x2) * 0.5, reg ? 168 : 48, x2, 96);
+      eCtx.stroke();
+    }
+    for (const [fx, fy, rad, dur] of fixPts) {
+      eCtx.strokeStyle = rad > 16 ? '#fbbf24' : '#4ade80';
+      eCtx.lineWidth = 2;
+      eCtx.beginPath(); eCtx.arc(fx, fy - 5, rad, 0, Math.PI * 2); eCtx.stroke();
+      eCtx.fillStyle = '#cbd5e1';
+      eCtx.font = '11px "Courier New", monospace';
+      eCtx.fillText(dur, fx - 16, fy + 38);
+    }
+    eCtx.fillStyle = '#fde68a';
+    eCtx.font = 'bold 13px "Courier New", monospace';
+    eCtx.fillText('REGRESSION DETECTED AT “FELL” (+345 ms PARSE)', 20, 214);
+    eCtx.fillStyle = '#94a3b8';
+    eCtx.fillText('MENTAL ROTATION SLOPE: 3.4 ms / DEGREE · 332P', 20, 250);
+
+    const eyeTex = new THREE.CanvasTexture(eCanvas);
+    eyeTex.colorSpace = THREE.SRGBColorSpace;
+    const eyeMat = new THREE.MeshStandardMaterial({
+      map: eyeTex,
+      emissive: '#ffffff',
+      emissiveMap: eyeTex,
+      emissiveIntensity: 0.52,
+      roughness: 0.34,
+    });
+    const scopeBox = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.24), this.mats.darkIron);
+    scopeBox.position.set(0.66, 1.04, 0.02);
+    const scopeFace = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.32), eyeMat);
+    scopeFace.position.set(0.66, 1.04, 0.158);
+    g.add(scopeBox, scopeFace);
+
+    const trials = [
+      {
+        drumStep: 0.785,
+        msg: 'TACHISTOSCOPE FLASH (15 ms · GARDEN-PATH READING) — Just & Carpenter corneal tracker logs a 540 ms gaze pause on “fell” followed by an immediate regressive saccade back to “raced”.',
+      },
+      {
+        drumStep: 1.571,
+        msg: 'GERBRANDS MEMORY DRUM (EPAM NONSENSE SYLLABLES: DAK–VUX–JIR) — Stepping drum advances one slot every 2.0 seconds, replicating Feigenbaum & Simon’s serial-position discrimination net.',
+      },
+      {
+        drumStep: 2.356,
+        msg: 'MENTAL ROTATION PAIR (120° CHIRAL BLOCKS) — Hipp chronoscope halts at 1,142 ms: reaction time scales linearly with 3D angular disparity across the half-silvered mirror.',
+      },
+      {
+        drumStep: 3.142,
+        msg: 'STATION PERIPHERAL-VISION LOG (11,984 AD) — Late-watch note penciled in the 332P ledger: “At 15 ms exposure, every subject reports a pale visitor standing by the south glass — yet the corridor frame is empty.”',
+      },
+    ];
+    let trialIdx = 0;
+    let flashPulse = 0;
+    let curDrum = 0;
+
+    animators.push((t, dt) => {
+      flashPulse = Math.max(0, flashPulse - dt * 2.4);
+      const goalDrum = trials[trialIdx % trials.length].drumStep;
+      curDrum += (goalDrum - curDrum) * Math.min(1, dt * 5.0);
+      drumGroup.rotation.x = curDrum;
+      flashLamp.scale.setScalar(1.0 + flashPulse * 1.45);
+      fixLamp.scale.setScalar(1.0 + 0.08 * Math.sin(t * 4.2));
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.15,
+      z,
+      radius: 2.8,
+      inspectObj: g,
+      label: 'Flash Tachistoscope & Log Saccade',
+      action: (sound) => {
+        trialIdx = (trialIdx + 1) % trials.length;
+        flashPulse = 1.0;
+        if (sound.playTachistoscopeShutter) sound.playTachistoscopeShutter();
+        else sound.playClockTick();
+        return trials[trialIdx].msg;
       },
     });
 

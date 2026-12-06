@@ -2865,4 +2865,76 @@ export class SoundEngine {
     src.start(t0, Math.random() * 0.5);
     src.stop(t0 + 1.25);
   }
+
+  playRelayProofStep() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    // Rapid 1956 JOHNNIAC / IPL-V telephone-relay stepping clicks + proof-complete bell
+    const steps = [0.00, 0.055, 0.105, 0.165, 0.215, 0.275, 0.340];
+    const buf = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
+    for (let i = 0; i < steps.length; i++) {
+      const st = t0 + steps[i];
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1450 + (i % 3) * 380, st);
+      bp.Q.value = 5.5;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0006, st);
+      g.gain.linearRampToValueAtTime(0.055, st + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0006, st + 0.032);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.master);
+      src.start(st, (i * 0.13) % 0.8, 0.038);
+    }
+    // Crisp Q.E.D. carriage bell chime
+    const bell = ctx.createOscillator();
+    bell.type = 'sine';
+    bell.frequency.setValueAtTime(1567.98, t0 + 0.39); // G6
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.0005, t0 + 0.39);
+    bg.gain.linearRampToValueAtTime(0.072, t0 + 0.402);
+    bg.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.92);
+    bell.connect(bg);
+    bg.connect(this.master);
+    bell.start(t0 + 0.39);
+    bell.stop(t0 + 0.95);
+  }
+
+  playTachistoscopeShutter() {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.008;
+    const buf = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
+    // Double leaf-shutter snap (open at t=0, close at t=+18 ms) + 1000 Hz Hipp chronoscope tone
+    for (const off of [0.0, 0.024]) {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(2100, t0 + off);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0008, t0 + off);
+      g.gain.linearRampToValueAtTime(0.08, t0 + off + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + off + 0.020);
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(this.master);
+      src.start(t0 + off, 0.2 + off, 0.025);
+    }
+    const chrono = ctx.createOscillator();
+    chrono.type = 'triangle';
+    chrono.frequency.setValueAtTime(1000, t0 + 0.05);
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.0005, t0 + 0.05);
+    cg.gain.linearRampToValueAtTime(0.045, t0 + 0.065);
+    cg.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.34);
+    chrono.connect(cg);
+    cg.connect(this.master);
+    chrono.start(t0 + 0.05);
+    chrono.stop(t0 + 0.36);
+  }
 }
