@@ -305,30 +305,6 @@ export function createSolarSystem(scene, textures) {
   }
   group.add(asteroids);
 
-  // 8. Exterior Victorian Brass Starship Hull Spars & Running Beacon Lanterns outside the windows!
-  const sparMat = new THREE.MeshStandardMaterial({
-    map: textures.brassPlateMap,
-    color: '#a37b3b',
-    roughness: 0.42,
-    metalness: 0.78,
-    fog: false,
-  });
-  const beaconMat = new THREE.MeshBasicMaterial({ color: '#ffae42', fog: false });
-  const beacons = [];
-  for (let x = -100; x <= 110; x += 42) {
-    for (const side of [-1, 1]) {
-      const spar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 28, 8), sparMat);
-      spar.position.set(x, 6, side * 52);
-      spar.rotation.x = side * 0.38;
-      group.add(spar);
-
-      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 8), beaconMat);
-      beacon.position.set(x, 18.5, side * 57.5);
-      group.add(beacon);
-      beacons.push({ mesh: beacon, phase: x * 0.1 + side });
-    }
-  }
-
   return {
     group,
     update(t, dt, playerPos) {
@@ -370,12 +346,6 @@ export function createSolarSystem(scene, textures) {
         asteroids.setMatrixAt(i, dummy.matrix);
       }
       asteroids.instanceMatrix.needsUpdate = true;
-
-      // Blink exterior Victorian ship navigation beacons
-      beacons.forEach((b) => {
-        const glow = 0.45 + 0.55 * Math.sin(t * 2.2 + b.phase);
-        b.mesh.scale.setScalar(0.8 + glow * 0.55);
-      });
     },
   };
 }
