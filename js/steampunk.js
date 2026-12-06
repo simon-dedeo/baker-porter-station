@@ -950,12 +950,12 @@ export class SteampunkPropSystem {
       this._buildRollingChalkboard(118.4, yAt(118.4), -4.85, 0.18, 0, group, animators, interactables);
       this._buildTeaSamovarCart(121.0, yAt(121.0), -3.35, 0.25, group, animators, interactables);
 
-      // Smaller framed "Making Math" course poster hung flush on the south foyer wall beside Advising (edge 214)
-      this._buildMakingMathPoster(142.10, yAt(142.10), 2.275, Math.PI, 0, false, group, interactables);
-      this._scatterMakingMathFlyers(142.10, yAt(142.10), 1.78, 2, group, rand);
+      // Smaller framed "Making Math" course poster hung flush on the south foyer brick wall (edge 232, west of the corkboard display case)
+      this._buildMakingMathPoster(141.18, yAt(141.18), 2.275, Math.PI, 0, false, group, interactables);
+      this._scatterMakingMathFlyers(141.18, yAt(141.18), 1.88, 2, group, rand);
 
-      // Ground-floor vintage green-phosphor CRT display showing live Akdeniz GPU cluster jobs & tok/sec (edge 183)
-      this._buildAkdenizClusterMonitor(142.12, yAt(142.12), -5.66, 0, group, animators, interactables);
+      // Ground-floor vintage green-phosphor CRT display showing live Akdeniz GPU cluster jobs & tok/sec (edge 191, west of north corkboard)
+      this._buildAkdenizClusterMonitor(141.18, yAt(141.18), -5.66, 0, group, animators, interactables);
     }
 
     // 3. VERTICAL BRASS & IRON LADDERS WITH CEILING & FLOOR HATCHES
@@ -1254,6 +1254,14 @@ export class SteampunkPropSystem {
 
     if (room.spaceType === 'utility' || (room.spaceType === 'mechanical' && (room.areaSqFt < 95 || wallClear < 1.05))) {
       this._buildMaintenanceClosetJunk(cx, cy, cz, doorYaw, wallClear < 0.95, group, interactables, rand);
+      return;
+    }
+
+    // Floor 1 Room 152 (Philosophy, ~23.4 m west of the Riemann zeta sculpture):
+    // Shortwave receiver initially tuned to 88.3 MHz WRCT Bach BWV 578 so the fugue becomes
+    // faintly audible right as you reach the Riemann sculpture and swells as you walk west.
+    if (floorId === '1' && room.id === '152') {
+      this._buildRadioConsole(cx, cy, cz, doorYaw, group, animators, interactables, soundBeacons, 1);
       return;
     }
 
@@ -3633,7 +3641,7 @@ export class SteampunkPropSystem {
     group.add(g);
   }
 
-  _buildRadioConsole(x, y, z, yaw, group, animators, interactables, soundBeacons) {
+  _buildRadioConsole(x, y, z, yaw, group, animators, interactables, soundBeacons, initialBandIdx = 0) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
@@ -3760,7 +3768,11 @@ export class SteampunkPropSystem {
       },
     ];
 
-    let bandIdx = 0;
+    let bandIdx = Math.max(0, Math.min(bands.length - 1, initialBandIdx | 0));
+    const initBand = bands[bandIdx];
+    dial.material = this._swDialMats[bandIdx];
+    dialPointer.position.x = initBand.ptrX;
+    magicEye.material.color.set(initBand.eyeColor);
     animators.push((t, dt = 0.016) => {
       const b = bands[bandIdx];
       dialPointer.position.x += (b.ptrX - dialPointer.position.x) * Math.min(1, dt * 7.5);
@@ -3769,7 +3781,7 @@ export class SteampunkPropSystem {
       magicEye.scale.setScalar(b.on ? 0.88 + 0.14 * Math.sin(t * 11.0) : 0.65);
     });
 
-    const beacon = { x, z, kind: 'radio', radius: 28, active: true };
+    const beacon = { x, z, kind: initBand.beaconKind, radius: 28, active: initBand.on };
     soundBeacons.push(beacon);
 
     interactables.push({

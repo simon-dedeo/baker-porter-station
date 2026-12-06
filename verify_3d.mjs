@@ -493,8 +493,18 @@ if (!akdenizItem || !akdenizItem.action(sound)) {
   throw new Error('Missing or broken Floor 1 Akdeniz GPU Cluster CRT monitor!');
 }
 const mathPoster = f1Props.interactables.find((it) => it.label === 'Read Course Poster (Making Math)');
-if (!mathPoster || mathPoster.z < 2.0) {
-  throw new Error('Making Math poster should be wall-mounted on Floor 1 south wall (z ~ 2.275)!');
+if (!mathPoster || mathPoster.z < 2.0 || mathPoster.x > 141.55) {
+  throw new Error('Making Math poster should be wall-mounted on Floor 1 south wall clear of the x=142.55 corkboard!');
+}
+const bachBeacon = f1Props.soundBeacons.find((b) => b.kind === 'radio_bach' && b.active !== false);
+if (!bachBeacon) {
+  throw new Error('Missing Floor 1 Room 152 radio initially tuned to radio_bach!');
+}
+const dRiemann = Math.hypot(bachBeacon.x - 122.6, bachBeacon.z - (-2.4));
+const rbRiemann = dRiemann < bachBeacon.radius ? Math.pow(1 - dRiemann / bachBeacon.radius, 1.15) : 0;
+const dEast = Math.hypot(bachBeacon.x - 148.0, bachBeacon.z - (-1.9));
+if (rbRiemann <= 0.04 || rbRiemann >= 0.30 || dEast < bachBeacon.radius) {
+  throw new Error(`Bach radio proximity at Riemann sculpture (${rbRiemann.toFixed(3)}, d=${dRiemann.toFixed(1)}m) or east foyer (d=${dEast.toFixed(1)}m) out of target range!`);
 }
 
 props.setLiftFloor('porter_west', '1');

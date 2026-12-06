@@ -4480,8 +4480,10 @@ export class BuildingEngine {
         }
       }
 
-      // Dark-framed wall display cases on the west glazed-brick piers (x = 142.35, north & south)
-      for (const [cx, cz, cnz] of [[142.35, Z_NORTH + 0.05, 1], [142.35, Z_SOUTH - 0.05, -1]]) {
+      // Dark-framed wall display cases on the west glazed-brick piers (north & south)
+      // On Floor 1, Room 176's south west-pier brick wall is recessed at z = 2.30 (edge 232), so mount flush there!
+      const southCaseZ = floorId === '1' ? 2.25 : Z_SOUTH - 0.05;
+      for (const [cx, cz, cnz] of [[142.55, Z_NORTH + 0.05, 1], [142.55, southCaseZ, -1]]) {
         const cy = y1(cx) + 1.62;
         addGeo('darkBronzeMullion', makeOrientedBox(cx, cy, cz, 1.56, 1.08, 0.09, 0));
         addGeo('corkBoard', makeOrientedBox(cx, cy, cz + cnz * 0.035, 1.42, 0.94, 0.03, 0));
