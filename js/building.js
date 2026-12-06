@@ -2676,8 +2676,11 @@ export class BuildingEngine {
       const rcZ = room.center ? room.center[1] : pts[0][1];
       const spansDoubleSub =
         floorId === 'B' && !this.findRoomAt('B.5', rcX, rcZ) && Boolean(this.findRoomAt('A', rcX, rcZ));
-      const shellH = room.is219Suite ? 7.62 : (spansDoubleSub ? 8.79 : 4.39);
-      const innerH = room.is219Suite ? 7.42 : 4.20;
+      // Keep Floor 2's exterior shell single-story (4.39m) even for is219Suite: when activeFloorId === '2',
+      // ExteriorShell_2 is hidden and buildFloor('2') renders the 7.6m interior rotunda; on all other floors
+      // (especially Floor 3!), ExteriorShell_3 / active Floor 3 owns y = 8.8..13.2m so 219's brick never covers 319's windows!
+      const shellH = spansDoubleSub ? 8.79 : 4.39;
+      const innerH = 4.20;
       const isWindowlessShellRoom = room.spaceType === 'elevator' || room.spaceType === 'restroom';
       const hasShellWindows = !isWindowlessShellRoom && (room.edges || []).some((e) => e.exterior && e.len >= 1.45);
       const baseWallMat = this._pickWallMat(room, false);
@@ -2898,7 +2901,7 @@ export class BuildingEngine {
               pushBucket(
                 targetBuckets,
                 'suite219Wall',
-                makeSlopedQuad(x1, z1, yAt(0) + 5.65, yAt(0) + innerH, x2, z2, yAt(1) + 5.65, yAt(1) + innerH, inx, inz, 0.25, 0.25)
+                makeSlopedQuad(x1, z1, yAt(0) + 3.55, yAt(0) + innerH, x2, z2, yAt(1) + 3.55, yAt(1) + innerH, inx, inz, 0.25, 0.25)
               );
             } else {
               const rawOps = [];
@@ -3071,7 +3074,7 @@ export class BuildingEngine {
           const baySpan = (len - 0.4) / bayCount;
           const bayPad = isEastPorticoSideBay1 ? Math.max(0.14, (len - 0.4 - 1.24) * 0.5) : 0.14;
           const sillH = 0.72;
-          const winTop = room.is219Suite ? 5.6 : 3.38;
+          const winTop = 3.38;
 
           // Outward brick apron & spandrel
           pushBucket(

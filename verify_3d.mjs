@@ -291,6 +291,25 @@ if (threeSrc.includes('getProgramInfoLog(f).trim()')) {
   throw new Error('Unguarded getProgramInfoLog(f).trim() still present in vendor/three.module.min.js!');
 }
 
+// 7. Verify Floor 2 ExteriorShell never protrudes above Floor 3 slab across Suite 319 windows
+const shell2 = building.builtExteriorShells.get('2');
+shell2.group.traverse((obj) => {
+  if (!obj.isMesh) return;
+  const pos = obj.geometry?.attributes?.position;
+  if (!pos) return;
+  for (let i = 0; i < pos.count; i++) {
+    const vx = pos.getX(i);
+    const vy = pos.getY(i);
+    const vz = pos.getZ(i);
+    if (vx >= -127.0 && vx <= -105.0 && vz >= -13.0 && vz <= 8.0) {
+      const f3FloorY = building.getFloorY('3', vx);
+      if (vy > f3FloorY + 0.25) {
+        throw new Error(`Floor 2 exterior shell protrudes into Floor 3 Suite 319 window zone at (${vx.toFixed(2)}, ${vy.toFixed(2)}, ${vz.toFixed(2)})!`);
+      }
+    }
+  }
+});
+
 // 4. Verify AchievementSystem & lazy off-floor chalkboard flush
 const ach = new AchievementSystem(null, null);
 for (const fid of ALL_FLOORS) ach.onFloorArrival(fid, 'ladder_up');
