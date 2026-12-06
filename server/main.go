@@ -10,6 +10,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"crypto/rand"
 	"crypto/sha1"
 	"encoding/base64"
@@ -23,11 +24,14 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 	"unicode/utf8"
 )
@@ -55,7 +59,7 @@ const (
 var (
 	floorIDs = [numFloors]string{"C", "B", "B.5", "A", "1", "2", "3", "4"}
 	maxConns = envInt("BP_MAX_CONNS", 1000)
-	maxPerIP = envInt("BP_MAX_PER_IP", 120)
+	maxPerIP = envInt("BP_MAX_PER_IP", 250)
 	cmuNets  []*net.IPNet
 	usage    *usageLogger
 	store    *StationStore
@@ -585,6 +589,19 @@ func (h *Hub) runIdleSweeper() {
 				}(v)
 			}
 		}
+
+		// Periodically prune stale disconnected IP idle-tracking entries so maps stay bounded
+		h.mu.Lock()
+		if len(h.ipLastActive) > 2048 {
+			staleCutoff := cutoff - 600
+			for ipKey, ts := range h.ipLastActive {
+				if ts < staleCutoff && h.ipCounts[ipKey] == 0 {
+					delete(h.ipLastActive, ipKey)
+					delete(h.ipEmptyDrops, ipKey)
+				}
+			}
+		}
+		h.mu.Unlock()
 	}
 }
 
@@ -870,14 +887,16 @@ type persistedStationState struct {
 
 type StationStore struct {
 	mu              sync.RWMutex
+	diskMu          sync.Mutex
 	path            string
 	state           persistedStationState
 	cachedInitFrame []byte
 	saveCh          chan struct{}
 
-	rateMu    sync.Mutex
-	logRates  map[string]*ipRate
-	chalkRate map[string]*ipRate
+	rateMu        sync.Mutex
+	logRates      map[string]*ipRate
+	chalkRate     map[string]*ipRate
+	lastRateSweep time.Time
 }
 
 func defaultStatePath() string {
@@ -915,9 +934,10 @@ func newStationStore(path string) *StationStore {
 			Logbook:   seedLogbookEntries(),
 			Boards:    make(map[string][]ChalkOp, 40),
 		},
-		saveCh:    make(chan struct{}, 1),
-		logRates:  make(map[string]*ipRate, 64),
-		chalkRate: make(map[string]*ipRate, 128),
+		saveCh:        make(chan struct{}, 1),
+		logRates:      make(map[string]*ipRate, 64),
+		chalkRate:     make(map[string]*ipRate, 128),
+		lastRateSweep: time.Now(),
 	}
 	if raw, err := os.ReadFile(path); err == nil && len(raw) > 0 {
 		var loaded persistedStationState
@@ -969,37 +989,61 @@ func (s *StationStore) scheduleSave() {
 }
 
 func (s *StationStore) writeToDisk() error {
+	s.diskMu.Lock()
+	defer s.diskMu.Unlock()
+
 	s.mu.RLock()
 	raw, err := json.Marshal(s.state)
 	s.mu.RUnlock()
 	if err != nil {
 		return err
 	}
-	tmp := s.path + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0644)
+	dir := filepath.Dir(s.path)
+	f, err := os.CreateTemp(dir, ".station_state_*.tmp")
 	if err != nil {
 		return err
 	}
+	tmp := f.Name()
 	if _, err := f.Write(raw); err != nil {
 		_ = f.Close()
+		_ = os.Remove(tmp)
 		return err
 	}
 	_ = f.Sync()
 	if err := f.Close(); err != nil {
+		_ = os.Remove(tmp)
 		return err
 	}
 	_ = os.Chmod(tmp, 0644)
 	if err := os.Rename(tmp, s.path); err != nil {
+		_ = os.Remove(tmp)
 		return err
 	}
 	_ = os.Chmod(s.path, 0644)
 	return nil
 }
 
+func (s *StationStore) sweepStaleRatesLocked(now time.Time) {
+	if (len(s.logRates) > 512 || len(s.chalkRate) > 512) && now.Sub(s.lastRateSweep) > 3*time.Minute {
+		for k, st := range s.logRates {
+			if now.Sub(st.last) > 5*time.Minute {
+				delete(s.logRates, k)
+			}
+		}
+		for k, st := range s.chalkRate {
+			if now.Sub(st.last) > 5*time.Minute {
+				delete(s.chalkRate, k)
+			}
+		}
+		s.lastRateSweep = now
+	}
+}
+
 func (s *StationStore) allowLogAdd(ip string) bool {
 	now := time.Now()
 	s.rateMu.Lock()
 	defer s.rateMu.Unlock()
+	s.sweepStaleRatesLocked(now)
 	st, ok := s.logRates[ip]
 	if !ok {
 		s.logRates[ip] = &ipRate{tokens: 2.0, last: now}
@@ -1021,6 +1065,7 @@ func (s *StationStore) allowChalkOp(ip string) bool {
 	now := time.Now()
 	s.rateMu.Lock()
 	defer s.rateMu.Unlock()
+	s.sweepStaleRatesLocked(now)
 	st, ok := s.chalkRate[ip]
 	if !ok {
 		s.chalkRate[ip] = &ipRate{tokens: 39.0, last: now}
@@ -1189,7 +1234,7 @@ func (s *StationStore) addLogEntry(authorRaw, textRaw string, fromID uint16) (Lo
 	s.cachedInitFrame = nil
 	s.mu.Unlock()
 
-	_ = s.writeToDisk()
+	s.scheduleSave()
 	fr, err := encodeCollabJSONFrame(map[string]any{
 		"t":     "log_entry",
 		"entry": entry,
@@ -1432,6 +1477,7 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 		stuckEvents        int
 		errorEvents        int
 		lastRoom           string
+		lastIpSyncUnix     int64
 	)
 
 	defer func() {
@@ -1445,6 +1491,7 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 					h.ipLastActive[c.ip] = time.Now().Unix() - idleBootSec - 5
 				}
 			} else {
+				h.ipLastActive[c.ip] = c.lastMoveUnix.Load()
 				delete(h.ipEmptyDrops, c.ip)
 			}
 			h.mu.Unlock()
@@ -1561,11 +1608,13 @@ func (h *Hub) handleWS(w http.ResponseWriter, r *http.Request) {
 				next := packState(fl, x, z, yaw, flags)
 				prev := c.packedState.Swap(next)
 				c.active.Store(true)
-				// Refresh idle clock only if visitor actually moved, turned, or interacted (bit 3 = activeInput)
+				// Refresh per-client atomic idle clock lock-free on every move; only sync the cross-reconnect
+				// IP map at most once per 15s (and on disconnect) to avoid 6 Hz exclusive Hub.mu write-lock contention!
 				if next != prev || (flags&8) != 0 {
 					nowUnix := time.Now().Unix()
 					c.lastMoveUnix.Store(nowUnix)
-					if !c.isCMU {
+					if !c.isCMU && nowUnix-lastIpSyncUnix >= 15 {
+						lastIpSyncUnix = nowUnix
 						h.mu.Lock()
 						h.ipLastActive[c.ip] = nowUnix
 						delete(h.ipEmptyDrops, c.ip)
@@ -1973,7 +2022,20 @@ func main() {
 
 	log.Printf("Baker-Porter Ghost Relay listening on %s (maxConns=%d, maxPerIP=%d, idleBoot=%ds, usageLog=%v, excludedIPs=%d, CPUs=%d)",
 		addr, maxConns, maxPerIP, idleBootSec, usage.enabled, len(usage.excludeIPs)+len(usage.excludeNets), runtime.NumCPU())
-	if err := srv.ListenAndServe(); err != nil {
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+	go func() {
+		<-sigCh
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(ctx)
+		if store != nil {
+			_ = store.writeToDisk()
+		}
+	}()
+
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
 }

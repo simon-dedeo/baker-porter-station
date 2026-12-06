@@ -5,11 +5,11 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=86';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=97';
-import { SteampunkPropSystem } from './steampunk.js?v=100';
+import { SteampunkPropSystem } from './steampunk.js?v=101';
 import { SoundEngine } from './audio.js?v=92';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=93';
-import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=99';
+import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=101';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -325,8 +325,23 @@ class BakerPorterGame {
   }
 
   _startTitleStatusPolling() {
-    const poll = async () => {
+    if (this.statusPollTimer) {
+      clearTimeout(this.statusPollTimer);
+      this.statusPollTimer = null;
+    }
+    const scheduleNext = () => {
       if (this.started) return;
+      const baseMs = this.stationFull ? 8000 : 5000;
+      const jitterMs = Math.random() * (this.stationFull ? 4000 : 2000);
+      this.statusPollTimer = setTimeout(poll, baseMs + jitterMs);
+    };
+    const poll = async () => {
+      this.statusPollTimer = null;
+      if (this.started) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        scheduleNext();
+        return;
+      }
       const ghostEl = document.getElementById('ghost-status');
       const enterBtn = document.getElementById('enter-btn');
       try {
@@ -365,10 +380,22 @@ class BakerPorterGame {
         this.stationFull = false;
         if (this.worldReady) enterBtn.disabled = false;
       }
+      scheduleNext();
     };
+
+    if (!this._statusVisibilityBound && typeof document !== 'undefined') {
+      this._statusVisibilityBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !this.started) {
+          if (this.statusPollTimer) {
+            clearTimeout(this.statusPollTimer);
+            this.statusPollTimer = null;
+          }
+          poll();
+        }
+      });
+    }
     poll();
-    if (this.statusPollTimer) clearInterval(this.statusPollTimer);
-    this.statusPollTimer = setInterval(poll, 5000);
   }
 
   _returnToMainScreen(reason) {
@@ -549,6 +576,7 @@ class BakerPorterGame {
       this.mapViewFloor = floorId;
       this.activeBuilding = this.building.buildFloor(floorId);
       this.activeProps = this.props.buildFloorProps(floorId);
+      this.props?.setpieces?.setActiveFloor(floorId);
 
       this.scene.add(this.activeBuilding.group);
       this.scene.add(this.activeProps.group);

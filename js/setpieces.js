@@ -409,8 +409,12 @@ export class SetpieceBuilder {
     this.mats = mats;
     this.setTex = setTex;
     this.collabStore = null;
+    this.activeFloorId = '1';
     this.sharedBoards = new Map();
     this.sharedBoardMeta = new Map();
+    this._dirtyBoards = new Set();
+    this._boardTimers = new Map();
+    this._boardLastDrawAt = new Map();
     this._sharedOakMat = new THREE.MeshStandardMaterial({
       color: '#b87634',
       roughness: 0.48,
@@ -648,8 +652,53 @@ export class SetpieceBuilder {
     this.collabStore = collabStore;
     if (!collabStore) return;
     collabStore.onBoardChange((boardId) => {
-      this.refreshSharedBoard(boardId);
+      this.scheduleRefreshSharedBoard(boardId);
     });
+  }
+
+  setActiveFloor(floorId) {
+    this.activeFloorId = floorId;
+    // Lazily flush any chalkboards on this floor that received remote strokes while we were on another floor!
+    for (const boardId of Array.from(this._dirtyBoards)) {
+      const rec = this.sharedBoards.get(boardId);
+      if (!rec) {
+        this._dirtyBoards.delete(boardId);
+        continue;
+      }
+      if (rec.meta && rec.meta.floorId === floorId) {
+        this._dirtyBoards.delete(boardId);
+        this.refreshSharedBoard(boardId);
+      }
+    }
+  }
+
+  scheduleRefreshSharedBoard(boardId) {
+    const rec = this.sharedBoards.get(boardId);
+    if (!rec || !rec.ctx) return;
+    // Defer 1024x576 canvas replay & 2.3 MB GPU texture upload for boards on non-active floors!
+    if (rec.meta && this.activeFloorId && rec.meta.floorId !== this.activeFloorId) {
+      this._dirtyBoards.add(boardId);
+      return;
+    }
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const last = this._boardLastDrawAt.get(boardId) || 0;
+    const minIntervalMs = 140;
+    const elapsed = now - last;
+    if (elapsed >= minIntervalMs && !this._boardTimers.has(boardId)) {
+      this.refreshSharedBoard(boardId);
+      return;
+    }
+    if (this._boardTimers.has(boardId)) return;
+    const wait = Math.max(16, minIntervalMs - elapsed);
+    const tid = setTimeout(() => {
+      this._boardTimers.delete(boardId);
+      if (rec.meta && this.activeFloorId && rec.meta.floorId !== this.activeFloorId) {
+        this._dirtyBoards.add(boardId);
+        return;
+      }
+      this.refreshSharedBoard(boardId);
+    }, wait);
+    this._boardTimers.set(boardId, tid);
   }
 
   getSharedBoardMeta(boardId) {
@@ -659,6 +708,13 @@ export class SetpieceBuilder {
   refreshSharedBoard(boardId) {
     const rec = this.sharedBoards.get(boardId);
     if (!rec || !rec.ctx) return;
+    this._dirtyBoards.delete(boardId);
+    const prevTid = this._boardTimers.get(boardId);
+    if (prevTid) {
+      clearTimeout(prevTid);
+      this._boardTimers.delete(boardId);
+    }
+    this._boardLastDrawAt.set(boardId, typeof performance !== 'undefined' ? performance.now() : Date.now());
     const ops = this.collabStore ? this.collabStore.getBoardOps(boardId) : [];
     renderSharedChalkboardCanvas(rec.ctx, rec.W, rec.H, rec.meta, ops, null);
     rec.tex.needsUpdate = true;

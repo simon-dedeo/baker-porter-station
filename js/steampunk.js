@@ -2,7 +2,7 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=86';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=99';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=101';
 import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=79';
 import { zetaCritical } from './zeta.js?v=25';
 
