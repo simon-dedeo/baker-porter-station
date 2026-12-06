@@ -496,6 +496,29 @@ const ghCommitsItem = f1Props.interactables.find((it) => it.label === 'Inspect G
 if (!ghCommitsItem || !ghCommitsItem.action(sound) || Math.abs(ghCommitsItem.x - 146.85) > 0.5 || Math.abs(ghCommitsItem.z - 5.685) > 0.5) {
   throw new Error('Missing or misplaced Floor 1 Room 160 GitHub Commit Revision Log panel!');
 }
+// Verify Mezzanine B.5 Room B50 Sperry Attitude Gyrostat Minigame & trim_steady world effect
+{
+  const fb5Props = props.buildFloorProps('B.5');
+  const gyroItem = fb5Props.interactables.find((it) => it.minigame?.id === 'gyrostat_b50');
+  if (!gyroItem) throw new Error('Missing Mezzanine B.5 Room B50 Sperry Gyrostat minigame!');
+  let firedFx = null;
+  const mockGame = {
+    playerName: 'Verifier',
+    collab: {
+      getWorldEffect: () => firedFx,
+      triggerWorldEffect: (id, spec) => { firedFx = { id, ...spec, active: true, remainSec: spec.durSec }; },
+    },
+  };
+  // Step Pitch [1] (1 -> 4 = 3 clicks) and Roll [2] (6 -> 3 = 5 clicks) into datum lock
+  for (let i = 0; i < 3; i++) gyroItem.minigame.getControls(mockGame).buttons[0].onClick(sound);
+  for (let i = 0; i < 5; i++) gyroItem.minigame.getControls(mockGame).buttons[1].onClick(sound);
+  const ctrl = gyroItem.minigame.getControls(mockGame);
+  if (!ctrl.buttons[2].active) throw new Error('Gyrostat B50 should be ready to cage at target pitch=4, roll=3!');
+  ctrl.buttons[2].onClick(sound, mockGame);
+  if (!firedFx || firedFx.preset !== 'trim_steady') {
+    throw new Error('Gyrostat B50 failed to trigger trim_steady multiplayer world effect!');
+  }
+}
 const mathPoster = f1Props.interactables.find((it) => it.label === 'Read Course Poster (Making Math)');
 if (!mathPoster || mathPoster.z < 2.0 || mathPoster.x > 141.55) {
   throw new Error('Making Math poster should be wall-mounted on Floor 1 south wall clear of the x=142.55 corkboard!');

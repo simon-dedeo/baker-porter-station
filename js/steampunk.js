@@ -11239,34 +11239,19 @@ export class SteampunkPropSystem {
       rotorGroup.add(bolt);
     }
 
-    // 3. Front Clinometer Console Pedestal (+Z) with CanvasTexture Readout (+18 mm proud)
+    // 3. Front Clinometer Console Pedestal (+Z) with live CanvasTexture Bullseye Readout (+18 mm proud)
     const consolePost = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.92, 0.26), this.mats.darkIron);
     consolePost.position.set(0, 0.46, 0.96);
     g.add(consolePost);
 
-    const cCanvas = document.createElement('canvas');
+    const statusLamp = new THREE.PointLight('#4ade80', 0.45, 3.6);
+    statusLamp.position.set(0, 1.35, 0.25);
+    g.add(statusLamp);
+
+    const cCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : { width: 512, height: 256 };
     cCanvas.width = 512;
     cCanvas.height = 256;
-    const cCtx = cCanvas.getContext('2d');
-    cCtx.fillStyle = '#0b151a';
-    cCtx.fillRect(0, 0, 512, 256);
-    cCtx.strokeStyle = '#d4a64a';
-    cCtx.lineWidth = 5;
-    cCtx.strokeRect(4, 4, 504, 248);
-    cCtx.fillStyle = '#f5d98e';
-    cCtx.font = 'bold 18px Georgia, serif';
-    cCtx.textAlign = 'center';
-    cCtx.fillText('SPERRY TWIN-GIMBAL HULL GYROSTAT · B50', 256, 36);
-    cCtx.fillStyle = '#4ade80';
-    cCtx.font = 'bold 16px "Courier New", monospace';
-    cCtx.fillText('ROTOR: 14,400 RPM · PRECESSION LOCKED', 256, 74);
-    cCtx.fillStyle = '#67e8f9';
-    cCtx.fillText('HORNBOSTEL SPINE GRADE: +2.65° (1:21.6)', 256, 114);
-    cCtx.fillText('ROLL TRIM: 0.002° · YAW DRIFT: <0.01″/hr', 256, 148);
-    cCtx.fillStyle = '#fde68a';
-    cCtx.font = 'italic 14px Georgia, serif';
-    cCtx.fillText('“Keeps the spilled chalk on the ledges and the', 256, 194);
-    cCtx.fillText('tea level in the Floor 1 samovar.” — Watch Log', 256, 218);
+    const cCtx = typeof cCanvas.getContext === 'function' ? cCanvas.getContext('2d') : null;
 
     const cTex = new THREE.CanvasTexture(cCanvas);
     cTex.colorSpace = THREE.SRGBColorSpace;
@@ -11274,43 +11259,148 @@ export class SteampunkPropSystem {
       map: cTex,
       emissive: '#ffffff',
       emissiveMap: cTex,
-      emissiveIntensity: 0.48,
-      roughness: 0.35,
+      emissiveIntensity: 0.56,
+      roughness: 0.32,
     });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.25), cMat);
     screen.position.set(0, 0.72, 1.108);
     g.add(screen);
 
-    const states = [
-      {
-        tiltX: 0.24,
-        tiltZ: -0.18,
-        rpm: 9.0,
-        msg: 'HULL ATTITUDE GYROSTAT (ECLIPTIC LOCK · 14,400 RPM) — Nested bronze Cardan gimbals absorb a micro-meteoroid shear impulse while holding Baker Hall’s 1914 sloping corridor steady.',
-      },
-      {
-        tiltX: -0.32,
-        tiltZ: 0.28,
-        rpm: 15.5,
-        msg: 'PRECESSION DAMPING ENGAGED — Angular-momentum rotor counters tidal torque from Saturn’s B-ring passage; deck inclination holds exact 2.65° Hornbostel grade.',
-      },
-      {
-        tiltX: 0.046,
-        tiltZ: 0.0,
-        rpm: 6.5,
-        msg: 'GIMBALS CAGED TO LOCAL DATUM — Vernier spirit levels confirm Porter Hall sits dead-level at y = −13.2 m while Baker East rises +3.85 m up the historic Schenley ravine slope.',
-      },
-    ];
-    let stIdx = 0;
-    let boost = 0;
+    const gState = {
+      pitchTap: 1,
+      rollTap: 6,
+      targetPitch: 4,
+      targetRoll: 3,
+      boost: 0,
+      gameRef: null,
+    };
+
+    const calcTrim = () => {
+      const dp = gState.pitchTap - gState.targetPitch;
+      const dr = gState.rollTap - gState.targetRoll;
+      const errSteps = Math.hypot(dp, dr);
+      const driftDeg = +(errSteps * 0.095).toFixed(3);
+      const align = Math.max(0.05, Math.min(1.0, 1 - errSteps / 5.5));
+      return { dp, dr, driftDeg, align, ready: driftDeg <= 0.12 };
+    };
+
+    const renderClinometer = (lockedActive = false) => {
+      if (!cCtx) return;
+      const { dp, dr, driftDeg, ready } = calcTrim();
+      cCtx.fillStyle = '#091418';
+      cCtx.fillRect(0, 0, 512, 256);
+      cCtx.strokeStyle = lockedActive ? '#4ade80' : '#d4a64a';
+      cCtx.lineWidth = 5;
+      cCtx.strokeRect(4, 4, 504, 248);
+
+      cCtx.fillStyle = '#f5d98e';
+      cCtx.font = 'bold 17px Georgia, serif';
+      cCtx.textAlign = 'left';
+      cCtx.fillText('SPERRY TWIN-GIMBAL HULL GYROSTAT · B50', 22, 34);
+
+      cCtx.fillStyle = (ready || lockedActive) ? '#4ade80' : '#fbbf24';
+      cCtx.font = 'bold 15px "Courier New", monospace';
+      const rpm = lockedActive ? '18,000' : (ready ? '16,200' : '14,400');
+      cCtx.fillText(`ROTOR: ${rpm} RPM · ${lockedActive ? 'DATUM CAGED' : (ready ? 'IN DATUM WINDOW' : 'PRECESSION DRIFT')}`, 22, 68);
+
+      cCtx.fillStyle = '#67e8f9';
+      cCtx.fillText(`PITCH TRIM: [${gState.pitchTap}/7] · ROLL TRIM: [${gState.rollTap}/7]`, 22, 102);
+      cCtx.fillText(`ANGULAR DRIFT: ${driftDeg.toFixed(2)}° (TARGET <= 0.12°)`, 22, 132);
+
+      cCtx.fillStyle = '#fde68a';
+      cCtx.font = 'italic 13px Georgia, serif';
+      cCtx.fillText('“Keeps the spilled chalk on the ledges and the', 22, 188);
+      cCtx.fillText('tea level in the Floor 1 samovar.” — Watch Log', 22, 212);
+
+      // Spirit-level bullseye reticle on right
+      const bx = 424, by = 148, br = 58;
+      cCtx.strokeStyle = 'rgba(103, 232, 249, 0.45)';
+      cCtx.lineWidth = 2;
+      cCtx.beginPath(); cCtx.arc(bx, by, br, 0, Math.PI * 2); cCtx.stroke();
+      cCtx.beginPath(); cCtx.arc(bx, by, 16, 0, Math.PI * 2); cCtx.stroke();
+      cCtx.beginPath(); cCtx.moveTo(bx - br, by); cCtx.lineTo(bx + br, by); cCtx.stroke();
+      cCtx.beginPath(); cCtx.moveTo(bx, by - br); cCtx.lineTo(bx, by + br); cCtx.stroke();
+
+      const dotX = bx + Math.max(-46, Math.min(46, dr * 11));
+      const dotY = by + Math.max(-46, Math.min(46, -dp * 11));
+      cCtx.fillStyle = (ready || lockedActive) ? '#4ade80' : '#f87171';
+      cCtx.beginPath(); cCtx.arc(dotX, dotY, 8, 0, Math.PI * 2); cCtx.fill();
+
+      cTex.needsUpdate = true;
+    };
+    renderClinometer(false);
+
+    const stepPitch = (sound) => {
+      gState.pitchTap = (gState.pitchTap + 1) % 8;
+      gState.boost = Math.max(gState.boost, 0.8);
+      sound?.playClockTick?.();
+      renderClinometer(false);
+      const { driftDeg } = calcTrim();
+      return `Adjusted Cardan Pitch Counterweight to tap ${gState.pitchTap}/7 — hull angular drift now ${driftDeg.toFixed(2)}°.`;
+    };
+
+    const stepRoll = (sound) => {
+      gState.rollTap = (gState.rollTap + 1) % 8;
+      gState.boost = Math.max(gState.boost, 0.8);
+      sound?.playClockTick?.();
+      renderClinometer(false);
+      const { driftDeg } = calcTrim();
+      return `Adjusted Roll Gimbal Vernier to tap ${gState.rollTap}/7 — hull angular drift now ${driftDeg.toFixed(2)}°.`;
+    };
+
+    const induceShear = (sound) => {
+      gState.targetPitch = (gState.targetPitch + 3) % 8;
+      gState.targetRoll = (gState.targetRoll + 5) % 8;
+      if (gState.pitchTap === gState.targetPitch && gState.rollTap === gState.targetRoll) {
+        gState.targetPitch = (gState.targetPitch + 2) % 8;
+      }
+      gState.boost = 1.2;
+      sound?.playSteamHiss?.(0.08);
+      renderClinometer(false);
+      return 'Simulated B-ring micro-meteoroid shear impulse — re-null Pitch [1] and Roll [2] into the bullseye!';
+    };
+
+    const cageGyrostat = (sound, game) => {
+      const gm = game || gState.gameRef;
+      const { driftDeg, ready } = calcTrim();
+      sound?.playLeverClunk?.();
+      if (sound?.playGyrostatSpinUp) sound.playGyrostatSpinUp();
+      gState.boost = 2.2;
+      if (!ready) {
+        renderClinometer(false);
+        return `PRECESSION UNBALANCED (${driftDeg.toFixed(2)}° drift > 0.12° limit) — Adjust [1] Pitch Counterweight and [2] Roll Vernier until the spirit bubble centers in the bullseye before caging!`;
+      }
+      renderClinometer(true);
+      if (gm?.collab?.triggerWorldEffect) {
+        const by = gm.playerName ? String(gm.playerName).trim() : '';
+        const who = by ? ` (${by})` : '';
+        gm.collab.triggerWorldEffect('gyrostat_trim_steady', {
+          preset: 'trim_steady',
+          level: 1.0,
+          durSec: 390,
+          mode: 'locked',
+          floor: 'B.5',
+          room: 'B50',
+          label: 'Sperry Gyrostat Datum Lock',
+          toast: `Mezzanine B50 Sperry Gyrostat${who} caged to Hornbostel datum — steady emerald trim settles across all 8 decks…`,
+          by,
+        });
+      }
+      return `HORNBOSTEL DATUM CAGED (${driftDeg.toFixed(2)}° drift · 18,000 RPM) — Nested bronze Cardan gimbals lock Baker–Porter Station’s 1914 corridor grade steady against Saturn’s B-ring shear for 6.5 minutes!`;
+    };
 
     animators.push((t, dt) => {
-      boost = Math.max(0, boost - dt * 0.7);
-      const cfg = states[stIdx % states.length];
-      rotorGroup.rotation.y += dt * (cfg.rpm + boost * 12.0);
-      outerGimbal.rotation.x = cfg.tiltX + 0.14 * Math.sin(t * 0.9);
-      outerGimbal.rotation.y = 0.22 * Math.cos(t * 0.55);
-      innerGimbal.rotation.z = cfg.tiltZ + 0.16 * Math.cos(t * 1.15);
+      gState.boost = Math.max(0, gState.boost - dt * 0.65);
+      const fxActive = Boolean(this.collabStore?.getWorldEffect?.('gyrostat_trim_steady')?.active);
+      const { dp, dr, ready } = calcTrim();
+      const spin = (fxActive ? 22.0 : (ready ? 15.0 : 9.5)) + gState.boost * 12.0;
+      rotorGroup.rotation.y += dt * spin;
+      const wobble = fxActive ? 0.025 : (ready ? 0.06 : 0.16);
+      outerGimbal.rotation.x = dp * 0.075 + wobble * Math.sin(t * 0.95);
+      outerGimbal.rotation.y = (fxActive ? 0.05 : 0.22) * Math.cos(t * 0.55);
+      innerGimbal.rotation.z = dr * 0.075 + wobble * Math.cos(t * 1.15);
+      statusLamp.intensity = fxActive ? (0.95 + 0.20 * Math.sin(t * 4.5)) : (ready ? 0.65 : 0.35);
+      statusLamp.color.set(fxActive || ready ? '#4ade80' : '#f59e0b');
     });
 
     interactables.push({
@@ -11320,13 +11410,47 @@ export class SteampunkPropSystem {
       radius: 2.9,
       inspectObj: g,
       label: 'Cage & Trim Station Attitude Gyrostat',
-      action: (sound) => {
-        stIdx = (stIdx + 1) % states.length;
-        boost = 1.5;
-        sound.playLeverClunk();
-        if (sound.playGyrostatSpinUp) sound.playGyrostatSpinUp();
-        return states[stIdx].msg;
+      customInspect: {
+        kicker: 'HULL ATTITUDE MINIGAME · MEZZANINE B50',
+        title: 'Sperry Twin-Gimbal Station Attitude Gyrostat',
+        operateLabel: 'Cage Hornbostel Datum [Space]',
       },
+      minigame: {
+        id: 'gyrostat_b50',
+        fxId: 'gyrostat_trim_steady',
+        getControls: (game) => {
+          gState.gameRef = game || gState.gameRef;
+          const fx = game?.collab?.getWorldEffect?.('gyrostat_trim_steady');
+          const { driftDeg, align, ready } = calcTrim();
+          let status = `Pitch [${gState.pitchTap}/7] · Roll [${gState.rollTap}/7] · Drift ${driftDeg.toFixed(2)}°`;
+          if (fx?.active) {
+            status = `HORNBOSTEL DATUM CAGED (${fx.remainSec}s) · Tidal precession nulled across all 8 decks`;
+          } else if (ready) {
+            status += ' · ★ BULLSEYE CENTERED! Press [3] Cage Hornbostel Datum!';
+          } else {
+            status += ' · Null drift <= 0.12°';
+          }
+          return {
+            status,
+            meter: {
+              value: align,
+              zoneMin: 0.86,
+              zoneMax: 1.00,
+              color: ready
+                ? 'linear-gradient(90deg, #34d399, #fde047)'
+                : 'linear-gradient(90deg, #dc2626, #f59e0b)',
+              label: `Drift ${driftDeg.toFixed(2)}°`,
+            },
+            buttons: [
+              { key: '1', label: `Pitch Weight: ${gState.pitchTap}/7`, onClick: stepPitch },
+              { key: '2', label: `Roll Vernier: ${gState.rollTap}/7`, onClick: stepRoll },
+              { key: '3', label: 'Cage Datum Lock', active: ready, onClick: cageGyrostat },
+              { key: '4', label: 'Induce Tidal Shear', onClick: induceShear },
+            ],
+          };
+        },
+      },
+      action: (sound, game) => cageGyrostat(sound, game),
     });
 
     group.add(g);
