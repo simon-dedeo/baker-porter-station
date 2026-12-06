@@ -4,8 +4,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=124';
-import { SteampunkPropSystem } from './steampunk.js?v=122';
+import { BuildingEngine } from './building.js?v=126';
+import { SteampunkPropSystem } from './steampunk.js?v=126';
 import { SoundEngine } from './audio.js?v=121';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=122';
@@ -470,12 +470,16 @@ class BakerPorterGame {
         } else {
           ghostEl.classList.remove('full');
           let floorSummary = '';
+          const parts = [];
           if (n > 0 && st.byFloor && typeof st.byFloor === 'object') {
-            const parts = ['4', '3', '2', '1', 'A', 'B.5', 'B', 'C']
-              .filter((fid) => Number(st.byFloor[fid] || 0) > 0)
-              .map((fid) => (n === 1 ? `Floor ${fid}` : `Floor ${fid}: ${st.byFloor[fid]}`));
-            if (parts.length > 0) floorSummary = ` (${parts.join(' · ')})`;
+            for (const fid of ['4', '3', '2', '1', 'A', 'B.5', 'B', 'C']) {
+              const cnt = Number(st.byFloor[fid] || 0);
+              if (cnt > 0) parts.push(n === 1 ? `Floor ${fid}` : `Floor ${fid}: ${cnt}`);
+            }
           }
+          const evaN = Number(st.eva || 0);
+          if (evaN > 0) parts.push(n === 1 ? 'EVA' : `EVA: ${evaN}`);
+          if (parts.length > 0) floorSummary = ` (${parts.join(' · ')})`;
           if (n === 0) ghostEl.textContent = 'No other ghosts currently aboard the station';
           else if (n === 1) ghostEl.textContent = `1 ghost currently wandering the station${floorSummary}`;
           else ghostEl.textContent = `${n.toLocaleString()} ghosts currently wandering the station${floorSummary}`;
@@ -1245,11 +1249,6 @@ class BakerPorterGame {
           this.showToast('Fly EVA Pod 4 back to Pod Bay 4 (or press [H]) to dock before using interior lifts.');
           return;
         }
-        if (code === 'Space') {
-          // Space is vertical +Y RCS thrust while piloting EVA Pod 4!
-          e.preventDefault();
-          return;
-        }
       }
 
       if (code === 'KeyM') {
@@ -1718,7 +1717,7 @@ class BakerPorterGame {
     this._updateRoomHUD(true);
     this._updateAtmosphere(0, true);
     this.telemetry.send('pod_undock_local', { floor: '3' });
-    this.showToast('EVA Pod 4 detached! Steer with Mouse + WASD, Space/Z for Up/Down. Return to Pod Bay 4 (or press [H]) and press [E] to dock.');
+    this.showToast('EVA Pod 4 detached! Steer with Mouse + WASD (Shift to boost). Return to Pod Bay 4 (or press [H]) and press [E] to dock.');
   }
 
   dockAndExitEvaPod(force = false) {
@@ -1889,10 +1888,8 @@ class BakerPorterGame {
     const manualS = this.keys.has('KeyS') || this.keys.has('ArrowDown');
     const manualA = this.keys.has('KeyA');
     const manualD = this.keys.has('KeyD');
-    const manualUp = this.keys.has('Space') || this.keys.has('KeyR') || pf.vertBtn > 0;
-    const manualDn = this.keys.has('KeyZ') || this.keys.has('KeyQ') || this.keys.has('ControlLeft') || pf.vertBtn < 0;
     const joyMag = this.touch ? Math.hypot(this.touch.moveX || 0, this.touch.moveY || 0) : 0;
-    const anyManual = manualW || manualS || manualA || manualD || manualUp || manualDn || joyMag > 0.08;
+    const anyManual = manualW || manualS || manualA || manualD || joyMag > 0.08;
 
     if (anyManual && pf.autoHome) {
       pf.autoHome = false;
@@ -1973,14 +1970,13 @@ class BakerPorterGame {
 
       let inFwd = (manualW ? 1 : 0) - (manualS ? 1 : 0);
       let inStr = (manualD ? 1 : 0) - (manualA ? 1 : 0);
-      let inUp = (manualUp ? 1 : 0) - (manualDn ? 1 : 0);
       if (this.touch) {
         inFwd += this.touch.moveY || 0;
         inStr += this.touch.moveX || 0;
       }
 
       let ax = fwdX * inFwd + rgtX * inStr;
-      let ay = fwdY * inFwd + inUp;
+      let ay = fwdY * inFwd;
       let az = fwdZ * inFwd + rgtZ * inStr;
       const aLen = Math.hypot(ax, ay, az);
       const isBoost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || Boolean(this.touch?.sprint);
@@ -4424,7 +4420,17 @@ class BakerPorterGame {
       if (t - this.lastShadowHudUpdate > 0.8) {
         this.lastShadowHudUpdate = t;
         const shEl = document.getElementById('hud-shadows');
-        if (shEl) shEl.textContent = `· ${this.shadows.getStatusText(this.activeFloorId)}`;
+        if (shEl) {
+          let txt = this.shadows.getStatusText(this.activeFloorId);
+          const podActive = this.props?.evaPodState?.status === 1;
+          if (this.podFlight.active) {
+            txt += ' · You: EVA';
+          } else if (podActive) {
+            const pWho = this.props.evaPodState.pilotName ? ` (${this.props.evaPodState.pilotName})` : '';
+            txt += ` · 1 ghost EVA${pWho}`;
+          }
+          shEl.textContent = `· ${txt}`;
+        }
       }
     }
 

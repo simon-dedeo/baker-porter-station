@@ -465,6 +465,7 @@ type Hub struct {
 	chatMsgs   atomic.Uint64
 	idleBoots  atomic.Uint64
 	byFloor    [numFloors]atomic.Int32
+	evaCount   atomic.Int32
 }
 
 func newHub() *Hub {
@@ -934,6 +935,7 @@ func (h *Hub) runBroadcastLoop() {
 		h.mu.RUnlock()
 
 		var floorCounts [numFloors]int
+		evaOnline := 0
 		for f := 0; f < numFloors; f++ {
 			for k := range grids[f] {
 				grids[f][k] = grids[f][k][:0]
@@ -946,12 +948,13 @@ func (h *Hub) runBroadcastLoop() {
 			if fl >= numFloors {
 				fl = 4
 			}
-			floorCounts[fl]++
-			// When a traveler is outside piloting EVA Pod 4 (flag bit 16), don't render a walking
-			// interior shadow silhouette on Floor 3; everyone sees the 3D EVA Pod outside instead!
+			// When a traveler is outside piloting EVA Pod 4 (flag bit 16), count them as EVA
+			// rather than an interior floor ghost!
 			if (s.flags & 16) != 0 {
+				evaOnline++
 				continue
 			}
+			floorCounts[fl]++
 			ck := cellKey{
 				cx: int16(math.Floor(float64(s.x) / float64(cellSizeCm))),
 				cz: int16(math.Floor(float64(s.z) / float64(cellSizeCm))),
@@ -965,6 +968,7 @@ func (h *Hub) runBroadcastLoop() {
 		for f := 0; f < numFloors; f++ {
 			h.byFloor[f].Store(int32(floorCounts[f]))
 		}
+		h.evaCount.Store(int32(evaOnline))
 
 		if podTickFrame := h.stepPodAutopilotAndFrame(tickInterval.Seconds()); len(podTickFrame) > 0 {
 			h.broadcastCollabFrame(podTickFrame)
@@ -2576,6 +2580,7 @@ func (h *Hub) handleStatus(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]any{
 		"online":            online,
 		"byFloor":           floors,
+		"eva":               h.evaCount.Load(),
 		"maxConns":          maxConns,
 		"full":              online >= maxConns,
 		"isCMU":             isCMUIP(ip),
@@ -2685,6 +2690,7 @@ func (h *Hub) handleHealth(w http.ResponseWriter, _ *http.Request) {
 		"online":            online,
 		"peakOnline":        h.peakOnline.Load(),
 		"byFloor":           floors,
+		"eva":               h.evaCount.Load(),
 		"lastTickMs":        float64(h.lastTickUs.Load()) / 1000.0,
 		"totalFrames":       h.totalMsgs.Load(),
 		"chatMsgs":          h.chatMsgs.Load(),

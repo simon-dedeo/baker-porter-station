@@ -5608,24 +5608,14 @@ export class SteampunkPropSystem {
     hPlaque.position.set(cx, podFloorY + doorH + 0.22, wallZ + 0.072);
     collarGrp.add(hPlaque);
 
-    // Sliding White Vacuum Safety Bulkhead Door at z = -9.24 (seals shaft when Pod 4 undocks!)
-    const sealLeafL = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.5, doorH, 0.045), podWhite);
-    const sealLeafR = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.5, doorH, 0.045), podWhite);
-    sealLeafL.position.set(cx - doorW * 0.48, podFloorY + doorH * 0.5, wallZ - 0.06);
-    sealLeafR.position.set(cx + doorW * 0.48, podFloorY + doorH * 0.5, wallZ - 0.06);
+    // Sliding White Vacuum Safety Bulkhead Door at z = -9.32 (cleanly 40mm+ clear of jambs -> zero Z-fighting!)
+    const sealLeafL = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.5, doorH - 0.02, 0.036), podWhite);
+    const sealLeafR = new THREE.Mesh(new THREE.BoxGeometry(doorW * 0.5, doorH - 0.02, 0.036), podWhite);
+    sealLeafL.position.set(cx - doorW * 0.48, podFloorY + doorH * 0.5, wallZ - 0.14);
+    sealLeafR.position.set(cx + doorW * 0.48, podFloorY + doorH * 0.5, wallZ - 0.14);
     sealLeafL.scale.x = 0.04;
     sealLeafR.scale.x = 0.04;
     collarGrp.add(sealLeafL, sealLeafR);
-
-    // Corrugated white umbilical tunnel walls & ceiling bridging z = -9.18 -> -10.14
-    for (const s of [-1, 1]) {
-      const tw = new THREE.Mesh(new THREE.BoxGeometry(0.08, doorH, collarLen), podWhite);
-      tw.position.set(cx + s * (doorW * 0.5 + 0.04), podFloorY + doorH * 0.5, collarMidZ);
-      collarGrp.add(tw);
-    }
-    const tCeil = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.16, 0.08, collarLen), podWhite);
-    tCeil.position.set(cx, podFloorY + doorH + 0.04, collarMidZ);
-    collarGrp.add(tCeil);
 
     let sealClosed = 0;
     let lastPlaqueKey = '0:';
@@ -5718,18 +5708,45 @@ export class SteampunkPropSystem {
       depthWrite: false,
     });
 
-    // A. Permanent Exterior Umbilical Collar, Steel Struts & 4 Pulsing Kubrick Docking Target Beacons
-    // (Always visible from space when flying back to re-attach!)
+    // A. Permanent Exterior Umbilical Collar, Brick Hoistway Facade Panel, Steel Struts & 4 Docking Beacons
+    // Single authoritative collar geometry (zero duplicate coplanar faces with Floor 3 shaft collar -> zero flicker!)
     const dockBayGrp = new THREE.Group();
     root.add(dockBayGrp);
 
-    const extCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.92, collarLen, 8, 1, true), podWhite);
-    extCollar.rotation.x = Math.PI * 0.5;
-    extCollar.rotation.z = Math.PI / 8;
-    extCollar.position.set(hx, podFloorY + 0.98, wallZ - collarLen * 0.5);
+    // Permanent exterior brick north shaft wall (z = -9.24, -40mm clear of inner iron wall at -9.18) with Pod 4 cutout
+    const extBrickMat = this.building?.materials?.exteriorBrickWall || this.mats.terracotta;
+    const fyA = this.building.getFloorY('A', hx);
+    const fy3Top = this.building.getFloorY('3', hx) + 4.39;
+    const sx0 = -104.92, sx1 = -102.10;
+    const px0 = hx - 0.59, px1 = hx + 0.59;
+    const py0 = podFloorY, py1 = podFloorY + 1.96;
+    for (const [bx, by, bw, bh] of [
+      [(sx0 + sx1) * 0.5, (py1 + fy3Top) * 0.5, sx1 - sx0, fy3Top - py1],
+      [(sx0 + sx1) * 0.5, (fyA + py0) * 0.5, sx1 - sx0, py0 - fyA],
+      [(sx0 + px0) * 0.5, (py0 + py1) * 0.5, px0 - sx0, py1 - py0],
+      [(px1 + sx1) * 0.5, (py0 + py1) * 0.5, sx1 - px1, py1 - py0],
+    ]) {
+      if (bw <= 0.02 || bh <= 0.02) continue;
+      const fp = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), extBrickMat);
+      fp.rotation.y = Math.PI; // face North (-Z) out into space
+      fp.position.set(bx, by, wallZ - 0.06);
+      dockBayGrp.add(fp);
+    }
+
+    // Single non-overlapping umbilical tunnel (walls + ceiling + floor deck from z = -9.24 to -10.14)
+    const tunW = 1.18, tunH = 1.96, tunLen = 0.90, tunMidZ = wallZ - 0.06 - tunLen * 0.5;
+    for (const s of [-1, 1]) {
+      const tw = new THREE.Mesh(new THREE.BoxGeometry(0.08, tunH, tunLen), podWhite);
+      tw.position.set(hx + s * (tunW * 0.5 + 0.04), podFloorY + tunH * 0.5, tunMidZ);
+      dockBayGrp.add(tw);
+    }
+    const tCeil = new THREE.Mesh(new THREE.BoxGeometry(tunW + 0.16, 0.08, tunLen), podWhite);
+    tCeil.position.set(hx, podFloorY + tunH + 0.04, tunMidZ);
+    const tDeck = new THREE.Mesh(new THREE.BoxGeometry(tunW + 0.12, 0.06, tunLen), podDeck);
+    tDeck.position.set(hx, podFloorY - 0.03, tunMidZ);
     const dockFlange = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.065, 8, 16), podSlate);
     dockFlange.position.set(hx, podFloorY + 0.98, wallZ - collarLen);
-    dockBayGrp.add(extCollar, dockFlange);
+    dockBayGrp.add(tCeil, tDeck, dockFlange);
 
     for (const sx of [-0.92, 0.92]) {
       const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.058, 1.45, 10), this.mats.steel);

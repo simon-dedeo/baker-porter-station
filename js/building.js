@@ -3348,6 +3348,59 @@ export class BuildingEngine {
       }
     }
 
+    // 3b. On Floor 1 ExteriorShell: seal the double-height Baker Hall East Entrance Atrium (y1..y2+4.39m)
+    // inside atriumGroup so EVA Pod 4 exterior flights see the complete monumental brick & glass East Portico!
+    if (floorId === '1') {
+      const ax0 = 139.67, ax1 = 154.85, az0 = -5.69, az1 = 1.77;
+      const ay1 = (x) => this.getFloorY('1', x);
+      const ay2 = (x) => this.getFloorY('2', x);
+      const aTop = (x) => ay2(x) + 4.39;
+
+      // Baker East Foyer red quarry floor & upper roof cap
+      const atrShape = new THREE.Shape();
+      atrShape.moveTo(ax0, -az0);
+      atrShape.lineTo(ax1, -az0);
+      atrShape.lineTo(ax1, -az1);
+      atrShape.lineTo(ax0, -az1);
+      atrShape.closePath();
+
+      const afGeo = new THREE.ShapeGeometry(atrShape);
+      afGeo.rotateX(-Math.PI * 0.5);
+      const afp = afGeo.attributes.position;
+      const afu = afGeo.attributes.uv;
+      for (let i = 0; i < afp.count; i++) {
+        const vx = afp.getX(i), vz = afp.getZ(i);
+        afp.setY(i, ay1(vx) + 0.014);
+        afu.setXY(i, vx * 0.34, vz * 0.34);
+      }
+      afGeo.computeVertexNormals();
+      pushBucket(atrBuckets, 'bakerQuarryFloor', afGeo);
+
+      const arGeo = new THREE.ShapeGeometry(atrShape);
+      arGeo.rotateX(-Math.PI * 0.5);
+      const arp = arGeo.attributes.position;
+      const aru = arGeo.attributes.uv;
+      for (let i = 0; i < arp.count; i++) {
+        const vx = arp.getX(i), vz = arp.getZ(i);
+        arp.setY(i, aTop(vx) - 0.02);
+        aru.setXY(i, vx * 0.28, vz * 0.28);
+      }
+      arGeo.computeVertexNormals();
+      pushBucket(atrBuckets, 'exteriorRoofTile', arGeo);
+
+      // Upper-story East Entrance Brick Facade + Grand Clerestory Window + Side Enclosures (y2..y2+4.39m)
+      const xe = ax1 + 0.04;
+      pushBucket(atrBuckets, 'exteriorBrickWall', makeSlopedQuad(xe, az1, ay2(ax1) - 0.04, ay2(ax1) + 0.65, xe, az0, ay2(ax1) - 0.04, ay2(ax1) + 0.65, 1, 0, 0.35, 0.35));
+      pushBucket(atrBuckets, 'exteriorBrickWall', makeSlopedQuad(xe, az1, ay2(ax1) + 3.45, aTop(ax1), xe, az0, ay2(ax1) + 3.45, aTop(ax1), 1, 0, 0.35, 0.35));
+      pushBucket(atrBuckets, 'exteriorBrickWall', makeSlopedQuad(xe, az1, ay2(ax1) + 0.65, ay2(ax1) + 3.45, xe, 0.45, ay2(ax1) + 0.65, ay2(ax1) + 3.45, 1, 0, 0.35, 0.35));
+      pushBucket(atrBuckets, 'exteriorBrickWall', makeSlopedQuad(xe, -4.35, ay2(ax1) + 0.65, ay2(ax1) + 3.45, xe, az0, ay2(ax1) + 0.65, ay2(ax1) + 3.45, 1, 0, 0.35, 0.35));
+      pushBucket(atrBuckets, 'windowGlass', makeSlopedQuad(xe, 0.45, ay2(ax1) + 0.65, ay2(ax1) + 3.45, xe, -4.35, ay2(ax1) + 0.65, ay2(ax1) + 3.45, 1, 0, 1, 1));
+      pushBucket(atrBuckets, 'corniceStone', makeOrientedBox(xe + 0.10, aTop(ax1) - 0.10, (az0 + az1) * 0.5, 0.24, 0.22, az1 - az0 + 0.28, 0));
+      // North & South upper atrium clerestory brick cheeks (above Floor 1 roof up to aTop)
+      pushBucket(atrBuckets, 'exteriorBrickWall', makeSlopedQuad(ax0, az0 - 0.03, ay2(ax0) - 0.02, aTop(ax0), ax1, az0 - 0.03, ay2(ax1) - 0.02, aTop(ax1), 0, -1, 0.35, 0.35));
+      pushBucket(atrBuckets, 'exteriorBrickWall', makeSlopedQuad(ax1, az1 + 0.03, ay2(ax1) - 0.02, aTop(ax1), ax0, az1 + 0.03, ay2(ax0) - 0.02, aTop(ax0), 0, 1, 0.35, 0.35));
+    }
+
     const flushInto = (bMap, grp) => {
       for (const [matKey, list] of Object.entries(bMap)) {
         const merged = mergeGeometries(list);
