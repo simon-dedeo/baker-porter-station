@@ -398,6 +398,11 @@ export class SteampunkPropSystem {
     this.textures = textures;
     this.collabStore = collabStore;
     this.builtFloors = new Map();
+    this.liftFloors = {
+      baker_east: '1',
+      porter_west: '2',
+      adamson_lift: '1',
+    };
 
     this.mats = {
       brass: new THREE.MeshStandardMaterial({ map: textures.brassPlateMap, color: '#d4a64a', roughness: 0.34, metalness: 0.80 }),
@@ -4926,6 +4931,9 @@ export class SteampunkPropSystem {
     const elevDoor = builtFloor?.doors?.find(
       (d) => d.isElevator && Math.hypot(d.x - doorX, d.z - doorZ) < 1.6
     );
+    if (elevDoor) {
+      elevDoor.liftId = lift.id;
+    }
     const halfTunnel = elevDoor
       ? Math.max(0.11, (elevDoor.x - doorX) * nx + (elevDoor.z - doorZ) * nz)
       : 0.16;
@@ -4934,9 +4942,13 @@ export class SteampunkPropSystem {
     const yCorr = yAt(corrWallX);
 
     // Current floor needle angle across semicircular indicator dial (+0.95 rad left -> -0.95 rad right)
-    const stopIdx = Math.max(0, lift.stops.findIndex((s) => s.floor === floorId));
     const denom = Math.max(1, lift.stops.length - 1);
-    const needleAng = (0.5 - stopIdx / denom) * 1.85;
+    const getAngleForFloor = (fid) => {
+      const idx = Math.max(0, lift.stops.findIndex((s) => s.floor === fid));
+      return (0.5 - idx / denom) * 1.85;
+    };
+    const stopIdx = Math.max(0, lift.stops.findIndex((s) => s.floor === floorId));
+    const needleAng = getAngleForFloor(this.getLiftFloor(lift.id));
 
     const makeFloorDial = (radius) => {
       const dg = new THREE.Group();
@@ -5011,6 +5023,8 @@ export class SteampunkPropSystem {
     callPlate.add(callBtn);
     g.add(callPlate);
 
+    let summoning = false;
+    let curNeedleAng = needleAng;
     interactables.push({
       x: callX + nx * 0.16,
       y: yCorr + 1.22,
@@ -5019,14 +5033,51 @@ export class SteampunkPropSystem {
       corrOnly: true,
       cabRoomId: stop.roomId,
       label: `Call ${lift.name}`,
+      getDynamicLabel: () => {
+        const atFloor = this.getLiftFloor(lift.id);
+        if (summoning) return `Summoning ${lift.name}…`;
+        return atFloor === floorId
+          ? `Open ${lift.name}`
+          : `Call ${lift.name} (Currently at Floor ${atFloor})`;
+      },
       action: (sound, game) => {
-        sound.playLiftBell();
-        if (elevDoor) {
-          elevDoor.forceClosedUntil = 0;
-          elevDoor.targetOpen = 1;
-          elevDoor.openAmount = Math.max(elevDoor.openAmount, 0.35);
+        if (summoning) return null;
+        const curLiftFloor = game?.getLiftFloor ? game.getLiftFloor(lift.id) : this.getLiftFloor(lift.id);
+        if (curLiftFloor === floorId) {
+          sound.playLiftBell();
+          if (elevDoor) {
+            elevDoor.forceClosedUntil = 0;
+            elevDoor.targetOpen = 1;
+            elevDoor.openAmount = Math.max(elevDoor.openAmount, 0.35);
+          }
+          if (game) game.showToast(`${lift.name} doors open — step inside the cab to select a floor.`);
+          return null;
         }
-        if (game) game.showToast(`${lift.name} doors open — step inside the cab to select a floor.`);
+
+        // Lift was left on another floor — summon it physically up/down the hoistway!
+        const fromIdx = Math.max(0, lift.stops.findIndex((s) => s.floor === curLiftFloor));
+        const toIdx = Math.max(0, lift.stops.findIndex((s) => s.floor === floorId));
+        const hops = Math.max(1, Math.abs(toIdx - fromIdx));
+        const travelMs = 520 + hops * 420;
+        summoning = true;
+        if (sound.playLiftCallTravel) sound.playLiftCallTravel(travelMs / 1000);
+        else sound.playLeverClunk();
+        if (game) game.showToast(`Summoning ${lift.name} from Floor ${curLiftFloor}…`);
+
+        setTimeout(() => {
+          summoning = false;
+          if (game?.setLiftFloor) game.setLiftFloor(lift.id, floorId);
+          else this.setLiftFloor(lift.id, floorId);
+          sound.playLiftBell();
+          if (elevDoor) {
+            elevDoor.forceClosedUntil = 0;
+            elevDoor.targetOpen = 1;
+            elevDoor.openAmount = Math.max(elevDoor.openAmount, 0.35);
+          }
+          if (game && game.activeFloorId === floorId) {
+            game.showToast(`${lift.name} arrived at Floor ${floorId} — step inside!`);
+          }
+        }, travelMs);
         return null;
       },
     });
@@ -5068,11 +5119,11 @@ export class SteampunkPropSystem {
     medallion.position.set(cabMidX, yCab + 0.024, cabMidZ);
     g.add(medallion);
 
-    // Overhead cab ceiling: on Floor 2 Room 279, build an open emergency roof escape hatch (one-way drop from Floor 3 Room 380!)
+    // Overhead cab ceiling: on Porter West Lift (all 3 stops: A49, 175, 279), build an open emergency roof escape hatch!
     const ceilH = 3.96;
-    if (floorId === '2' && stop.roomId === '279') {
-      const hatchX = -103.71;
-      const hatchZ = -7.39;
+    if (lift.id === 'porter_west') {
+      const hatchX = stop.roomId === '175' ? -103.56 : (stop.roomId === 'A49' ? -103.66 : -103.71);
+      const hatchZ = stop.roomId === '175' ? -7.34 : -7.39;
       const hSize = 0.94;
       for (const s of [-1, 1]) {
         const xBar = new THREE.Mesh(new THREE.BoxGeometry(hSize + 0.12, 0.08, 0.06), this.mats.brass);
@@ -5178,10 +5229,12 @@ export class SteampunkPropSystem {
     intDial.dg.rotation.y = inYaw;
     g.add(intDial.dg);
 
-    animators.push((t) => {
+    animators.push((t, dt) => {
+      const goalAng = summoning ? getAngleForFloor(floorId) : getAngleForFloor(this.getLiftFloor(lift.id));
+      curNeedleAng += (goalAng - curNeedleAng) * Math.min(1, dt * (summoning ? 2.6 : 6.5));
       const wob = Math.sin(t * 1.8) * 0.012;
-      extDial.pivot.rotation.z = needleAng + wob;
-      intDial.pivot.rotation.z = needleAng + wob;
+      extDial.pivot.rotation.z = curNeedleAng + wob;
+      intDial.pivot.rotation.z = curNeedleAng + wob;
     });
 
     // Cab floor-selector interactable (active whenever player stands inside the elevator cab!)
@@ -5211,21 +5264,32 @@ export class SteampunkPropSystem {
    * Entering 380 from 319H puts you on an inspection sill overlooking the lit shaft, traction cables,
    * and the open emergency roof hatch of the Floor 2 cab below — step off or press E to drop safely inside!
    */
+  getLiftFloor(liftId) {
+    return this.liftFloors[liftId] || '1';
+  }
+
+  setLiftFloor(liftId, floorId) {
+    if (!liftId || !floorId) return;
+    this.liftFloors[liftId] = floorId;
+  }
+
   _build380OpenHoistwayShaft(yAt, group, animators, interactables) {
     const cx = -103.51;
     const cz = -7.68;
     const y3 = yAt(cx);
-    const y2 = y3 - 4.40; // Floor 2 cab floor elevation 4.40m below Floor 3!
-    const cabRoofY = y3 - 0.88; // Parked Floor 2 cab roof ~0.88m below the 380 sill ledge
+    // Full 3-story hoistway shaft down to Level A (yA = y3 - 13.20m) so wherever Porter West Lift was left (2, 1, or A),
+    // you see the cab at its true elevation down the illuminated shaft and drop all the way into it!
+    const yTop = y3 + 0.08;
+    const yBot = y3 - 13.45; // below Level A (-4.4m = y3 - 13.2m)!
 
     const g = new THREE.Group();
 
-    // 1. Lower hoistway shaft walls extending from y3 + 0.05m down to y2 - 0.15m so zero void shows around cab!
-    const shaftDepth = (y3 + 0.08) - (y2 - 0.12);
-    const shaftMidY = (y3 + 0.08 + y2 - 0.12) * 0.5;
+    // 1. Continuous 3-story hoistway shaft walls from Floor 3 sill down past Floor 2 & Floor 1 to Level A!
+    const shaftDepth = yTop - yBot;
+    const shaftMidY = (yTop + yBot) * 0.5;
     const shaftWallSpecs = [
       [-103.51, shaftMidY, -9.18, 2.74, shaftDepth, 0.08], // north shaft wall
-      [-103.51, shaftMidY, -6.18, 2.74, shaftDepth, 0.08], // south under-sill apron wall
+      [-103.51, shaftMidY, -6.18, 2.74, shaftDepth, 0.08], // south hoistway door-wall apron
       [-104.85, shaftMidY, -7.68, 0.08, shaftDepth, 3.04], // west shaft wall
       [-102.17, shaftMidY, -7.68, 0.08, shaftDepth, 3.04], // east shaft wall
     ];
@@ -5235,14 +5299,24 @@ export class SteampunkPropSystem {
       g.add(w);
     }
 
+    // Closed bronze rear hoistway door silhouettes visible on Floor 2 (y3 - 4.4m) & Floor 1 (y3 - 8.8m) when cab is lower!
+    for (const dropOff of [4.40, 8.80]) {
+      const fy = y3 - dropOff;
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.08, 0.12), this.mats.brass);
+      sill.position.set(-103.64, fy + 0.04, -6.24);
+      const rearDoors = new THREE.Mesh(new THREE.BoxGeometry(1.36, 2.48, 0.05), this.mats.copper);
+      rearDoors.position.set(-103.64, fy + 1.28, -6.23);
+      g.add(sill, rearDoors);
+    }
+
     // Riveted brass-and-iron hazard toe-curb along the walkable z = -6.22 inspection sill edge (+24 mm proud)
     const sillCurb = new THREE.Mesh(new THREE.BoxGeometry(2.56, 0.075, 0.09), this.mats.brass);
     sillCurb.position.set(-103.51, y3 + 0.038, -6.21);
     g.add(sillCurb);
 
-    // Dual steel T-section vertical guide rails + counterweight carriage on north wall
-    const railH = (y3 + 4.10) - (y2 - 0.05);
-    const railMidY = (y3 + 4.10 + y2 - 0.05) * 0.5;
+    // Dual steel T-section vertical guide rails running all 3 stories down + counterweight carriage
+    const railH = (y3 + 4.10) - yBot;
+    const railMidY = (y3 + 4.10 + yBot) * 0.5;
     for (const rx of [-104.74, -102.28]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.07, railH, 0.11), this.mats.steel);
       rail.position.set(rx, railMidY, -7.55);
@@ -5252,26 +5326,29 @@ export class SteampunkPropSystem {
     counterWeight.position.set(-103.51, y3 + 1.35, -9.04);
     g.add(counterWeight);
 
-    // 2. Overhead cast-iron traction sheave wheel + 4 steel hoisting cables descending to the cab crosshead!
+    // 2. Overhead cast-iron traction sheave wheel + dynamic 4 steel hoisting cables stretching to current cab elevation!
+    const sheaveY = y3 + 3.68;
     const sheaveBeam = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.16, 0.24), this.mats.darkIron);
     sheaveBeam.position.set(-103.51, y3 + 3.92, -7.55);
     const sheaveWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 20), this.mats.brass);
     sheaveWheel.rotation.z = Math.PI * 0.5;
-    sheaveWheel.position.set(-103.68, y3 + 3.68, -7.82);
+    sheaveWheel.position.set(-103.68, sheaveY, -7.82);
     g.add(sheaveBeam, sheaveWheel);
 
-    const cableH = (y3 + 3.68) - (cabRoofY + 0.16);
-    const cableMidY = (y3 + 3.68 + cabRoofY + 0.16) * 0.5;
+    const cables = [];
     for (const dx of [-0.18, -0.06, 0.06, 0.18]) {
-      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, cableH, 8), this.mats.steel);
-      cable.position.set(-103.68 + dx, cableMidY, -7.82);
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 1.0, 8), this.mats.steel);
+      cable.position.set(-103.68 + dx, y3, -7.82);
       g.add(cable);
+      cables.push(cable);
     }
 
-    // 3. Warm caged hoistway maintenance lamps + PointLights so the shaft & open hatch are brightly, warmly lit!
+    // 3. Multi-story warm caged hoistway bulkhead lamps down the shaft so Floor 3, 2, 1, and A depths stay warmly lit!
     for (const [lx, ly, lz] of [
       [-104.70, y3 + 2.05, -6.78],
-      [-102.32, y3 + 0.42, -7.38],
+      [-102.32, y3 - 1.35, -7.38],
+      [-104.70, y3 - 5.65, -7.38],
+      [-102.32, y3 - 9.95, -7.38],
     ]) {
       const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.14), this.mats.brass);
       bracket.position.set(lx, ly, lz);
@@ -5279,55 +5356,53 @@ export class SteampunkPropSystem {
       globe.position.set(lx + (lx < -103.5 ? 0.09 : -0.09), ly, lz);
       g.add(bracket, globe);
     }
-    const upperShaftLight = new THREE.PointLight('#ffd58c', 2.15, 10.5, 1.45);
+    const upperShaftLight = new THREE.PointLight('#ffd58c', 2.15, 14.0, 1.35);
     upperShaftLight.position.set(-103.51, y3 + 1.95, -7.15);
-    const lowerCabGlow = new THREE.PointLight('#ffe0a3', 1.95, 8.5, 1.45);
-    lowerCabGlow.position.set(-103.68, y2 + 2.65, -7.39);
-    g.add(upperShaftLight, lowerCabGlow);
+    const midShaftLight = new THREE.PointLight('#ffd58c', 1.75, 14.0, 1.35);
+    midShaftLight.position.set(-103.51, y3 - 5.60, -7.38);
+    g.add(upperShaftLight, midShaftLight);
 
-    // 4. Parked Floor 2 Elevator Cab Roof at cabRoofY with 0.94m × 0.94m Open Emergency Escape Hatch!
-    // Roof surrounds hatch [-104.18..-103.24, -7.86..-6.92] with 4 non-overlapping iron deck plates:
+    // 4. Movable Cab Assembly (anchored at local y = 0 = cab floor, positioned at y2, y1, or yA based on saved lift floor!)
+    const cabGrp = new THREE.Group();
+    g.add(cabGrp);
+    const localRoofY = 3.52;
     const hx0 = -104.18, hx1 = -103.24, hz0 = -7.86, hz1 = -6.92;
     const rx0 = -104.70, rx1 = -102.32, rz0 = -8.98, rz1 = -6.26;
     const roofSlabs = [
-      [(rx0 + rx1) * 0.5, (rz0 + hz0) * 0.5, rx1 - rx0, hz0 - rz0], // north roof strip
-      [(rx0 + rx1) * 0.5, (hz1 + rz1) * 0.5, rx1 - rx0, rz1 - hz1], // south roof strip
-      [(rx0 + hx0) * 0.5, (hz0 + hz1) * 0.5, hx0 - rx0, hz1 - hz0], // west roof strip
-      [(hx1 + rx1) * 0.5, (hz0 + hz1) * 0.5, rx1 - hx1, hz1 - hz0], // east roof strip
+      [(rx0 + rx1) * 0.5, (rz0 + hz0) * 0.5, rx1 - rx0, hz0 - rz0],
+      [(rx0 + rx1) * 0.5, (hz1 + rz1) * 0.5, rx1 - rx0, rz1 - hz1],
+      [(rx0 + hx0) * 0.5, (hz0 + hz1) * 0.5, hx0 - rx0, hz1 - hz0],
+      [(hx1 + rx1) * 0.5, (hz0 + hz1) * 0.5, rx1 - hx1, hz1 - hz0],
     ];
     for (const [sx, sz, sw, sd] of roofSlabs) {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.07, sd), this.mats.copper);
-      slab.position.set(sx, cabRoofY, sz);
-      g.add(slab);
+      slab.position.set(sx, localRoofY, sz);
+      cabGrp.add(slab);
     }
 
-    // Structural steel crosshead beam behind the hatch + brass hatch coaming curb (+45 mm proud of roof)
     const crosshead = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.16, 0.22), this.mats.darkIron);
-    crosshead.position.set(-103.51, cabRoofY + 0.12, -8.12);
-    g.add(crosshead);
+    crosshead.position.set(-103.51, localRoofY + 0.12, -8.12);
+    cabGrp.add(crosshead);
     const hatchMidX = (hx0 + hx1) * 0.5;
     const hatchMidZ = (hz0 + hz1) * 0.5;
     const hSpan = hx1 - hx0;
     for (const s of [-1, 1]) {
       const cX = new THREE.Mesh(new THREE.BoxGeometry(hSpan + 0.12, 0.08, 0.06), this.mats.brass);
-      cX.position.set(hatchMidX, cabRoofY + 0.075, hatchMidZ + s * (hSpan * 0.5 + 0.03));
+      cX.position.set(hatchMidX, localRoofY + 0.075, hatchMidZ + s * (hSpan * 0.5 + 0.03));
       const cZ = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, hSpan + 0.12), this.mats.brass);
-      cZ.position.set(hatchMidX + s * (hSpan * 0.5 + 0.03), cabRoofY + 0.075, hatchMidZ);
-      g.add(cX, cZ);
+      cZ.position.set(hatchMidX + s * (hSpan * 0.5 + 0.03), localRoofY + 0.075, hatchMidZ);
+      cabGrp.add(cX, cZ);
     }
 
-    // Hinged emergency hatch cover propped open at 76° on the north edge with a brass stay rod!
     const hatchCover = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.88, 0.045), this.mats.brass);
-    hatchCover.position.set(hatchMidX, cabRoofY + 0.50, hz0 - 0.08);
+    hatchCover.position.set(hatchMidX, localRoofY + 0.50, hz0 - 0.08);
     hatchCover.rotation.x = 0.24;
     const stayRod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 8), this.mats.steel);
-    stayRod.position.set(hx1 - 0.06, cabRoofY + 0.32, hz0 + 0.12);
+    stayRod.position.set(hx1 - 0.06, localRoofY + 0.32, hz0 + 0.12);
     stayRod.rotation.x = -0.52;
-    g.add(hatchCover, stayRod);
+    cabGrp.add(hatchCover, stayRod);
 
-    // 5. Visible Floor 2 Cab Interior directly beneath the open hatch so looking down shows the warm cab floor & brass medallion!
-    const cabWallH = cabRoofY - y2 - 0.04;
-    const cabWallMidY = y2 + cabWallH * 0.5;
+    const cabWallH = localRoofY - 0.04;
     for (const [wx, wz, ww, wd] of [
       [-103.51, -8.94, 2.32, 0.05],
       [-103.51, -6.30, 2.32, 0.05],
@@ -5335,20 +5410,40 @@ export class SteampunkPropSystem {
       [-102.36, -7.62, 0.05, 2.64],
     ]) {
       const cw = new THREE.Mesh(new THREE.BoxGeometry(ww, cabWallH, wd), this.mats.mahogany);
-      cw.position.set(wx, cabWallMidY, wz);
-      g.add(cw);
+      cw.position.set(wx, cabWallH * 0.5, wz);
+      cabGrp.add(cw);
     }
     const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(2.30, 0.04, 2.64), this.mats.oak);
-    cabFloor.position.set(-103.51, y2, -7.62);
+    cabFloor.position.set(-103.51, 0, -7.62);
     const cabMat = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.016, 2.16), this.mats.darkIron);
-    cabMat.position.set(-103.51, y2 + 0.032, -7.62);
+    cabMat.position.set(-103.51, 0.032, -7.62);
     const cabMedallion = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.016, 20), this.mats.brass);
-    cabMedallion.position.set(-103.71, y2 + 0.052, -7.39);
+    cabMedallion.position.set(-103.71, 0.052, -7.39);
     const cabHandrail = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.035, 0.035), this.mats.brass);
-    cabHandrail.position.set(-103.51, y2 + 0.96, -8.88);
-    g.add(cabFloor, cabMat, cabMedallion, cabHandrail);
+    cabHandrail.position.set(-103.51, 0.96, -8.88);
+    const lowerCabGlow = new THREE.PointLight('#ffe0a3', 2.05, 9.5, 1.4);
+    lowerCabGlow.position.set(-103.68, 2.65, -7.39);
+    cabGrp.add(cabFloor, cabMat, cabMedallion, cabHandrail, lowerCabGlow);
+
+    const syncCabElevation = () => {
+      const parkedFloor = this.getLiftFloor('porter_west');
+      const cabFloorY = this.building.getFloorY(parkedFloor, cx);
+      cabGrp.position.y = cabFloorY;
+      const crossTopY = cabFloorY + localRoofY + 0.16;
+      const cLen = Math.max(0.4, sheaveY - crossTopY);
+      const cMid = (sheaveY + crossTopY) * 0.5;
+      for (const cb of cables) {
+        cb.scale.y = cLen;
+        cb.position.y = cMid;
+      }
+      // Counterweight sits inversely in the shaft (high when cab is low on A, low when cab is high on 2!)
+      const dropFrom2 = (y3 - 4.40) - cabFloorY;
+      counterWeight.position.y = (y3 - 6.80) + dropFrom2 * 0.72;
+    };
+    syncCabElevation();
 
     animators.push((t) => {
+      syncCabElevation();
       sheaveWheel.rotation.x = Math.sin(t * 0.7) * 0.05;
     });
 
@@ -5358,7 +5453,8 @@ export class SteampunkPropSystem {
       z: -6.35,
       radius: 2.35,
       isShaftDrop: true,
-      label: 'Drop Through Cab Roof Escape Hatch (Floor 2 Lift)',
+      label: 'Drop Through Cab Roof Escape Hatch',
+      getDynamicLabel: () => `Drop Down Shaft Into Lift Cab (Parked at Floor ${this.getLiftFloor('porter_west')})`,
       action: (sound, game) => {
         if (game?.dropDown380ElevatorShaft) {
           game.dropDown380ElevatorShaft();

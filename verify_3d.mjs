@@ -403,9 +403,16 @@ if (pwLift.stops.some((s) => s.floor === '3')) {
   throw new Error('Porter West Lift should not stop on Floor 3!');
 }
 const f3ShaftProps = props.buildFloorProps('3');
-if (!f3ShaftProps.interactables.some((it) => it.isShaftDrop)) {
+const shaftDropItem = f3ShaftProps.interactables.find((it) => it.isShaftDrop);
+if (!shaftDropItem) {
   throw new Error('Missing Room 380 cab roof escape hatch drop interactable on Floor 3!');
 }
+props.setLiftFloor('porter_west', 'A');
+if (!shaftDropItem.getDynamicLabel().includes('Floor A')) {
+  throw new Error('Room 380 shaft drop failed to track saved Porter West Lift position at Floor A!');
+}
+for (const fn of f3ShaftProps.animators) fn(1.0, 0.016, 1.0);
+props.setLiftFloor('porter_west', '2');
 
 console.log(`ALL 3D CHECKS PASSED: ${totalPropMeshes} meshes, ${washroomSinkBanks} restroom banks, ${maintInteractables} maintenance bays, ${chalkDustMeshes} chalk spills, Bessemer 225C & W3VC 446G/H Minigames verified!`);
 process.exit(0);

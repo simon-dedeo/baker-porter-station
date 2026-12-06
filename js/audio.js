@@ -3168,31 +3168,34 @@ export class SoundEngine {
     osc.stop(t0 + 0.24);
   }
 
-  playCabHatchDrop() {
+  playCabHatchDrop(fallSec = 0.44) {
     if (!this.ctx || this.muted) return;
     const ctx = this.ctx;
     const t0 = ctx.currentTime + 0.01;
+    const dur = Math.max(0.32, Math.min(1.6, Number(fallSec) || 0.44));
     const buf = this.sharedNoiseBuf || this._makeNoiseBuffer(2);
 
-    // 1. Brief shaft-air whoosh during drop
+    // 1. Shaft-air whoosh scaled to actual 1-, 2-, or 3-story drop duration!
     const whoosh = ctx.createBufferSource();
     whoosh.buffer = buf;
+    whoosh.loop = true;
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(320, t0);
-    bp.frequency.exponentialRampToValueAtTime(640, t0 + 0.36);
+    bp.frequency.setValueAtTime(280, t0);
+    bp.frequency.exponentialRampToValueAtTime(760, t0 + dur * 0.88);
     bp.Q.value = 1.2;
     const wg = ctx.createGain();
     wg.gain.setValueAtTime(0.001, t0);
-    wg.gain.linearRampToValueAtTime(0.055, t0 + 0.22);
-    wg.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.44);
+    wg.gain.linearRampToValueAtTime(0.065, t0 + dur * 0.65);
+    wg.gain.exponentialRampToValueAtTime(0.0008, t0 + dur + 0.04);
     whoosh.connect(bp);
     bp.connect(wg);
     wg.connect(this.master);
-    whoosh.start(t0, 0.1, 0.46);
+    whoosh.start(t0, 0.1);
+    whoosh.stop(t0 + dur + 0.06);
 
-    // 2. Cushioned oak-and-brass elevator cab floor landing thud + spring suspension creak at +0.44s
-    const tLand = t0 + 0.44;
+    // 2. Cushioned oak-and-brass elevator cab floor landing thud + spring suspension creak
+    const tLand = t0 + dur;
     const thud = ctx.createOscillator();
     const tg = ctx.createGain();
     thud.type = 'sine';
@@ -3216,5 +3219,26 @@ export class SoundEngine {
     cg.connect(this.master);
     creak.start(tLand + 0.03);
     creak.stop(tLand + 0.26);
+  }
+
+  playLiftCallTravel(travelSec = 0.9) {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01;
+    const dur = Math.max(0.4, Math.min(2.4, Number(travelSec) || 0.9));
+
+    const hum = ctx.createOscillator();
+    const hg = ctx.createGain();
+    hum.type = 'triangle';
+    hum.frequency.setValueAtTime(92, t0);
+    hum.frequency.linearRampToValueAtTime(128, t0 + dur * 0.5);
+    hum.frequency.linearRampToValueAtTime(104, t0 + dur);
+    hg.gain.setValueAtTime(0.001, t0);
+    hg.gain.linearRampToValueAtTime(0.045, t0 + 0.12);
+    hg.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    hum.connect(hg);
+    hg.connect(this.master);
+    hum.start(t0);
+    hum.stop(t0 + dur + 0.02);
   }
 }

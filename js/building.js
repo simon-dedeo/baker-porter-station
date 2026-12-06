@@ -1163,9 +1163,16 @@ export class BuildingEngine {
         // Floor 2 (275) stops at x = 139.672 and keeps 100% of its y2 + 4.20m ceiling!
         const { outside: keptCeil } = splitGeoByXZBox(ceilGeo, 135.33, 160.0, -5.69, 1.77);
         if (keptCeil) addGeo(this._pickCeilingMat(room), keptCeil);
-      } else if (floorId === '2' && room.id === '279') {
-        // Open emergency roof access hatch in the Floor 2 Porter West Lift cab ceiling (one-way drop from 380 overhead!)
-        const { outside: keptCabCeil } = splitGeoByXZBox(ceilGeo, -104.18, -103.24, -7.86, -6.92);
+      } else if (
+        (floorId === '2' && room.id === '279') ||
+        (floorId === '1' && room.id === '175') ||
+        (floorId === 'A' && room.id === 'A49')
+      ) {
+        // Open emergency roof access hatch in the Porter West Lift cab ceiling on all 3 stops (A, 1, 2)
+        // so dropping down Floor 3 Room 380 lands through the hatch on whichever floor the cab is parked!
+        const hx = room.id === '175' ? -103.56 : (room.id === 'A49' ? -103.66 : -103.71);
+        const hz = room.id === '175' ? -7.34 : -7.39;
+        const { outside: keptCabCeil } = splitGeoByXZBox(ceilGeo, hx - 0.47, hx + 0.47, hz - 0.47, hz + 0.47);
         if (keptCabCeil) addGeo(this._pickCeilingMat(room), keptCabCeil);
       } else {
         addGeo(this._pickCeilingMat(room), ceilGeo);
@@ -2103,7 +2110,10 @@ export class BuildingEngine {
                     x: tx,
                     y: my,
                     z: tz,
+                    dx,
+                    dz,
                     isElevator: isElevatorDoor,
+                    liftId: null,
                     forceClosedUntil: 0,
                     openAmount: 0,
                     targetOpen: 0,
