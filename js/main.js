@@ -1339,20 +1339,24 @@ class BakerPorterGame {
       this._interact();
     });
 
-    // EVA Pod 4 Flight Helm UI Buttons
-    document.getElementById('eva-btn-claws')?.addEventListener('click', () => {
+    // EVA Pod 4 Flight Helm UI Buttons (blur immediately so Space/keys always control flight!)
+    document.getElementById('eva-btn-claws')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       this.sound.init();
       this._triggerEvaPodClaws();
     });
-    document.getElementById('eva-btn-lamps')?.addEventListener('click', () => {
+    document.getElementById('eva-btn-lamps')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       this.sound.init();
       this._toggleEvaPodHeadlamps();
     });
-    document.getElementById('eva-btn-home')?.addEventListener('click', () => {
+    document.getElementById('eva-btn-home')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       this.sound.init();
       this._toggleEvaPodAutopilot();
     });
-    document.getElementById('eva-btn-dock')?.addEventListener('click', () => {
+    document.getElementById('eva-btn-dock')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       this.sound.init();
       this.dockAndExitEvaPod();
     });
@@ -1579,14 +1583,13 @@ class BakerPorterGame {
     const st = this.props.evaPodState;
 
     if (this.podFlight.active) {
-      // Ignore our own flight pose echoes
-      if (msg.status === 1 && (msg.pilotId === this.selfGhostId || this.selfGhostId === 0)) {
-        return;
-      }
       // Rare simultaneous launch contention: another visitor claimed Pod 4 first!
       if (msg.status === 1 && msg.pilotId !== 0 && this.selfGhostId !== 0 && msg.pilotId !== this.selfGhostId) {
         this._abortLocalPodFlightToRoof();
         this.showToast('Another visitor launched EVA Pod 4 moments before you!');
+      } else {
+        // Ignore our own pose echoes & any stale pre-launch docked/homing packets while piloting!
+        return;
       }
     }
 
@@ -1650,13 +1653,21 @@ class BakerPorterGame {
     }
     this.closeObjectInspect(true);
     this._closeModals();
+    // Request pointer lock synchronously inside the user gesture (before any await) so Safari/Chrome
+    // immediately keep mouse-look + WASD pod steering active without needing an extra canvas click!
+    if (!this.isTouch) this._tryPointerLock();
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
 
     // Ensure all 8 exterior hull floors & 3D exterior wall colliders are ready before undocking!
-    try {
-      await Promise.all(['C', 'B', 'B.5', 'A', '1', '2', '3', '4'].map((f) => this.ensureFloorLoaded(f)));
-      this._allFloorsLoadedForHull = true;
-      this.building._ensureEvaPodColliderCache();
-    } catch (_) {}
+    if (!this._allFloorsLoadedForHull) {
+      try {
+        await Promise.all(['C', 'B', 'B.5', 'A', '1', '2', '3', '4'].map((f) => this.ensureFloorLoaded(f)));
+        this._allFloorsLoadedForHull = true;
+      } catch (_) {}
+    }
+    this.building._ensureEvaPodColliderCache();
 
     if (this.props.evaPodState.status !== 0) return;
 
@@ -1693,7 +1704,6 @@ class BakerPorterGame {
     if (this.activeBuilding) this.activeBuilding.group.visible = false;
     if (this.activeProps) this.activeProps.group.visible = false;
     this._syncExteriorHull();
-    this._syncEvaExteriorProps(st.y, st.x);
 
     if (this.shadows) {
       this.shadows.sendPodUndock(this.travelerName);
@@ -1705,11 +1715,10 @@ class BakerPorterGame {
     document.getElementById('eva-btn-lamps')?.classList.add('active');
     document.getElementById('eva-btn-home')?.classList.remove('active');
     document.getElementById('minimap-wrap')?.classList.add('hidden');
-    if (!this.isTouch) this._tryPointerLock();
     this._updateRoomHUD(true);
     this._updateAtmosphere(0, true);
     this.telemetry.send('pod_undock_local', { floor: '3' });
-    this.showToast('EVA Pod 4 detached! Fly around Baker–Porter Hall (WASD + Space/Z + Mouse). Return to Pod Bay 4 (or press [H]) and press [E] to dock.');
+    this.showToast('EVA Pod 4 detached! Steer with Mouse + WASD, Space/Z for Up/Down. Return to Pod Bay 4 (or press [H]) and press [E] to dock.');
   }
 
   dockAndExitEvaPod(force = false) {
@@ -1808,10 +1817,14 @@ class BakerPorterGame {
       }
     }
 
+    let builtUncachedThisFrame = false;
     for (const fid of want) {
       if (!this._evaVisiblePropFloors.has(fid)) {
         const flObj = this.world?.floors?.find((f) => f.id === fid);
         if (!flObj || !flObj.rooms) continue;
+        const alreadyBuilt = this.props.builtFloors.has(fid);
+        if (!alreadyBuilt && builtUncachedThisFrame) continue;
+        if (!alreadyBuilt) builtUncachedThisFrame = true;
         const built = this.props.buildFloorProps(fid);
         if (built?.group) {
           built.group.visible = true;
@@ -4250,6 +4263,14 @@ class BakerPorterGame {
     this._updateSpatialAudio(dt, moved);
 
     // Camera transform with subtle gentle walking head-bob, EVA Pod 4 6-DOF cockpit helm, or Close-Up Inspection!
+    if (this.started && !this.inspectState.active && !this.inspectState.closing) {
+      const wantNear = (this._on380CabRoof || this.podFlight.active) ? 0.10 : 0.28;
+      if (Math.abs(this.camera.near - wantNear) > 0.01) {
+        this.camera.near = wantNear;
+        this.camera.updateProjectionMatrix();
+      }
+    }
+
     if (!this.started) {
       this.camera.position.copy(this.pos);
       this.camera.rotation.y = this.yaw + Math.sin(t * 0.28) * 0.14;
@@ -4271,12 +4292,6 @@ class BakerPorterGame {
       const walkY = this.pos.y + bobY;
       const walkZ = this.pos.z;
       const st = this.inspectState;
-
-      const wantNear = (this._on380CabRoof || this.podFlight.active) ? 0.10 : 0.28;
-      if (!st.active && !st.closing && Math.abs(this.camera.near - wantNear) > 0.01) {
-        this.camera.near = wantNear;
-        this.camera.updateProjectionMatrix();
-      }
 
       if (st.active || st.closing) {
         const targetBlend = st.active ? 1.0 : 0.0;
