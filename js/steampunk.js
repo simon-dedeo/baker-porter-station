@@ -443,6 +443,17 @@ export class SteampunkPropSystem {
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
       }),
+      oilStain: new THREE.MeshStandardMaterial({
+        color: '#1b1916',
+        transparent: true,
+        opacity: 0.52,
+        roughness: 0.28,
+        metalness: 0.22,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
       projBeam: new THREE.MeshBasicMaterial({ color: '#ffe09c', transparent: true, opacity: 0.11, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       plateMats: Object.fromEntries(
         Object.entries(textures.archivalPlates || {}).map(([k, tex]) => [
@@ -693,13 +704,24 @@ export class SteampunkPropSystem {
       }
 
       const isAmenityRoom = room.spaceType === 'restroom' || room.spaceType === 'food';
-      if (room.spaceType === 'stairway' || room.spaceType === 'elevator' || room.spaceType === 'utility' || (!isAmenityRoom && room.areaSqFt < 85) || (isAmenityRoom && room.areaSqFt < 16)) continue;
+      const isMaintSpace =
+        room.spaceType === 'mechanical' ||
+        room.spaceType === 'utility' ||
+        room.spaceType === 'telecom';
+      if (
+        room.spaceType === 'stairway' ||
+        room.spaceType === 'elevator' ||
+        (!isAmenityRoom && !isMaintSpace && room.areaSqFt < 85) ||
+        ((isAmenityRoom || isMaintSpace) && room.areaSqFt < 16)
+      ) continue;
 
       if (room.spaceType === 'restroom') {
         this._decorateRestroomWalls(room, flObj, floorId, group, animators, interactables, yAt, rand);
+      } else if (isMaintSpace) {
+        this._decorateMechanicalSpace(room, flObj, floorId, reservedPts, group, animators, interactables, yAt, rand);
       }
 
-      const anchor = isAmenityRoom
+      const anchor = (isAmenityRoom || isMaintSpace)
         ? (this._bestRoomAnchor(room, 0.72, 1.15, floorId) || this._bestRoomAnchor(room, 0.42, 0.78, floorId))
         : (this._bestRoomAnchor(room, 0.96, 1.35, floorId) || this._bestRoomAnchor(room, 0.78, 1.15, floorId));
       if (!anchor) continue;
@@ -708,7 +730,7 @@ export class SteampunkPropSystem {
 
       // Keep spawn entrance and stair/lift landings clear for regular rooms
       if (floorId === '1' && Math.hypot(cx - this.world.spawn.x, cz - this.world.spawn.z) < 5.5) continue;
-      if (reservedPts.some(([rx, rz]) => Math.hypot(cx - rx, cz - rz) < (isAmenityRoom ? 2.4 : 4.2))) continue;
+      if (reservedPts.some(([rx, rz]) => Math.hypot(cx - rx, cz - rz) < ((isAmenityRoom || isMaintSpace) ? 2.3 : 4.2))) continue;
 
       const yaw = rand() * Math.PI * 2;
       const doorInfo = this._findFacingDoorInfo(floorId, room, flObj, cx, cz);
@@ -1034,9 +1056,14 @@ export class SteampunkPropSystem {
       return;
     }
 
+    if (room.spaceType === 'utility' || (room.spaceType === 'mechanical' && (room.areaSqFt < 95 || wallClear < 1.05))) {
+      this._buildMaintenanceClosetJunk(cx, cy, cz, doorYaw, wallClear < 0.95, group, interactables, rand);
+      return;
+    }
+
     // Departmental rooms with generous clearance (>= 1.32m) may feature a standalone screen (~60%) or projector (~40%),
     // always oriented toward the room's doorway (`doorYaw`) so the screen can be read right through the open door!
-    if (!isCompactRoom && rand() < 0.26) {
+    if (!isCompactRoom && room.spaceType !== 'mechanical' && room.spaceType !== 'telecom' && rand() < 0.26) {
       const tKey = this._deptTextKey(dept);
       const entry = this._drawUniqueQuote(tKey);
       if (entry) {
@@ -6843,6 +6870,463 @@ export class SteampunkPropSystem {
         );
       }
     }
+  }
+
+  /**
+   * Dense perimeter & interior industrial junk for all mechanical, utility, and telecom spaces:
+   *   - Slotted-steel spare-parts shelving racks, 55-gallon oil/coolant drums & hand pumps,
+   *     chained compressed-gas cylinders & pipe-vise workbenches, open knife-switch breaker cabinets,
+   *     skidded pump/HVAC duct pallets, custodial step-ladders & fluorescent-tube cartons,
+   *     stacked flanged steam pipes, and telecom cross-connect frames!
+   */
+  _decorateMechanicalSpace(room, flObj, floorId, reservedPts, group, animators, interactables, yAt, rand) {
+    if (!room.edges || room.edges.length === 0 || room.areaSqFt < 30) return;
+
+    const placedPts = [];
+    const doorPts = [];
+    for (const e of room.edges) {
+      if (!e.openings || e.len < 0.1) continue;
+      for (const op of e.openings) {
+        doorPts.push([
+          e.x1 + (e.x2 - e.x1) * op.t,
+          e.z1 + (e.z2 - e.z1) * op.t,
+        ]);
+      }
+    }
+
+    const isTelecom = room.spaceType === 'telecom' || String(room.dept || '').toLowerCase().includes('telecom');
+    const isUtility = room.spaceType === 'utility';
+    let baySlot = Math.floor(rand() * 8);
+
+    // 1. Perimeter wall racks, drums, breaker boxes, pipe stacks & workbenches along solid wall spans
+    for (const edge of room.edges) {
+      if (edge.len < 1.35) continue;
+      if (edge.neighbor != null && flObj && flObj.rooms[edge.neighbor]) {
+        const nb = flObj.rooms[edge.neighbor];
+        if ((nb.spaceType === 'corridor' || nb.spaceType === 'stairway') && (edge.openings || []).some((o) => o.kind !== 'door')) {
+          continue;
+        }
+      }
+      const dx = (edge.x2 - edge.x1) / edge.len;
+      const dz = (edge.z2 - edge.z1) / edge.len;
+      const inx = -edge.nx;
+      const inz = -edge.nz;
+      const faceYaw = Math.atan2(inx, inz);
+
+      const blocked = [];
+      for (const op of (edge.openings || [])) {
+        const half = Math.min(op.width * 0.5, edge.len * 0.48) + 0.95;
+        blocked.push([op.t * edge.len - half, op.t * edge.len + half]);
+      }
+      blocked.sort((a, b) => a[0] - b[0]);
+
+      const spans = [];
+      let cur = 0.30;
+      for (const [b0, b1] of blocked) {
+        if (b0 - cur >= 1.35) spans.push([cur, b0]);
+        if (b1 > cur) cur = b1;
+      }
+      if (edge.len - 0.30 - cur >= 1.35) spans.push([cur, edge.len - 0.30]);
+
+      for (const [s0, s1] of spans) {
+        const spanLen = s1 - s0;
+        const count = Math.max(1, Math.floor(spanLen / 4.2));
+        for (let k = 0; k < count; k++) {
+          const s = s0 + ((k + 0.5) / count) * spanLen;
+          const px = edge.x1 + dx * s + inx * 0.38;
+          const pz = edge.z1 + dz * s + inz * 0.38;
+          if (!this._pointInPoly(px, pz, room.polygon)) continue;
+          if (!this._pointInPoly(px + inx * 0.85, pz + inz * 0.85, room.polygon)) continue;
+          if (reservedPts.some(([rx, rz]) => Math.hypot(px - rx, pz - rz) < 2.25)) continue;
+          if (doorPts.some(([ox, oz]) => Math.hypot(px - ox, pz - oz) < 1.15)) continue;
+          if (placedPts.some(([qx, qz]) => Math.hypot(px - qx, pz - qz) < 2.15)) continue;
+
+          placedPts.push([px, pz]);
+          let bayKind = baySlot % 8;
+          baySlot++;
+          if (isTelecom && baySlot % 2 === 0) bayKind = 7;
+          else if (isUtility && baySlot % 2 === 0) bayKind = 5;
+
+          this._buildMaintenanceWallBay(px, yAt(px), pz, faceYaw, bayKind, group, interactables, rand);
+        }
+      }
+    }
+
+    // 2. Extra interior pallet / crate / drum islands inside cavernous mechanical halls (>= 380 sf: C1, B1/B1A/B1B, B50, A14, 455J)
+    if (room.areaSqFt >= 380) {
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const [vx, vz] of room.polygon) {
+        if (vx < minX) minX = vx;
+        if (vx > maxX) maxX = vx;
+        if (vz < minZ) minZ = vz;
+        if (vz > maxZ) maxZ = vz;
+      }
+      const targetIslands = Math.min(5, Math.floor(room.areaSqFt / 340));
+      let builtIslands = 0;
+      for (let att = 0; att < targetIslands * 9 && builtIslands < targetIslands; att++) {
+        const ix = minX + 1.4 + rand() * Math.max(0.5, (maxX - minX) - 2.8);
+        const iz = minZ + 1.4 + rand() * Math.max(0.5, (maxZ - minZ) - 2.8);
+        const pad = 1.15;
+        if (
+          !this._pointInPoly(ix, iz, room.polygon) ||
+          !this._pointInPoly(ix - pad, iz, room.polygon) ||
+          !this._pointInPoly(ix + pad, iz, room.polygon) ||
+          !this._pointInPoly(ix, iz - pad, room.polygon) ||
+          !this._pointInPoly(ix, iz + pad, room.polygon)
+        ) continue;
+        if (reservedPts.some(([rx, rz]) => Math.hypot(ix - rx, iz - rz) < 2.85)) continue;
+        if (doorPts.some(([ox, oz]) => Math.hypot(ix - ox, iz - oz) < 1.95)) continue;
+        if (placedPts.some(([qx, qz]) => Math.hypot(ix - qx, iz - qz) < 3.10)) continue;
+
+        placedPts.push([ix, iz]);
+        const iyaw = rand() * Math.PI * 2;
+        this._buildMaintenanceWallBay(ix, yAt(ix), iz, iyaw, (att % 2 === 0 ? 4 : 1), group, interactables, rand);
+        builtIslands++;
+      }
+    }
+  }
+
+  _buildMaintenanceWallBay(x, y, z, yaw, bayKind, group, interactables, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    if (bayKind === 0) {
+      // Bay 0: 4-tier slotted-steel industrial shelving rack crammed with spare valves, boxes, copper coils & carboys
+      const rw = 1.14, rh = 1.84, rd = 0.42;
+      for (const sx of [-rw * 0.48, rw * 0.48]) {
+        for (const sz of [-rd * 0.46, rd * 0.46]) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.036, rh, 0.036), this.mats.darkIron);
+          post.position.set(sx, rh * 0.5, sz - 0.10);
+          g.add(post);
+        }
+      }
+      for (const sy of [0.16, 0.68, 1.22, 1.76]) {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.028, rd), this.mats.darkIron);
+        shelf.position.set(0, sy, -0.10);
+        g.add(shelf);
+      }
+      // Spare parts clutter across the 4 shelves
+      const boxA = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.30), this.mats.cardboard);
+      boxA.position.set(-0.28, 0.30, -0.10);
+      boxA.rotation.y = 0.14;
+      const boxB = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.28), this.mats.crateWood);
+      boxB.position.set(0.24, 0.81, -0.09);
+      boxB.rotation.y = -0.18;
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.022, 7, 14), this.mats.copper);
+      coil.rotation.x = Math.PI * 0.5;
+      coil.position.set(0.24, 0.20, -0.08);
+      const can1 = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.22, 9), this.mats.suitAccent);
+      can1.position.set(-0.26, 0.81, -0.10);
+      const can2 = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.19, 9), this.mats.mercury);
+      can2.position.set(-0.08, 0.79, -0.06);
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.28, 9), this.mats.amberFlask);
+      jar.position.set(-0.18, 1.38, -0.10);
+      const gear = new THREE.Mesh(this.geos.gearSmall, this.mats.brass);
+      gear.rotation.x = Math.PI * 0.5;
+      gear.position.set(0.26, 1.27, -0.08);
+      const topBox = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.26, 0.30), this.mats.cardboard);
+      topBox.position.set(0.06, 1.90, -0.10);
+      topBox.rotation.z = 0.08;
+      g.add(boxA, boxB, coil, can1, can2, jar, gear, topBox);
+
+      // Spilled bin of brass fittings on the floor in front of the rack
+      for (let f = 0; f < 6; f++) {
+        const fit = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.048, 6), f % 2 ? this.mats.brass : this.mats.copper);
+        fit.rotation.z = Math.PI * 0.5;
+        fit.rotation.y = rand() * Math.PI * 2;
+        fit.position.set(-0.25 + rand() * 0.55, 0.024, 0.18 + rand() * 0.24);
+        g.add(fit);
+      }
+    } else if (bayKind === 1) {
+      // Bay 1: Pair of 55-gallon oil/coolant drums (one upright with rotary transfer pump, one on its side) + oil stain
+      const stain = new THREE.Mesh(new THREE.CircleGeometry(0.52, 14), this.mats.oilStain);
+      stain.rotation.x = -Math.PI * 0.5;
+      stain.position.set(0.06, 0.022, 0.08);
+      g.add(stain);
+
+      const drum1 = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.86, 14), this.mats.darkIron);
+      drum1.position.set(-0.30, 0.43, -0.04);
+      g.add(drum1);
+      for (const ry of [0.28, 0.58]) {
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(0.275, 0.014, 6, 16), this.mats.brass);
+        rib.rotation.x = Math.PI * 0.5;
+        rib.position.set(-0.30, ry, -0.04);
+        g.add(rib);
+      }
+      // Hand-crank rotary drum pump & curved spout
+      const pumpPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.52, 7), this.mats.copper);
+      pumpPipe.position.set(-0.22, 1.10, -0.04);
+      const pumpBody = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.045, 10), this.mats.suitAccent);
+      pumpBody.rotation.z = Math.PI * 0.5;
+      pumpBody.position.set(-0.22, 1.24, -0.04);
+      g.add(pumpPipe, pumpBody);
+
+      // Second 55-gallon drum lying horizontally on wooden chocks + red metal Mechanic's tool chest
+      const drum2 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.84, 14), this.mats.copper);
+      drum2.rotation.z = Math.PI * 0.5;
+      drum2.rotation.y = 0.22;
+      drum2.position.set(0.32, 0.27, 0.02);
+      const toolBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.22), this.mats.suitAccent);
+      toolBox.position.set(0.18, 0.11, 0.36);
+      toolBox.rotation.y = -0.35;
+      g.add(drum2, toolBox);
+    } else if (bayKind === 2) {
+      // Bay 2: Pipefitter's scarred oak workbench + cast-iron pipe vise + chained compressed-gas cylinders
+      const benchTop = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.065, 0.50), this.mats.oak);
+      benchTop.position.set(-0.14, 0.82, -0.06);
+      g.add(benchTop);
+      for (const sx of [-0.60, 0.32]) {
+        for (const sz of [-0.26, 0.14]) {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.80, 0.055), this.mats.darkIron);
+          leg.position.set(sx, 0.40, sz);
+          g.add(leg);
+        }
+      }
+      // Yoke pipe vise clamping a length of iron pipe + heavy wrench
+      const vise = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.14), this.mats.suitAccent);
+      vise.position.set(0.24, 0.96, 0.10);
+      const clampedPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.92, 8), this.mats.darkIron);
+      clampedPipe.rotation.z = Math.PI * 0.5;
+      clampedPipe.position.set(0.08, 0.96, 0.10);
+      g.add(vise, clampedPipe);
+
+      // Pair of tall compressed-gas welding cylinders beside the bench
+      for (let c = 0; c < 2; c++) {
+        const h = c === 0 ? 1.36 : 1.18;
+        const cyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.105, 0.105, h - 0.12, 12),
+          c === 0 ? this.mats.darkIron : this.mats.copper
+        );
+        cyl.position.set(0.54 + c * 0.23, (h - 0.12) * 0.5, -0.08 + c * 0.05);
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), c === 0 ? this.mats.darkIron : this.mats.copper);
+        dome.position.set(0.54 + c * 0.23, h - 0.12, -0.08 + c * 0.05);
+        const reg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.11, 8), this.mats.brass);
+        reg.position.set(0.54 + c * 0.23, h + 0.01, -0.08 + c * 0.05);
+        g.add(cyl, dome, reg);
+      }
+    } else if (bayKind === 3) {
+      // Bay 3: Open dead electrical knife-switch / breaker cabinets + wooden cable spools & armored conduit loops
+      const cab1 = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.84, 0.16), this.mats.darkIron);
+      cab1.position.set(-0.26, 1.46, -0.22);
+      const openDoor = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.80, 0.020), this.mats.darkIron);
+      openDoor.position.set(-0.46, 1.46, 0.02);
+      openDoor.rotation.y = -1.05;
+      g.add(cab1, openDoor);
+
+      // Exposed copper busbars inside open breaker box
+      for (let b = 0; b < 3; b++) {
+        const bus = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.58, 0.022), this.mats.copper);
+        bus.position.set(-0.36 + b * 0.10, 1.46, -0.13);
+        g.add(bus);
+      }
+      const cab2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.14), this.mats.darkIron);
+      cab2.position.set(0.32, 1.54, -0.22);
+      g.add(cab2);
+
+      // Wooden cable drum + coiled BX conduit on the floor
+      for (const fy of [-0.14, 0.14]) {
+        const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.028, 12), this.mats.crateWood);
+        flange.rotation.z = Math.PI * 0.5;
+        flange.rotation.y = 0.4;
+        flange.position.set(0.08 + Math.cos(0.4) * fy, 0.28, 0.06 - Math.sin(0.4) * fy);
+        g.add(flange);
+      }
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.25, 10), this.mats.copper);
+      core.rotation.z = Math.PI * 0.5;
+      core.rotation.y = 0.4;
+      core.position.set(0.08, 0.28, 0.06);
+      g.add(core);
+    } else if (bayKind === 4) {
+      // Bay 4: Skidded wooden pallet carrying a torn-down cast-iron volute pump, copper motor stator & sheet-metal HVAC ducting
+      const pallet = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.11, 0.78), this.mats.crateWood);
+      pallet.position.set(0, 0.055, 0.04);
+      g.add(pallet);
+
+      // Torn-down centrifugal pump volute + motor housing + detached brass impeller
+      const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.42, 12), this.mats.darkIron);
+      motor.rotation.z = Math.PI * 0.5;
+      motor.position.set(-0.20, 0.30, -0.04);
+      const volute = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.075, 8, 14), this.mats.copper);
+      volute.position.set(0.10, 0.31, -0.04);
+      const impeller = new THREE.Mesh(this.geos.gearMed, this.mats.brass);
+      impeller.rotation.x = Math.PI * 0.5;
+      impeller.position.set(0.28, 0.15, 0.20);
+      g.add(motor, volute, impeller);
+
+      // Galvanized sheet-metal HVAC duct section stacked askew beside pallet
+      const duct = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.64), this.mats.mercury);
+      duct.position.set(0.32, 0.29, -0.06);
+      duct.rotation.set(0.06, 0.28, 0.12);
+      const ductHole = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.30, 0.66), this.mats.darkIron);
+      ductHole.position.set(0.32, 0.29, -0.06);
+      ductHole.rotation.set(0.06, 0.28, 0.12);
+      g.add(duct, ductHole);
+    } else if (bayKind === 5) {
+      // Bay 5: Custodial & grounds stockpile — folded wooden step-ladder, spare fluorescent tubes carton, sacks & push-broom
+      for (const lx of [-0.18, 0.18]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.036, 1.72, 0.065), this.mats.oak);
+        rail.position.set(-0.34 + lx, 0.84, -0.14);
+        rail.rotation.x = 0.15;
+        g.add(rail);
+      }
+      for (let r = 0; r < 5; r++) {
+        const rung = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.025, 0.055), this.mats.oak);
+        rung.position.set(-0.34, 0.28 + r * 0.30, -0.04 - r * 0.045);
+        rung.rotation.x = 0.15;
+        g.add(rung);
+      }
+      // Carton of spare glass fluorescent tubes + burlap/canvas supply sacks + wide push-broom
+      const tubeBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.68, 0.22), this.mats.cardboard);
+      tubeBox.position.set(0.18, 0.34, -0.06);
+      tubeBox.rotation.z = -0.08;
+      g.add(tubeBox);
+      for (let t = 0; t < 4; t++) {
+        const fTube = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.08, 7), this.mats.glassTube);
+        fTube.position.set(0.14 + (t % 2) * 0.07, 0.58, -0.09 + Math.floor(t / 2) * 0.07);
+        fTube.rotation.z = -0.08;
+        g.add(fTube);
+      }
+      const sack = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), this.mats.suitCanvas);
+      sack.scale.set(1.15, 0.68, 0.92);
+      sack.position.set(0.38, 0.14, 0.18);
+      const broomStick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.42, 7), this.mats.oak);
+      broomStick.position.set(0.46, 0.70, -0.12);
+      broomStick.rotation.set(0.18, 0, 0.10);
+      const broomHead = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.075, 0.095), this.mats.mahogany);
+      broomHead.position.set(0.39, 0.042, 0.02);
+      broomHead.rotation.y = 0.35;
+      g.add(sack, broomStick, broomHead);
+    } else if (bayKind === 6) {
+      // Bay 6: Wall-mounted spare pipe rack + insulated steam manifold + red/brass gate-valve wheels
+      for (const bx of [-0.46, 0.46]) {
+        const stanchion = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.65, 0.045), this.mats.darkIron);
+        stanchion.position.set(bx, 0.82, -0.22);
+        g.add(stanchion);
+        for (const by of [0.48, 0.96, 1.44]) {
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.28), this.mats.darkIron);
+          arm.position.set(bx, by, -0.10);
+          g.add(arm);
+        }
+      }
+      for (const [py, pMat, pRad] of [[0.52, this.mats.darkIron, 0.038], [1.00, this.mats.copper, 0.028], [1.48, this.mats.suitCanvas, 0.046]]) {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(pRad, pRad, 1.32, 9), pMat);
+        pipe.rotation.z = Math.PI * 0.5;
+        pipe.position.set(0, py, -0.06);
+        g.add(pipe);
+      }
+      for (let w = 0; w < 2; w++) {
+        const wh = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.016, 7, 14), w === 0 ? this.mats.suitAccent : this.mats.brass);
+        wh.rotation.x = Math.PI * 0.46;
+        wh.position.set(-0.22 + w * 0.44, 0.032 + w * 0.015, 0.18);
+        g.add(wh);
+      }
+    } else {
+      // Bay 7: Telecom / relay cross-connect rack + tangled patch bundles, discarded chassis & schematic sheets
+      for (const sx of [-0.36, 0.36]) {
+        const upright = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.92, 0.12), this.mats.darkIron);
+        upright.position.set(sx, 0.96, -0.12);
+        g.add(upright);
+      }
+      for (let p = 0; p < 5; p++) {
+        const panel = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 0.22, 0.16),
+          p % 2 === 0 ? this.mats.darkIron : this.mats.brass
+        );
+        panel.position.set(0, 0.42 + p * 0.32, -0.12);
+        g.add(panel);
+      }
+      // Tangled patch cable loops + discarded oscilloscope/terminal chassis on floor
+      for (let c = 0; c < 3; c++) {
+        const loop = new THREE.Mesh(
+          new THREE.TorusGeometry(0.14 + c * 0.03, 0.011, 6, 14, Math.PI * 1.25),
+          c === 0 ? this.mats.copper : (c === 1 ? this.mats.suitAccent : this.mats.blueprint)
+        );
+        loop.position.set(-0.18 + c * 0.18, 0.95 - c * 0.14, 0.02);
+        loop.rotation.z = Math.PI * 0.85;
+        g.add(loop);
+      }
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.36), this.mats.suitCanvas);
+      chassis.position.set(0.18, 0.13, 0.22);
+      chassis.rotation.y = -0.32;
+      g.add(chassis);
+      for (let s = 0; s < 3; s++) {
+        const sh = new THREE.Mesh(this.setpieces._sheetGeo, this.mats.parchment);
+        sh.rotation.x = -Math.PI * 0.5;
+        sh.rotation.z = rand() * Math.PI * 2;
+        sh.position.set(-0.34 + rand() * 0.68, 0.023 + s * 0.002, 0.14 + rand() * 0.28);
+        g.add(sh);
+      }
+    }
+
+    if (rand() < 0.35) {
+      interactables.push({
+        x,
+        y: y + 0.95,
+        z,
+        radius: 2.25,
+        inspectObj: g,
+        label: 'Inspect Maintenance Stockpile',
+        action: (sound) => {
+          sound.playLeverClunk();
+          const msgs = [
+            'Slotted-steel FMS shelving crammed with spare bronze gate valves, gaskets, copper coils, and 1960s boiler tags.',
+            '55-gallon steam-cylinder oil drums, rotary hand pump, and a pipefitter’s toolbox coated in cold mineral grease.',
+            'De-energized knife-switch distribution box, armored BX conduit spools, and spare steam-trap assemblies.',
+          ];
+          return msgs[bayKind % msgs.length];
+        },
+      });
+    }
+
+    group.add(g);
+  }
+
+  _buildMaintenanceClosetJunk(x, y, z, yaw, compact, group, interactables, rand) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Stacked supply crates, galvanized bucket, coiled copper tubing, red tool chest & spare valves
+    const crate = new THREE.Mesh(
+      new THREE.BoxGeometry(compact ? 0.52 : 0.68, 0.44, compact ? 0.40 : 0.48),
+      this.mats.crateWood
+    );
+    crate.position.set(compact ? 0 : -0.14, 0.22, -0.06);
+    g.add(crate);
+
+    const toolChest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.20, 0.22), this.mats.suitAccent);
+    toolChest.position.set(compact ? 0.02 : -0.12, 0.54, -0.04);
+    toolChest.rotation.y = 0.24;
+    g.add(toolChest);
+
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 7, 14), this.mats.copper);
+    coil.rotation.x = Math.PI * 0.5;
+    coil.position.set(compact ? 0.12 : 0.32, 0.026, 0.18);
+    g.add(coil);
+
+    if (!compact) {
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.68, 12), this.mats.darkIron);
+      drum.position.set(0.36, 0.34, -0.10);
+      const stain = new THREE.Mesh(new THREE.CircleGeometry(0.36, 12), this.mats.oilStain);
+      stain.rotation.x = -Math.PI * 0.5;
+      stain.position.set(0.18, 0.022, 0.06);
+      g.add(drum, stain);
+    }
+
+    interactables.push({
+      x,
+      y: y + 0.65,
+      z,
+      radius: 2.1,
+      inspectObj: g,
+      label: 'Inspect Utility Closet Supplies',
+      action: (sound) => {
+        sound.playLeverClunk();
+        return 'Facilities maintenance crate, machinist’s red tool chest, and coiled copper steam-line tubing.';
+      },
+    });
+    group.add(g);
   }
 
   _pointInPoly(x, z, pts) {
