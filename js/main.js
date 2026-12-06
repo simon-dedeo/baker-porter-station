@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=86';
 import { createSolarSystem } from './solarSystem.js?v=82';
-import { BuildingEngine } from './building.js?v=93';
+import { BuildingEngine } from './building.js?v=94';
 import { SteampunkPropSystem } from './steampunk.js?v=93';
 import { SoundEngine } from './audio.js?v=92';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
@@ -402,7 +402,7 @@ class BakerPorterGame {
     const statusEl = document.getElementById('loading-status');
     const enterBtn = document.getElementById('enter-btn');
     try {
-      const resp = await fetch('data/meta.json?v=93');
+      const resp = await fetch('data/meta.json?v=94');
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       this.world = await resp.json();
 
@@ -495,7 +495,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=93`)
+      const p = fetch(`data/floor_${floorId}.json?v=94`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();

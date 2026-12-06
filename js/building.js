@@ -1280,9 +1280,16 @@ export class BuildingEngine {
 
           const isWindowlessExtRoom = room.spaceType === 'elevator' || room.spaceType === 'restroom';
           if (len >= 1.35 && !isWindowlessExtRoom) {
-            // Divide into tall dramatic viewport bays (2.1m - 2.6m wide!)
-            const bayCount = Math.max(1, Math.floor((len - 0.35) / 2.25));
+            // Narrow single centered portico bay for 160D & 161G outdoor Baker East Portico recess walls (matching BP-1-ESIM-Base.pdf!)
+            const isEastPorticoSideBay1 =
+              floorId === '1' &&
+              x1 > 155.4 &&
+              x2 > 155.4 &&
+              Math.abs(z1 - z2) < 0.15 &&
+              Math.abs(eMidZ) < 7.5;
+            const bayCount = isEastPorticoSideBay1 ? 1 : Math.max(1, Math.floor((len - 0.35) / 2.25));
             const baySpan = (len - 0.4) / bayCount;
+            const bayPad = isEastPorticoSideBay1 ? Math.max(0.14, (len - 0.4 - 1.24) * 0.5) : 0.14;
             const sillH = isBakerEntrancePortal ? 0.25 : 0.72;
             const winTop = Math.min(roomH - 0.32, isBakerEntrancePortal ? 3.55 : (room.is219Suite ? 5.6 : 3.38));
 
@@ -1316,8 +1323,8 @@ export class BuildingEngine {
 
             let cursor = 0;
             for (let b = 0; b < bayCount; b++) {
-              const winStart = 0.2 + b * baySpan + 0.14;
-              const winEnd = 0.2 + (b + 1) * baySpan - 0.14;
+              const winStart = 0.2 + b * baySpan + bayPad;
+              const winEnd = 0.2 + (b + 1) * baySpan - bayPad;
               const t0 = cursor / len;
               const t1 = winStart / len;
               const t2 = winEnd / len;
@@ -2904,8 +2911,15 @@ export class BuildingEngine {
         const ox2 = x2 + outNx * 0.03, oz2 = z2 + outNz * 0.03;
 
         if (len >= 1.45 && !isWindowlessShellRoom) {
-          const bayCount = Math.max(1, Math.floor((len - 0.35) / 2.25));
+          const isEastPorticoSideBay1 =
+            floorId === '1' &&
+            x1 > 155.4 &&
+            x2 > 155.4 &&
+            Math.abs(z1 - z2) < 0.15 &&
+            Math.abs(eMidZ) < 7.5;
+          const bayCount = isEastPorticoSideBay1 ? 1 : Math.max(1, Math.floor((len - 0.35) / 2.25));
           const baySpan = (len - 0.4) / bayCount;
+          const bayPad = isEastPorticoSideBay1 ? Math.max(0.14, (len - 0.4 - 1.24) * 0.5) : 0.14;
           const sillH = 0.72;
           const winTop = room.is219Suite ? 5.6 : 3.38;
 
@@ -2934,8 +2948,8 @@ export class BuildingEngine {
 
           let cursor = 0;
           for (let b = 0; b < bayCount; b++) {
-            const winStart = 0.2 + b * baySpan + 0.14;
-            const winEnd = 0.2 + (b + 1) * baySpan - 0.14;
+            const winStart = 0.2 + b * baySpan + bayPad;
+            const winEnd = 0.2 + (b + 1) * baySpan - bayPad;
             const t0 = cursor / len;
             const t1 = winStart / len;
             const t2 = winEnd / len;
@@ -3721,6 +3735,66 @@ export class BuildingEngine {
       'windowGlass',
       makeSlopedQuad(xPortal + 0.03, pZMid - pHalfW, yEast1, yEast1 + pSpringH, xPortal + 0.03, pZMid + pHalfW, yEast1, yEast1 + pSpringH, -1, 0, 1, 1)
     );
+    // Outward (+X) Hornbostel Brick & Limestone Portico Facade + Granite Portico Terrace & Steps
+    // so looking out Room 160D or 161G's exterior portico window toward xPortal sees a solid exterior entrance arch!
+    {
+      const xOut = xPortal + 0.14; // 154.99 — strictly outside xPortal (154.85) with zero coplanar overlap
+      // Lower story (+X) side piers spanning full width between 161G (z = -7.06) and 160D (z = +2.01)
+      for (const [za, zb] of [[-7.08, pZMid - pHalfW], [pZMid + pHalfW, 2.04]]) {
+        addGeo(
+          'exteriorBrickWall',
+          makeSlopedQuad(xOut, za, yEast1 - 0.18, yEast1 + 4.40, xOut, zb, yEast1 - 0.18, yEast1 + 4.40, 1, 0, 0.35, 0.35)
+        );
+      }
+      // Upper story (+X) side piers spanning between 267 (z = -7.22) and 260A (z = +1.83)
+      for (const [za, zb] of [[-7.24, pZMid - pHalfW], [pZMid + pHalfW, 1.85]]) {
+        addGeo(
+          'exteriorBrickWall',
+          makeSlopedQuad(xOut, za, yEast1 + 4.40, yEast1 + 8.76, xOut, zb, yEast1 + 4.40, yEast1 + 8.76, 1, 0, 0.35, 0.35)
+        );
+      }
+      // Semicircular arch spandrel (+X) & outward-facing portal fanlight glass + carved stone archivolt
+      for (let a = 0; a < 18; a++) {
+        const th0 = (a / 18) * Math.PI;
+        const th1 = ((a + 1) / 18) * Math.PI;
+        const za = pZMid - Math.cos(th0) * pHalfW;
+        const zb = pZMid - Math.cos(th1) * pHalfW;
+        const winYa = yEast1 + pSpringH + Math.sin(th0) * pHalfW;
+        const winYb = yEast1 + pSpringH + Math.sin(th1) * pHalfW;
+        addGeo(
+          'exteriorBrickWall',
+          makeSlopedQuad(xOut, za, winYa, yEast1 + 8.76, xOut, zb, winYb, yEast1 + 8.76, 1, 0, 0.35, 0.35)
+        );
+        const gWinOut = new THREE.BufferGeometry();
+        const pWinOut = new Float32Array([
+          xPortal + 0.06, yEast1 + pSpringH - 0.04, pZMid,
+          xPortal + 0.06, yEast1 + pSpringH + Math.sin(th0) * (pHalfW + 0.06), pZMid - Math.cos(th0) * (pHalfW + 0.06),
+          xPortal + 0.06, yEast1 + pSpringH + Math.sin(th1) * (pHalfW + 0.06), pZMid - Math.cos(th1) * (pHalfW + 0.06),
+        ]);
+        const nWinOut = new Float32Array([1, 0, 0, 1, 0, 0, 1, 0, 0]);
+        const uvWinOut = new Float32Array([0.5, 0, 0, 1, 1, 1]);
+        gWinOut.setAttribute('position', new THREE.BufferAttribute(pWinOut, 3));
+        gWinOut.setAttribute('normal', new THREE.BufferAttribute(nWinOut, 3));
+        gWinOut.setAttribute('uv', new THREE.BufferAttribute(uvWinOut, 2));
+        gWinOut.setIndex([0, 2, 1]);
+        addGeo('windowGlass', gWinOut);
+
+        const tm = (th0 + th1) * 0.5;
+        const stoneArch = new THREE.BoxGeometry(0.12, 0.22, (Math.PI * (pHalfW + 0.14)) / 18 + 0.03);
+        stoneArch.rotateX(-tm + Math.PI * 0.5);
+        stoneArch.translate(xOut + 0.04, yEast1 + pSpringH + Math.sin(tm) * (pHalfW + 0.11), pZMid - Math.cos(tm) * (pHalfW + 0.11));
+        addGeo('corniceStone', stoneArch);
+      }
+      addGeo(
+        'windowGlass',
+        makeSlopedQuad(xPortal + 0.06, pZMid - pHalfW, yEast1, yEast1 + pSpringH, xPortal + 0.06, pZMid + pHalfW, yEast1, yEast1 + pSpringH, 1, 0, 1, 1)
+      );
+      // Granite East Portico landing terrace (x = 154.96..159.05, z = -7.05..+2.00) & 3 entrance steps (matching BP-1-ESIM-Base.pdf!)
+      addGeo('corniceStone', makeOrientedBox(157.00, yEast1 - 0.10, -2.525, 4.10, 0.14, 9.05, 0));
+      for (let st = 1; st <= 3; st++) {
+        addGeo('corniceStone', makeOrientedBox(159.05 + st * 0.26, yEast1 - 0.10 - st * 0.15, -2.525, 0.30, 0.16, 9.05, 0));
+      }
+    }
     // Vertical & horizontal dark-bronze curtain-wall mullions + radial fanlight spokes (Photo 5!)
     for (const zOff of [-pHalfW, -1.82, 1.82, pHalfW]) {
       const topH = pSpringH + Math.sqrt(Math.max(0, pHalfW * pHalfW - zOff * zOff));

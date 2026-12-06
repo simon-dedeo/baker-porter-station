@@ -1521,7 +1521,7 @@ def build_walls_and_doors(fl_data):
 
                 q_far = Point(mx + nx * 1.45, mz + nz * 1.45)
                 neighbor = find_room_across_wall(mx, mz, nx, nz, i)
-                is_baker_portal = (fl == "1" and mx > 151.0 and abs(mz - (-2.3)) < 6.0)
+                is_baker_portal = (fl == "1" and r["id"] == "176" and mx > 153.2 and abs(mz - (-1.9)) < 3.8)
                 if is_baker_portal:
                     is_ext = True
                 elif neighbor is not None:

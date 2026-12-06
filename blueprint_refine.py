@@ -646,6 +646,56 @@ def apply_blueprint_refinements(world_floors, base_dir, floor_to_f1_feet, f1_ori
                     r["spaceType"] = st
                     r["dept"] = dp
 
+    # 2b. Baker Hall East Entrance Portico & Foyer wall boundaries (Floors 1 & 2):
+    #     - On Floor 1, 161G's south wall (z = -7.063, x = 159.082 -> 152.520) spans across the East Entrance
+    #       portal pier (x = 155.60, mirroring 160D on the south side): west of x = 155.60 backs onto indoor
+    #       foyer 176 (solid interior wall), while east of x = 155.60 faces the outdoor East Portico recess.
+    #     - On Floor 2, BP-2-ESIM-Base.pdf shows 260A's north wall (z = 1.831) and 267's south wall (z = -7.223)
+    #       have zero windows (backing onto the indoor double-height Guastavino barrel vault & monumental entrance arch).
+    if "1" in floor_objs:
+        f1_rooms = floor_objs["1"]["rooms"]
+        idx_176 = next((i for i, r in enumerate(f1_rooms) if r["id"] == "176"), None)
+        r161g = next((r for r in f1_rooms if r["id"] == "161G"), None)
+        if r161g and idx_176 is not None:
+            new_poly = []
+            poly_pts = r161g["polygon"]
+            for k in range(len(poly_pts)):
+                p0 = poly_pts[k]
+                p1 = poly_pts[(k + 1) % len(poly_pts)]
+                new_poly.append(p0)
+                if abs(p0[1] + 7.063) < 0.08 and abs(p1[1] + 7.063) < 0.08 and p0[0] > 158.0 and p1[0] < 153.5:
+                    new_poly.append([155.600, round(p0[1], 3)])
+            r161g["polygon"] = new_poly
+            new_edges = []
+            for e in r161g["edges"]:
+                if abs(e["z1"] + 7.063) < 0.08 and abs(e["z2"] + 7.063) < 0.08 and e["x1"] > 158.0 and e["x2"] < 153.5:
+                    x_split = 155.600
+                    z_split = round(e["z1"], 3)
+                    new_edges.append({
+                        "x1": e["x1"], "z1": e["z1"], "x2": x_split, "z2": z_split,
+                        "nx": 0.0, "nz": 1.0, "len": round(abs(e["x1"] - x_split), 3),
+                        "exterior": True, "neighbor": None, "openings": [],
+                    })
+                    new_edges.append({
+                        "x1": x_split, "z1": z_split, "x2": e["x2"], "z2": e["z2"],
+                        "nx": 0.0, "nz": 1.0, "len": round(abs(x_split - e["x2"]), 3),
+                        "exterior": False, "neighbor": idx_176, "openings": [],
+                    })
+                else:
+                    new_edges.append(e)
+            r161g["edges"] = new_edges
+
+    if "2" in floor_objs:
+        for r in floor_objs["2"]["rooms"]:
+            if r["id"] == "260A":
+                for e in r["edges"]:
+                    if abs(e["z1"] - 1.831) < 0.12 and abs(e["z2"] - 1.831) < 0.12:
+                        e["exterior"] = False
+            elif r["id"] == "267":
+                for e in r["edges"]:
+                    if abs(e["z1"] + 7.223) < 0.12 and abs(e["z2"] + 7.223) < 0.12:
+                        e["exterior"] = False
+
     # 3. Floor 2 sub-room splits (222A -> 222H + 222A, and 224F) + 229D corridor wall notch straightening
     if "2" in floor_objs:
         f2_rooms = floor_objs["2"]["rooms"]
