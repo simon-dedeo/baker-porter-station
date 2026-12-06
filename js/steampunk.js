@@ -961,12 +961,12 @@ export class SteampunkPropSystem {
       // Ground-floor vintage green-phosphor CRT display showing live Akdeniz GPU cluster jobs & tok/sec (edge 191, west of north corkboard)
       this._buildAkdenizClusterMonitor(141.18, yAt(141.18), -5.66, 0, group, animators, interactables);
 
-      // Rideable Baker Hall 1.15° gravity swivel office chair at the top of the downhill corridor spine!
-      this._buildRollingOfficeChair(131.5, yAt(131.5), -1.85, -Math.PI * 0.5, floorId, group, interactables);
+      // Rideable Baker Hall downhill swivel office chair placed past the Riemann sculpture & rolling chalkboard on the open corridor run!
+      this._buildRollingOfficeChair(113.5, yAt(113.5), -1.83, -Math.PI * 0.5, floorId, group, interactables);
     }
     if (floorId === '2') {
-      // Second-floor rideable Baker Hall gravity swivel office chair at the east end of the sloped corridor!
-      this._buildRollingOfficeChair(131.5, yAt(131.5), -1.85, -Math.PI * 0.5, floorId, group, interactables);
+      // Second-floor rideable Baker Hall gravity swivel office chair on the open corridor spine!
+      this._buildRollingOfficeChair(113.5, yAt(113.5), -1.83, -Math.PI * 0.5, floorId, group, interactables);
     }
 
     // 3. VERTICAL BRASS & IRON LADDERS WITH CEILING & FLOOR HATCHES

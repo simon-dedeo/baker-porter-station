@@ -4,9 +4,9 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=128';
-import { SteampunkPropSystem } from './steampunk.js?v=128';
-import { SoundEngine } from './audio.js?v=128';
+import { BuildingEngine } from './building.js?v=129';
+import { SteampunkPropSystem } from './steampunk.js?v=129';
+import { SoundEngine } from './audio.js?v=129';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=122';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
@@ -1466,14 +1466,14 @@ class BakerPorterGame {
     this.pos.z = chairState.z;
     const fy = this.building.getFloorY(this.activeFloorId, chairState.x);
     this.pos.y = fy + 1.18;
-    // Face downhill (-x, west) if sitting down from a standstill
+    // Face downhill (-x, west) and give a clean initial kick-off down the Baker Hall grade!
     if (Math.hypot(chairState.vx, chairState.vz) < 0.25) {
       this.yaw = Math.PI * 0.5;
-      chairState.vx = -0.55;
+      chairState.vx = -1.85;
       chairState.vz = 0;
     }
     this.sound.playClockTick?.();
-    this.showToast('Seated in the Baker Hall gravity chair — feel the 1.15° slope pull you west! [W] Push · [A/D] Steer · [S] Brake · [E] Stand Up');
+    this.showToast('Coasting down the Baker Hall slope! [W] Kick Off · [A/D] Steer · [S] Heel Brake · [E] Stand Up');
   }
 
   _dismountChair(silent = false) {
@@ -1484,12 +1484,71 @@ class BakerPorterGame {
     c.vz = 0;
     const fy = this.building.getFloorY(this.activeFloorId, this.pos.x);
     this.pos.y = fy + EYE_HEIGHT;
+    c.chairGroup.position.set(c.x, fy, c.z);
     const promptEl = document.getElementById('interact-prompt');
     if (promptEl) promptEl.classList.add('hidden');
     if (!silent) {
       this.sound.playClockTick?.();
       this.showToast('Stood up from the Baker Hall swivel chair.');
     }
+  }
+
+  _stepCircleAgainstColliders(curX, curZ, dxTotal, dzTotal, radius = PLAYER_RADIUS) {
+    const dist = Math.hypot(dxTotal, dzTotal);
+    const subSteps = Math.max(1, Math.min(10, Math.ceil(dist / 0.10)));
+    const subDx = dxTotal / subSteps;
+    const subDz = dzTotal / subSteps;
+    const cols = this.activeBuilding ? this.activeBuilding.colliders : [];
+    let x = curX;
+    let z = curZ;
+    let blockedX = false;
+    let blockedZ = false;
+
+    for (let step = 0; step < subSteps; step++) {
+      let nx = x + subDx;
+      let nz = z + subDz;
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < cols.length; i++) {
+          const col = cols[i];
+          const minX = Math.min(col.x1, col.x2) - radius;
+          const maxX = Math.max(col.x1, col.x2) + radius;
+          if (nx < minX || nx > maxX) continue;
+          const minZ = Math.min(col.z1, col.z2) - radius;
+          const maxZ = Math.max(col.z1, col.z2) + radius;
+          if (nz < minZ || nz > maxZ) continue;
+
+          const vx = col.x2 - col.x1;
+          const vz = col.z2 - col.z1;
+          const l2 = vx * vx + vz * vz;
+          if (l2 < 1e-6) continue;
+          let t = ((nx - col.x1) * vx + (nz - col.z1) * vz) / l2;
+          t = Math.max(0, Math.min(1, t));
+          const px = col.x1 + t * vx;
+          const pz = col.z1 + t * vz;
+          const ddx = nx - px;
+          const ddz = nz - pz;
+          const d2 = ddx * ddx + ddz * ddz;
+          if (d2 < radius * radius && d2 > 1e-8) {
+            const d = Math.sqrt(d2);
+            const push = radius - d;
+            const pxPush = (ddx / d) * push;
+            const pzPush = (ddz / d) * push;
+            if (Math.abs(pxPush) > 0.002) blockedX = true;
+            if (Math.abs(pzPush) > 0.002) blockedZ = true;
+            nx += pxPush;
+            nz += pzPush;
+          }
+        }
+      }
+      if (this._isInsideStationEnvelope(this.activeFloorId, nx, nz) || !this._isInsideStationEnvelope(this.activeFloorId, x, z)) {
+        x = nx;
+        z = nz;
+      } else {
+        blockedX = true;
+        blockedZ = true;
+      }
+    }
+    return { x, z, blockedX, blockedZ };
   }
 
   getLiftFloor(liftId) {
@@ -3621,6 +3680,13 @@ class BakerPorterGame {
     }
 
     const roofZoneTag = this._on380CabRoof ? (this.pos.z < -9.22 ? 'pod4' : 'roof380') : '';
+    if (Math.abs(this.pos.x - (this._lastGradeHudX ?? -999)) > 0.8 && !roofZoneTag) {
+      this._lastGradeHudX = this.pos.x;
+      const wingLive = this.pos.x > 40 ? 'Baker Hall (East)' : (this.pos.x < -42 ? 'Porter Hall (West)' : 'Baker–Porter Spine');
+      const slopeLive = this.building.getSlopeY(this.pos.x).toFixed(2);
+      const wingEl = document.getElementById('hud-wing');
+      if (wingEl) wingEl.textContent = `${wingLive} · Grade +${slopeLive}m`;
+    }
     if (!force && r && this.currentRoom && r.id === this.currentRoom.id && this.currentRoomFloor === this.activeFloorId && roofZoneTag === this._roofZoneTag) return;
     this.currentRoom = r;
     this.currentRoomFloor = this.activeFloorId;
@@ -3748,105 +3814,125 @@ class BakerPorterGame {
       }
     }
 
-    // Baker Hall 1.15° gravity swivel chair coasting physics
+    // Baker Hall downhill swivel chair coasting physics
+    if (this._chairRide && this._chairRide.floorId !== this.activeFloorId) {
+      this._dismountChair(true);
+    }
     if (this._chairRide) {
       const c = this._chairRide;
-      if (c.floorId !== this.activeFloorId) {
-        this._dismountChair(true);
-      } else {
-        if (this.keys.has('KeyQ') || this.keys.has('ArrowLeft')) this.yaw += dt * 1.65;
-        if (this.keys.has('ArrowRight')) this.yaw -= dt * 1.65;
+      if (this.keys.has('KeyQ') || this.keys.has('ArrowLeft')) this.yaw += dt * 1.65;
+      if (this.keys.has('ArrowRight')) this.yaw -= dt * 1.65;
 
-        const fwdX = -Math.sin(this.yaw);
-        const fwdZ = -Math.cos(this.yaw);
-        const rightX = Math.cos(this.yaw);
-        const rightZ = -Math.sin(this.yaw);
+      const fwdX = -Math.sin(this.yaw);
+      const fwdZ = -Math.cos(this.yaw);
+      const rightX = Math.cos(this.yaw);
+      const rightZ = -Math.sin(this.yaw);
 
-        // Real floor slope from BuildingEngine.getSlopeY (east -> west downhill!)
-        const slope = this.building.getSlopeY(c.x + 0.5) - this.building.getSlopeY(c.x - 0.5);
-        c.vx -= slope * 78.0 * dt;
+      // Real downhill floor gradient from BuildingEngine.getSlopeY (east -> west downhill!)
+      const slope = this.building.getSlopeY(c.x + 0.5) - this.building.getSlopeY(c.x - 0.5);
+      c.vx -= slope * 265.0 * dt;
 
-        // [W] kick-off push along look direction
-        if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) {
-          c.vx += fwdX * 3.1 * dt;
-          c.vz += fwdZ * 3.1 * dt;
-        }
-        // [A/D] lean & steer laterally
-        if (this.keys.has('KeyA')) {
-          c.vx -= rightX * 3.4 * dt;
-          c.vz -= rightZ * 3.4 * dt;
-        }
-        if (this.keys.has('KeyD')) {
-          c.vx += rightX * 3.4 * dt;
-          c.vz += rightZ * 3.4 * dt;
-        }
-        if (this.touch && (this.touch.moveX || this.touch.moveY)) {
-          c.vx += (fwdX * this.touch.moveY + rightX * this.touch.moveX) * 3.1 * dt;
-          c.vz += (fwdZ * this.touch.moveY + rightZ * this.touch.moveX) * 3.1 * dt;
-        }
+      // [W] kick-off push along look direction
+      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) {
+        c.vx += fwdX * 4.4 * dt;
+        c.vz += fwdZ * 4.4 * dt;
+      }
+      // [A/D] lean & steer laterally down the corridor
+      if (this.keys.has('KeyA')) {
+        c.vx -= rightX * 4.6 * dt;
+        c.vz -= rightZ * 4.6 * dt;
+      }
+      if (this.keys.has('KeyD')) {
+        c.vx += rightX * 4.6 * dt;
+        c.vz += rightZ * 4.6 * dt;
+      }
+      if (this.touch && (this.touch.moveX || this.touch.moveY)) {
+        c.vx += (fwdX * this.touch.moveY + rightX * this.touch.moveX) * 4.4 * dt;
+        c.vz += (fwdZ * this.touch.moveY + rightZ * this.touch.moveX) * 4.4 * dt;
+      }
 
-        // [S] drag heels to brake; otherwise light caster rolling resistance
-        const braking = this.keys.has('KeyS') || this.keys.has('ArrowDown');
-        const drag = Math.exp((braking ? -5.8 : -0.34) * dt);
-        c.vx *= drag;
-        c.vz *= drag;
+      // [S] drag heels to brake; otherwise low ball-bearing caster resistance (~7.2 m/s hands-free coast!)
+      const braking = this.keys.has('KeyS') || this.keys.has('ArrowDown');
+      const drag = Math.exp((braking ? -6.2 : -0.20) * dt);
+      c.vx *= drag;
+      c.vz *= drag;
 
-        const maxSpd = 7.8;
-        const spd = Math.hypot(c.vx, c.vz);
-        if (spd > maxSpd) {
-          c.vx = (c.vx / spd) * maxSpd;
-          c.vz = (c.vz / spd) * maxSpd;
-        }
+      const maxSpd = 9.4;
+      const spd = Math.hypot(c.vx, c.vz);
+      if (spd > maxSpd) {
+        c.vx = (c.vx / spd) * maxSpd;
+        c.vz = (c.vz / spd) * maxSpd;
+      }
 
-        const nextX = c.x + c.vx * dt;
-        const nextZ = c.z + c.vz * dt;
-        const resolved = this.building.resolveMovement(this.activeFloorId, c.x, c.z, nextX, nextZ, 0.32);
-        const hitX = Math.abs(resolved.x - nextX) > 0.008;
-        const hitZ = Math.abs(resolved.z - nextZ) > 0.008;
-        if (hitX) c.vx = -c.vx * 0.28;
-        if (hitZ) c.vz = -c.vz * 0.28;
-        if ((hitX || hitZ) && spd > 1.2) {
+      const res = this._stepCircleAgainstColliders(c.x, c.z, c.vx * dt, c.vz * dt, 0.24);
+      if (res.blockedX) c.vx = -c.vx * 0.25;
+      if (res.blockedZ) c.vz = -c.vz * 0.25;
+      if ((res.blockedX || res.blockedZ) && spd > 1.2) {
+        this.sound.playClockTick?.();
+      }
+
+      const stepDist = Math.hypot(res.x - c.x, res.z - c.z);
+      c.x = res.x;
+      c.z = res.z;
+
+      const fy = this.building.getFloorY(this.activeFloorId, c.x);
+      // Offset chair slightly behind camera eye so the backrest never clips camera.near!
+      c.chairGroup.position.set(c.x - fwdX * 0.14, fy, c.z - fwdZ * 0.14);
+      c.chairGroup.rotation.y = this.yaw + Math.PI;
+      if (c.wheelMeshes) {
+        for (const wm of c.wheelMeshes) wm.rotation.x += stepDist * 28;
+      }
+      if (c.item) {
+        c.item.x = c.x;
+        c.item.y = fy + 0.65;
+        c.item.z = c.z;
+      }
+
+      const curSpd = Math.hypot(c.vx, c.vz);
+      const vib = Math.sin(performance.now() * 0.032) * Math.min(0.012, curSpd * 0.0022);
+      this.pos.set(c.x, fy + 1.18 + vib, c.z);
+
+      // Soft rhythmic caster clicks across terrazzo expansion joints
+      if (curSpd > 0.45) {
+        this._chairCasterTimer = (this._chairCasterTimer || 0) - dt * curSpd;
+        if (this._chairCasterTimer <= 0) {
+          this._chairCasterTimer = 1.65;
           this.sound.playClockTick?.();
         }
+      }
 
-        const stepDist = Math.hypot(resolved.x - c.x, resolved.z - c.z);
-        c.x = resolved.x;
-        c.z = resolved.z;
-
-        const fy = this.building.getFloorY(this.activeFloorId, c.x);
-        c.chairGroup.position.set(c.x, fy, c.z);
-        // Swivel chair smoothly toward look direction
-        c.chairGroup.rotation.y = this.yaw + Math.PI;
-        if (c.wheelMeshes) {
-          for (const wm of c.wheelMeshes) wm.rotation.x += stepDist * 28;
-        }
-        if (c.item) {
-          c.item.x = c.x;
-          c.item.y = fy + 0.65;
-          c.item.z = c.z;
-        }
-
-        const curSpd = Math.hypot(c.vx, c.vz);
-        const vib = Math.sin(performance.now() * 0.032) * Math.min(0.012, curSpd * 0.0022);
-        this.pos.set(c.x, fy + 1.18 + vib, c.z);
-
-        // Soft rhythmic caster clicks as the chair rolls across terrazzo expansion joints
-        if (curSpd > 0.45) {
-          this._chairCasterTimer = (this._chairCasterTimer || 0) - dt * curSpd;
-          if (this._chairCasterTimer <= 0) {
-            this._chairCasterTimer = 1.65;
-            this.sound.playClockTick?.();
+      // Let corridor doors open ahead of the rolling chair!
+      if (this.activeBuilding) {
+        const nowMs = performance.now();
+        for (const door of this.activeBuilding.doors) {
+          const d = Math.hypot(door.x - this.pos.x, door.z - this.pos.z);
+          const forceShut = door.forceClosedUntil && nowMs < door.forceClosedUntil;
+          const liftAway =
+            door.isElevator &&
+            door.liftId &&
+            this.getLiftFloor(door.liftId) !== this.activeFloorId &&
+            !(this.currentRoom && this.currentRoom.spaceType === 'elevator');
+          door.targetOpen = (!forceShut && !liftAway && d < (door.isElevator ? 2.15 : 2.65)) ? 1 : 0;
+          door.openAmount += (door.targetOpen - door.openAmount) * Math.min(1, dt * 8.5);
+          if (door.leftLeaf && door.rightLeaf) {
+            const remain = Math.max(0.05, 1 - door.openAmount * 0.93);
+            door.leftLeaf.scale.x = remain;
+            door.rightLeaf.scale.x = remain;
+            door.leftLeaf.position.x = -door.halfW * (1 - remain * 0.5);
+            door.rightLeaf.position.x = door.halfW * (1 - remain * 0.5);
           }
         }
-
-        // Update HUD prompt with live coasting speed
-        const promptEl = document.getElementById('interact-prompt');
-        if (promptEl) {
-          promptEl.innerHTML = `<span class="key-pill">E</span> Coasting Baker Slope · ${curSpd.toFixed(1)} m/s · [W] Push · [A/D] Steer · [S] Brake · Stand Up`;
-          promptEl.classList.remove('hidden');
-        }
-        return curSpd > 0.15;
       }
+
+      // Preserve #interact-text span (never overwrite promptEl.innerHTML!)
+      this.nearestInteract = null;
+      const promptEl = document.getElementById('interact-prompt');
+      const textEl = document.getElementById('interact-text');
+      if (promptEl && textEl && !this._isModalOpen()) {
+        textEl.textContent = `Coasting Baker Slope (${curSpd.toFixed(1)} m/s) · [W] Push · [A/D] Steer · [S] Brake · Stand Up`;
+        promptEl.classList.remove('hidden');
+      }
+      return curSpd > 0.15;
     }
 
     // Optional keyboard turn (Q/E or Left/Right arrow keys!)
@@ -4240,7 +4326,7 @@ class BakerPorterGame {
       signalProx.riemann = Math.max(signalProx.riemann, Math.min(0.65, (Math.abs(this.pos.z) - 20) / 32));
     }
     const surf = this.currentRoom?.spaceType === 'corridor' ? 'terrazzo' : (this.currentRoom?.spaceType === 'mechanical' ? 'metal' : 'wood');
-    this.sound.update(dt, isMoving, Boolean(this._sprinting), surf, orbProx, signalProx);
+    this.sound.update(dt, isMoving && !this._chairRide, Boolean(this._sprinting), surf, orbProx, signalProx);
   }
 
   _drawFloorCanvas(canvas, floorId, showFull = false) {
@@ -4407,7 +4493,7 @@ class BakerPorterGame {
 
     // Camera transform with subtle gentle walking head-bob, EVA Pod 4 6-DOF cockpit helm, or Close-Up Inspection!
     if (this.started && !this.inspectState.active && !this.inspectState.closing) {
-      const wantNear = (this._on380CabRoof || this.podFlight.active) ? 0.10 : 0.28;
+      const wantNear = (this._on380CabRoof || this.podFlight.active || this._chairRide) ? 0.10 : 0.28;
       if (Math.abs(this.camera.near - wantNear) > 0.01) {
         this.camera.near = wantNear;
         this.camera.updateProjectionMatrix();
@@ -4430,7 +4516,7 @@ class BakerPorterGame {
       );
       this.camera.rotation.set(pst.pitch, pst.yaw, pst.roll);
     } else {
-      const bobY = moved ? Math.sin(this.bobPhase) * 0.042 : Math.sin(t * 1.4) * 0.006;
+      const bobY = this._chairRide ? 0 : (moved ? Math.sin(this.bobPhase) * 0.042 : Math.sin(t * 1.4) * 0.006);
       const walkX = this.pos.x;
       const walkY = this.pos.y + bobY;
       const walkZ = this.pos.z;

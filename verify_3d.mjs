@@ -519,6 +519,41 @@ const f2Chair = f2PropsChk.interactables.find((it) => Boolean(it.chairRide));
 if (!f1Chair || !f2Chair) {
   throw new Error('Missing rideable Baker Hall downhill swivel office chair on Floor 1 or Floor 2!');
 }
+// Simulate hands-free downhill coasting along Floor 1 corridor colliders from x=134.8
+{
+  const f1Built = building.buildFloor('1');
+  let cx = f1Chair.chairRide.x;
+  let cz = f1Chair.chairRide.z;
+  let vx = -1.85;
+  const startX = cx;
+  for (let frame = 0; frame < 120; frame++) {
+    const dt = 0.016;
+    const slope = building.getSlopeY(cx + 0.5) - building.getSlopeY(cx - 0.5);
+    vx = (vx - slope * 265.0 * dt) * Math.exp(-0.20 * dt);
+    let nx = cx + vx * dt;
+    let nz = cz;
+    for (const col of f1Built.colliders) {
+      if (nx < Math.min(col.x1, col.x2) - 0.24 || nx > Math.max(col.x1, col.x2) + 0.24) continue;
+      if (nz < Math.min(col.z1, col.z2) - 0.24 || nz > Math.max(col.z1, col.z2) + 0.24) continue;
+      const svx = col.x2 - col.x1, svz = col.z2 - col.z1;
+      const l2 = svx * svx + svz * svz;
+      if (l2 < 1e-6) continue;
+      const t = Math.max(0, Math.min(1, ((nx - col.x1) * svx + (nz - col.z1) * svz) / l2));
+      const ddx = nx - (col.x1 + t * svx), ddz = nz - (col.z1 + t * svz);
+      const d2 = ddx * ddx + ddz * ddz;
+      if (d2 < 0.24 * 0.24 && d2 > 1e-8) {
+        const d = Math.sqrt(d2);
+        nx += (ddx / d) * (0.24 - d);
+        nz += (ddz / d) * (0.24 - d);
+      }
+    }
+    cx = nx;
+    cz = nz;
+  }
+  if (startX - cx < 4.5 || Math.abs(vx) < 3.0) {
+    throw new Error(`Chair failed to accelerate downhill cleanly: moved ${(startX - cx).toFixed(2)}m, vx=${vx.toFixed(2)} m/s`);
+  }
+}
 
 props.setLiftFloor('porter_west', '1');
 for (const fn of f3ShaftProps.animators) fn(1.0, 0.016, 1.0);
