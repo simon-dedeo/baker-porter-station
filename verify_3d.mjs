@@ -364,5 +364,30 @@ if (!ctrlSpec || !Array.isArray(ctrlSpec.buttons) || ctrlSpec.buttons.length !==
   throw new Error('Bessemer 225C minigame controls malformed!');
 }
 
-console.log(`ALL 3D CHECKS PASSED: ${totalPropMeshes} meshes, ${washroomSinkBanks} restroom banks, ${maintInteractables} maintenance bays, ${chalkDustMeshes} chalk spills, Bessemer 225C Minigame & WorldFX verified!`);
+// Verify Floor 4 W3VC 446G/H Pi-Network Carrier Lock Minigame & Ionospheric Clarity
+const f4Props = props.buildFloorProps('4');
+const w3vcItem = f4Props.interactables.find((it) => it.minigame?.id === 'w3vc_446');
+if (!w3vcItem) {
+  throw new Error('Missing W3VC 446G/H Pi-Network minigame on Floor 4!');
+}
+let w3vcSpec = w3vcItem.minigame.getControls({ collab });
+let bestVal0 = w3vcSpec.meter.value;
+for (let tries = 0; tries < 8; tries++) {
+  w3vcSpec.buttons[0].onClick(sound, { collab });
+  w3vcSpec = w3vcItem.minigame.getControls({ collab });
+  if (w3vcSpec.meter.value > bestVal0) bestVal0 = w3vcSpec.meter.value;
+}
+while (w3vcItem.minigame.getControls({ collab }).meter.value < bestVal0 - 1e-6) {
+  w3vcItem.minigame.getControls({ collab }).buttons[0].onClick(sound, { collab });
+}
+for (let tries = 0; tries < 8 && w3vcItem.minigame.getControls({ collab }).meter.value < 0.99; tries++) {
+  w3vcItem.minigame.getControls({ collab }).buttons[1].onClick(sound, { collab });
+}
+w3vcItem.minigame.getControls({ collab }).buttons[2].onClick(sound, { collab });
+const w3vcFx = collab.getWorldEffect('w3vc_ion_clear');
+if (!w3vcFx.active || w3vcFx.preset !== 'ion_clear') {
+  throw new Error('W3VC 446G/H minigame failed to trigger w3vc_ion_clear world effect!');
+}
+
+console.log(`ALL 3D CHECKS PASSED: ${totalPropMeshes} meshes, ${washroomSinkBanks} restroom banks, ${maintInteractables} maintenance bays, ${chalkDustMeshes} chalk spills, Bessemer 225C & W3VC 446G/H Minigames verified!`);
 process.exit(0);

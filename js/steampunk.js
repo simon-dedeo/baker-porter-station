@@ -8200,53 +8200,126 @@ export class SteampunkPropSystem {
     rigChassis.position.set(-0.38, 0.96, -0.06);
     g.add(rigChassis);
 
+    // Fluted brass Pi-Network Plate & Load vernier dials (+22 mm proud of transceiver front panel z=+0.15)
+    const makeVernierDial = (dx) => {
+      const grp = new THREE.Group();
+      grp.position.set(dx, 0.91, 0.172);
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.022, 16), this.mats.brass);
+      skirt.rotation.x = Math.PI * 0.5;
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.036, 0.026, 14), this.mats.copper);
+      knob.rotation.x = Math.PI * 0.5;
+      knob.position.z = 0.020;
+      const tick = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.026, 0.008), this.mats.parchment);
+      tick.position.set(0, 0.018, 0.036);
+      grp.add(skirt, knob, tick);
+      g.add(grp);
+      return grp;
+    };
+    const plateDial = makeVernierDial(-0.52);
+    const loadDial = makeVernierDial(-0.24);
+
+    // Illuminated SWR / Plate-Dip Bezel Gauge (+20 mm proud at y=1.045, z=+0.170)
+    const swrBezel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.075, 0.020), this.mats.brass);
+    swrBezel.position.set(-0.38, 1.048, 0.170);
+    const swrFace = new THREE.Mesh(new THREE.PlaneGeometry(0.136, 0.054), this.mats.parchment);
+    swrFace.position.set(-0.38, 1.048, 0.196);
+    const swrNeedlePivot = new THREE.Group();
+    swrNeedlePivot.position.set(-0.38, 1.028, 0.214);
+    const swrNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.040, 0.004), this.mats.darkIron);
+    swrNeedle.position.y = 0.018;
+    swrNeedlePivot.add(swrNeedle);
+    g.add(swrBezel, swrFace, swrNeedlePivot);
+
     const tubes = [];
+    const tubeMat = this.mats.plasmaAmber.clone();
     for (const tx of [-0.50, -0.26]) {
       const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.18, 12), this.mats.glassTube);
       glass.position.set(tx, 1.22, -0.06);
-      const filament = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 8), this.mats.plasmaAmber);
+      const filament = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.12, 8), tubeMat);
       filament.position.set(tx, 1.21, -0.06);
       g.add(glass, filament);
       tubes.push(filament);
     }
+    const w3vcLight = new THREE.PointLight('#7dd3fc', 0.20, 8.5, 1.6);
+    w3vcLight.position.set(-0.08, 1.42, 0.18);
+    g.add(w3vcLight);
 
     // Backlit W3VC Hydrogen-Line / HF CW Waterfall & Callsign Screen (staggered +Z)
     const sCanvas = document.createElement('canvas');
     sCanvas.width = 512;
     sCanvas.height = 256;
     const sCtx = sCanvas.getContext('2d');
-    sCtx.fillStyle = '#081218';
-    sCtx.fillRect(0, 0, 512, 256);
-    sCtx.strokeStyle = '#c89e46';
-    sCtx.lineWidth = 4;
-    sCtx.strokeRect(4, 4, 504, 248);
-    sCtx.fillStyle = '#4ade80';
-    sCtx.font = 'bold 21px "Courier New", monospace';
-    sCtx.fillText('W3VC · CARNEGIE TECH RADIO CLUB (1913)', 18, 36);
-    sCtx.fillStyle = '#38bdf8';
-    sCtx.font = 'bold 16px "Courier New", monospace';
-    sCtx.fillText('VFO A: 1420.40575 MHz CW · TX READY', 18, 66);
-    // Spectral waterfall trace
-    for (let row = 0; row < 18; row++) {
-      const yRow = 84 + row * 8;
-      for (let col = 0; col < 48; col++) {
-        const hot = Math.abs(col - 22) <= 1 && (row % 3 !== 0);
-        sCtx.fillStyle = hot ? '#fbbf24' : (col % 7 === row % 5 ? 'rgba(56, 189, 248, 0.45)' : 'rgba(16, 185, 129, 0.18)');
-        sCtx.fillRect(20 + col * 9.8, yRow, 7, 5);
-      }
-    }
-    sCtx.fillStyle = '#fde68a';
-    sCtx.font = 'bold 14px "Courier New", monospace';
-    sCtx.fillText('LAST QSL: K4MIA/GAIASPHERE · RST 599', 18, 240);
     const scrTex = new THREE.CanvasTexture(sCanvas);
     scrTex.colorSpace = THREE.SRGBColorSpace;
     const scrMat = new THREE.MeshStandardMaterial({
       map: scrTex,
       emissive: '#ffffff',
       emissiveMap: scrTex,
-      emissiveIntensity: 0.55,
+      emissiveIntensity: 0.62,
       roughness: 0.35,
     });
+
+    // W3VC Pi-Network Plate-Dip & Miami Gaiasphere Carrier Lock Minigame State
+    const wState = {
+      plateTap: 1,
+      loadTap: 6,
+      targetPlate: 5,
+      targetLoad: 3,
+      locked: false,
+      overloadFlash: 0,
+      keyFlash: 0,
+      gameRef: null,
+    };
+
+    const calcSwr = () => {
+      const dP = Math.min(Math.abs(wState.plateTap - wState.targetPlate), 8 - Math.abs(wState.plateTap - wState.targetPlate));
+      const dL = Math.min(Math.abs(wState.loadTap - wState.targetLoad), 8 - Math.abs(wState.loadTap - wState.targetLoad));
+      const swr = 1.00 + 0.42 * dP + 0.36 * dL + 0.14 * dP * dL;
+      const plateMa = Math.round(205 + (swr - 1.0) * 145);
+      const match = Math.max(0, Math.min(1, 1.0 - (swr - 1.0) / 3.2));
+      return { swr, plateMa, match, dP, dL };
+    };
+
+    const drawWaterfallScreen = (carrierActive = false) => {
+      const { swr, plateMa } = calcSwr();
+      sCtx.fillStyle = '#071118';
+      sCtx.fillRect(0, 0, 512, 256);
+      sCtx.strokeStyle = carrierActive ? '#7dd3fc' : '#c89e46';
+      sCtx.lineWidth = 4;
+      sCtx.strokeRect(4, 4, 504, 248);
+      sCtx.fillStyle = '#4ade80';
+      sCtx.font = 'bold 20px "Courier New", monospace';
+      sCtx.fillText('W3VC · CARNEGIE TECH RADIO CLUB (1913)', 16, 34);
+      sCtx.fillStyle = swr <= 1.42 ? '#86efac' : '#fbbf24';
+      sCtx.font = 'bold 15px "Courier New", monospace';
+      sCtx.fillText(`1420.405 MHz · SWR ${swr.toFixed(2)}:1 · Ip ${plateMa}mA`, 16, 62);
+
+      const peakCol = 8 + wState.plateTap * 5;
+      const targetCol = 8 + wState.targetPlate * 5;
+      for (let row = 0; row < 17; row++) {
+        const yRow = 78 + row * 8;
+        for (let col = 0; col < 48; col++) {
+          const isSignal = Math.abs(col - targetCol) <= 1 && (carrierActive || row % 2 === 0);
+          const isTuner = col === peakCol && row < 4;
+          if (isSignal && carrierActive) sCtx.fillStyle = '#fef08a';
+          else if (isSignal) sCtx.fillStyle = swr <= 1.42 ? '#4ade80' : '#fb923c';
+          else if (isTuner) sCtx.fillStyle = '#38bdf8';
+          else sCtx.fillStyle = ((col * 7 + row * 3) % 11 === 0) ? 'rgba(56, 189, 248, 0.36)' : 'rgba(16, 185, 129, 0.14)';
+          sCtx.fillRect(18 + col * 9.8, yRow, 7, 5);
+        }
+      }
+      sCtx.fillStyle = carrierActive ? '#bae6fd' : (swr <= 1.42 ? '#bbf7d0' : '#fde68a');
+      sCtx.font = 'bold 13.5px "Courier New", monospace';
+      sCtx.fillText(
+        carrierActive
+          ? 'LINK LOCKED: K4MIA/GAIASPHERE · RST 599 · STATIC NULL'
+          : (swr <= 1.42 ? 'PI-NETWORK DIPPED (<1.4:1) — READY TO KEY [3]!' : `TUNE PLATE [${wState.plateTap}/7] & LOAD [${wState.loadTap}/7] FOR DIP`),
+        16,
+        239
+      );
+      scrTex.needsUpdate = true;
+    };
+    drawWaterfallScreen(false);
 
     const monHousing = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.28), this.mats.darkIron);
     monHousing.position.set(0.32, 0.95, -0.06);
@@ -8270,22 +8343,116 @@ export class SteampunkPropSystem {
       g.add(card);
     }
 
-    let keyFlash = 0;
-    let qslIdx = 0;
+    let prevCarrierVis = false;
     animators.push((t, dt) => {
-      keyFlash = Math.max(0, keyFlash - dt * 0.65);
-      const pulse = 1.0 + keyFlash * (0.45 + 0.35 * Math.sin(t * 28.0));
+      wState.keyFlash = Math.max(0, wState.keyFlash - dt * 0.65);
+      wState.overloadFlash = Math.max(0, wState.overloadFlash - dt * 1.4);
+
+      const fx = wState.gameRef?.collab?.getWorldEffect('w3vc_ion_clear');
+      const fxStrength = fx?.active ? fx.strength : 0;
+      const isCarrier = fxStrength > 0.02;
+      if (isCarrier !== prevCarrierVis) {
+        prevCarrierVis = isCarrier;
+        if (!isCarrier && wState.locked) {
+          // Ring-plane solar-wind plasma detuned the roof dipole back to baseline
+          wState.locked = false;
+          wState.targetPlate = (wState.targetPlate + 3) % 8;
+          wState.targetLoad = (wState.targetLoad + 5) % 8;
+        }
+        drawWaterfallScreen(isCarrier);
+      }
+
+      const targetPlateRot = -((wState.plateTap / 8) * Math.PI * 1.6 - Math.PI * 0.8);
+      const targetLoadRot = -((wState.loadTap / 8) * Math.PI * 1.6 - Math.PI * 0.8);
+      plateDial.rotation.z += (targetPlateRot - plateDial.rotation.z) * Math.min(1, dt * 12);
+      loadDial.rotation.z += (targetLoadRot - loadDial.rotation.z) * Math.min(1, dt * 12);
+
+      const { swr } = calcSwr();
+      const needleGoal = Math.max(-0.62, Math.min(0.62, (swr - 2.2) * 0.36));
+      swrNeedlePivot.rotation.z += (-needleGoal - swrNeedlePivot.rotation.z) * Math.min(1, dt * 10);
+
+      if (wState.overloadFlash > 0.05) {
+        tubeMat.color.set('#ff3b28'); // Anode cherry-red overload!
+      } else if (isCarrier) {
+        tubeMat.color.set('#bae6fd');
+      } else {
+        tubeMat.color.set('#ffad42');
+      }
+
+      const pulse = 1.0 + wState.keyFlash * (0.42 + 0.30 * Math.sin(t * 28.0)) + fxStrength * 0.25;
       for (const tb of tubes) {
         tb.scale.set(pulse, 1.0, pulse);
       }
-      keyPaddle.rotation.y = keyFlash > 0 ? 0.14 * Math.sin(t * 32.0) : 0;
+      keyPaddle.rotation.y = wState.keyFlash > 0 ? 0.14 * Math.sin(t * 32.0) : 0;
+      w3vcLight.intensity = 0.20 + wState.keyFlash * 0.55 + fxStrength * 1.65;
     });
 
-    const qslLogs = [
-      'W3VC CW BEACON KEYED (“CQ W3VC”) — Dual Eimac 3-500Z triodes warm bright amber as a 688 Hz carrier goes out on 1420.405 MHz from the Floor 4 roof dipole.',
-      'QSL CARD #1 (PINNED TO RISER) — “W3VC · Carnegie Institute of Technology, Schenley Park — Worked All Continents 1938; Worked All Belt Sectors 11,984 AD.”',
-      'DISTANT CW REPLY (24-SECOND LIGHT DELAY) — Faint dits return through Saturnian ring scatter: “W3VC DE K4MIA/ORBIT · UR SIG 579 IN SECTOR 9 · 73 SK.”',
-    ];
+    const stepPlate = (sound, game) => {
+      wState.gameRef = game || wState.gameRef;
+      wState.plateTap = (wState.plateTap + 1) % 8;
+      const { swr, plateMa } = calcSwr();
+      drawWaterfallScreen(Boolean(game?.collab?.getWorldEffect('w3vc_ion_clear')?.active));
+      if (sound.playPiNetworkBeat) sound.playPiNetworkBeat(swr, false);
+      else sound.playClockTick();
+      return `PLATE TUNING CAPACITOR TAP ${wState.plateTap}/7 — Anode current ${plateMa} mA, SWR ${swr.toFixed(2)}:1. Dip plate current with [1], then peak antenna loading with [2] until SWR drops below 1.40:1!`;
+    };
+
+    const stepLoad = (sound, game) => {
+      wState.gameRef = game || wState.gameRef;
+      wState.loadTap = (wState.loadTap + 1) % 8;
+      const { swr, plateMa } = calcSwr();
+      drawWaterfallScreen(Boolean(game?.collab?.getWorldEffect('w3vc_ion_clear')?.active));
+      if (sound.playPiNetworkBeat) sound.playPiNetworkBeat(swr, false);
+      else sound.playClockTick();
+      return `ROLLER INDUCTOR LOAD TAP ${wState.loadTap}/7 — Roof dipole impedance match at SWR ${swr.toFixed(2)}:1 (${plateMa} mA). ${swr <= 1.42 ? 'Resonance achieved — press [3] Key CQ GAIASPHERE!' : 'Adjust [1] Plate & [2] Load into the green <1.4:1 SWR zone.'}`;
+    };
+
+    const keyBeacon = (sound, game) => {
+      wState.gameRef = game || wState.gameRef;
+      const { swr, plateMa } = calcSwr();
+      if (swr > 1.42) {
+        wState.overloadFlash = 1.0;
+        if (sound.playPiNetworkBeat) sound.playPiNetworkBeat(swr, true);
+        return `HIGH SWR ANODE OVERLOAD (${swr.toFixed(2)}:1 · ${plateMa} mA) — Reflected RF arcs across the Eimac 3-500Z tank coil! Tune [1] Plate Cap & [2] Load Coil into the green resonance zone (<1.40:1 SWR) before keying.`;
+      }
+
+      wState.locked = true;
+      wState.keyFlash = 2.6;
+      drawWaterfallScreen(true);
+      if (sound.playMorseCallsign) sound.playMorseCallsign();
+      if (sound.playHarmonicChord) sound.playHarmonicChord(3);
+
+      const perfect = swr <= 1.05;
+      if (game?.collab) {
+        const who = game.travelerName ? ` (${game.travelerName})` : '';
+        game.collab.triggerWorldEffect('w3vc_ion_clear', {
+          preset: 'ion_clear',
+          level: perfect ? 1.0 : 0.84,
+          durSec: 420,
+          mode: perfect ? 2 : 1,
+          floor: '4',
+          room: '446H',
+          label: 'W3VC Gaiasphere Carrier Lock (446H)',
+          toast: `W3VC Attic Beacon${who} locked onto K4MIA/Gaiasphere — Riemannian static clears across the station…`,
+          by: game.travelerName || '',
+        });
+      }
+      return `W3VC DE K4MIA/GAIASPHERE · RST 599 (${swr.toFixed(2)}:1 SWR) — 1420.405 MHz phase-conjugate carrier cancels Riemannian interference across all 8 decks, clearing corridor sightlines and shortwave static for 7 minutes until ring-plasma drift detunes the roof dipole!`;
+    };
+
+    const retuneBand = (sound, game) => {
+      wState.gameRef = game || wState.gameRef;
+      wState.targetPlate = (wState.targetPlate + 3) % 8;
+      wState.targetLoad = (wState.targetLoad + 5) % 8;
+      if (wState.plateTap === wState.targetPlate && wState.loadTap === wState.targetLoad) {
+        wState.targetPlate = (wState.targetPlate + 2) % 8;
+      }
+      wState.locked = false;
+      drawWaterfallScreen(false);
+      sound.playLeverClunk();
+      const { swr } = calcSwr();
+      return `RING-PLANE IONOSPHERIC SHIFT — Roof dipole reactance shifted (current SWR ${swr.toFixed(2)}:1). Dip [1] Plate Cap and peak [2] Load Coil to re-lock 1420.405 MHz!`;
+    };
 
     interactables.push({
       x,
@@ -8294,14 +8461,65 @@ export class SteampunkPropSystem {
       radius: 2.6,
       inspectObj: g,
       label: 'Key W3VC Deep-Space Beacon (CQ W3VC)',
-      action: (sound) => {
-        keyFlash = 2.4;
-        if (sound.playMorseCallsign) sound.playMorseCallsign();
-        else sound.playClockTick();
-        const msg = qslLogs[qslIdx % qslLogs.length];
-        qslIdx++;
-        return msg;
+      customInspect: {
+        kicker: 'DEEP-SPACE CW MINIGAME · ATTIC LAB 446G/H',
+        title: 'W3VC Carnegie Tech Radio Club (1913) Pi-Network Transceiver',
+        operateLabel: 'Key CW Paddle [Space]',
       },
+      minigame: {
+        id: 'w3vc_446',
+        fxId: 'w3vc_ion_clear',
+        getControls: (game) => {
+          wState.gameRef = game || wState.gameRef;
+          const fx = game?.collab?.getWorldEffect('w3vc_ion_clear');
+          const { swr, plateMa, match } = calcSwr();
+          const ready = swr <= 1.42;
+          let status = `Plate [${wState.plateTap}/7] · Load [${wState.loadTap}/7] · SWR ${swr.toFixed(2)}:1 · Ip ${plateMa} mA`;
+          if (fx?.active) {
+            status = `CARRIER LOCKED TO K4MIA/GAIASPHERE (${fx.remainSec}s) · Riemannian static nulled station-wide`;
+          } else if (ready) {
+            status += ' · ★ RESONANT DIP! Press [3] Key CQ GAIASPHERE!';
+          } else {
+            status += ' · Tune < 1.40:1 SWR';
+          }
+          return {
+            status,
+            meter: {
+              value: match,
+              zoneMin: 0.86,
+              zoneMax: 1.00,
+              color: ready
+                ? 'linear-gradient(90deg, #38bdf8, #86efac)'
+                : 'linear-gradient(90deg, #dc2626, #f59e0b)',
+              label: `SWR ${swr.toFixed(2)}:1`,
+            },
+            buttons: [
+              {
+                key: '1',
+                label: `Plate Cap: ${wState.plateTap}/7`,
+                onClick: stepPlate,
+              },
+              {
+                key: '2',
+                label: `Load Coil: ${wState.loadTap}/7`,
+                onClick: stepLoad,
+              },
+              {
+                key: '3',
+                label: 'Key CQ GAIASPHERE',
+                active: ready,
+                onClick: keyBeacon,
+              },
+              {
+                key: '4',
+                label: 'Shift Dipole Drift',
+                onClick: retuneBand,
+              },
+            ],
+          };
+        },
+      },
+      action: (sound, game) => keyBeacon(sound, game),
     });
 
     group.add(g);

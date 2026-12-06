@@ -35,6 +35,7 @@ export class SoundEngine {
     this.bachStep = 0;
     this.ebsStep = 0;
     this.harmonicBoost = 0; // increases as visitor activates Station Harmonic Relays!
+    this.ionClarity = 0; // 0..1 while W3VC Gaiasphere Carrier Lock suppresses Riemannian static
     this.sharedNoiseBuf = null;
   }
 
@@ -81,6 +82,10 @@ export class SoundEngine {
 
   setHarmonicCount(n) {
     this.harmonicBoost = Math.min(4, Math.max(0, n));
+  }
+
+  setIonosphericClarity(v) {
+    this.ionClarity = Math.max(0, Math.min(1, Number(v) || 0));
   }
 
   _makeNoiseBuffer(seconds = 2) {
@@ -736,14 +741,15 @@ export class SoundEngine {
       const hP = prox('harmonica');
       const hyP = prox('hydraulic');
 
-      this.gains.radio.gain.setTargetAtTime(rP * 0.72, now, rP > 0.01 ? 0.14 : 0.06);
-      this.gains.radio_bach.gain.setTargetAtTime(rbP * 0.78, now, rbP > 0.01 ? 0.12 : 0.06);
+      const clarity = this.ionClarity || 0;
+      this.gains.radio.gain.setTargetAtTime(rP * (0.72 + 0.14 * clarity), now, rP > 0.01 ? 0.14 : 0.06);
+      this.gains.radio_bach.gain.setTargetAtTime(rbP * (0.78 + 0.18 * clarity), now, rbP > 0.01 ? 0.12 : 0.06);
       this.gains.radio_ebs.gain.setTargetAtTime(reP * 0.80, now, reP > 0.01 ? 0.12 : 0.06);
       this.gains.lecture.gain.setTargetAtTime(lP * 0.78, now, 0.16);
-      this.gains.warning.gain.setTargetAtTime(wP * 0.62, now, 0.18);
-      this.gains.riemann.gain.setTargetAtTime(riP * 0.58, now, riP > 0.01 ? 0.16 : 0.06);
+      this.gains.warning.gain.setTargetAtTime(wP * 0.62 * (1 - 0.35 * clarity), now, 0.18);
+      this.gains.riemann.gain.setTargetAtTime(riP * 0.58 * (1 - 0.82 * clarity), now, riP > 0.01 ? 0.16 : 0.06);
       this.gains.organ.gain.setTargetAtTime(oP * 0.65, now, 0.22);
-      this.gains.telegraph.gain.setTargetAtTime(tP * 0.60, now, 0.14);
+      this.gains.telegraph.gain.setTargetAtTime(tP * (0.60 + 0.18 * clarity), now, 0.14);
       this.gains.harmonica.gain.setTargetAtTime(hP * 0.62, now, 0.20);
       this.gains.hydraulic.gain.setTargetAtTime(hyP * 0.68, now, 0.18);
 
@@ -3113,5 +3119,52 @@ export class SoundEngine {
     g.connect(this.master);
     blast.start(t0, Math.random() * 0.4);
     blast.stop(t0 + 1.14);
+  }
+
+  playPiNetworkBeat(swr = 2.0, overload = false) {
+    if (!this.ctx || this.muted) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.008;
+
+    if (overload) {
+      const buzz = ctx.createOscillator();
+      const bg = ctx.createGain();
+      buzz.type = 'sawtooth';
+      buzz.frequency.setValueAtTime(120, t0);
+      buzz.frequency.linearRampToValueAtTime(92, t0 + 0.26);
+      bg.gain.setValueAtTime(0.065, t0);
+      bg.gain.exponentialRampToValueAtTime(0.0006, t0 + 0.28);
+      buzz.connect(bg);
+      bg.connect(this.master);
+      buzz.start(t0);
+      buzz.stop(t0 + 0.30);
+      return;
+    }
+
+    // Crisp ceramic rotary tap detent click + heterodyne beat converging on 688 Hz CW sidetone
+    const clk = ctx.createOscillator();
+    const cg = ctx.createGain();
+    clk.type = 'triangle';
+    clk.frequency.setValueAtTime(980, t0);
+    clk.frequency.exponentialRampToValueAtTime(240, t0 + 0.022);
+    cg.gain.setValueAtTime(0.055, t0);
+    cg.gain.exponentialRampToValueAtTime(0.0006, t0 + 0.026);
+    clk.connect(cg);
+    cg.connect(this.master);
+    clk.start(t0);
+    clk.stop(t0 + 0.03);
+
+    const beatOffset = Math.max(0, (swr - 1.0) * 340);
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(688 + beatOffset * 1.35, t0 + 0.02);
+    osc.frequency.exponentialRampToValueAtTime(688 + beatOffset, t0 + 0.19);
+    og.gain.setValueAtTime(0.042, t0 + 0.02);
+    og.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.22);
+    osc.connect(og);
+    og.connect(this.master);
+    osc.start(t0 + 0.02);
+    osc.stop(t0 + 0.24);
   }
 }

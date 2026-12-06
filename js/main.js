@@ -5,8 +5,8 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=112';
-import { SteampunkPropSystem } from './steampunk.js?v=115';
-import { SoundEngine } from './audio.js?v=107';
+import { SteampunkPropSystem } from './steampunk.js?v=116';
+import { SoundEngine } from './audio.js?v=116';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=115';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
@@ -592,7 +592,7 @@ class BakerPorterGame {
     const flObj = this.world.floors.find((f) => f.id === floorId);
     if (!flObj || flObj.rooms) return flObj;
     if (!this.floorFetchPromises.has(floorId)) {
-      const p = fetch(`data/floor_${floorId}.json?v=98`)
+      const p = fetch(`data/floor_${floorId}.json?v=116`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
@@ -1580,6 +1580,7 @@ class BakerPorterGame {
     };
 
     if (active.length === 0) {
+      if (this.sound?.setIonosphericClarity) this.sound.setIonosphericClarity(0);
       this.hemiLight.color.copy(base.hemiSky);
       this.hemiLight.groundColor.copy(base.hemiGround);
       this.hemiLight.intensity = base.hemiInt;
@@ -1608,9 +1609,11 @@ class BakerPorterGame {
     let ambInt = base.ambInt;
     let fogDens = base.fogDens;
     let lanternInt = base.lanternInt;
+    let ionClear = 0;
     const pulse = 0.94 + 0.06 * Math.sin(t * 1.6);
 
     for (const fx of active) {
+      if (fx.preset === 'ion_clear') ionClear = Math.max(ionClear, fx.strength);
       const p = PRESETS[fx.preset] || PRESETS.harmonic_gold;
       const w = Math.max(0, Math.min(1, fx.strength * pulse));
       this.hemiLight.color.lerp(this._atmoScratchA.set(p.hemiSky), w * 0.78);
@@ -1628,6 +1631,7 @@ class BakerPorterGame {
     this.ambientLight.intensity = ambInt;
     this.scene.fog.density = Math.max(0.004, fogDens);
     this.playerLantern.intensity = lanternInt;
+    if (this.sound?.setIonosphericClarity) this.sound.setIonosphericClarity(ionClear);
 
     if (forceHud || t - this._lastAtmoHudSync > 0.9) {
       this._lastAtmoHudSync = t;
