@@ -8,13 +8,19 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06080f" />
   <title>Baker–Porter Station · Carnegie Mellon Federation</title>
-  <link rel="stylesheet" href="style.css?v=121" />
+  <link rel="stylesheet" href="style.css?v=134" />
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
 
   <!-- Reticle -->
   <div id="crosshair" class="hidden"></div>
+
+  <!-- First-Steps Micro-Onboarding Pill (fades automatically once visitor looks + walks) -->
+  <div id="move-onboarding" class="move-onboarding hidden" aria-hidden="true">
+    <span class="kb-only">Move <b>Mouse</b> to look · Hold <b>W</b> to walk · Press <b>E</b> on nearby notes &amp; consoles</span>
+    <span class="touch-only"><b>Left thumb</b> walk · <b>Right thumb</b> look · <b>Tap prompt</b> inspect</span>
+  </div>
 
   <!-- Top-Left Location Plaque -->
   <div id="location-plaque" class="hud-panel hidden">
@@ -32,6 +38,7 @@
     </div>
     <div class="plaque-wing" id="hud-wing">Baker Hall · East Entrance</div>
     <div class="plaque-shadows" id="hud-shadows">Connecting…</div>
+    <div class="plaque-breadcrumb hidden" id="hud-breadcrumb"></div>
     <div class="plaque-atmosphere hidden" id="hud-atmosphere"></div>
   </div>
 
@@ -96,6 +103,7 @@
     <span class="kb-only"><b>Shift</b> Stride</span>
     <span class="kb-only"><b>Mouse</b> Look</span>
     <span class="kb-only"><b>E</b> Interact</span>
+    <button id="btn-guide" class="brass-btn"><b>G</b> Guide</button>
     <button id="btn-map" class="brass-btn"><b>M</b> Map</button>
     <button id="btn-lift" class="brass-btn"><b>F</b> Floors</button>
     <button id="btn-badges" class="brass-btn"><b>B</b> Badges 0/32</button>
@@ -123,6 +131,7 @@
         <span><i class="dot dot-ext"></i> Perimeter Windows</span>
         <span><i class="dot dot-stair"></i> Ladders</span>
         <span><i class="dot dot-lift"></i> Lifts</span>
+        <span><i class="dot dot-landmark"></i> Station Landmarks</span>
         <span><i class="dot dot-orb"></i> 219 Suite (Floor 2)</span>
         <span id="fullmap-hover-info" class="hover-info">Hover over any room to inspect its number, type &amp; department</span>
       </div>
@@ -212,6 +221,24 @@
     </div>
   </div>
 
+  <!-- Station Directory, Active Anomalies & Highlight Postcards Modal (Press G) -->
+  <div id="guide-modal" class="modal hidden">
+    <div class="modal-card guide-card">
+      <div class="modal-header">
+        <div>
+          <div class="reader-dept">STATION DIRECTORY &amp; ACTIVE ANOMALIES · NIGHT-WATCH DISPATCH</div>
+          <h2>Notable Apparatus &amp; Curiosities</h2>
+          <p id="guide-subtitle">Pin a compass bearing to walk there through the halls, or step directly to any deck</p>
+        </div>
+        <div class="guide-header-btns">
+          <button id="guide-clear-pin" type="button" class="brass-btn hidden">Clear Pin</button>
+          <button id="close-guide" type="button" class="brass-btn">Close [G]</button>
+        </div>
+      </div>
+      <div id="guide-grid" class="guide-grid"></div>
+    </div>
+  </div>
+
   <!-- 32-Badge Achievements Showcase Modal (Press B) -->
   <div id="badges-modal" class="modal hidden">
     <div class="modal-card badges-card">
@@ -232,7 +259,7 @@
     <div class="modal-card logbook-card">
       <div class="modal-header logbook-header">
         <div>
-          <div class="reader-dept">TUCKED IN ζ(½ + it) SCULPTURE · BAKER HALL FLOOR 1</div>
+          <div class="reader-dept">EAST FOYER LECTERN &amp; ζ(½ + it) SCULPTURE · BAKER HALL FLOOR 1</div>
           <h2>Station Visitor Logbook</h2>
           <p id="logbook-subtitle">Ledger of travelers &amp; night-watch inscriptions</p>
         </div>
@@ -363,20 +390,23 @@
         </div>
       </noscript>
       <div id="loading-status" class="loading-status">Loading station floor plans…</div>
-      <button id="enter-btn" class="enter-btn" disabled>Wake Up at Baker Entrance</button>
+      <div class="title-action-row">
+        <button id="enter-btn" class="enter-btn" disabled>Wake Up at Baker Entrance</button>
+        <button id="title-guide-btn" type="button" class="brass-btn title-guide-btn" disabled>Station Directory ↗</button>
+      </div>
       <div class="title-controls touch-only">
         <span><b>Left thumb</b> Walk (push far to stride)</span>
         <span><b>Right thumb</b> Look</span>
         <span><b>Tap prompt</b> Interact</span>
-        <span>Landscape recommended</span>
+        <span><b>G</b> Directory</span>
       </div>
       <div class="title-controls kb-only">
         <span><b>WASD</b> Walk</span>
-        <span><b>Mouse</b> Look (click or drag)</span>
-        <span><b>Shift</b> Faster Walk</span>
-        <span><b>E</b> Interact / Ladders</span>
+        <span><b>Mouse</b> Look</span>
+        <span><b>Shift</b> Stride</span>
+        <span><b>E</b> Interact</span>
+        <span><b>G</b> Directory</span>
         <span><b>B</b> Badges (32)</span>
-        <span><b>C</b> Message Nearby Ghost</span>
         <span><b>M</b> Floor Plan</span>
       </div>
     </div>
@@ -413,6 +443,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=133"></script>
+  <script type="module" src="js/main.js?v=134"></script>
 </body>
 </html>

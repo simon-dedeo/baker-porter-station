@@ -612,5 +612,51 @@ if (!shaftDropItem.getDynamicLabel().includes('Floor A')) {
 for (const fn of f3ShaftProps.animators) fn(1.0, 0.016, 1.0);
 props.setLiftFloor('porter_west', '1');
 
-console.log(`ALL 3D CHECKS PASSED: ${totalPropMeshes} meshes, ${washroomSinkBanks} restroom banks, ${maintInteractables} maintenance bays, ${chalkDustMeshes} chalk spills, Bessemer 225C & W3VC 446G/H Minigames verified!`);
+// Verify East Foyer (176) Welcome Ensemble & all 7 Station Highlight jump points
+{
+  const spawnX = world.spawn.x;
+  const spawnZ = world.spawn.z;
+  const wakeNote = f1Props.interactables.find((it) => it.label && it.label.includes('Urgent Evacuation Note'));
+  const dirBoard = f1Props.interactables.find((it) => it.label && it.label.includes('Station Directory'));
+  const foyerLogbook = f1Props.interactables.find(
+    (it) => it.x > 148 && it.label && it.label.includes('Open Station Visitor Logbook')
+  );
+  const zetaLogbook = f1Props.interactables.find(
+    (it) => it.x < 130 && it.label && it.label.includes('Open Station Logbook')
+  );
+  const foyerChalk = f1Props.interactables.find((it) => it.boardId === '1:176');
+  if (!wakeNote || !dirBoard || !foyerLogbook || !zetaLogbook || !foyerChalk) {
+    throw new Error('Missing East Foyer welcome ensemble interactables (note, directory, lectern logbook, zeta logbook, or 1:176 chalkboard)!');
+  }
+  const dNote = Math.hypot(wakeNote.x - spawnX, wakeNote.z - spawnZ);
+  if (dNote > 2.0 || dNote >= wakeNote.radius) {
+    throw new Error(`Wake-Up Evacuation Note (${dNote.toFixed(2)}m) must be immediately within [E] reach of spawn!`);
+  }
+  if (!props.setpieces.sharedBoards.has('1:176')) {
+    throw new Error('Shared East Foyer chalkboard 1:176 not registered in SetpieceBuilder.sharedBoards!');
+  }
+  const highlightSpots = [
+    ['3', '380', -103.51, -8.25],
+    ['2', '278', -111.40, -2.50],
+    ['2', '222D', -70.00, 35.28],
+    ['2', '208D', -77.66, 37.73],
+    ['B.5', 'B50', -102.60, -27.33],
+    ['A', 'A7C', -153.60, 35.30],
+    ['4', '446H', 90.01, 3.41],
+  ];
+  for (const [fid, expectedRoom, hx, hz] of highlightSpots) {
+    const rm = building.findRoomAt(fid, hx, hz);
+    if (!rm || rm.id !== expectedRoom) {
+      throw new Error(`Highlight jump (${fid}, ${hx}, ${hz}) landed in ${rm?.id || 'null'}, expected ${expectedRoom}!`);
+    }
+    if (fid !== '3') {
+      const clr = checkWalkableSegment(fid, hx, hz, hx, hz, 0.25);
+      if (!clr.ok) {
+        throw new Error(`Highlight jump (${fid} ${expectedRoom}) collides with wall/prop collider!`);
+      }
+    }
+  }
+}
+
+console.log(`ALL 3D CHECKS PASSED: ${totalPropMeshes} meshes, ${washroomSinkBanks} restroom banks, ${maintInteractables} maintenance bays, ${chalkDustMeshes} chalk spills, East Foyer Ensemble, Bessemer 225C & W3VC 446G/H Minigames verified!`);
 process.exit(0);

@@ -89,12 +89,13 @@ export function renderSharedChalkboardCanvas(ctx, W, H, meta = {}, ops = [], liv
 
   // Subtle corner chalk header (faded like permanent room stencil / previous term's date)
   const sc = W / 1024;
-  ctx.fillStyle = 'rgba(224, 235, 224, 0.28)';
+  const isFoyerSlate = meta.boardId === '1:176';
+  ctx.fillStyle = isFoyerSlate ? 'rgba(235, 244, 232, 0.42)' : 'rgba(224, 235, 224, 0.28)';
   ctx.font = `600 ${Math.round(16 * sc)}px "Trebuchet MS", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  const roomHdr = meta.roomId ? `ROOM ${meta.roomId}` : 'CLASSROOM SLATE';
-  const deptHdr = meta.deptLabel ? ` · ${String(meta.deptLabel).toUpperCase()}` : '';
+  const roomHdr = isFoyerSlate ? "BAKER EAST FOYER · TRAVELERS' LIVE SLATE" : (meta.roomId ? `ROOM ${meta.roomId}` : 'CLASSROOM SLATE');
+  const deptHdr = (!isFoyerSlate && meta.deptLabel) ? ` · ${String(meta.deptLabel).toUpperCase()}` : '';
   ctx.fillText(`${roomHdr}${deptHdr}`, Math.round(26 * sc), Math.round(18 * sc));
 
   ctx.strokeStyle = 'rgba(224, 235, 224, 0.12)';
@@ -106,24 +107,53 @@ export function renderSharedChalkboardCanvas(ctx, W, H, meta = {}, ops = [], liv
 
   const hasOps = (ops && ops.length > 0) || Boolean(liveOp);
   if (!hasOps) {
-    // Gentle ghosted equation & prompt on untouched boards so they look lived-in from across the room
-    const ghostFormulas = [
-      'ζ(½ + it) = 0',
-      '∮ f(z) dz = 2πi Σ Res',
-      'P(A | B) · P(B) = P(B | A) · P(A)',
-      '∇²ψ + k²ψ = 0',
-      'e^{iπ} + 1 = 0',
-    ];
-    const gf = ghostFormulas[hashBoardSeed(meta.roomId || '') % ghostFormulas.length];
-    ctx.fillStyle = 'rgba(232, 240, 232, 0.13)';
-    ctx.font = `italic ${Math.round(32 * sc)}px Georgia, serif`;
-    ctx.fillText(gf, Math.round(44 * sc), Math.round(76 * sc));
+    if (isFoyerSlate) {
+      ctx.fillStyle = 'rgba(244, 228, 172, 0.54)';
+      ctx.font = `italic ${Math.round(29 * sc)}px Georgia, serif`;
+      ctx.fillText('Welcome aboard Baker–Porter · Leave a mark for the next traveler:', Math.round(40 * sc), Math.round(68 * sc));
 
-    ctx.fillStyle = 'rgba(232, 240, 230, 0.22)';
-    ctx.font = `italic ${Math.round(17 * sc)}px Georgia, serif`;
-    ctx.textAlign = 'right';
-    ctx.fillText('Chalk & eraser on ledge — press [E] to write', W - Math.round(28 * sc), H - Math.round(32 * sc));
-    ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(176, 224, 246, 0.40)';
+      ctx.font = `italic ${Math.round(22 * sc)}px Georgia, serif`;
+      ctx.fillText('ζ(½ + it) = 0   ·   Suite 219 (Fl. 2)   ·   EVA Pod 4 (Shaft 380, Fl. 3)', Math.round(40 * sc), Math.round(116 * sc));
+
+      // Gentle chalk damped-harmonic wave sketch across middle-left
+      ctx.strokeStyle = 'rgba(244, 184, 194, 0.34)';
+      ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const u = i / 120;
+        const wx = (44 + u * 540) * sc;
+        const wy = (232 - Math.sin(u * Math.PI * 7.5) * Math.exp(-u * 1.15) * 46) * sc;
+        if (i === 0) ctx.moveTo(wx, wy);
+        else ctx.lineTo(wx, wy);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(240, 246, 236, 0.44)';
+      ctx.font = `italic ${Math.round(19 * sc)}px Georgia, serif`;
+      ctx.textAlign = 'right';
+      ctx.fillText('Shared across all live sessions — press [E] to draw or type in chalk', W - Math.round(28 * sc), H - Math.round(34 * sc));
+      ctx.textAlign = 'left';
+    } else {
+      // Gentle ghosted equation & prompt on untouched boards so they look lived-in from across the room
+      const ghostFormulas = [
+        'ζ(½ + it) = 0',
+        '∮ f(z) dz = 2πi Σ Res',
+        'P(A | B) · P(B) = P(B | A) · P(A)',
+        '∇²ψ + k²ψ = 0',
+        'e^{iπ} + 1 = 0',
+      ];
+      const gf = ghostFormulas[hashBoardSeed(meta.roomId || '') % ghostFormulas.length];
+      ctx.fillStyle = 'rgba(232, 240, 232, 0.13)';
+      ctx.font = `italic ${Math.round(32 * sc)}px Georgia, serif`;
+      ctx.fillText(gf, Math.round(44 * sc), Math.round(76 * sc));
+
+      ctx.fillStyle = 'rgba(232, 240, 230, 0.22)';
+      ctx.font = `italic ${Math.round(17 * sc)}px Georgia, serif`;
+      ctx.textAlign = 'right';
+      ctx.fillText('Chalk & eraser on ledge — press [E] to write', W - Math.round(28 * sc), H - Math.round(32 * sc));
+      ctx.textAlign = 'left';
+    }
   }
 
   const drawOneOp = (op) => {
@@ -885,13 +915,25 @@ export class SetpieceBuilder {
 
     const inx = Math.sin(yaw);
     const inz = Math.cos(yaw);
+    const isFoyerBoard = boardId === '1:176';
     interactables.push({
       x: x + inx * 0.22,
       y: y + centerY,
       z: z + inz * 0.22,
-      radius: 2.75,
+      radius: isFoyerBoard ? 2.95 : 2.75,
       inspectObj: g,
-      label: `Write on Chalkboard · Room ${room.id}`,
+      boardId,
+      label: isFoyerBoard
+        ? "Write on Travelers' Foyer Chalkboard (Live Shared Slate)"
+        : `Write on Chalkboard · Room ${room.id}`,
+      getLabel: isFoyerBoard
+        ? (game) => {
+            const n = game?.collab?.getBoardOps?.(boardId)?.length || 0;
+            return n > 0
+              ? `Write on Travelers' Foyer Chalkboard (${n} live chalk mark${n === 1 ? '' : 's'})`
+              : "Write on Travelers' Foyer Chalkboard (Live Shared Slate)";
+          }
+        : null,
       action: (sound, game) => {
         sound?.playClockTick();
         if (game && game.openChalkboardModal) {

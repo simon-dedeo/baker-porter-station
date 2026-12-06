@@ -124,25 +124,31 @@ type ipRate struct {
 }
 
 type usageLogger struct {
-	enabled      bool
-	path         string
-	excludeIPs   []net.IP
-	excludeNets  []*net.IPNet
-	mu           sync.Mutex
-	file         *os.File
-	written      int64
-	rates        map[string]*ipRate
-	lastRateWalk time.Time
-	loggedEvents atomic.Uint64
+	enabled          bool
+	path             string
+	excludeIPs       []net.IP
+	excludeNets      []*net.IPNet
+	mu               sync.Mutex
+	file             *os.File
+	written          int64
+	rates            map[string]*ipRate
+	lastRateWalk     time.Time
+	recentSessions   map[string]int64
+	lastSessionPrune time.Time
+	lastVisitorUnix  atomic.Int64
+	loggedEvents     atomic.Uint64
 }
 
 func newUsageLogger(pathRaw, excludeRaw string) *usageLogger {
 	p := strings.TrimSpace(pathRaw)
+	now := time.Now()
 	u := &usageLogger{
-		enabled:      p != "",
-		path:         p,
-		rates:        make(map[string]*ipRate, 128),
-		lastRateWalk: time.Now(),
+		enabled:          p != "",
+		path:             p,
+		rates:            make(map[string]*ipRate, 128),
+		lastRateWalk:     now,
+		recentSessions:   make(map[string]int64, 256),
+		lastSessionPrune: now,
 	}
 	for _, tok := range strings.FieldsFunc(excludeRaw, func(r rune) bool {
 		return r == ',' || r == ';' || r == ' ' || r == '\t' || r == '\n'
@@ -159,7 +165,108 @@ func newUsageLogger(pathRaw, excludeRaw string) *usageLogger {
 			u.excludeIPs = append(u.excludeIPs, ip)
 		}
 	}
+	if u.enabled {
+		u.seedRecentFromDisk()
+	}
 	return u
+}
+
+func (u *usageLogger) seedRecentFromDisk() {
+	cutoff := time.Now().Unix() - 86400
+	var latest int64
+	scanTail := func(filePath string, maxTail int64) {
+		f, err := os.Open(filePath)
+		if err != nil {
+			return
+		}
+		defer f.Close()
+		st, err := f.Stat()
+		if err != nil || st.Size() == 0 {
+			return
+		}
+		offset := int64(0)
+		if st.Size() > maxTail {
+			offset = st.Size() - maxTail
+			_, _ = f.Seek(offset, io.SeekStart)
+		}
+		sc := bufio.NewScanner(f)
+		sc.Buffer(make([]byte, 64*1024), 256*1024)
+		if offset > 0 {
+			// Discard partial first line after mid-file seek
+			_ = sc.Scan()
+		}
+		for sc.Scan() {
+			var row struct {
+				TS        string `json:"ts"`
+				IP        string `json:"ip"`
+				Event     string `json:"event"`
+				SessionID string `json:"sessionId"`
+			}
+			if err := json.Unmarshal(sc.Bytes(), &row); err != nil || row.IP == "" {
+				continue
+			}
+			if u.isExcluded(row.IP) {
+				continue
+			}
+			tm, err := time.Parse(time.RFC3339Nano, row.TS)
+			if err != nil {
+				continue
+			}
+			unix := tm.Unix()
+			if unix > latest {
+				latest = unix
+			}
+			if unix >= cutoff {
+				key := row.SessionID
+				if key == "" {
+					key = row.IP
+				}
+				if prev, ok := u.recentSessions[key]; !ok || unix > prev {
+					u.recentSessions[key] = unix
+				}
+			}
+		}
+	}
+	scanTail(u.path+".1", 2*1024*1024)
+	scanTail(u.path, 4*1024*1024)
+	if latest > 0 {
+		u.lastVisitorUnix.Store(latest)
+	}
+}
+
+func (u *usageLogger) visitorStats() (visitors24h int, lastAgoSec int64) {
+	if u == nil || !u.enabled {
+		return 0, -1
+	}
+	now := time.Now()
+	nowUnix := now.Unix()
+	cutoff := nowUnix - 86400
+
+	u.mu.Lock()
+	if now.Sub(u.lastSessionPrune) > 60*time.Second || len(u.recentSessions) > 4096 {
+		for k, ts := range u.recentSessions {
+			if ts < cutoff {
+				delete(u.recentSessions, k)
+			}
+		}
+		u.lastSessionPrune = now
+	}
+	for _, ts := range u.recentSessions {
+		if ts >= cutoff {
+			visitors24h++
+		}
+	}
+	u.mu.Unlock()
+
+	last := u.lastVisitorUnix.Load()
+	if last <= 0 {
+		return visitors24h, -1
+	}
+	ago := nowUnix - last
+	if ago < 0 {
+		ago = 0
+	}
+	return visitors24h, ago
 }
 
 func (u *usageLogger) isExcluded(raw string) bool {
@@ -251,8 +358,26 @@ func (u *usageLogger) logEvent(ip string, fields map[string]any) {
 	}
 	line = append(line, '\n')
 
+	now := time.Now()
+	nowUnix := now.Unix()
+	u.lastVisitorUnix.Store(nowUnix)
+	sidKey, _ := fields["sessionId"].(string)
+	if sidKey == "" {
+		sidKey = ip
+	}
+
 	u.mu.Lock()
 	defer u.mu.Unlock()
+	u.recentSessions[sidKey] = nowUnix
+	if len(u.recentSessions) > 4096 && now.Sub(u.lastSessionPrune) > 60*time.Second {
+		cutoff := nowUnix - 86400
+		for k, ts := range u.recentSessions {
+			if ts < cutoff {
+				delete(u.recentSessions, k)
+			}
+		}
+		u.lastSessionPrune = now
+	}
 	if err := u.openLocked(); err != nil {
 		return
 	}
@@ -1602,6 +1727,22 @@ func (s *StationStore) stats() (logEntries int, activeBoards int, totalChalkOps 
 	return
 }
 
+func (s *StationStore) latestLogSummary() (author string, snippet string) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	n := len(s.state.Logbook)
+	if n == 0 {
+		return "", ""
+	}
+	last := s.state.Logbook[n-1]
+	author = last.Author
+	flat := strings.Join(strings.Fields(last.Text), " ")
+	if len(flat) > 84 {
+		flat = sanitizeLogString(flat, 80) + "…"
+	}
+	return author, flat
+}
+
 func sanitizeMultilineUTF8(raw string, maxBytes int, maxLines int) string {
 	src := []byte(raw)
 	clean := make([]byte, 0, minInt(len(src), maxBytes))
@@ -2583,8 +2724,17 @@ func (h *Hub) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"4":   h.byFloor[7].Load(),
 	}
 	logCount, boardCount, chalkOps := 0, 0, 0
+	latestAuthor, latestSnippet := "", ""
 	if store != nil {
 		logCount, boardCount, chalkOps = store.stats()
+		latestAuthor, latestSnippet = store.latestLogSummary()
+	}
+	visitors24h, lastAgoSec := 0, int64(-1)
+	if usage != nil {
+		visitors24h, lastAgoSec = usage.visitorStats()
+	}
+	if online > 0 {
+		lastAgoSec = 0
 	}
 	resp := map[string]any{
 		"online":            online,
@@ -2597,6 +2747,10 @@ func (h *Hub) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"logbookEntries":    logCount,
 		"chalkboardsActive": boardCount,
 		"chalkOpsTotal":     chalkOps,
+		"visitors24h":       visitors24h,
+		"lastActiveAgoSec":  lastAgoSec,
+		"latestLogAuthor":   latestAuthor,
+		"latestLogSnippet":  latestSnippet,
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")

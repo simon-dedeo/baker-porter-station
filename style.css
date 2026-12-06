@@ -43,6 +43,46 @@ html, body {
   z-index: 20;
 }
 
+/* Subtle first-steps onboarding prompt */
+.move-onboarding {
+  position: fixed;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border-radius: 20px;
+  background: rgba(14, 11, 8, 0.76);
+  border: 1px solid rgba(226, 182, 96, 0.58);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 198, 92, 0.16);
+  color: #f4e2bc;
+  font-family: 'Trebuchet MS', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 24;
+  opacity: 1;
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.move-onboarding b {
+  color: #ffe094;
+}
+
+.move-onboarding.fade-out {
+  opacity: 0;
+  transform: translateX(-50%) translateY(6px);
+}
+
+body.touch .move-onboarding {
+  top: 42%;
+  font-size: 12px;
+  padding: 7px 14px;
+  max-width: 92vw;
+  white-space: normal;
+  text-align: center;
+}
+
 .hud-panel {
   position: fixed;
   background: linear-gradient(160deg, rgba(24, 19, 14, 0.86), rgba(14, 11, 9, 0.92));
@@ -101,6 +141,15 @@ html, body {
   color: #9ec8e8;
   font-family: 'Trebuchet MS', sans-serif;
   letter-spacing: 0.3px;
+}
+
+.plaque-breadcrumb {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #ffe291;
+  font-family: 'Trebuchet MS', sans-serif;
+  letter-spacing: 0.3px;
+  text-shadow: 0 0 8px rgba(255, 206, 98, 0.32);
 }
 
 .plaque-atmosphere {
@@ -519,6 +568,7 @@ html, body {
 .dot-ext { background: #64d8ff; }
 .dot-stair { background: #f2a654; }
 .dot-lift { background: #5dff9e; }
+.dot-landmark { background: #38bdf8; box-shadow: 0 0 7px #38bdf8; border-radius: 2px; transform: rotate(45deg); }
 .dot-orb { background: #ffe066; box-shadow: 0 0 8px #ffe066; }
 
 /* Lift Floor Pushbuttons */
@@ -570,23 +620,24 @@ html, body {
 #title-overlay {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at 50% 42%, rgba(28, 20, 12, 0.58), rgba(4, 6, 12, 0.88));
+  background: radial-gradient(circle at 50% 42%, rgba(20, 15, 10, 0.28), rgba(4, 6, 12, 0.64));
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 100;
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(1.5px);
 }
 
 .title-card {
-  max-width: 640px;
+  max-width: 630px;
   width: 92vw;
   text-align: center;
-  padding: 34px 38px 30px;
-  background: linear-gradient(170deg, rgba(24, 18, 13, 0.93), rgba(12, 10, 8, 0.96));
+  padding: 28px 34px 24px;
+  background: linear-gradient(170deg, rgba(22, 16, 11, 0.82), rgba(10, 8, 7, 0.88));
   border: 1.5px solid rgba(214, 168, 82, 0.72);
   border-radius: 10px;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85), inset 0 0 42px rgba(214, 168, 82, 0.12);
+  backdrop-filter: blur(7px);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.78), inset 0 0 42px rgba(214, 168, 82, 0.12);
 }
 
 .crest {
@@ -700,6 +751,25 @@ html, body {
 
 .enter-btn:disabled {
   opacity: 0.45;
+  cursor: wait;
+}
+
+.title-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.title-guide-btn {
+  padding: 12px 16px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+
+.title-guide-btn:disabled {
+  opacity: 0.4;
   cursor: wait;
 }
 
@@ -843,14 +913,19 @@ body.touch #crosshair { opacity: 0.6; }
 }
 #title-overlay { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
-@media (max-width: 760px), (max-height: 520px) {
-  .title-card { padding: 18px 18px 16px; }
-  .title-card h1 { font-size: 26px; letter-spacing: 2px; }
-  .subtitle { font-size: 13px; }
-  .lore { font-size: 13px; line-height: 1.5; margin: 10px auto 8px; }
-  .lore-mid { margin-bottom: 8px; }
-  .lore-closing { margin-bottom: 12px; }
-  .title-controls { gap: 8px; margin-top: 12px; font-size: 11px; }
+@media (max-width: 760px), (max-height: 700px) {
+  .title-card { padding: 14px 16px 13px; }
+  .crest { font-size: 10px; letter-spacing: 2.2px; margin-bottom: 5px; }
+  .title-card h1 { font-size: 24px; letter-spacing: 1.8px; }
+  .subtitle { font-size: 12.5px; margin-top: 3px; }
+  .lore { font-size: 12.5px; line-height: 1.44; margin: 8px auto 6px; }
+  .lore-mid { margin-bottom: 6px; }
+  .lore-closing { margin-bottom: 10px; }
+  .ghost-status { font-size: 12px; margin-bottom: 8px; }
+  .loading-status { font-size: 11.5px; margin-bottom: 8px; }
+  .enter-btn { padding: 10px 22px; font-size: 14.5px; }
+  .title-guide-btn { padding: 9px 13px; font-size: 12px; }
+  .title-controls { gap: 7px; margin-top: 9px; font-size: 10.5px; }
   .modal-card { padding: 14px 14px; }
   .modal-header h2 { font-size: 17px; }
   .lift-buttons { grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1866,4 +1941,115 @@ body.touch #chalk-text-input {
   border-color: #4ade80 !important;
   color: #dcfce7 !important;
   background: rgba(21, 128, 61, 0.58) !important;
+}
+
+/* Station Directory & Highlight Postcards Modal */
+#guide-modal {
+  z-index: 115;
+}
+
+.guide-card {
+  width: min(900px, 95vw);
+}
+
+.guide-header-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.guide-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 7px;
+  border: 1px solid rgba(206, 162, 82, 0.45);
+  background: linear-gradient(170deg, rgba(36, 28, 19, 0.82), rgba(18, 14, 11, 0.92));
+  box-shadow: inset 0 0 18px rgba(206, 162, 82, 0.06);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.guide-item:hover {
+  border-color: rgba(247, 214, 136, 0.8);
+  transform: translateY(-1px);
+}
+
+.guide-item.pinned {
+  border-color: #ffe082;
+  box-shadow: 0 0 16px rgba(255, 214, 102, 0.22), inset 0 0 20px rgba(255, 214, 102, 0.08);
+}
+
+.guide-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'Trebuchet MS', sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #cfa962;
+}
+
+.guide-ghost-pill {
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  color: #bae6fd;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  text-transform: none;
+}
+
+.guide-item-title {
+  font-size: 15.5px;
+  font-weight: bold;
+  color: #fbe6b6;
+  margin-top: 3px;
+  line-height: 1.28;
+}
+
+.guide-item-desc {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #d6c5a3;
+  margin-top: 5px;
+}
+
+.guide-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.guide-item-actions .brass-btn {
+  flex: 1;
+  text-align: center;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.guide-jump-btn {
+  background: linear-gradient(180deg, rgba(206, 158, 72, 0.48), rgba(124, 86, 30, 0.62));
+  border-color: rgba(246, 206, 118, 0.8);
+  color: #fff2ce;
+  font-weight: bold;
+}
+
+.guide-pin-btn.active {
+  border-color: #ffe082;
+  color: #ffe99e;
+  background: rgba(180, 136, 48, 0.36);
 }

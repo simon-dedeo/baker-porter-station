@@ -2,7 +2,7 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=110';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=134';
 import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=110';
 import { zetaCritical } from './zeta.js?v=25';
 
@@ -623,6 +623,10 @@ export class SteampunkPropSystem {
     };
 
     if (floorId === '1') {
+      // East Entrance Foyer (176) Welcome Ensemble — Grad-Lounge Wake-Up Couch Nook, Urgent Evacuation Note,
+      // Illuminated Visitor Logbook Lectern, Brass Station Directory Board, and Live Shared Foyer Chalkboard (1:176)!
+      this._buildEastFoyerWelcomeEnsemble(yAt, group, animators, interactables);
+
       // THE GRAD LOUNGE (where you were napping!) — Floor 1 lounge closest to Baker Entrance!
       const gradLounge = pickLandmarkRoom((r) => r.spaceType === 'lounge', this.world.spawn.x - 25, 2.05, 1.85) ||
                          pickLandmarkRoom((r) => r.spaceType === 'study' || r.spaceType === 'conference', this.world.spawn.x - 25, 2.05, 1.85);
@@ -11667,12 +11671,6 @@ export class SteampunkPropSystem {
     const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.04, 0.16, 8), this.mats.darkIron);
     baseRing.position.y = 0.08;
     const brassCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.88, 0.06, 16), this.mats.brass);
-    brassCollar.position.y = 0.19;
-    g.add(baseRing, brassCollar);
-
-    for (let k = 0; k < 4; k++) {
-      const ang = (k / 4) * Math.PI * 2 + Math.PI * 0.25;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 1.24, 10), this.mats.darkIron);
       post.position.set(Math.cos(ang) * 0.78, 0.78, Math.sin(ang) * 0.78);
       g.add(post);
     }
@@ -12852,6 +12850,418 @@ export class SteampunkPropSystem {
     });
 
     group.add(g);
+  }
+
+  /**
+   * Floor 1 East Entrance Foyer (Room 176, x = 149.5..153.4) Welcome Ensemble:
+   *  1) Napping Grad-Student Settee Nook + Side Table + Steaming Mug + Urgent Evacuation Note (1.43m from spawn!)
+   *  2) Illuminated Brass "Station Directory & Active Anomalies" Wall Board ([G] / Postcards Modal)
+   *  3) Illuminated Brass Visitor Logbook Lectern (synced with the ζ sculpture logbook)
+   *  4) Live Shared Writable Travelers' Chalkboard (boardId = "1:176") on the South Foyer Wall
+   */
+  _buildEastFoyerWelcomeEnsemble(yAt, group, animators, interactables) {
+    const foyerY = yAt(151.5);
+    const wallFixtures = this.building.builtFloors?.get('1')?.wallFixtures;
+
+    // -----------------------------------------------------------------------
+    // 1. GRAD-LOUNGE NAP SETTEE, FLOOR LAMP & WAKE-UP EVACUATION NOTE
+    //    Flush against North Foyer Wall z = -5.693 (span x = 150.595..153.434)
+    // -----------------------------------------------------------------------
+    const nook = new THREE.Group();
+    nook.position.set(152.62, foyerY, -5.24);
+    group.add(nook);
+
+    const cordovanMat = new THREE.MeshStandardMaterial({ color: '#581f1c', roughness: 0.56, metalness: 0.08 });
+    const tartanMat = new THREE.MeshStandardMaterial({ color: '#284637', roughness: 0.88, metalness: 0.02 });
+    const tartanStripeMat = new THREE.MeshStandardMaterial({ color: '#8f2822', roughness: 0.86, metalness: 0.02 });
+    const linenMat = new THREE.MeshStandardMaterial({ color: '#eadcc3', roughness: 0.84, metalness: 0.02 });
+    const shadeMat = new THREE.MeshStandardMaterial({
+      color: '#f5d99b',
+      emissive: '#ffab42',
+      emissiveIntensity: 0.52,
+      roughness: 0.48,
+      metalness: 0.05,
+    });
+
+    // Woven runner rug beneath couch nook
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.012, 1.38), tartanStripeMat);
+    rug.position.set(-0.08, 0.006, 0.48);
+    const rugInner = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.014, 1.16), tartanMat);
+    rugInner.position.set(-0.08, 0.008, 0.48);
+    nook.add(rug, rugInner);
+
+    // Carved walnut settee frame & legs (1.46m wide x 0.72m deep, facing +Z toward spawn)
+    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.14, 0.70), this.mats.woodDark);
+    sofaBase.position.set(0, 0.23, 0);
+    nook.add(sofaBase);
+    for (const [lx, lz] of [[-0.66, -0.28], [0.66, -0.28], [-0.66, 0.28], [0.66, 0.28]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.024, 0.18, 8), this.mats.woodDark);
+      leg.position.set(lx, 0.09, lz);
+      nook.add(leg);
+    }
+
+    // Tufted cordovan leather seat cushions, arched backrest & rolled bolster arms
+    const seatCush = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.15, 0.62), cordovanMat);
+    seatCush.position.set(0, 0.36, 0.02);
+    const backRest = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.56, 0.16), cordovanMat);
+    backRest.position.set(0, 0.64, -0.26);
+    const backCrest = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.07, 0.18), this.mats.woodDark);
+    backCrest.position.set(0, 0.94, -0.26);
+    nook.add(seatCush, backRest, backCrest);
+
+    for (const sx of [-0.67, 0.67]) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.68, 12), cordovanMat);
+      arm.rotation.x = Math.PI * 0.5;
+      arm.position.set(sx, 0.50, 0.01);
+      nook.add(arm);
+    }
+
+    // Indented nap pillow + rumpled wool tartan blanket (just kicked off on waking!)
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.11, 0.26), linenMat);
+    pillow.position.set(0.38, 0.46, -0.04);
+    pillow.rotation.set(0.14, -0.28, -0.18);
+    const throwTop = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.54), tartanMat);
+    throwTop.position.set(-0.28, 0.445, 0.08);
+    throwTop.rotation.y = 0.22;
+    const throwDrape = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.28, 0.05), tartanMat);
+    throwDrape.position.set(-0.30, 0.30, 0.34);
+    throwDrape.rotation.set(0.18, 0.12, -0.08);
+    nook.add(pillow, throwTop, throwDrape);
+
+    // Tall warm brass floor lamp beside the right bolster (x = 153.34, z = -5.30)
+    const lamp = new THREE.Group();
+    lamp.position.set(0.72, 0, -0.06);
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.045, 16), this.mats.brass);
+    lampBase.position.y = 0.022;
+    const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.56, 10), this.mats.brass);
+    lampStem.position.y = 0.80;
+    const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.23, 0.24, 16, 1, false), shadeMat);
+    lampShade.position.set(-0.06, 1.56, 0.05);
+    const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), this.mats.plasmaAmber);
+    lampBulb.position.set(-0.06, 1.48, 0.05);
+    lamp.add(lampBase, lampStem, lampShade, lampBulb);
+    nook.add(lamp);
+
+    // Octagonal walnut side table at (151.48, y, -3.52) — 1.43m from spawn, immediately in [E] range!
+    const sideX = 151.48;
+    const sideZ = -3.52;
+    const tableGrp = new THREE.Group();
+    tableGrp.position.set(sideX, foyerY, sideZ);
+    const tBase = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.24, 0.04, 8), this.mats.woodDark);
+    tBase.position.y = 0.02;
+    const tCol = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.055, 0.64, 10), this.mats.woodDark);
+    tCol.position.y = 0.34;
+    const tBrassRing = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.035, 12), this.mats.brass);
+    tBrassRing.position.y = 0.48;
+    const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.33, 0.036, 8), this.mats.woodDark);
+    tTop.position.y = 0.67;
+    const tRim = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.010, 8, 24), this.mats.brass);
+    tRim.rotation.x = Math.PI * 0.5;
+    tRim.position.y = 0.682;
+    tableGrp.add(tBase, tCol, tBrassRing, tTop, tRim);
+
+    // Ceramic CMU coffee mug + rising steam wisps
+    const mugMat = new THREE.MeshStandardMaterial({ color: '#7a1c1c', roughness: 0.34, metalness: 0.08 });
+    const coffeeMat = new THREE.MeshStandardMaterial({ color: '#241409', roughness: 0.22, metalness: 0.1 });
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.092, 14), mugMat);
+    mug.position.set(-0.13, 0.734, -0.08);
+    const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.008, 12), coffeeMat);
+    coffee.position.set(-0.13, 0.778, -0.08);
+    const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.006, 6, 12, Math.PI), mugMat);
+    mugHandle.rotation.z = -Math.PI * 0.5;
+    mugHandle.position.set(-0.088, 0.735, -0.08);
+    tableGrp.add(mug, coffee, mugHandle);
+
+    const steamMat = new THREE.MeshBasicMaterial({ color: '#f6efe0', transparent: true, opacity: 0.22, depthWrite: false });
+    const steamPuffs = [];
+    for (let s = 0; s < 3; s++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.022 + s * 0.006, 8, 6), steamMat);
+      puff.position.set(-0.13, 0.82 + s * 0.06, -0.08);
+      tableGrp.add(puff);
+      steamPuffs.push(puff);
+    }
+
+    // Urgent Evacuation Warden Note + brass paperweight + subtle amber halo
+    const noteSheetMat = new THREE.MeshStandardMaterial({
+      color: '#f6e7c4',
+      emissive: '#ffb84d',
+      emissiveIntensity: 0.24,
+      roughness: 0.76,
+      metalness: 0.02,
+    });
+    const noteSheet = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.006, 0.28), noteSheetMat);
+    noteSheet.position.set(0.07, 0.692, 0.05);
+    noteSheet.rotation.y = 0.34;
+    const sealWax = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.009, 12), tartanStripeMat);
+    sealWax.position.set(0.11, 0.697, 0.13);
+    const noteHaloMat = new THREE.MeshBasicMaterial({ color: '#ffd278', transparent: true, opacity: 0.20, depthWrite: false });
+    const noteHalo = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.19, 24), noteHaloMat);
+    noteHalo.rotation.x = -Math.PI * 0.5;
+    noteHalo.position.set(0.07, 0.691, 0.05);
+    tableGrp.add(noteSheet, sealWax, noteHalo);
+    group.add(tableGrp);
+
+    const wakeUpLetter = {
+      id: 'evacuation_warden_wakeup_176',
+      from: 'Chief Warden H. V. Hornbostel-IX (Dietrich Evacuation Watch)',
+      to: 'Sleeping Graduate Fellow, Baker East Loggia',
+      date: 'Orbit 41,208 · Final Launch Bell + 00h 14m',
+      subject: 'DO NOT PANIC — Last Transport to Miami Gaiasphere Has Cleared Dock',
+      salutation: 'Fellow Traveler,',
+      body: [
+        'We shook your shoulder twice when the Riemannian prime-harmonic surge tripped the Hull Breakers, and a third time when the Philosophy & Statistics tugs cast off for the Miami Gaiasphere. You pulled the tartan blanket over your ears and muttered something about boundary conditions, so I left your coffee hot and sealed the East Pavilion behind us.',
+        'Baker–Porter Station is holding stable orbit past Saturn, though the apparatus across all eight decks was left running mid-experiment when the faculty bolted:',
+        '• SUITE 219 CONTAINMENT ROTUNDA (Floor 2 West): The luminous Orb is still resonating inside the sealed 219 rotunda.\n• EVA POD BAY 4 (Floor 3 · Upper Hoistway 380): Pod 4 is fuelled on its umbilical — step onto the lift cab roof or open [G] to fly a 6-DOF spacewalk outside the hull.\n• MONIAC-IX & JOHN MILLER’S LAB (Floor 2 · Rooms 222D & 208D): The hydraulic water computer and agent-based apparatus are still cycling live.\n• PLUTO ROVER & SPERRY GYROSTAT (Floor A Room A7C · Mezzanine B50): Moravec’s 1983 sonar rover and the twin-gimbal hull gyrostat await trim.',
+        'Sign the illuminated Visitor Logbook on the brass lectern just ahead, chalk a note on the Travelers’ Slate across the foyer so the next ghost knows you woke up, or press [G] anytime to consult the Station Directory.',
+      ],
+      signoff: 'Clear skies & steady gyros,\nH. V. Hornbostel-IX\nDietrich Night-Watch Warden',
+      postscript: 'P.S. Press [G] (or inspect the Brass Directory Board on the north wall) to pin a compass bearing to any anomaly — or jump straight there.',
+      sourceTitle: 'Left beside your grad-lounge couch in the Baker East Entrance Foyer (Room 176).',
+    };
+
+    interactables.push({
+      x: sideX,
+      y: foyerY + 0.72,
+      z: sideZ,
+      radius: 2.40,
+      noInspect: true,
+      label: 'Read Urgent Evacuation Note (Beside Your Couch)',
+      action: (sound, game) => {
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        if (game && game.openLetterModal) {
+          game.openLetterModal(wakeUpLetter);
+        }
+        return '';
+      },
+    });
+
+    // -----------------------------------------------------------------------
+    // 2. BRASS "STATION DIRECTORY & ACTIVE ANOMALIES" ILLUMINATED WALL BOARD
+    //    Mounted flush on North Foyer Wall z = -5.693 at x = 151.18 (yaw = 0)
+    // -----------------------------------------------------------------------
+    const dirX = 151.18;
+    const dirZ = -5.676;
+    const dirGrp = new THREE.Group();
+    dirGrp.position.set(dirX, foyerY, dirZ);
+    dirGrp.rotation.y = 0;
+
+    const dirCanvas = document.createElement('canvas');
+    dirCanvas.width = 768;
+    dirCanvas.height = 512;
+    const dCtx = dirCanvas.getContext('2d');
+    if (dCtx) {
+      dCtx.fillStyle = '#101622';
+      dCtx.fillRect(0, 0, 768, 512);
+      dCtx.strokeStyle = '#d6a84f';
+      dCtx.lineWidth = 6;
+      dCtx.strokeRect(14, 14, 740, 484);
+      dCtx.strokeStyle = 'rgba(214, 168, 79, 0.42)';
+      dCtx.lineWidth = 2;
+      dCtx.strokeRect(24, 24, 720, 464);
+
+      dCtx.fillStyle = '#f8dfa4';
+      dCtx.font = 'bold 26px Georgia, serif';
+      dCtx.textAlign = 'center';
+      dCtx.fillText('BAKER–PORTER STATION DIRECTORY', 384, 62);
+      dCtx.fillStyle = '#8fd4f8';
+      dCtx.font = '600 14px "Trebuchet MS", sans-serif';
+      dCtx.fillText('ACTIVE APPARATUS, ANOMALIES & QUICK-JUMP DISPATCH  ·  PRESS [E] OR [G]', 384, 88);
+
+      const rows = [
+        ['FL 3 · 380', 'EVA POD BAY 4 — Exterior 6-DOF Spacewalk Outside the Hull', '#67e8f9'],
+        ['FL 2 · 278', 'SUITE 219 ROTUNDA — The Containment Orb & Harmonic Spire', '#fde047'],
+        ['FL 2 · 222D', 'MONIAC-IX — Giant Water-Powered Economic Integrator', '#93c5fd'],
+        ['FL 2 · 208D', 'JOHN MILLER WORKSHOP — Live Agent-Based Apparatus', '#fcd34d'],
+        ['FL B.5 · B50', 'SPERRY GYROSTAT — 3-Axis Hull Attitude Datum Minigame', '#fda4af'],
+        ['FL A · A7C', 'CMU PLUTO ROVER (1983) — Moravec Ultrasonic Sonar Bay', '#a7f3d0'],
+        ['FL 4 · 446H', 'W3VC SHORTWAVE STUDIO — Deep-Space Gaiasphere CW Key', '#e9d5ff'],
+      ];
+      dCtx.textAlign = 'left';
+      rows.forEach(([loc, desc, col], idx) => {
+        const ry = 126 + idx * 48;
+        dCtx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+        dCtx.fillRect(40, ry - 22, 688, 38);
+        dCtx.fillStyle = col;
+        dCtx.font = 'bold 15px "Courier New", monospace';
+        dCtx.fillText(loc, 54, ry + 2);
+        dCtx.fillStyle = '#f3e5c3';
+        dCtx.font = '16px Georgia, serif';
+        dCtx.fillText(desc, 188, ry + 2);
+      });
+
+      dCtx.textAlign = 'center';
+      dCtx.fillStyle = '#ffd984';
+      dCtx.font = 'italic 16px Georgia, serif';
+      dCtx.fillText('Inspect [E] or press [G] anywhere to pin a compass breadcrumb or step directly there', 384, 474);
+    }
+    const dirTex = new THREE.CanvasTexture(dirCanvas);
+    dirTex.colorSpace = THREE.SRGBColorSpace;
+    const dirFaceMat = new THREE.MeshStandardMaterial({
+      map: dirTex,
+      emissive: '#ffffff',
+      emissiveMap: dirTex,
+      emissiveIntensity: 0.38,
+      roughness: 0.42,
+      metalness: 0.12,
+    });
+
+    const dirBack = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.80, 0.038), this.mats.woodDark);
+    dirBack.position.set(0, 1.66, 0.020);
+    const dirTrim = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.86, 0.026), this.mats.brass);
+    dirTrim.position.set(0, 1.66, 0.014);
+    const dirFace = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.72), dirFaceMat);
+    dirFace.position.set(0, 1.66, 0.042);
+    dirGrp.add(dirTrim, dirBack, dirFace);
+
+    for (const lx of [-0.34, 0.34]) {
+      const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.18, 10), this.mats.brass);
+      hood.rotation.z = Math.PI * 0.5;
+      hood.position.set(lx, 2.13, 0.09);
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), this.mats.plasmaAmber);
+      glow.position.set(lx, 2.11, 0.09);
+      dirGrp.add(hood, glow);
+    }
+    group.add(dirGrp);
+
+    if (Array.isArray(wallFixtures)) {
+      wallFixtures.push({ x: 151.95, z: -5.68, nx: 0, nz: 1, halfSpan: 1.42, kind: 'corkboard' });
+    }
+
+    interactables.push({
+      x: dirX,
+      y: foyerY + 1.62,
+      z: dirZ + 0.25,
+      radius: 2.85,
+      inspectObj: dirGrp,
+      noInspect: true,
+      label: 'Consult Station Directory & Highlight Postcards [G]',
+      action: (sound, game) => {
+        sound?.playClockTick?.();
+        if (game && game.openGuideModal) {
+          game.openGuideModal();
+        }
+        return '';
+      },
+    });
+
+    // -----------------------------------------------------------------------
+    // 3. ILLUMINATED BRASS VISITOR LOGBOOK LECTERN (x = 149.55, z = -3.45)
+    //    2.9m ahead-right of spawn — synced live with the Station Visitor Logbook!
+    // -----------------------------------------------------------------------
+    const lecX = 149.55;
+    const lecZ = -3.45;
+    const lecGrp = new THREE.Group();
+    lecGrp.position.set(lecX, foyerY, lecZ);
+    lecGrp.rotation.y = 1.16; // Angled toward spawn & main East Foyer sightline
+
+    const lecPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, 0.07, 16), this.mats.brass);
+    lecPlinth.position.y = 0.035;
+    const lecPed = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.068, 0.98, 14), this.mats.brass);
+    lecPed.position.y = 0.54;
+    const lecCollar = new THREE.Mesh(new THREE.TorusGeometry(0.074, 0.016, 8, 18), this.mats.copper);
+    lecCollar.rotation.x = Math.PI * 0.5;
+    lecCollar.position.y = 0.96;
+
+    const deskSlope = new THREE.Group();
+    deskSlope.position.set(0, 1.06, 0);
+    deskSlope.rotation.x = 0.42;
+    const deskBoard = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.032, 0.44), this.mats.woodDark);
+    const deskLip = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.036, 0.024), this.mats.brass);
+    deskLip.position.set(0, 0.022, 0.21);
+    const bookCover = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.022, 0.32), cordovanMat);
+    bookCover.position.set(0, 0.026, -0.01);
+    const pageLeft = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.016, 0.285), linenMat);
+    pageLeft.position.set(-0.106, 0.040, -0.01);
+    const pageRight = new THREE.Mesh(new THREE.BoxGeometry(0.205, 0.016, 0.285), linenMat);
+    pageRight.position.set(0.106, 0.040, -0.01);
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.020, 0.31), tartanStripeMat);
+    ribbon.position.set(0, 0.043, 0.01);
+    deskSlope.add(deskBoard, deskLip, bookCover, pageLeft, pageRight, ribbon);
+
+    // Emerald-glass banker's reading lamp crowning the lectern
+    const emeraldMat = new THREE.MeshStandardMaterial({
+      color: '#16794b',
+      emissive: '#34d399',
+      emissiveIntensity: 0.58,
+      roughness: 0.25,
+      metalness: 0.12,
+    });
+    const bankerArm = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.20, 8), this.mats.brass);
+    bankerArm.position.set(0, 1.22, -0.16);
+    const bankerShade = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.075, 0.24, 12), emeraldMat);
+    bankerShade.rotation.z = Math.PI * 0.5;
+    bankerShade.position.set(0, 1.30, -0.11);
+    const lecGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 10, 8),
+      new THREE.MeshBasicMaterial({ color: '#ffdf8e', transparent: true, opacity: 0.38, depthWrite: false })
+    );
+    lecGlow.position.set(0, 1.24, -0.08);
+    lecGrp.add(lecPlinth, lecPed, lecCollar, deskSlope, bankerArm, bankerShade, lecGlow);
+    group.add(lecGrp);
+
+    interactables.push({
+      x: lecX,
+      y: foyerY + 1.08,
+      z: lecZ,
+      radius: 2.65,
+      inspectObj: lecGrp,
+      noInspect: true,
+      label: 'Open Station Visitor Logbook (Read & Sign Ledger)',
+      getLabel: (game) => {
+        const entries = game?.collab?.getLogbookEntries?.() || [];
+        const last = entries.length > 0 ? entries[entries.length - 1] : null;
+        if (last && last.author) {
+          return `Open Station Visitor Logbook (${entries.length} entries · Latest by ${last.author})`;
+        }
+        return 'Open Station Visitor Logbook (Read & Sign Ledger)';
+      },
+      action: (sound, game) => {
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        if (game && game.openLogbookModal) {
+          game.openLogbookModal();
+        }
+        return '';
+      },
+    });
+
+    // -----------------------------------------------------------------------
+    // 4. EAST FOYER LIVE SHARED TRAVELERS' CHALKBOARD (boardId = "1:176")
+    //    Flush on flat South Foyer Wall z = +1.778 (span x = 149.860..152.030)
+    // -----------------------------------------------------------------------
+    const foyerBoardRoom = {
+      id: '176',
+      dept: "Travelers' Foyer",
+      spaceType: 'corridor',
+      areaSqFt: 420,
+    };
+    const boardRes = this.setpieces.buildSharedClassroomChalkboard(
+      150.945,
+      foyerY,
+      1.772,
+      Math.PI,
+      2.08,
+      '1',
+      foyerBoardRoom,
+      group,
+      interactables,
+      false
+    );
+    if (Array.isArray(wallFixtures) && boardRes) {
+      wallFixtures.push({ x: 150.945, z: 1.772, nx: 0, nz: -1, halfSpan: boardRes.halfSpan, kind: 'corkboard' });
+    }
+
+    // Gentle living animations for mug steam, note halo & lectern lamp
+    animators.push((t) => {
+      for (let s = 0; s < steamPuffs.length; s++) {
+        const ph = (t * 0.55 + s * 0.33) % 1;
+        const puff = steamPuffs[s];
+        puff.position.y = 0.80 + ph * 0.20;
+        puff.position.x = -0.13 + Math.sin(t * 1.9 + s * 2.1) * 0.016;
+        puff.scale.setScalar(0.75 + ph * 0.85);
+      }
+      noteHalo.scale.setScalar(0.92 + 0.12 * Math.sin(t * 2.8));
+      lecGlow.scale.setScalar(0.88 + 0.16 * Math.sin(t * 2.2 + 0.8));
+    });
   }
 
   _pointInPoly(x, z, pts) {

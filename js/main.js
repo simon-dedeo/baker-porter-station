@@ -4,12 +4,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=133';
-import { SteampunkPropSystem } from './steampunk.js?v=133';
-import { SoundEngine } from './audio.js?v=133';
+import { BuildingEngine } from './building.js?v=134';
+import { SteampunkPropSystem } from './steampunk.js?v=134';
+import { SoundEngine } from './audio.js?v=134';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
-import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=122';
-import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=110';
+import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
+import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=134';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -18,6 +18,108 @@ const WALK_SPEED = 5.6;
 const SPRINT_SPEED = 11.4;
 const CHAT_OPEN_RADIUS = 8.5;
 const CHAT_KEEP_RADIUS = 14.0;
+
+const STATION_HIGHLIGHTS = [
+  {
+    id: 'eva_pod_4',
+    floor: '3',
+    room: '380',
+    shortTitle: 'EVA Pod Bay 4',
+    title: 'EVA Pod 4 — 6-DOF Spacewalk Outside the Hull',
+    badge: 'FLOOR 3 · HOISTWAY 380',
+    desc: 'Board Discovery Pod 4 at its exterior umbilical in Upper Hoistway 380 and pilot a free-flight spacewalk around all eight decks of Baker–Porter Hall.',
+    pinX: -103.51,
+    pinZ: -8.25,
+    jumpX: -103.51,
+    jumpZ: -8.25,
+    jumpYaw: 0,
+    on380Roof: true,
+  },
+  {
+    id: 'suite_219',
+    floor: '2',
+    room: '278',
+    shortTitle: 'Suite 219 Orb',
+    title: 'Suite 219 — The Containment Rotunda & Orb',
+    badge: 'FLOOR 2 · SUITE 219',
+    desc: 'Step inside the sealed western rotunda where Dietrich College’s two-story Containment Orb hums with Riemannian prime harmonics.',
+    pinX: -117.08,
+    pinZ: -2.49,
+    jumpX: -111.40,
+    jumpZ: -2.50,
+    jumpYaw: Math.PI * 0.5,
+  },
+  {
+    id: 'moniac_222d',
+    floor: '2',
+    room: '222D',
+    shortTitle: 'MONIAC-IX Computer',
+    title: 'MONIAC-IX — Giant Water-Powered Computer',
+    badge: 'FLOOR 2 · ROOM 222D',
+    desc: 'Operate Phillips’s hydraulic economic integrator: open sluice valves, watch colored water reservoirs surge, and balance fiscal flow.',
+    pinX: -70.00,
+    pinZ: 33.48,
+    jumpX: -70.00,
+    jumpZ: 35.28,
+    jumpYaw: 0,
+  },
+  {
+    id: 'miller_208d',
+    floor: '2',
+    room: '208D',
+    shortTitle: 'John Miller’s Lab',
+    title: 'John Miller’s Agent-Based Workshop',
+    badge: 'FLOOR 2 · ROOM 208D',
+    desc: 'Visit Prof. John H. Miller at his glowing cellular-automata and Sugarscape emergence bench in Social & Decision Sciences.',
+    pinX: -79.32,
+    pinZ: 38.42,
+    jumpX: -77.66,
+    jumpZ: 37.73,
+    jumpYaw: Math.atan2(1.66, -0.69),
+  },
+  {
+    id: 'gyrostat_b50',
+    floor: 'B.5',
+    room: 'B50',
+    shortTitle: 'Sperry Gyrostat',
+    title: 'Sperry Twin-Gimbal Hull Attitude Gyrostat',
+    badge: 'MEZZANINE B.5 · ROOM B50',
+    desc: 'Time the precession cage on the 3-axis Cardan-gimballed flywheel to lock Baker–Porter’s 2.65° Hornbostel orbital trim.',
+    pinX: -102.60,
+    pinZ: -24.63,
+    jumpX: -102.60,
+    jumpZ: -27.33,
+    jumpYaw: Math.PI,
+  },
+  {
+    id: 'pluto_a7c',
+    floor: 'A',
+    room: 'A7C',
+    shortTitle: 'CMU Pluto Rover',
+    title: 'Hans Moravec’s 1983 CMU “Pluto” Sonar Rover',
+    badge: 'FLOOR A · ROOM A7C',
+    desc: 'Ping the Polaroid ultrasonic transducer ring on Moravec’s pioneering autonomous rover and watch its Bayesian occupancy grid sweep.',
+    pinX: -152.60,
+    pinZ: 36.80,
+    jumpX: -153.60,
+    jumpZ: 35.30,
+    jumpYaw: Math.atan2(-1.00, -1.50),
+  },
+  {
+    id: 'w3vc_446h',
+    floor: '4',
+    room: '446H',
+    shortTitle: 'W3VC Attic Studio',
+    title: 'W3VC Carnegie Tech Radio Club CW Beacon',
+    badge: 'FLOOR 4 · ROOM 446G/H',
+    desc: 'Tune the pi-network plate tank in the 1913 attic radio shack to lock onto Miami Gaiasphere and clear Riemannian static station-wide.',
+    pinX: 91.67,
+    pinZ: 4.10,
+    jumpX: 90.01,
+    jumpZ: 3.41,
+    jumpYaw: Math.atan2(-1.66, -0.69),
+  },
+];
 
 class BakerPorterGame {
   constructor() {
@@ -250,6 +352,16 @@ class BakerPorterGame {
     this.foundJournals = new Set();
     this.foundLetters = new Set();
     this._floorChangedInAction = false;
+    this._lastStatusSnapshot = null;
+    this.pinnedHighlight = null;
+    this._allowHoverLook = false;
+    this._hoverMouseInit = false;
+    this._hoverLastMouse = { x: 0, y: 0 };
+    this._wakeUpProgress = 1.0;
+    this._onboardActive = false;
+    this._onboardDone = false;
+    this._onboardLookDelta = 0;
+    this._onboardStartPos = { x: 0, z: 0 };
     this.inspectState = {
       active: false,
       closing: false,
@@ -292,6 +404,7 @@ class BakerPorterGame {
         this.yaw -= dYaw;
         this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dPitch));
         this.hadRecentInput = true;
+        this._recordOnboardingLook(Math.abs(dYaw) + Math.abs(dPitch));
       },
       onActivity: () => {
         this.lastActivityAt = performance.now();
@@ -432,65 +545,108 @@ class BakerPorterGame {
     this.scene.add(this.dust);
   }
 
+  _formatAgoShort(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return '';
+    if (sec < 90) return 'moments ago';
+    if (sec < 3600) return `${Math.max(1, Math.round(sec / 60))}m ago`;
+    if (sec < 86400) return `${Math.max(1, Math.round(sec / 3600))}h ago`;
+    return `${Math.max(1, Math.round(sec / 86400))}d ago`;
+  }
+
+  _formatAsyncPresence(st, compact = false) {
+    const snap = st || this._lastStatusSnapshot || {};
+    const v24 = Number(snap.visitors24h || 0);
+    const agoTxt = this._formatAgoShort(Number(snap.lastActiveAgoSec ?? -1));
+    const localLogs = this.collab?.getLogbookEntries?.()?.length || 0;
+    const localBoards = this.collab?.getActiveBoardCount?.() || 0;
+    const logs = Math.max(Number(snap.logbookEntries || 0), localLogs);
+    const boards = Math.max(Number(snap.chalkboardsActive || 0), localBoards);
+
+    const bits = [];
+    if (v24 > 0) bits.push(`${v24.toLocaleString()} traveler${v24 === 1 ? '' : 's'} today`);
+    if (agoTxt && !compact) bits.push(`last ghost ${agoTxt}`);
+    if (logs > 0) bits.push(`${logs} logbook note${logs === 1 ? '' : 's'}`);
+    if (boards > 0) bits.push(`${boards} live chalkboard${boards === 1 ? '' : 's'}`);
+    else if (!compact) bits.push('foyer chalkboard live');
+
+    return bits.length > 0 ? `Quiet watch · ${bits.join(' · ')}` : 'Quiet watch aboard station';
+  }
+
   _startTitleStatusPolling() {
     if (this.statusPollTimer) {
       clearTimeout(this.statusPollTimer);
       this.statusPollTimer = null;
     }
     const scheduleNext = () => {
-      if (this.started) return;
-      const baseMs = this.stationFull ? 8000 : 5000;
-      const jitterMs = Math.random() * (this.stationFull ? 4000 : 2000);
+      const baseMs = this.started ? 30000 : (this.stationFull ? 8000 : 5000);
+      const jitterMs = Math.random() * (this.started ? 5000 : (this.stationFull ? 4000 : 2000));
       this.statusPollTimer = setTimeout(poll, baseMs + jitterMs);
     };
     const poll = async () => {
       this.statusPollTimer = null;
-      if (this.started) return;
       if (typeof document !== 'undefined' && document.hidden) {
         scheduleNext();
         return;
       }
       const ghostEl = document.getElementById('ghost-status');
       const enterBtn = document.getElementById('enter-btn');
+      const titleGuideBtn = document.getElementById('title-guide-btn');
       try {
         const res = await fetch('status', { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const st = await res.json();
+        this._lastStatusSnapshot = st;
         this.isCMU = Boolean(st.isCMU);
         if (st.idleLimitSec) this.idleLimitMs = st.idleLimitSec * 1000;
         const n = Number(st.online || 0);
         const cap = Number(st.maxConns || 1000);
         this.stationFull = Boolean(st.full) || n > cap;
 
-        if (this.stationFull) {
-          ghostEl.textContent = `Station Full, Please Wait (${n.toLocaleString()} ghosts aboard)`;
-          ghostEl.classList.add('full');
-          enterBtn.textContent = 'Station Full, Please Wait';
-          enterBtn.disabled = true;
-        } else {
-          ghostEl.classList.remove('full');
-          let floorSummary = '';
-          const parts = [];
-          if (n > 0 && st.byFloor && typeof st.byFloor === 'object') {
-            for (const fid of ['4', '3', '2', '1', 'A', 'B.5', 'B', 'C']) {
-              const cnt = Number(st.byFloor[fid] || 0);
-              if (cnt > 0) parts.push(n === 1 ? `Floor ${fid}` : `Floor ${fid}: ${cnt}`);
+        if (!this.started) {
+          if (this.stationFull) {
+            ghostEl.textContent = `Station Full, Please Wait (${n.toLocaleString()} ghosts aboard)`;
+            ghostEl.classList.add('full');
+            enterBtn.textContent = 'Station Full, Please Wait';
+            enterBtn.disabled = true;
+            if (titleGuideBtn) titleGuideBtn.disabled = true;
+          } else {
+            ghostEl.classList.remove('full');
+            let floorSummary = '';
+            const parts = [];
+            if (n > 0 && st.byFloor && typeof st.byFloor === 'object') {
+              for (const fid of ['4', '3', '2', '1', 'A', 'B.5', 'B', 'C']) {
+                const cnt = Number(st.byFloor[fid] || 0);
+                if (cnt > 0) parts.push(n === 1 ? `Floor ${fid}` : `Floor ${fid}: ${cnt}`);
+              }
+            }
+            const evaN = Number(st.eva || 0);
+            if (evaN > 0) parts.push(n === 1 ? 'EVA' : `EVA: ${evaN}`);
+            if (parts.length > 0) floorSummary = ` (${parts.join(' · ')})`;
+            if (n === 0) {
+              ghostEl.textContent = this._formatAsyncPresence(st, false);
+            } else {
+              const v24 = Number(st.visitors24h || 0);
+              const extra = v24 > n ? ` · ${v24.toLocaleString()} travelers today` : '';
+              if (n === 1) ghostEl.textContent = `1 ghost currently wandering the station${floorSummary}${extra}`;
+              else ghostEl.textContent = `${n.toLocaleString()} ghosts currently wandering the station${floorSummary}${extra}`;
+            }
+            enterBtn.textContent = this._getEnterButtonLabel();
+            if (this.worldReady) {
+              enterBtn.disabled = false;
+              if (titleGuideBtn) titleGuideBtn.disabled = false;
             }
           }
-          const evaN = Number(st.eva || 0);
-          if (evaN > 0) parts.push(n === 1 ? 'EVA' : `EVA: ${evaN}`);
-          if (parts.length > 0) floorSummary = ` (${parts.join(' · ')})`;
-          if (n === 0) ghostEl.textContent = 'No other ghosts currently aboard the station';
-          else if (n === 1) ghostEl.textContent = `1 ghost currently wandering the station${floorSummary}`;
-          else ghostEl.textContent = `${n.toLocaleString()} ghosts currently wandering the station${floorSummary}`;
-          enterBtn.textContent = this._getEnterButtonLabel();
-          if (this.worldReady) enterBtn.disabled = false;
         }
       } catch (_) {
         // Standalone local preview without relay
-        ghostEl.textContent = 'Solo station walk (local mode)';
-        this.stationFull = false;
-        if (this.worldReady) enterBtn.disabled = false;
+        if (!this.started) {
+          ghostEl.textContent = this._formatAsyncPresence(null, false);
+          this.stationFull = false;
+          if (this.worldReady) {
+            enterBtn.disabled = false;
+            if (titleGuideBtn) titleGuideBtn.disabled = false;
+          }
+        }
       }
       scheduleNext();
     };
@@ -520,11 +676,14 @@ class BakerPorterGame {
       this.isReturningTraveler = this.travelerVisits >= 1;
     }
     this.started = false;
+    this._allowHoverLook = false;
+    this._hideMoveOnboarding(true);
     this.touch?.setEnabled(false);
     this._closeModals();
     document.exitPointerLock?.();
     if (this.shadows) this.shadows.disconnect();
     this._closeChatPanel();
+    this._syncExteriorHull();
     document.getElementById('crosshair').classList.add('hidden');
     document.getElementById('location-plaque').classList.add('hidden');
     document.getElementById('minimap-wrap').classList.add('hidden');
@@ -628,7 +787,11 @@ class BakerPorterGame {
       this.worldReady = true;
       statusEl.textContent = '';
       statusEl.classList.add('hidden');
-      if (!this.stationFull) enterBtn.disabled = false;
+      if (!this.stationFull) {
+        enterBtn.disabled = false;
+        const tgBtn = document.getElementById('title-guide-btn');
+        if (tgBtn) tgBtn.disabled = false;
+      }
 
       this.telemetry.send('page_load', {
         loadMs: Math.round(performance.now() - this._bootT0),
@@ -660,7 +823,7 @@ class BakerPorterGame {
 
   _syncExteriorHull() {
     if (!this._allFloorsLoadedForHull || !this.activeFloorId) return;
-    const visFloor = this.podFlight.active ? '__EXTERIOR__' : this.activeFloorId;
+    const visFloor = (!this.started || this.podFlight.active) ? '__EXTERIOR__' : this.activeFloorId;
     const hull = this.building.getExteriorHullGroupForFloor(visFloor);
     if (hull && !hull.parent) {
       this.scene.add(hull);
@@ -943,6 +1106,8 @@ class BakerPorterGame {
         if (this.worldReady && !this.stationFull) {
           const enterBtn = document.getElementById('enter-btn');
           if (enterBtn) enterBtn.disabled = false;
+          const tgBtn = document.getElementById('title-guide-btn');
+          if (tgBtn) tgBtn.disabled = false;
         }
         const now = performance.now();
         if (now - this._lastCtxRestoredTelemetryAt > 10000) {
@@ -979,7 +1144,14 @@ class BakerPorterGame {
     });
 
     const emitPageExit = () => {
-      if (!this.started) return;
+      // Allow Esc on title screen when Station Directory modal is open
+      if (!this.started) {
+        if (e.code === 'Escape' && !document.getElementById('guide-modal').classList.contains('hidden')) {
+          e.preventDefault();
+          this._closeModals();
+        }
+        return;
+      }
       this._saveTravelerCookie();
       const now = performance.now();
       if (now - this._lastExitBeaconAt < 5000) return;
@@ -1031,9 +1203,13 @@ class BakerPorterGame {
       });
     }
 
-    // Enter button
-    document.getElementById('enter-btn').addEventListener('click', () => {
-      if (this.stationFull) return;
+    // Enter button & Title Station Directory shortcut
+    const enterStationNow = ({ lockPointer = true, showWelcomeToast = true, wakeUpRise = true } = {}) => {
+      if (this.stationFull || this.started) return false;
+      // Request pointer lock synchronously FIRST inside user gesture before hiding focused button!
+      if (lockPointer && !this.isTouch) {
+        this._tryPointerLock(true);
+      }
       const wasReturning = this.isReturningTraveler;
       if (nameInput && !nameInput.closest('.hidden')) {
         this.travelerName = nameInput.value.replace(/[\r\n\t]/g, ' ').trim().slice(0, 28);
@@ -1046,6 +1222,16 @@ class BakerPorterGame {
       document.getElementById('minimap-wrap').classList.remove('hidden');
       document.getElementById('controls-bar').classList.remove('hidden');
       this.started = true;
+      this.camera.fov = 68;
+      this.camera.updateProjectionMatrix();
+      this._syncExteriorHull();
+      this._allowHoverLook = !this.isTouch && lockPointer;
+      this._hoverMouseInit = false;
+      this._wakeUpProgress = (!wasReturning && wakeUpRise && this.activeFloorId === '1') ? 0.0 : 1.0;
+      if (!wasReturning && wakeUpRise && this.activeFloorId === '1') {
+        this.pitch = -0.05;
+      }
+      this._startMoveOnboarding();
       this.lastActivityAt = performance.now();
       this._fpsWindowStart = performance.now();
       this._fpsFrames = 0;
@@ -1072,24 +1258,38 @@ class BakerPorterGame {
             .then(() => screen.orientation?.lock?.('landscape'))
             .catch(() => {});
         }
-      } else {
-        this._tryPointerLock();
       }
-      if (wasReturning) {
-        const who = this.travelerName ? `, ${this.travelerName}` : '';
-        const rmTxt = this.currentRoom?.id ? ` · Room ${this.currentRoom.id}` : '';
-        this.showToast(`Welcome back${who} — resumed on Floor ${this.activeFloorId}${rmTxt}.`);
-      } else {
-        this.showToast('Baker Hall ground floor entrance. Walk west along the corridor, or climb the Room 188 ladder.');
+      if (showWelcomeToast) {
+        if (wasReturning) {
+          const who = this.travelerName ? `, ${this.travelerName}` : '';
+          const rmTxt = this.currentRoom?.id ? ` · Room ${this.currentRoom.id}` : '';
+          this.showToast(`Welcome back${who} — resumed on Floor ${this.activeFloorId}${rmTxt}.`);
+        } else {
+          this.showToast('You wake up in the Baker East Foyer — check the Evacuation Note beside your couch [E] or press [G] for the Station Directory.');
+        }
       }
+      return true;
+    };
+    this._enterStationNow = enterStationNow;
+
+    document.getElementById('enter-btn').addEventListener('click', () => {
+      enterStationNow({ lockPointer: true, showWelcomeToast: true, wakeUpRise: true });
+    });
+    document.getElementById('title-guide-btn')?.addEventListener('click', () => {
+      if (this.stationFull || !this.worldReady) return;
+      this.sound.init();
+      this.openGuideModal();
     });
 
     // Pointer lock & drag-look fallback (track unlock timestamp so we respect Chrome's ~1.25s post-Escape cooldown)
     document.addEventListener('pointerlockchange', () => {
       const wasLocked = this.pointerLocked;
       this.pointerLocked = document.pointerLockElement === this.canvas;
-      if (wasLocked && !this.pointerLocked) {
+      if (this.pointerLocked) {
+        this._allowHoverLook = false;
+      } else if (wasLocked && !this.pointerLocked) {
         this._pointerUnlockAt = performance.now();
+        this._allowHoverLook = false;
       }
     });
     document.addEventListener('pointerlockerror', () => {
@@ -1143,26 +1343,58 @@ class BakerPorterGame {
         return;
       }
       if (this.pointerLocked) {
-        this.yaw -= e.movementX * 0.0022;
-        this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - e.movementY * 0.0022));
+        const dYaw = e.movementX * 0.0022;
+        const dPitch = e.movementY * 0.0022;
+        this.yaw -= dYaw;
+        this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dPitch));
         if (Math.abs(e.movementX) > 1 || Math.abs(e.movementY) > 1) {
           this.lastActivityAt = performance.now();
           this.hadRecentInput = true;
+          this._recordOnboardingLook(Math.abs(dYaw) + Math.abs(dPitch));
         }
       } else if (this.isDragging) {
         const dx = e.clientX - this.lastMouse.x;
         const dy = e.clientY - this.lastMouse.y;
         this.lastMouse = { x: e.clientX, y: e.clientY };
-        this.yaw -= dx * 0.0042;
-        this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dy * 0.0042));
+        const dYaw = dx * 0.0042;
+        const dPitch = dy * 0.0042;
+        this.yaw -= dYaw;
+        this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - dPitch));
         this.lastActivityAt = performance.now();
         this.hadRecentInput = true;
+        this._recordOnboardingLook(Math.abs(dYaw) + Math.abs(dPitch));
+      } else if (this._allowHoverLook && e.target === this.canvas) {
+        // Gentle cursor-delta look if browser refused pointer lock on #enter-btn so look never feels frozen!
+        if (!this._hoverMouseInit) {
+          this._hoverMouseInit = true;
+          this._hoverLastMouse = { x: e.clientX, y: e.clientY };
+          return;
+        }
+        const dx = Math.max(-48, Math.min(48, e.clientX - this._hoverLastMouse.x));
+        const dy = Math.max(-48, Math.min(48, e.clientY - this._hoverLastMouse.y));
+        this._hoverLastMouse = { x: e.clientX, y: e.clientY };
+        const dYaw = dx * 0.0028;
+        const dPitch = dy * 0.0024;
+        this.yaw -= dYaw;
+        this.pitch = Math.max(-1.25, Math.min(1.25, this.pitch - dPitch));
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          this.lastActivityAt = performance.now();
+          this.hadRecentInput = true;
+          this._recordOnboardingLook(Math.abs(dYaw) + Math.abs(dPitch));
+        }
       }
     });
 
     // Keyboard
     window.addEventListener('keydown', (e) => {
-      if (!this.started) return;
+      // Allow Esc on title screen when Station Directory modal is open
+      if (!this.started) {
+        if (e.code === 'Escape' && !document.getElementById('guide-modal').classList.contains('hidden')) {
+          e.preventDefault();
+          this._closeModals();
+        }
+        return;
+      }
       this.lastActivityAt = performance.now();
       this.hadRecentInput = true;
 
@@ -1251,7 +1483,10 @@ class BakerPorterGame {
         }
       }
 
-      if (code === 'KeyM') {
+      if (code === 'KeyG') {
+        e.preventDefault();
+        this.toggleGuideModal();
+      } else if (code === 'KeyM') {
         e.preventDefault();
         this.toggleFullMap();
       } else if (code === 'KeyB') {
@@ -1274,6 +1509,7 @@ class BakerPorterGame {
           this._interact();
         }
       } else if (code === 'Escape') {
+        this._allowHoverLook = false;
         if (this._chairRide) this._dismountChair();
         else if (this.chatOpen) this._closeChatPanel();
         else this._closeModals();
@@ -1286,6 +1522,14 @@ class BakerPorterGame {
 
     // HUD buttons
     document.getElementById('minimap-wrap').addEventListener('click', () => this.toggleFullMap());
+    document.getElementById('btn-guide')?.addEventListener('click', () => this.toggleGuideModal());
+    document.getElementById('close-guide')?.addEventListener('click', () => this._closeModals());
+    document.getElementById('guide-clear-pin')?.addEventListener('click', () => {
+      this.pinnedHighlight = null;
+      this._updateBreadcrumbHUD();
+      this._renderGuideCards();
+      this._drawMinimap();
+    });
     document.getElementById('btn-map').addEventListener('click', () => this.toggleFullMap());
     document.getElementById('close-fullmap').addEventListener('click', () => this._closeModals());
     document.getElementById('btn-lift').addEventListener('click', () => this.openQuickLiftModal());
@@ -1411,7 +1655,12 @@ class BakerPorterGame {
       const wz = (cy - padY) / scale + minZ;
       const r = this.building.findRoomAt(this.mapViewFloor, wx, wz);
       const infoEl = document.getElementById('fullmap-hover-info');
-      if (r) {
+      const nearPin = STATION_HIGHLIGHTS.find(
+        (h) => h.floor === this.mapViewFloor && Math.hypot((h.pinX - minX) * scale + padX - cx, (h.pinZ - minZ) * scale + padY - cy) <= 13
+      );
+      if (nearPin) {
+        infoEl.textContent = `✦ LANDMARK: ${nearPin.title} (${nearPin.badge}) — Press [G] to pin or step there`;
+      } else if (r) {
         const tag = r.is219Suite ? '219 Suite · ' : '';
         const isGenCls =
           r.dept === 'Classroom' ||
@@ -2856,6 +3105,7 @@ class BakerPorterGame {
 
   _isModalOpen() {
     return (
+      !document.getElementById('guide-modal').classList.contains('hidden') ||
       !document.getElementById('fullmap-modal').classList.contains('hidden') ||
       !document.getElementById('lift-modal').classList.contains('hidden') ||
       !document.getElementById('reader-modal').classList.contains('hidden') ||
@@ -2872,6 +3122,7 @@ class BakerPorterGame {
     this._activeChalkBoardId = null;
     this._chalkState.drawing = false;
     this._chalkState.pts = [];
+    document.getElementById('guide-modal').classList.add('hidden');
     document.getElementById('fullmap-modal').classList.add('hidden');
     document.getElementById('lift-modal').classList.add('hidden');
     document.getElementById('reader-modal').classList.add('hidden');
@@ -2880,6 +3131,234 @@ class BakerPorterGame {
     document.getElementById('badges-modal').classList.add('hidden');
     document.getElementById('logbook-modal').classList.add('hidden');
     document.getElementById('chalkboard-modal').classList.add('hidden');
+  }
+
+  _startMoveOnboarding() {
+    const el = document.getElementById('move-onboarding');
+    if (!el || this._onboardDone) return;
+    this._onboardActive = true;
+    this._onboardLookDelta = 0;
+    this._onboardStartPos = { x: this.pos.x, z: this.pos.z };
+    el.classList.remove('hidden', 'fade-out');
+  }
+
+  _recordOnboardingLook(radDelta) {
+    if (!this._onboardActive || this._onboardDone) return;
+    this._onboardLookDelta += Math.abs(radDelta || 0);
+    this._checkMoveOnboarding();
+  }
+
+  _checkMoveOnboarding() {
+    if (!this._onboardActive || this._onboardDone) return;
+    if (this._isModalOpen() || this.podFlight.active || this.inspectState.active) {
+      this._hideMoveOnboarding(false);
+      return;
+    }
+    const walked = Math.hypot(this.pos.x - this._onboardStartPos.x, this.pos.z - this._onboardStartPos.z);
+    if (this._onboardLookDelta >= 0.12 && walked >= 1.4) {
+      this._hideMoveOnboarding(false);
+    }
+  }
+
+  _hideMoveOnboarding(immediate = false) {
+    const el = document.getElementById('move-onboarding');
+    this._onboardActive = false;
+    if (immediate) {
+      el?.classList.add('hidden');
+      el?.classList.remove('fade-out');
+      return;
+    }
+    this._onboardDone = true;
+    if (!el) return;
+    el.classList.add('fade-out');
+    setTimeout(() => {
+      if (!this._onboardActive) el.classList.add('hidden');
+    }, 580);
+  }
+
+  toggleGuideModal() {
+    const modal = document.getElementById('guide-modal');
+    if (!modal.classList.contains('hidden')) {
+      modal.classList.add('hidden');
+      if (this.started && !this.isTouch) this._tryPointerLock();
+      return;
+    }
+    this.openGuideModal();
+  }
+
+  openGuideModal() {
+    this._closeModals();
+    document.exitPointerLock?.();
+    this._renderGuideCards();
+    document.getElementById('guide-modal').classList.remove('hidden');
+    this.telemetry.send('guide_open', {
+      started: this.started,
+      floor: this.activeFloorId,
+      room: this.currentRoom?.id || '',
+    });
+  }
+
+  _renderGuideCards() {
+    const grid = document.getElementById('guide-grid');
+    const clearBtn = document.getElementById('guide-clear-pin');
+    if (!grid) return;
+    if (clearBtn) {
+      clearBtn.classList.toggle('hidden', !this.pinnedHighlight);
+    }
+    grid.innerHTML = '';
+    const floorCounts = this.shadows?.connected
+      ? this.shadows.getOtherFloorCounts(this.activeFloorId)
+      : (this._lastStatusSnapshot?.byFloor || {});
+
+    for (const h of STATION_HIGHLIGHTS) {
+      const isPinned = this.pinnedHighlight?.id === h.id;
+      const card = document.createElement('div');
+      card.className = 'guide-item' + (isPinned ? ' pinned' : '');
+
+      const top = document.createElement('div');
+      const metaRow = document.createElement('div');
+      metaRow.className = 'guide-item-meta';
+      const badgeSpan = document.createElement('span');
+      badgeSpan.textContent = h.badge;
+      metaRow.appendChild(badgeSpan);
+
+      const gc = Number(floorCounts?.[h.floor] || 0);
+      if (gc > 0) {
+        const gp = document.createElement('span');
+        gp.className = 'guide-ghost-pill';
+        gp.textContent = `${gc} ghost${gc === 1 ? '' : 's'} on Fl. ${h.floor}`;
+        metaRow.appendChild(gp);
+      }
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'guide-item-title';
+      titleEl.textContent = h.title;
+
+      const descEl = document.createElement('div');
+      descEl.className = 'guide-item-desc';
+      descEl.textContent = h.desc;
+
+      top.append(metaRow, titleEl, descEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'guide-item-actions';
+
+      const pinBtn = document.createElement('button');
+      pinBtn.type = 'button';
+      pinBtn.className = 'brass-btn guide-pin-btn' + (isPinned ? ' active' : '');
+      pinBtn.textContent = isPinned ? '✦ Pinned' : 'Pin Compass';
+      pinBtn.addEventListener('click', () => {
+        if (!this.started && this._enterStationNow) {
+          this._enterStationNow({ lockPointer: true, showWelcomeToast: false, wakeUpRise: true });
+        } else if (!this.isTouch) {
+          this._tryPointerLock();
+        }
+        this.pinnedHighlight = isPinned ? null : h;
+        this._closeModals();
+        this._updateBreadcrumbHUD();
+        this._drawMinimap();
+        if (this.pinnedHighlight) {
+          // Gently orient toward pinned landmark if already on the same floor
+          if (this.activeFloorId === h.floor) {
+            this.yaw = Math.atan2(-(h.pinX - this.pos.x), -(h.pinZ - this.pos.z));
+          }
+          this.showToast(`Pinned compass breadcrumb: ${h.shortTitle} (${h.badge}).`);
+          this.telemetry.send('guide_pin', { target: h.id, floor: h.floor });
+        } else {
+          this.showToast('Cleared compass breadcrumb.');
+        }
+      });
+
+      const jumpBtn = document.createElement('button');
+      jumpBtn.type = 'button';
+      jumpBtn.className = 'brass-btn guide-jump-btn';
+      jumpBtn.textContent = 'Step There ↗';
+      jumpBtn.addEventListener('click', () => {
+        this._jumpToHighlight(h);
+      });
+
+      actions.append(pinBtn, jumpBtn);
+      card.append(top, actions);
+      grid.appendChild(card);
+    }
+  }
+
+  async _jumpToHighlight(h) {
+    if (!h) return;
+    if (this.podFlight.active) {
+      if (this.shadows) this.shadows.sendPodReleaseHoming();
+      this._abortLocalPodFlightToRoof();
+    }
+    if (!this.started && this._enterStationNow) {
+      this._enterStationNow({ lockPointer: true, showWelcomeToast: false, wakeUpRise: false });
+    } else if (!this.isTouch) {
+      this._tryPointerLock();
+    }
+    this._closeModals();
+    this.pinnedHighlight = h;
+    this.telemetry.send('guide_jump', { target: h.id, toFloor: h.floor, room: h.room });
+
+    if (h.on380Roof) {
+      // Ensure Porter West cab is parked at Floor 1 so its roof forms the Pod Bay 4 boarding deck in Shaft 380!
+      this.setLiftFloor('porter_west', '1');
+      await this.setFloor('3', h.jumpX, h.jumpZ, h.jumpYaw, false, 'guide_jump');
+      // Wait for curtain swap so _on380CabRoof & cab-roof elevation apply cleanly after apply()
+      setTimeout(() => {
+        if (this.activeFloorId === '3') {
+          this._on380CabRoof = true;
+          const cabY = this.building.getFloorY(this.getLiftFloor('porter_west'), -103.51);
+          this.pos.set(h.jumpX, cabY + 3.72 + EYE_HEIGHT, h.jumpZ);
+          this.yaw = h.jumpYaw;
+          this._updateRoomHUD(true);
+          this.showToast(`${h.shortTitle} — walk forward to Pod Bay 4 and press [E] to launch your spacewalk!`);
+        }
+      }, 310);
+      return;
+    }
+
+    await this.setFloor(
+      h.floor,
+      h.jumpX,
+      h.jumpZ,
+      h.jumpYaw,
+      false,
+      'guide_jump',
+      `Arrived at ${h.shortTitle} (${h.badge}) — press [E] to inspect.`
+    );
+  }
+
+  _updateBreadcrumbHUD() {
+    const el = document.getElementById('hud-breadcrumb');
+    if (!el) return;
+    const h = this.pinnedHighlight;
+    if (!h || this.podFlight.active) {
+      el.classList.add('hidden');
+      return;
+    }
+    const floorOrder = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'];
+    if (this.activeFloorId !== h.floor) {
+      const curIdx = floorOrder.indexOf(this.activeFloorId);
+      const tgtIdx = floorOrder.indexOf(h.floor);
+      const arrow = tgtIdx > curIdx ? '↑' : '↓';
+      el.textContent = `✦ Pin: ${h.shortTitle} · Floor ${h.floor} (${arrow} use [F] Floors or Ladder, or [G] Jump)`;
+      el.classList.remove('hidden');
+      return;
+    }
+    const dx = h.pinX - this.pos.x;
+    const dz = h.pinZ - this.pos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 4.4) {
+      this.pinnedHighlight = null;
+      el.classList.add('hidden');
+      this.showToast(`Reached ${h.shortTitle}!`);
+      return;
+    }
+    const targetYaw = Math.atan2(-dx, -dz);
+    let rel = ((targetYaw - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    const turn = Math.abs(rel) < 0.45 ? 'ahead' : (Math.abs(rel) > 2.55 ? 'behind you' : (rel > 0 ? 'to your left' : 'to your right'));
+    const card = Math.abs(dx) >= Math.abs(dz) ? (dx < 0 ? 'W' : 'E') : (dz < 0 ? 'N' : 'S');
+    el.textContent = `✦ Pin: ${h.shortTitle} (${h.room}) · ${Math.round(dist)}m ${card} (${turn})`;
+    el.classList.remove('hidden');
   }
 
   _initCollabModals() {
@@ -3593,9 +4072,9 @@ class BakerPorterGame {
     return { floor: floorId, x: 8.0, z: 0.0 };
   }
 
-  _tryPointerLock() {
+  _tryPointerLock(immediate = false) {
     if (this.isTouch || document.pointerLockElement === this.canvas) return;
-    if (performance.now() - this._pointerUnlockAt < 1300) return;
+    if (!immediate && performance.now() - this._pointerUnlockAt < 1300) return;
     try {
       const p = this.canvas.requestPointerLock?.();
       if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -4287,13 +4766,18 @@ class BakerPorterGame {
     this.nearestInteract = best;
     const promptEl = document.getElementById('interact-prompt');
     if (best && !this._isModalOpen()) {
-      const dynLbl = typeof best.getDynamicLabel === 'function' ? best.getDynamicLabel(this) : best.label;
+      const dynLbl = typeof best.getDynamicLabel === 'function'
+        ? best.getDynamicLabel(this)
+        : (typeof best.getLabel === 'function' ? best.getLabel(this) : best.label);
       document.getElementById('interact-text').textContent = dynLbl || best.label;
       promptEl.classList.remove('hidden');
     } else {
       promptEl.classList.add('hidden');
     }
 
+    if (isMoving) {
+      this._checkMoveOnboarding();
+    }
     return isMoving || fallingInShaft;
   }
 
@@ -4416,6 +4900,30 @@ class BakerPorterGame {
       ctx.fill();
     }
 
+    // Draw Station Highlight Landmark diamond pins (plus gold beacon halo when pinned!)
+    for (const h of STATION_HIGHLIGHTS) {
+      if (h.floor !== floorId) continue;
+      const [hx, hy] = toPx(h.pinX, h.pinZ);
+      const isPinned = this.pinnedHighlight?.id === h.id;
+      const rad = showFull ? (isPinned ? 7.5 : 5.8) : (isPinned ? 4.8 : 3.4);
+      if (isPinned) {
+        ctx.strokeStyle = 'rgba(255, 224, 114, 0.85)';
+        ctx.lineWidth = showFull ? 2.0 : 1.4;
+        ctx.beginPath();
+        ctx.arc(hx, hy, rad + (showFull ? 4.5 : 2.8), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(Math.PI * 0.25);
+      ctx.fillStyle = isPinned ? '#ffe066' : '#38bdf8';
+      ctx.fillRect(-rad * 0.72, -rad * 0.72, rad * 1.44, rad * 1.44);
+      ctx.strokeStyle = '#09111e';
+      ctx.lineWidth = 1.0;
+      ctx.strokeRect(-rad * 0.72, -rad * 0.72, rad * 1.44, rad * 1.44);
+      ctx.restore();
+    }
+
     // Draw 219 Suite Orb beacon on Floor 2
     if (floorId === '2' && this.world.orb219) {
       const [ox, oy] = toPx(this.world.orb219.x, this.world.orb219.z);
@@ -4501,10 +5009,19 @@ class BakerPorterGame {
     }
 
     if (!this.started) {
-      this.camera.position.copy(this.pos);
-      this.camera.rotation.y = this.yaw + Math.sin(t * 0.28) * 0.14;
-      this.camera.rotation.x = Math.sin(t * 0.22) * 0.04;
-      this.camera.rotation.z = 0;
+      if (this._allFloorsLoadedForHull) {
+        // Scenic deep-space orbit framing the illuminated Dietrich Beaux-Arts East Pavilion & solar system!
+        const exX = 177.5 + Math.cos(t * 0.13) * 3.8;
+        const exY = 8.6 + Math.sin(t * 0.17) * 1.25;
+        const exZ = 10.6 + Math.sin(t * 0.11) * 5.4;
+        this.camera.position.set(exX, exY, exZ);
+        this.camera.lookAt(153.5, 5.8, -3.0);
+      } else {
+        this.camera.position.copy(this.pos);
+        this.camera.rotation.y = this.yaw + Math.sin(t * 0.28) * 0.14;
+        this.camera.rotation.x = Math.sin(t * 0.22) * 0.04;
+        this.camera.rotation.z = 0;
+      }
     } else if (this.podFlight.active && this.props?.evaPodRig) {
       const pst = this.props.evaPodState;
       const podGrp = this.props.evaPodRig.podGrp;
@@ -4574,7 +5091,13 @@ class BakerPorterGame {
           this.camera.updateProjectionMatrix();
         }
       } else {
-        this.camera.position.set(walkX, walkY, walkZ);
+        let wakeDrop = 0;
+        if (this._wakeUpProgress < 1.0) {
+          this._wakeUpProgress = Math.min(1.0, this._wakeUpProgress + dt / 0.85);
+          const u = 1.0 - this._wakeUpProgress;
+          wakeDrop = 0.48 * u * u * u;
+        }
+        this.camera.position.set(walkX, walkY - wakeDrop, walkZ);
         this.camera.rotation.y = this.yaw;
         this.camera.rotation.x = this.pitch;
         this.camera.rotation.z = 0;
@@ -4588,7 +5111,7 @@ class BakerPorterGame {
     this.dust.rotation.y = t * 0.03;
 
     // Update living 3D solar system exterior & decaying shared atmospheric phenomena!
-    this.solarSystem.update(t, dt, this.podFlight.active ? this.camera.position : this.pos);
+    this.solarSystem.update(t, dt, (!this.started || this.podFlight.active) ? this.camera.position : this.pos);
     this._updateAtmosphere(t, false);
     if (this.inspectState.active && this.inspectState.item?.minigame && t - this._lastMgUiSync > 0.08) {
       this._lastMgUiSync = t;
@@ -4655,6 +5178,9 @@ class BakerPorterGame {
         const shEl = document.getElementById('hud-shadows');
         if (shEl) {
           let txt = this.shadows.getStatusText(this.activeFloorId);
+          if (txt === 'Quiet watch' || txt === 'Solo walk') {
+            txt = this._formatAsyncPresence(this._lastStatusSnapshot, true);
+          }
           const podActive = this.props?.evaPodState?.status === 1;
           if (this.podFlight.active) {
             txt += ' · You: EVA';
@@ -4664,12 +5190,14 @@ class BakerPorterGame {
           }
           shEl.textContent = `· ${txt}`;
         }
+        this._updateBreadcrumbHUD();
       }
     }
 
     // Update HUD & minimap (plus expanded floor plan if open) when moving, or at 2 Hz for nearby ghosts
     if (moved) {
       this._updateRoomHUD(false);
+      this._updateBreadcrumbHUD();
       this._drawMinimap();
       if (!document.getElementById('fullmap-modal')?.classList.contains('hidden')) {
         this._drawFullMap();

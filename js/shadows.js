@@ -754,7 +754,7 @@ export class ShadowVisitorSystem {
   getStatusText(floorId) {
     if (!this.connected) return 'Solo walk';
     const otherTotal = Math.max(0, this.totalOnline - 1);
-    if (otherTotal === 0) return 'No other ghosts aboard';
+    if (otherTotal === 0) return 'Quiet watch';
     const noun = otherTotal === 1 ? 'ghost' : 'ghosts';
 
     if (!this.hasByFloor) {
@@ -933,6 +933,14 @@ export class StationCollabStore {
 
   getBoardOps(boardId) {
     return this.boards.get(boardId) || [];
+  }
+
+  getActiveBoardCount() {
+    let count = 0;
+    for (const ops of this.boards.values()) {
+      if (Array.isArray(ops) && ops.length > 0) count++;
+    }
+    return count;
   }
 
   _handleServerMessage(msg) {
