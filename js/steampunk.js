@@ -10554,6 +10554,168 @@ export class SteampunkPropSystem {
       g.add(card);
     }
 
+    // 5. Creed Model 75 Paper-Tape Intercept Teleprinter & Severance Buffer Stand
+    //    Positioned 1.24m to the operator's left (world x = 92.91, z = 4.06 in 446G/H)
+    wState.tapePrintTimer = 0;
+    const txLocal = -1.24;
+    const tzLocal = 0.04;
+    const tpStand = new THREE.Group();
+    tpStand.name = 'w3vcCreedTeleprinter';
+    tpStand.position.set(txLocal, 0, tzLocal);
+
+    const tpTop = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.04, 0.48), this.mats.oak);
+    tpTop.position.set(0, 0.74, 0);
+    tpStand.add(tpTop);
+    for (const [lx, lz] of [[-0.24, -0.20], [0.24, -0.20], [-0.24, 0.20], [0.24, 0.20]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.72, 0.045), this.mats.oak);
+      leg.position.set(lx, 0.36, lz);
+      tpStand.add(leg);
+    }
+    // Braided shielded coax umbilical linking W3VC receiver chassis (-0.88) to Teleprinter (-1.00)
+    const coaxRun = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.42, 8), this.mats.copper);
+    coaxRun.rotation.z = Math.PI * 0.5;
+    coaxRun.position.set(0.22, 0.79, -0.08);
+    tpStand.add(coaxRun);
+
+    // Cast-iron Creed teleprinter body, sloped platen hood & chattering typehead
+    const tpBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.20, 0.34), this.mats.darkIron);
+    tpBody.position.set(0, 0.86, -0.02);
+    const tpPlaten = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.34, 12), this.mats.brass);
+    tpPlaten.rotation.z = Math.PI * 0.5;
+    tpPlaten.position.set(0, 0.99, -0.04);
+    const tpTypehead = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.048, 0.055), this.mats.copper);
+    tpTypehead.position.set(0, 0.99, 0.035);
+    tpStand.add(tpBody, tpPlaten, tpTypehead);
+
+    // Dual brass 5-hole punch-tape reels on side bracket
+    const tpReelFeed = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.024, 18), this.mats.brass);
+    tpReelFeed.rotation.z = Math.PI * 0.5;
+    tpReelFeed.position.set(-0.24, 0.94, -0.06);
+    const tpReelTake = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.024, 18), this.mats.brass);
+    tpReelTake.rotation.z = Math.PI * 0.5;
+    tpReelTake.position.set(0.24, 0.94, -0.06);
+    tpStand.add(tpReelFeed, tpReelTake);
+
+    // Printed ivory paper dispatch sheet emerging from platen (+24 mm proud of platen/body)
+    const tapeCanv = document.createElement('canvas');
+    tapeCanv.width = 256;
+    tapeCanv.height = 320;
+    const drawTapeSheet = (decoded) => {
+      const tCtx = tapeCanv.getContext('2d');
+      if (!tCtx) return;
+      tCtx.fillStyle = '#f2e6c9';
+      tCtx.fillRect(0, 0, 256, 320);
+      tCtx.fillStyle = '#3b2e20';
+      tCtx.font = 'bold 12px "Courier New", monospace';
+      tCtx.fillText('CREED 75 · W3VC BUFFER', 18, 28, 220);
+      tCtx.fillStyle = decoded ? '#065f46' : '#991b1b';
+      tCtx.fillRect(18, 36, 220, 3);
+      tCtx.font = 'bold 11px "Courier New", monospace';
+      tCtx.fillText(decoded ? 'DECODED · 04:00 TUG-3 LOG' : 'HASH LOCK · 1420.405 MHZ', 18, 56, 220);
+      tCtx.fillStyle = '#261e16';
+      tCtx.font = '10px "Courier New", monospace';
+      const lines = decoded
+        ? [
+            '04:00:02 COLLAR BOLTS FIRED',
+            '04:00:19 NODE SLIP -18M 47S',
+            '04:01:08 TUG-3 IR SCAN 161D:',
+            '  "SOFA WAS COLD AT 03:46--',
+            '   THERMAL FIGURE FADING IN',
+            '   NOW, 2M AFTER LAUNCH?!"',
+            '04:01:44 DO NOT TURN BACK.',
+            '  HOLD 219 UNTIL 4 RELAYS',
+            '  PHASE-LOCKED. -- K4MIA',
+          ]
+        : [
+            '04:00:02 TUG-3 COLL//###//',
+            '%% 1420.405 MHZ PRIME HASH',
+            '..IR SCAN BH-161D: [////]',
+            '..PHASE SLIP dT = -1#M ##S',
+            '## CARRIER UNLOCKED ##',
+            'TUNE W3VC < 1.40:1 SWR',
+            'AND KEY [3] TO FILTER',
+            'STORED SEVERANCE BUFFER.',
+          ];
+      lines.forEach((ln, idx) => {
+        tCtx.fillText(ln, 18, 82 + idx * 24, 220);
+      });
+    };
+    drawTapeSheet(false);
+    const tapeTex = new THREE.CanvasTexture(tapeCanv);
+    tapeTex.colorSpace = THREE.SRGBColorSpace;
+    const tapeMat = new THREE.MeshStandardMaterial({
+      map: tapeTex,
+      roughness: 0.80,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+    });
+    const tapeStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.27), tapeMat);
+    tapeStrip.position.set(0, 1.11, -0.075);
+    tapeStrip.rotation.x = -0.28;
+    tpStand.add(tapeStrip);
+
+    // Status jewel on front bezel (amber when static-locked, emerald-cyan once decoded)
+    const tpJewelMat = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
+    const tpJewel = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), tpJewelMat);
+    tpJewel.position.set(-0.15, 0.90, 0.172);
+    tpStand.add(tpJewel);
+    g.add(tpStand);
+
+    const w3vcGarbledTape = {
+      id: 'w3vc_severance_tape_garbled',
+      from: 'W3VC Creed Model 75 Automatic Intercept Buffer (Attic 446G/H)',
+      to: 'Station Duty Operator · 1420.405 MHz Guard Channel',
+      date: 'Orbit 41,208 · 04:00:02 – 04:01:52 Station Time (UNFILTERED)',
+      subject: 'GARBLED SEVERANCE TAPE — Prime-Harmonic Hash Overwhelms Discriminator',
+      salutation: 'Punched Paper-Tape Buffer (91% Carrier Interference):',
+      body: [
+        '04:00:02  K4MIA/TUG-3 DE W3VC-AUTO · EXPLOSIVE COLLAR BOLTS FIRED · RANGE 1,410 M … [1420.405 MHZ ZETA-COMB INTERFERENCE] …',
+        '04:00:19  TUG-3 DOPPLER LOG: STANDING-WAVE ANTINODE COLLAPSE ACROSS [###] ↔ B50 ↔ BH-161D · LORENTZIAN PHASE POCKET Δt = −18m [##]s … [CARRIER OVERFLOW] …',
+        '04:01:08  VOICE/CW OVERRIDE (LINDQVIST, M. — TUG-3): “—LOOK AT THE HULL INFRARED FOR 161D! THE SOFA REGISTERED EMPTY AT 03:38 AND 03:46—WHY IS A WARM SILHOUETTE [#### STATIC ####] TWO MINUTES AFTER WE BLEW THE LOCK?!”',
+      ],
+      signoff: '[DISCRIMINATOR SATURATED BY 1420.405 MHZ STANDING WAVE]',
+      postscript: 'Operator Note stenciled on teleprinter hood: “To strip Riemannian comb hash from a stored tape, dip W3VC’s [1] Plate Cap & [2] Load Coil below 1.40:1 SWR on the rig beside this stand and press [3] Key CQ GAIASPHERE.”',
+      sourceTitle: 'Punched paper-tape spool on the Creed Model 75 teleprinter beside the W3VC transceiver (Floor 4 · Room 446G/H).',
+    };
+
+    const w3vcDecodedTape = {
+      id: 'w3vc_severance_tape_decoded',
+      from: 'Miami Gaiasphere Tug #3 (K4MIA/M) ↔ W3VC Auto-Relay (Attic 446G/H)',
+      to: 'Permanent Severance Black-Box Record · Guard Band 1420.405 MHz',
+      date: 'Orbit 41,208 · 04:00:02 – 04:01:52 Station Time (PHASE-CONJUGATE DECODED)',
+      subject: 'DECODED 04:00 SEVERANCE TRANSCRIPT — Why Room 161D Checked Empty',
+      salutation: 'Creed Model 75 Clean Printout (1420.405 MHz Comb Null Applied):',
+      body: [
+        '04:00:02  [W3VC-AUTO]: Umbilical severance bolts fired cleanly. Tug #3 (Dietrich Philosophy & Statistics) clearing East Pavilion forecourt at 18.4 m/s.',
+        '04:00:19  [TUG-3 NAV TELEMETRY]: Hull strain release detected! Severing the collar collapsed a 1,127-second (−18m 47s) standing-wave phase pocket spanning Suite 219 (west antinode), Mezzanine B50 (gyro datum node), and Lounge BH 161D (east brick end-node).',
+        '04:01:08  [M. LINDQVIST · TUG-3 AFT SCOPE]: “W3VC, log this—look at the long-wave infrared scan through the 161D North Mall glass! Both Hornbostel and I looked straight at that cordovan sofa at 03:38 and 03:46 and saw nobody there, only the reflection in the windowpane. Now the pocket snapped shut and someone is asleep on the cushions TWO MINUTES AFTER WE BLEW THE DOCKING COLLAR!”',
+        '04:01:44  [CHIEF ENG. VANCE · TUG-3 HELM]: “Negative on burn-back, Lindqvist—our delta-v margin to the Gaiasphere is zero. Whoever was napping in 161D wasn’t overlooked; the 219 core held that corner nineteen minutes behind the hull clock while we evacuated around them. Transmit one blind advisory to the W3VC buffer: DO NOT touch the Suite 219 core unshielded until all four departmental tuning-fork relays are humming in phase, or the next slip won’t be nineteen minutes.”',
+      ],
+      signoff: '— END OF RECORDED GUARD-BAND BURST · CARRIER LOST AT RANGE 42,800 KM —',
+      postscript: 'Permanently logged in your personal station record — readable anytime at this teleprinter without re-tuning.',
+      sourceTitle: 'Decoded via W3VC phase-conjugate carrier lock on the Creed Model 75 teleprinter (Floor 4 · Room 446G/H).',
+    };
+
+    const isTapeUnlocked = (game) => Boolean(game?.hasDiscovery?.('w3vc_severance_log'));
+
+    const openTapeTranscript = (sound, game) => {
+      wState.gameRef = game || wState.gameRef;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      const unlocked = isTapeUnlocked(game);
+      if (unlocked) game?.recordDiscovery?.('w3vc_severance_log');
+      if (game?.inspectState?.active) {
+        game.closeObjectInspect?.();
+      }
+      if (game?.openLetterModal) {
+        game.openLetterModal(unlocked ? w3vcDecodedTape : w3vcGarbledTape);
+      }
+      return unlocked
+        ? 'Opened decoded 04:00 Tug-3 Severance Transcript.'
+        : 'Intercept tape is 91% prime-harmonic hash — lock W3VC (< 1.40:1 SWR) to filter and decode.';
+    };
+
+    let prevTapeVisual = false;
+
     let prevCarrierVis = false;
     animators.push((t, dt) => {
       wState.keyFlash = Math.max(0, wState.keyFlash - dt * 0.65);
@@ -10596,6 +10758,23 @@ export class SteampunkPropSystem {
       }
       keyPaddle.rotation.y = wState.keyFlash > 0 ? 0.14 * Math.sin(t * 32.0) : 0;
       w3vcLight.intensity = 0.20 + wState.keyFlash * 0.55 + fxStrength * 1.65;
+
+      // Creed Model 75 teleprinter animation & decoded state sync
+      wState.tapePrintTimer = Math.max(0, (wState.tapePrintTimer || 0) - dt);
+      const tapeUnlocked = isTapeUnlocked(wState.gameRef);
+      if (tapeUnlocked !== prevTapeVisual) {
+        prevTapeVisual = tapeUnlocked;
+        drawTapeSheet(tapeUnlocked);
+        tapeTex.needsUpdate = true;
+        tpJewelMat.color.set(tapeUnlocked ? '#34d399' : '#f59e0b');
+      }
+      if (wState.tapePrintTimer > 0) {
+        tpTypehead.position.x = Math.sin(t * 42.0) * 0.11;
+        tpReelFeed.rotation.x += dt * 4.5;
+        tpReelTake.rotation.x += dt * 5.2;
+      } else {
+        tpTypehead.position.x *= 0.85;
+      }
     });
 
     const stepPlate = (sound, game) => {
@@ -10629,6 +10808,12 @@ export class SteampunkPropSystem {
 
       wState.locked = true;
       wState.keyFlash = 2.6;
+      wState.tapePrintTimer = 3.6;
+      const newlyDecoded = Boolean(game?.recordDiscovery?.('w3vc_severance_log'));
+      drawTapeSheet(true);
+      tapeTex.needsUpdate = true;
+      tpJewelMat.color.set('#34d399');
+      prevTapeVisual = true;
       drawWaterfallScreen(true);
       if (sound.playMorseCallsign) sound.playMorseCallsign();
       if (sound.playHarmonicChord) sound.playHarmonicChord(3);
@@ -10648,7 +10833,7 @@ export class SteampunkPropSystem {
           by: game.travelerName || '',
         });
       }
-      return `W3VC DE K4MIA/GAIASPHERE · RST 599 (${swr.toFixed(2)}:1 SWR) — 1420.405 MHz phase-conjugate carrier cancels Riemannian interference across all 8 decks, clearing corridor sightlines and shortwave static for 7 minutes until ring-plasma drift detunes the roof dipole!`;
+      return `W3VC DE K4MIA/GAIASPHERE · RST 599 (${swr.toFixed(2)}:1 SWR) — 1420.405 MHz phase-conjugate carrier clears static across all 8 decks AND${newlyDecoded ? ' newly' : ''} decodes the 04:00 Tug-3 Severance Transcript on the Creed Teleprinter ([5] or [E] beside desk)!`;
     };
 
     const retuneBand = (sound, game) => {
@@ -10726,11 +10911,33 @@ export class SteampunkPropSystem {
                 label: 'Shift Dipole Drift',
                 onClick: retuneBand,
               },
+              {
+                key: '5',
+                label: isTapeUnlocked(game) ? '★ Read 04:00 Tape' : 'Inspect Tape Buffer',
+                active: isTapeUnlocked(game),
+                onClick: openTapeTranscript,
+              },
             ],
           };
         },
       },
       action: (sound, game) => keyBeacon(sound, game),
+    });
+
+    const tpWorldX = x + txLocal * Math.cos(yaw) + tzLocal * Math.sin(yaw);
+    const tpWorldZ = z - txLocal * Math.sin(yaw) + tzLocal * Math.cos(yaw);
+    interactables.push({
+      x: tpWorldX,
+      y: y + 0.98,
+      z: tpWorldZ,
+      radius: 2.15,
+      noInspect: true,
+      label: 'Read W3VC Severance Intercept Tape',
+      getLabel: (game) =>
+        isTapeUnlocked(game)
+          ? 'Read Decoded 04:00 Severance Transcript ★ (Creed Teleprinter)'
+          : 'Read W3VC Severance Intercept Tape (Garbled · Tune W3VC to Decode)',
+      action: (sound, game) => openTapeTranscript(sound, game),
     });
 
     group.add(g);
@@ -13226,7 +13433,7 @@ export class SteampunkPropSystem {
         'Suite 161 personnel: leave loose seminar binders where they lie, proceed east out of 161D and south through the double glass doors into the Grand East Atrium (176), strike your name in the Foyer Logbook only if passing the lectern, and board Miami Gaiasphere Tug #3 at once.',
       ],
       signoff: 'By order of the Evacuation Watch,\nH. V. Hornbostel-IX, Chief Station Warden',
-      postscript: 'Handwritten in red grease-pencil across bottom margin: “161D CLEARED BY SIGHT FROM DOORGLASS — NOBODY LEFT INSIDE. SEALING EAST PAVILION.”  (Press [G] anytime for the Station Directory & deck telemetry.)',
+      postscript: 'Handwritten in red grease-pencil across bottom margin: “03:46 — 161D CHECKED BY SIGHT THROUGH DOORGLASS: SOFA EMPTY, MUG STILL STEAMING ON STAND. ASSUMED DEPARTED WITH PHIL. GROUP. SEALING EAST PAVILION. — H.V.H.”  (Press [G] anytime for the Station Directory & deck telemetry.)',
       sourceTitle: 'Stamped copy of Directive 219-Omega left beside the coffee mug on the BH 161D Graduate Lounge table.',
     };
 

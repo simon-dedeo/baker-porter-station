@@ -4,12 +4,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=138';
-import { SteampunkPropSystem } from './steampunk.js?v=138';
+import { BuildingEngine } from './building.js?v=139';
+import { SteampunkPropSystem } from './steampunk.js?v=139';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
-import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=134';
+import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=139';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -351,6 +351,8 @@ class BakerPorterGame {
     this.activeRelays = new Set();
     this.foundJournals = new Set();
     this.foundLetters = new Set();
+    this.discoveries = new Set();
+    this._loadInvestigationState();
     this._floorChangedInAction = false;
     this._lastStatusSnapshot = null;
     this.pinnedHighlight = null;
@@ -428,7 +430,62 @@ class BakerPorterGame {
       const rm = this.savedTraveler?.r ? ` · Room ${this.savedTraveler.r}` : '';
       return `Resume on Floor ${fid}${rm}`;
     }
-    return 'Wake Up at Baker Entrance';
+    return 'Wake Up in the Grad Lounge';
+  }
+
+  _loadInvestigationState() {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      const raw = localStorage.getItem('bp_investigation_v1');
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+      for (const id of (parsed.relays || [])) if (typeof id === 'string' && id) this.activeRelays.add(id);
+      for (const id of (parsed.journals || [])) if (typeof id === 'string' && id) this.foundJournals.add(id);
+      for (const id of (parsed.letters || [])) if (typeof id === 'string' && id) this.foundLetters.add(id);
+      for (const id of (parsed.discoveries || [])) if (typeof id === 'string' && id) this.discoveries.add(id);
+      if (this.sound && this.activeRelays.size > 0) {
+        this.sound.setHarmonicCount(this.activeRelays.size);
+      }
+    } catch (_) {
+      /* ignore unavailable storage */
+    }
+  }
+
+  _saveInvestigationState() {
+    try {
+      if (typeof localStorage === 'undefined') return;
+      const payload = {
+        v: 1,
+        relays: [...this.activeRelays].slice(0, 16),
+        journals: [...this.foundJournals].slice(0, 32),
+        letters: [...this.foundLetters].slice(0, 128),
+        discoveries: [...this.discoveries].slice(0, 64),
+      };
+      localStorage.setItem('bp_investigation_v1', JSON.stringify(payload));
+    } catch (_) {
+      /* ignore unavailable storage */
+    }
+  }
+
+  recordDiscovery(id) {
+    if (!id || typeof id !== 'string') return false;
+    const isNew = !this.discoveries.has(id);
+    this.discoveries.add(id);
+    this._saveInvestigationState();
+    if (isNew) {
+      this.telemetry?.send?.('discovery_unlock', {
+        discoveryId: id,
+        totalDiscoveries: this.discoveries.size,
+        floor: this.activeFloorId,
+        room: this.currentRoom?.id || '',
+      });
+    }
+    return isNew;
+  }
+
+  hasDiscovery(id) {
+    return Boolean(id && this.discoveries.has(id));
   }
 
   _syncReturningTravelerUI() {
@@ -508,6 +565,10 @@ class BakerPorterGame {
     this.foundJournals.clear();
     this.foundLetters.clear();
     this.activeRelays.clear();
+    this.discoveries.clear();
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.removeItem('bp_investigation_v1');
+    } catch (_) { /* ignore */ }
     this._visitedRooms.clear();
     this.liftFloors = { baker_east: '1', porter_west: '1', adamson_lift: '1' };
     if (this.props) {
@@ -714,6 +775,9 @@ class BakerPorterGame {
 
       this.building = new BuildingEngine(this.world, this.textures, { maxLights: this.isTouch ? 6 : 16 });
       this.props = new SteampunkPropSystem(this.world, this.building, this.textures, this.collab);
+      if (this.props.setpieces) {
+        this.props.setpieces.activeRelayIds = this.activeRelays;
+      }
       this.props.buildGlobalEvaPod4(this.scene);
       // All lifts default to Floor 1 (and sync live from the station relay on connect)
       for (const lf of (this.world.lifts || [])) {
@@ -3795,6 +3859,7 @@ class BakerPorterGame {
     this.activeRelays.add(relayId);
     this.sound.setHarmonicCount(this.activeRelays.size);
     this.achievements.onRelayActivated(this.activeRelays.size);
+    this._saveInvestigationState();
     return this.activeRelays.size;
   }
 
@@ -3820,6 +3885,7 @@ class BakerPorterGame {
     this._closeModals();
     document.exitPointerLock?.();
     this.foundLetters.add(letter.id);
+    this._saveInvestigationState();
     document.getElementById('letter-kicker').textContent = `DROPPED CORRESPONDENCE · (${this.foundLetters.size} FOUND)`;
     document.getElementById('letter-subject').textContent = letter.subject || 'Correspondence';
     document.getElementById('letter-meta').textContent = `From ${letter.from}  →  To ${letter.to}  ·  ${letter.date}`;
@@ -3885,6 +3951,7 @@ class BakerPorterGame {
     this._closeModals();
     document.exitPointerLock?.();
     this.foundJournals.add(journal.id);
+    this._saveInvestigationState();
     document.getElementById('journal-dept').textContent = `${journal.dept} · (${this.foundJournals.size}/5 journals found)`;
     document.getElementById('journal-title').textContent = journal.title;
     document.getElementById('journal-author').textContent = journal.author;

@@ -687,6 +687,64 @@ props.setLiftFloor('porter_west', '1');
       throw new Error(`Dropped paper mesh at (${sx.toFixed(2)}, ${sz.toFixed(2)}) clips wall/collider!`);
     }
   }
+  // Verify Chapter 1 Slow-Burn Narrative Chain: 161D Gaiasphere Journal (03:38 reflection) ->
+  // 03:46 Directive 219-Omega -> Floor 4 W3VC Creed Teleprinter decoding & persistent discovery!
+  const loungeBook = f1Props.interactables.find(
+    (it) => it.label && it.label.includes('Departure for the Miami Gaiasphere') || (it.label && it.label.includes('03:38 Station Time'))
+  );
+  if (!loungeBook) {
+    throw new Error('Missing BH 161D Gaiasphere Linking-Book narrative entry!');
+  }
+  const f4PropsChk = props.buildFloorProps('4');
+  const w3vcRig = f4PropsChk.interactables.find((it) => it.minigame && it.minigame.id === 'w3vc_446');
+  const creedTape = f4PropsChk.interactables.find(
+    (it) => it.label && it.label.includes('W3VC Severance Intercept Tape')
+  );
+  if (!w3vcRig || !creedTape) {
+    throw new Error('Missing W3VC Transceiver or Creed Model 75 Severance Teleprinter in Floor 4 Room 446G/H!');
+  }
+  {
+    let lastLetterOpened = null;
+    const unlockedSet = new Set();
+    const mockGame = {
+      collab,
+      travelerName: 'Verifier',
+      recordDiscovery: (id) => {
+        const fresh = !unlockedSet.has(id);
+        unlockedSet.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => unlockedSet.has(id),
+      openLetterModal: (lt) => { lastLetterOpened = lt; },
+    };
+    creedTape.action(sound, mockGame);
+    if (!lastLetterOpened || lastLetterOpened.id !== 'w3vc_severance_tape_garbled') {
+      throw new Error(`Expected garbled severance tape before W3VC lock, got ${lastLetterOpened?.id}!`);
+    }
+    // Tune W3VC below 1.42:1 SWR and key beacon to permanently unlock the 04:00 Severance Transcript!
+    let lockedOk = false;
+    for (let p = 0; p < 8 && !lockedOk; p++) {
+      for (let l = 0; l < 8; l++) {
+        const ctrls = w3vcRig.minigame.getControls(mockGame);
+        if (ctrls.buttons[2].active) {
+          ctrls.buttons[2].onClick(sound, mockGame);
+          lockedOk = true;
+          break;
+        }
+        ctrls.buttons[1].onClick(sound, mockGame);
+      }
+      if (!lockedOk) w3vcRig.minigame.getControls(mockGame).buttons[0].onClick(sound, mockGame);
+    }
+    if (!lockedOk || !unlockedSet.has('w3vc_severance_log')) {
+      throw new Error('W3VC carrier lock failed to record persistent discovery w3vc_severance_log!');
+    }
+    // Clear timed shared world effects to prove personal discovery remains readable independently!
+    collab.effects?.clear?.();
+    creedTape.action(sound, mockGame);
+    if (!lastLetterOpened || lastLetterOpened.id !== 'w3vc_severance_tape_decoded') {
+      throw new Error(`Expected persistent decoded 04:00 Severance Transcript after timer expiry, got ${lastLetterOpened?.id}!`);
+    }
+  }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [
     [spawnX, spawnZ],

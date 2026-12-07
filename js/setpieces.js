@@ -238,10 +238,10 @@ export const FIELD_JOURNALS = {
     id: 'grad_lounge',
     artKey: 'miami_gaiasphere',
     artUrl: 'assets/art/miami_gaiasphere.jpg?v=25',
-    dept: 'Graduate Lounge · Evacuation Note',
-    title: 'Departure for the Miami Gaiasphere',
-    author: 'Left beside your mug — 03:40 Station Time',
-    text: 'We tried waking you twice before the shuttle lock cycled. Dietrich College lost harmonic containment on the second floor around midnight—something in the 219 Suite began answering the Riemannian bursts on its own. Tepper and Mellon decoupled early and jumped ahead to the Miami Gaiasphere. If you wake up before the auxiliary pod returns: do not disable the four resonance forks, and if you go up to 219, listen closely before touching the console.',
+    dept: 'BH 161D Graduate Lounge · Gaiasphere Atlas Margin',
+    title: '03:38 Station Time — Reflection in the North Window',
+    author: 'M. Lindqvist (BH 161J), penned beside the Linking Atlas before the alarm',
+    text: 'Rudich and I ducked into 161D at 03:38 to pull the Miami Gaiasphere orbital plates before heading down to Dock 3. Your cordovan sofa was empty—only a rumpled tartan blanket still holding the hollow of a shoulder, and a freshly poured CMU mug steaming on the walnut stand. Yet when I glanced up at the dark North Mall glass against Saturn’s ringlight, I could have sworn I saw your reflection fast asleep on those exact cushions. When I turned back, nobody was there. Something in the 219 standing wave is making the East End-Node skip like a scratched record; if W3VC’s intercept tape up in 446H survived, it will have logged the phase drift.',
   },
   pittsburgh_miracle: {
     id: 'pittsburgh_miracle',
@@ -541,6 +541,7 @@ export class SetpieceBuilder {
     tfShape.closePath();
     this.tuningForkGeo = new THREE.ExtrudeGeometry(tfShape, { depth: 0.06, bevelEnabled: false });
     this.tuningForkGeo.translate(0, 0, -0.03);
+    this.activeRelayIds = null;
   }
 
   _createChalkDustMat() {
@@ -1199,7 +1200,8 @@ export class SetpieceBuilder {
     crystal.position.y = 1.65;
     g.add(crystal);
 
-    let active = false;
+    let active = Boolean(this.activeRelayIds && this.activeRelayIds.has(relayId));
+    if (active) coreMat.color.set('#7bf2ff');
     animators.push((t, dt) => {
       crystal.rotation.y += dt * (active ? 2.4 : 0.45);
       crystal.position.y = 1.65 + Math.sin(t * (active ? 3.5 : 1.2)) * 0.06;
@@ -1210,7 +1212,7 @@ export class SetpieceBuilder {
       }
     });
 
-    const beacon = { x, z, kind: 'harmonica', radius: 30, active: false };
+    const beacon = { x, z, kind: 'harmonica', radius: 30, active };
     soundBeacons.push(beacon);
 
     interactables.push({
