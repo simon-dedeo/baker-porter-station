@@ -6506,10 +6506,10 @@ export class SteampunkPropSystem {
       ctx.fillText('DOORBEAM: SOFA EMPTY  |  PANE: REFLECTION PRESENT', 256, 388, 368);
       ctx.fillStyle = '#93c5fd';
       ctx.font = 'bold 12px "Courier New", monospace';
-      ctx.fillText('PRIME COMB:  ••   •••   •••••   •••••••   •••••••••••', 256, 414, 350);
+      ctx.fillText('RIM TICKS:   ••   •••   •••••   •••••••   •••••••••••', 256, 414, 350);
       ctx.fillStyle = '#cbd5e1';
-      ctx.font = 'italic 12px Georgia, serif';
-      ctx.fillText(' Δφ = π node held until 04:02 collar severance', 256, 438, 308);
+      ctx.font = '11.5px "Courier New", monospace';
+      ctx.fillText('RETICLE B-161D · COLLAR T0 = 04:00:02', 256, 438, 308);
       ctx.textAlign = 'left';
     }
     const tex = new THREE.CanvasTexture(canv);
@@ -6862,21 +6862,26 @@ export class SteampunkPropSystem {
     };
     this._orb219Updaters.push(applyMode);
 
-    const orb219SightlineRecord = {
-      id: 'orb_219_standing_wave_sightline_record',
-      from: 'Meridian Interferometer Ocular · Suite 219 / 319 Containment Axis',
-      to: 'Station Harmonic Survey Log (Personal Observation Plate)',
-      date: 'Orbit 41,208 · Four-Relay Phase Coincidence (D4 · F#4 · A4 · D5)',
-      subject: 'EAST–WEST STANDING-WAVE CAUSTIC — Axis 219 ⇄ B50 ⇄ BH 161D (Δt = −18m 47s)',
-      salutation: 'Optical Meridian Transit Observation (Recorded at Full Four-Relay Lock):',
-      body: [
-        '1. PHASE-LOCKED APERTURE: With Philosophy (D4), Statistics (F#4), Level A Engineering (A4), and Upper Archive History (D5) humming in unison, the four equatorial armillary rings damp flat and open a stationary 1420.405 MHz standing-wave lens down the building’s East–West spine.',
-        '2. THE 03:46 DISCREPANCY IN BH 161D: Sighting eastward through the B50 trim axis into the Philosophy Grad Lounge resolves both half-true accounts at once. Warden Hornbostel-IX’s 03:46 corridor-doorglass flashlight sweeps empty leather cushions—yet five meters behind the couch, the dark-green North Mall windowpane holds a sharp, phase-inverted reflection (Δφ = π) of a sleeper curled beside the steaming crimson mug until Tug #3’s 04:02 collar severance collapsed the node.',
-        '3. EASTERN RAY CONTINUATION: Etched along the lower caustic are prime-grouped vernier ticks (2 · 3 · 5 · 7 · 11)—the same IPL-V list-pointer cadence flagged by Sky-Gallery 321. The collimated ray does not terminate at BH 161D’s window glass; it exits into the night sky on a hair-thin return bearing toward an uncharted dark coordinate at Saturn L4 (λ + 60.00°).',
-      ],
-      signoff: '— END OF MERIDIAN OCULAR TRANSIT PLATE (AXIS LOCKED · 4 / 4 RELAYS) —',
-      postscript: 'Permanently logged in your personal investigation record.',
-      sourceTitle: 'Observed through the Brass Meridian Sightline Ocular in Suite 219 / 319 with all four Departmental Harmonic Relays active.',
+    const buildOrb219SightlineRecord = (game) => {
+      const has321 = Boolean(game?.hasDiscovery?.('lt_321_l4_subgoal'));
+      return {
+        id: 'orb_219_standing_wave_sightline_record',
+        from: 'Meridian Interferometer Ocular · Suite 219 / 319 Containment Axis',
+        to: 'Station Harmonic Survey Log (Personal Observation Plate)',
+        date: 'Orbit 41,208 · Four-Relay Phase Coincidence (D4 · F#4 · A4 · D5)',
+        subject: 'EAST–WEST STANDING-WAVE CAUSTIC — Axis 219 ⇄ B50 ⇄ BH 161D (Δt = −18m 47s)',
+        salutation: 'Optical Meridian Transit Survey Note (4/4 Departmental Relays Locked):',
+        body: [
+          '1. OBSERVED OPTICAL FIELD (03:46 ECHO): With Philosophy (D4), Statistics (F#4), Level A Engineering (A4), and Upper Archive History (D5) humming in unison, the four equatorial rings damp flat and hold a stationary 1420.405 MHz lens down the East–West spine into BH 161D.',
+          '2. TIMELINE RECONCILIATION (03:38 → 03:46 → 04:00:02 → 04:02:08): In the resolved 03:46 frame, Warden Hornbostel-IX’s corridor-doorglass beam crosses empty leather cushions beside the steaming crimson mug—while five meters behind the sofa, the dark-green North Mall windowpane holds a phase-inverted reflection (Δφ = π) of a curled sleeper. That corroborates why both 03:38 and 03:46 room checks saw an empty couch before 04:00:02 umbilical collar severance triggered the 04:00:19 (−18m 47s) Doppler collapse and the sleeper’s 04:02:08 infrared reappearance.',
+          has321
+            ? '3. RIM TICKS & EASTERN BEARING: Etched along the lower caustic are grouped vernier ticks (2 · 3 · 5 · 7 · 11)—matching the prime-spaced IPL-V pointer cadence you recovered in Sky-Gallery 321. Past BH 161D’s window glass, a faint collimated ray continues outward toward a crosshaired coordinate at Saturn L4 (λ + 60.00°).'
+            : '3. UNEXPLAINED RIM MARKINGS & EASTERN BEARING: Etched along the lower caustic are unfamiliar grouped vernier ticks (••  •••  •••••  •••••••  ••••••••••• — counts of 2, 3, 5, 7, 11). Past BH 161D’s window glass, a faint collimated ray continues outward toward an unlabeled crosshair at Saturn L4 (λ + 60.00°).',
+        ],
+        signoff: '— END OF MERIDIAN OCULAR SURVEY NOTE (AXIS LOCKED · 4 / 4 RELAYS) —',
+        postscript: 'Permanently logged in your personal investigation record.',
+        sourceTitle: 'Recorded at the Brass Meridian Sightline Ocular in Suite 219 / 319 with all four Departmental Harmonic Relays active.',
+      };
     };
 
     const buildMeridianOcularStand = (pedH = 1.08) => {
@@ -6905,6 +6910,9 @@ export class SteampunkPropSystem {
       return st;
     };
 
+    let ocularInteractItem = null;
+    let defaultOcularObj = null;
+
     const inspectSightlineOcular = (sound, game) => {
       const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
       const lockedList = [];
@@ -6914,13 +6922,40 @@ export class SteampunkPropSystem {
         else missingList.push(`○ ${sp.title}`);
       }
       if (missingList.length > 0) {
+        if (ocularInteractItem && defaultOcularObj) {
+          ocularInteractItem.inspectObj = defaultOcularObj;
+          ocularInteractItem.customInspect = {
+            kicker: 'MERIDIAN INTERFEROMETER · SUITE 219 / 319',
+            title: 'Standing-Wave Sightline Ocular (Unaligned)',
+            operateLabel: 'Check Relay Lock [Space]',
+          };
+        }
         sound?.playClockTick?.();
         return `MERIDIAN SIGHTLINE OCULAR (${lockedList.length}/4 RELAYS ALIGNED) — Equatorial nutation still shears the 1420.405 MHz core image. Locked: ${lockedList.length ? lockedList.join(', ') : 'none'}. Unaligned: ${missingList.join(' · ')}.`;
       }
+
+      // 4/4 Relays Locked: Frame the enlarged optical plate itself in Close-Up Inspection first so the traveler
+      // recognizes BH 161D visually (and via plain-language observable details) BEFORE opening the survey note on [Space]!
+      if (ocularInteractItem) {
+        ocularInteractItem.inspectObj = isUpperFloor ? upperApertureGroup : lowerApertureGroup;
+        ocularInteractItem.customInspect = {
+          kicker: 'ENLARGED OPTICAL PLATE · AXIS 219 ⇄ B50 ⇄ 161D',
+          title: 'Standing-Wave Phase-Echo Aperture (4/4 Relays Locked)',
+          worldFy: y + (isUpperFloor ? upperFocusY : orbCenterY),
+          pitch: -0.02,
+          dist: isUpperFloor ? 0.78 : 2.35,
+          operateLabel: 'Read Survey Note [Space]',
+        };
+      }
       const fresh = Boolean(game?.recordDiscovery?.('orb_219_aperture_witnessed'));
-      sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
-      game?.openLetterModal?.(orb219SightlineRecord);
-      return `STANDING-WAVE SIGHTLINE LOCKED (4/4 RELAYS: D4 · F#4 · A4 · D5)${fresh ? ' [Discovery Logged]' : ''} — The phase-echo aperture resolves BH 161D at 03:46 (−18m 47s) and traces the prime-ticked eastern ray outward toward Saturn L4.`;
+      const alreadyZoomed = Boolean(game?.inspectState?.active);
+      if (game?.inspectState && !alreadyZoomed) {
+        sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
+        return `OBSERVED IN MERIDIAN LENS (4/4 RELAYS: D4 · F#4 · A4 · D5)${fresh ? ' [Discovery Logged]' : ''} — Through the circular brass reticle, a dark-green 3-bay window frames Saturn and an L4 (+60°) crosshair. An amber corridor flashlight beam from the right sweeps empty leather sofa cushions beside a steaming crimson mug, while cyan fringes in the dark windowpane behind the couch outline a curled sleeper’s reflection above grouped rim ticks (••  •••  •••••  •••••••  •••••••••••). Press [Space] to open the Meridian Survey Note.`;
+      }
+      sound?.playPageTurn?.() || sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
+      game?.openLetterModal?.(buildOrb219SightlineRecord(game));
+      return `STANDING-WAVE SIGHTLINE LOCKED (4/4 RELAYS: D4 · F#4 · A4 · D5)${fresh ? ' [Discovery Logged]' : ''} — Opened Meridian Ocular Survey Note.`;
     };
 
     let crystal = null;
@@ -6962,7 +6997,8 @@ export class SteampunkPropSystem {
       ocularStand2.position.set(ocLocalX, 0, ocLocalZ);
       sanctuary.add(ocularStand2);
 
-      interactables.push({
+      defaultOcularObj = ocularStand2;
+      ocularInteractItem = {
         x: x + ocLocalX,
         y: y + 1.34,
         z: z + ocLocalZ,
@@ -6971,7 +7007,8 @@ export class SteampunkPropSystem {
         inspectObj: ocularStand2,
         label: 'Peer Through Standing-Wave Sightline Ocular (219)',
         action: inspectSightlineOcular,
-      });
+      };
+      interactables.push(ocularInteractItem);
     } else {
       // Floor 3 Suite 319 East Overlook Pedestal right beside the brass balustrade!
       const overX = -109.72;
@@ -7010,7 +7047,8 @@ export class SteampunkPropSystem {
       ocularStand3.position.set(overX - x, overY - y, overOcZ - z);
       sanctuary.add(ocularStand3);
 
-      interactables.push({
+      defaultOcularObj = ocularStand3;
+      ocularInteractItem = {
         x: overX,
         y: overY + 1.24,
         z: overOcZ,
@@ -7019,7 +7057,8 @@ export class SteampunkPropSystem {
         inspectObj: ocularStand3,
         label: 'Peer Through 319 Upper Meridian Sightline Ocular',
         action: inspectSightlineOcular,
-      });
+      };
+      interactables.push(ocularInteractItem);
     }
 
     const crystalBaseY = isUpperFloor ? 1.32 : 1.52;
@@ -11068,13 +11107,13 @@ export class SteampunkPropSystem {
       id: 'w3vc_severance_tape_garbled',
       from: 'W3VC Creed Model 75 Automatic Intercept Buffer (Attic 446G/H)',
       to: 'Station Duty Operator · 1420.405 MHz Guard Channel',
-      date: 'Orbit 41,208 · 04:00:02 – 04:01:52 Station Time (UNFILTERED)',
+      date: 'Orbit 41,208 · 04:00:02 – 04:02:44 Station Time (UNFILTERED)',
       subject: 'GARBLED SEVERANCE TAPE — Prime-Harmonic Hash Overwhelms Discriminator',
       salutation: 'Punched Paper-Tape Buffer (91% Carrier Interference):',
       body: [
         '04:00:02  K4MIA/TUG-3 DE W3VC-AUTO · EXPLOSIVE COLLAR BOLTS FIRED · RANGE 1,410 M … [1420.405 MHZ ZETA-COMB INTERFERENCE] …',
         '04:00:19  TUG-3 DOPPLER LOG: HULL STRAIN ANOMALY ACROSS [#### CARRIER OVERFLOW ####] · Δt = [####] …',
-        '04:01:08  VOICE/CW OVERRIDE (LINDQVIST, M. — TUG-3 AFT SCOPE): “—W3VC, LOG THIS! LOOK THROUGH THE 161D NORTH MALL GLASS ON INFRARED—AT 03:38 AND 03:46 THAT SOFA WAS [#### 1420.405 MHZ COMB SATURATION ####]—”',
+        '04:02:08  VOICE/CW OVERRIDE (LINDQVIST, M. — TUG-3 AFT SCOPE): “—W3VC, LOG THIS! LOOK THROUGH THE 161D NORTH MALL GLASS ON INFRARED—AT 03:38 AND 03:46 THAT SOFA WAS [#### 1420.405 MHZ COMB SATURATION ####]—”',
       ],
       signoff: '[DISCRIMINATOR SATURATED BY 1420.405 MHZ STANDING WAVE]',
       postscript: 'Operator Note stenciled on teleprinter hood: “To strip Riemannian comb hash from a stored tape, dip W3VC’s [1] Plate Cap & [2] Load Coil below 1.40:1 SWR on the rig beside this stand and press [3] Key CQ GAIASPHERE.”',
@@ -11085,14 +11124,14 @@ export class SteampunkPropSystem {
       id: 'w3vc_severance_tape_decoded',
       from: 'Miami Gaiasphere Tug #3 (K4MIA/M) ↔ W3VC Auto-Relay (Attic 446G/H)',
       to: 'Permanent Severance Black-Box Record · Guard Band 1420.405 MHz',
-      date: 'Orbit 41,208 · 04:00:02 – 04:01:52 Station Time (PHASE-CONJUGATE DECODED)',
+      date: 'Orbit 41,208 · 04:00:02 – 04:02:44 Station Time (PHASE-CONJUGATE DECODED)',
       subject: 'DECODED 04:00 SEVERANCE TRANSCRIPT — Tug #3 Aft Infrared & Doppler Log',
       salutation: 'Creed Model 75 Clean Printout (1420.405 MHz Comb Null Applied):',
       body: [
         '04:00:02  [W3VC-AUTO]: Umbilical severance bolts fired cleanly. Tug #3 (Dietrich Philosophy & Statistics) clearing East Pavilion forecourt at 18.4 m/s.',
         '04:00:19  [TUG-3 NAV TELEMETRY]: Sudden 1,127-second (−18m 47s) Doppler phase discontinuity registered along the hull axis linking West Rotunda 219, Mezzanine B50, and East End-Bay 161D.',
-        '04:01:08  [M. LINDQVIST · TUG-3 AFT SCOPE]: “W3VC, log this—look at the long-wave infrared scan through the 161D North Mall glass! Both Hornbostel and I looked straight at that cordovan sofa at 03:38 and 03:46 and saw nobody there, only a reflection in the windowpane. Two minutes after collar severance, a warm human figure is lying on those exact cushions!”',
-        '04:01:44  [CHIEF ENG. VANCE · TUG-3 HELM]: “Negative on burn-back, Lindqvist—our delta-v margin to the Gaiasphere is zero. If that Doppler spike is real, my working guess is that 219’s standing wave held the east brick end-node nineteen minutes behind the hull clock until severance collapsed it. Transmit one blind advisory to the W3VC buffer: DO NOT touch the Suite 219 core unshielded until all four departmental tuning-fork relays are humming in phase.”',
+        '04:02:08  [M. LINDQVIST · TUG-3 AFT SCOPE]: “W3VC, log this—look at the long-wave infrared scan through the 161D North Mall glass! Both Hornbostel and I looked straight at that cordovan sofa at 03:38 and 03:46 and saw nobody there, only a reflection in the windowpane. Two minutes after collar severance, a warm human figure is lying on those exact cushions!”',
+        '04:02:44  [CHIEF ENG. VANCE · TUG-3 HELM]: “Negative on burn-back, Lindqvist—our delta-v margin to the Gaiasphere is zero. If that Doppler spike is real, my working guess is that 219’s standing wave held the east brick end-node nineteen minutes behind the hull clock until severance collapsed it. Transmit one blind advisory to the W3VC buffer: DO NOT touch the Suite 219 core unshielded until all four departmental tuning-fork relays are humming in phase.”',
       ],
       signoff: '— END OF RECORDED GUARD-BAND BURST · CARRIER LOST AT RANGE 42,800 KM —',
       postscript: 'Permanently logged in your personal station record — readable anytime at this teleprinter without re-tuning.',
@@ -13091,18 +13130,32 @@ export class SteampunkPropSystem {
     brassRim.position.y = 0.095;
     g.add(pad, brassRim);
 
+    // Three subtle brass sector tick-plates on the turntable rim (+22 mm proud: NORTH +28°, CENTER 0°, SOUTH -28°)
+    for (const sa of [0.48, 0.0, -0.48]) {
+      const marker = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.018, 0.14), this.mats.copper);
+      marker.position.set(-0.18 + Math.sin(sa) * 0.90, 0.104, 0.06 + Math.cos(sa) * 0.90);
+      marker.rotation.y = sa;
+      g.add(marker);
+    }
+
     // 2. Cylindrical 1983 CMU "Pluto" Rover Assembly
+    const roverBaseX = -0.18;
+    const roverBaseZ = 0.06;
     const rover = new THREE.Group();
-    rover.position.set(-0.18, 0.09, 0.06);
+    rover.position.set(roverBaseX, 0.09, roverBaseZ);
     g.add(rover);
 
+    const wheels = [];
     for (let w = 0; w < 3; w++) {
       const wa = (w / 3) * Math.PI * 2;
+      const wheelPivot = new THREE.Group();
+      wheelPivot.position.set(Math.cos(wa) * 0.24, 0.085, Math.sin(wa) * 0.24);
+      wheelPivot.rotation.y = -wa;
       const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.055, 14), this.mats.darkIron);
-      wheel.position.set(Math.cos(wa) * 0.24, 0.085, Math.sin(wa) * 0.24);
       wheel.rotation.z = Math.PI * 0.5;
-      wheel.rotation.y = -wa;
-      rover.add(wheel);
+      wheelPivot.add(wheel);
+      rover.add(wheelPivot);
+      wheels.push(wheel);
     }
 
     const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.35, 0.22, 20), this.mats.darkIron);
@@ -13127,94 +13180,438 @@ export class SteampunkPropSystem {
       sonarPods.push(pod);
     }
 
-    // Panning Binocular Stereo-Vision Camera Rail atop Pluto's Mast
+    // Panning & Sliding Binocular Stereo-Vision Camera Rail atop Pluto's Mast (Moravec 1983 34 cm baseline!)
     const camHead = new THREE.Group();
     camHead.position.y = 1.06;
     rover.add(camHead);
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.26, 10), this.mats.darkIron);
     neck.position.y = -0.04;
-    const stereoBar = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.038, 0.045), this.mats.brass);
+    const stereoBar = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.038, 0.045), this.mats.brass);
     camHead.add(neck, stereoBar);
-    for (const cx of [-0.17, 0.17]) {
+    const stereoCams = [];
+    for (const side of [-1, 1]) {
+      const camUnit = new THREE.Group();
+      camUnit.position.set(side * 0.075, 0.055, 0.03);
       const camBox = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.085, 0.15), this.mats.darkIron);
-      camBox.position.set(cx, 0.055, 0.03);
       const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.05, 12), this.mats.leydenGlass);
       lens.rotation.x = Math.PI * 0.5;
-      lens.position.set(cx, 0.055, 0.125);
-      camHead.add(camBox, lens);
+      lens.position.z = 0.095;
+      camUnit.add(camBox, lens);
+      camHead.add(camUnit);
+      stereoCams.push({ group: camUnit, side });
     }
 
-    // 3. Adjacent 1985 Moravec & Elfes Bayesian Sonar Occupancy-Grid Monitor Pedestal
-    const monPed = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.96, 0.36), this.mats.darkIron);
-    monPed.position.set(0.68, 0.57, -0.18);
+    // Pale-cyan Polaroid/aurora telemetry lamp over the A7C rover test bay
+    const plutoLight = new THREE.PointLight('#7dd3fc', 0.30, 8.0);
+    plutoLight.position.set(0.15, 1.85, 0.25);
+    g.add(plutoLight);
+
+    // 3. Adjacent 1985 Moravec & Elfes Bayesian Sonar Occupancy-Grid Monitor Pedestal + Field Clipboard
+    const monPed = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.04, 0.36), this.mats.darkIron);
+    monPed.position.set(0.68, 0.52, -0.18);
     g.add(monPed);
+
+    // Slanted brass clipboard lectern shelf attached to front of monitor pedestal (+24 mm clear of CRT face)
+    const lectShelf = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.022, 0.28), this.mats.brass);
+    lectShelf.position.set(0.68, 0.62, 0.12);
+    lectShelf.rotation.x = 0.42;
+    g.add(lectShelf);
+
+    const noteCanv = document.createElement('canvas');
+    noteCanv.width = 384;
+    noteCanv.height = 256;
+    const nCtx = noteCanv.getContext('2d');
+    if (nCtx) {
+      nCtx.fillStyle = '#f5ecd4';
+      nCtx.fillRect(0, 0, 384, 256);
+      nCtx.strokeStyle = '#0f766e';
+      nCtx.lineWidth = 3;
+      nCtx.strokeRect(5, 5, 374, 246);
+      nCtx.fillStyle = '#115e59';
+      nCtx.font = 'bold 14.5px "Courier New", monospace';
+      nCtx.fillText('MORAVEC & ELFES · LAB NOTE (1985)', 16, 28, 352);
+      nCtx.strokeStyle = 'rgba(15, 118, 110, 0.32)';
+      nCtx.beginPath(); nCtx.moveTo(14, 38); nCtx.lineTo(370, 38); nCtx.stroke();
+      nCtx.fillStyle = '#1e293b';
+      nCtx.font = '14px Georgia, serif';
+      nCtx.fillText('Sonar alone has two classic failure modes:', 16, 64, 352);
+      nCtx.fillText('• 45° smooth glass deflects 49 kHz pulses', 16, 94, 352);
+      nCtx.fillText('  (reads CLEAR to sonar, SOLID in stereo!).', 16, 118, 352);
+      nCtx.fillText('• Corner pipes throw multipath ghost arcs', 16, 148, 352);
+      nCtx.fillText('  (reads BLOCKED to sonar, disp=0 in stereo!).', 16, 172, 352);
+      nCtx.fillStyle = '#7c2d12';
+      nCtx.font = 'bold 13px "Courier New", monospace';
+      nCtx.fillText('Cross-check gaps at 34 cm stereo before drive!', 16, 206, 352);
+      nCtx.fillStyle = '#475569';
+      nCtx.font = 'italic 12.5px Georgia, serif';
+      nCtx.fillText('— Robotics Inst. Bay A7C · Porter Level A', 16, 234, 352);
+    }
+    const noteTex = new THREE.CanvasTexture(noteCanv);
+    noteTex.colorSpace = THREE.SRGBColorSpace;
+    const noteCard = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.46, 0.22),
+      new THREE.MeshStandardMaterial({
+        map: noteTex,
+        roughness: 0.76,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    noteCard.position.set(0.68, 0.638, 0.128);
+    noteCard.rotation.x = -Math.PI * 0.5 + 0.42;
+    g.add(noteCard);
+
+    const SECTORS = [
+      { id: 'N', name: 'NORTH GAP (+28°)', short: 'NORTH (+28°)', yaw: 0.48, sonarP: '0.12', fusedP: '0.96', fusedTag: '45° GLASS @ 1.8m (BLOCKED)' },
+      { id: 'C', name: 'CENTER GAP (0°)', short: 'CENTER (0°)', yaw: 0.0, sonarP: '0.84', fusedP: '0.06', fusedTag: 'DISP=0 · GHOST CLEARED (OPEN)' },
+      { id: 'S', name: 'SOUTH GAP (−28°)', short: 'SOUTH (−28°)', yaw: -0.48, sonarP: '0.91', fusedP: '0.98', fusedTag: 'CRATE & BUCKET @ 1.2m (BLOCKED)' },
+    ];
+    const STEREO_MODES = [
+      { short: 'SONAR ONLY (0cm)', halfSpan: 0.075 },
+      { short: 'HALF STEREO (17cm)', halfSpan: 0.130 },
+      { short: 'FULL STEREO (34cm)', halfSpan: 0.195 },
+    ];
+
+    // Start aimed at NORTH in SONAR ONLY mode, where naive sonar falsely reports P_occ = 0.12!
+    const pState = {
+      sectorIdx: 0,
+      stereoIdx: 0,
+      fused: [false, false, false],
+      halfCheckedSouth: false,
+      solved: false,
+      testedProgress: 0.18,
+      verdict: 'SONAR PRIOR ONLY — SLIDE [2] TO 34cm STEREO TO FUSE LOG-ODDS',
+      verdictCol: '#7dd3fc',
+      pingWave: 0,
+      driveAnim: 0,
+      driveSuccess: false,
+      driveYaw: 0,
+      wheelSpin: 0,
+      gameRef: null,
+    };
 
     const mCanvas = document.createElement('canvas');
     mCanvas.width = 512;
     mCanvas.height = 320;
-    const mCtx = mCanvas.getContext('2d');
-    mCtx.fillStyle = '#071118';
-    mCtx.fillRect(0, 0, 512, 320);
-    mCtx.strokeStyle = '#d4a64a';
-    mCtx.lineWidth = 5;
-    mCtx.strokeRect(4, 4, 504, 312);
-    mCtx.fillStyle = '#f5d98e';
-    mCtx.font = 'bold 17px "Courier New", monospace';
-    mCtx.fillText('CMU ROVER “PLUTO” · MORAVEC LAB (1983)', 18, 32);
-    mCtx.fillStyle = '#67e8f9';
-    mCtx.font = '13px "Courier New", monospace';
-    mCtx.fillText('BAYESIAN SONAR OCCUPANCY GRID (ELFES 1985)', 18, 56);
-    // Occupancy grid cells (probabilistic empty=cyan, occupied=amber wall perimeter, rover=center)
-    for (let gy = 0; gy < 11; gy++) {
-      for (let gx = 0; gx < 18; gx++) {
-        const border = gy === 0 || gy === 10 || gx === 0 || gx === 17 || (gx === 12 && gy > 5);
-        const center = gx === 7 && gy === 5;
-        mCtx.fillStyle = center
-          ? '#4ade80'
-          : border
-            ? '#fbbf24'
-            : (gx + gy) % 3 === 0
-              ? 'rgba(56, 189, 248, 0.30)'
-              : 'rgba(15, 118, 110, 0.18)';
-        mCtx.fillRect(24 + gx * 25.5, 72 + gy * 17.5, 22, 14);
-      }
-    }
-    mCtx.fillStyle = '#fde68a';
-    mCtx.font = 'bold 13px "Courier New", monospace';
-    mCtx.fillText('24-PING POLAROID RING · STEREO BASELINE 34cm', 18, 294);
-
     const mTex = new THREE.CanvasTexture(mCanvas);
     mTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawPlutoCrt = (worldActive = false) => {
+      const mCtx = mCanvas.getContext('2d');
+      if (!mCtx) return;
+      const verified = worldActive || pState.solved;
+      mCtx.fillStyle = '#061119';
+      mCtx.fillRect(0, 0, 512, 320);
+      mCtx.strokeStyle = verified ? '#38bdf8' : '#d4a64a';
+      mCtx.lineWidth = 4;
+      mCtx.strokeRect(4, 4, 504, 312);
+
+      mCtx.fillStyle = '#f5d98e';
+      mCtx.font = 'bold 16px "Courier New", monospace';
+      mCtx.fillText('CMU ROVER “PLUTO” · BAYESIAN GRID (ELFES 1985)', 16, 29, 480);
+      mCtx.fillStyle = '#67e8f9';
+      mCtx.font = 'bold 12.5px "Courier New", monospace';
+      mCtx.fillText(`AIM: ${SECTORS[pState.sectorIdx].short}  |  MODE: ${STEREO_MODES[pState.stereoIdx].short}`, 16, 51, 480);
+
+      // Draw 3 corridor rows (NORTH, CENTER, SOUTH) across central partition column
+      const rowY = [72, 128, 184];
+      for (let r = 0; r < 3; r++) {
+        const y0 = rowY[r];
+        const aimed = pState.sectorIdx === r;
+        const isFused = pState.fused[r];
+        const southHalf = r === 2 && pState.halfCheckedSouth;
+        mCtx.fillStyle = aimed ? 'rgba(56, 189, 248, 0.16)' : 'rgba(15, 23, 42, 0.65)';
+        mCtx.fillRect(16, y0, 480, 46);
+        mCtx.strokeStyle = aimed ? '#38bdf8' : 'rgba(148, 163, 184, 0.28)';
+        mCtx.lineWidth = aimed ? 2.5 : 1;
+        mCtx.strokeRect(16, y0, 480, 46);
+
+        // Rover origin marker -> Partition Gap Cell -> Relay Bay Goal
+        mCtx.fillStyle = '#e2e8f0';
+        mCtx.font = 'bold 13px "Courier New", monospace';
+        mCtx.fillText(`${aimed ? '►' : ' '} ${SECTORS[r].id}`, 24, y0 + 28, 44);
+
+        // Partition gap cell (x = 80..226)
+        let cellCol = 'rgba(245, 158, 11, 0.32)';
+        let cellTxt = `SONAR P=${SECTORS[r].sonarP} (?)`;
+        let detailTxt = r === 0
+          ? 'Low echo — open or 45° glass?'
+          : 'Strong arc — solid or ghost?';
+        if (isFused) {
+          if (r === 1) {
+            cellCol = 'rgba(34, 211, 238, 0.34)';
+            cellTxt = `FUSED P=${SECTORS[r].fusedP}`;
+            detailTxt = SECTORS[r].fusedTag;
+          } else {
+            cellCol = 'rgba(239, 68, 68, 0.36)';
+            cellTxt = `FUSED P=${SECTORS[r].fusedP}`;
+            detailTxt = SECTORS[r].fusedTag;
+          }
+        } else if (southHalf) {
+          cellCol = 'rgba(239, 68, 68, 0.30)';
+          cellTxt = '17cm P=0.95';
+          detailTxt = 'NEAR CRATE @ 1.2m (BLOCKED)';
+        }
+        mCtx.fillStyle = cellCol;
+        mCtx.fillRect(76, y0 + 6, 144, 34);
+        mCtx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+        mCtx.lineWidth = 1;
+        mCtx.strokeRect(76, y0 + 6, 144, 34);
+
+        mCtx.fillStyle = '#fef08a';
+        mCtx.font = 'bold 12px "Courier New", monospace';
+        mCtx.fillText(cellTxt, 84, y0 + 28, 128);
+
+        mCtx.fillStyle = isFused ? (r === 1 ? '#67e8f9' : '#fca5a5') : '#cbd5e1';
+        mCtx.font = 'bold 12px "Courier New", monospace';
+        mCtx.fillText(detailTxt, 232, y0 + 28, 254);
+      }
+
+      mCtx.fillStyle = pState.verdictCol;
+      mCtx.font = 'bold 12.5px "Courier New", monospace';
+      mCtx.fillText(pState.verdict, 16, 260, 480);
+
+      mCtx.fillStyle = '#94a3b8';
+      mCtx.font = 'italic 12.5px Georgia, serif';
+      if (verified) {
+        mCtx.fillText('Center multipath ghost cleared; VAX-11/780 route locked to ★.', 16, 292, 480);
+      } else {
+        mCtx.fillText('Read lab clipboard below: fuse 34 cm stereo [2], then drive [3].', 16, 292, 480);
+      }
+      mTex.needsUpdate = true;
+    };
+    drawPlutoCrt(false);
+
     const mMat = new THREE.MeshStandardMaterial({
       map: mTex,
       emissive: '#ffffff',
       emissiveMap: mTex,
-      emissiveIntensity: 0.52,
+      emissiveIntensity: 0.54,
       roughness: 0.34,
     });
-    const monFace = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.31), mMat);
-    monFace.position.set(0.68, 0.84, 0.018);
+    const monFace = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.32), mMat);
+    monFace.position.set(0.68, 0.88, 0.018);
     g.add(monFace);
 
-    const sweeps = [
-      'CMU PLUTO ROVER (1983 · POLAROID SONAR SWEEP) — Twelve gold-foil ultrasonic transducers fire sequentially around the cylinder, updating Moravec & Elfes’s probabilistic occupancy grid of Room A7C.',
-      'SLIDING STEREO-CAMERA CORRELATION — Binocular CCD mast pans ±32° to match 9×9 feature patches, computing obstacle range before omnidirectional wheel assemblies creep 40 cm forward.',
-      'ARCHIVAL FIELD LOG (PORTER HALL -> SCHENLEY PARK, 1984) — “Rover navigated 12 meters around basement lab chairs at 2 meters per hour while VAX-11/780 crunched stereo frames over umbilical coax.”',
-      '11,984 AD AUTONOMOUS CUSTODIAN MODE — Pluto’s sonar grid faithfully marks three spilled chalk clusters, an overturned mop bucket, and zero human footsteps in Porter West Bay.',
-    ];
-    let sweepIdx = 0;
-    let pingWave = 0;
+    const plutoCustodianLog = {
+      id: 'pluto_a7c_custodian_occupancy_log',
+      from: 'PLUTO-VAX Autonomous Custodian Daemon (Porter Level A · Bay A7C)',
+      to: 'CMU Robotics Institute Night Telemetry Spool',
+      date: 'Orbit 41,208 · 03:52 – 04:05 Station Time (2.0 Meters / Hour Patrol)',
+      subject: 'BAYESIAN LEVEL-A PATROL DUMP — Post-Evacuation Corridor Sweep',
+      salutation: 'VAX-11/780 Coax Occupancy Summary (Unlocked on Center-Gap Traverse):',
+      body: [
+        '03:52:10  [SONAR + 34CM STEREO FUSION]: Cleared multipath pipe echo in Bay A7C Center Gap (P_occ: 0.84 -> 0.06); verified 45° vitrine glass leaf across North Gap and overturned janitor bucket in South Gap.',
+        '03:58:40  [LEVEL A OCCUPANCY CENSUS]: Swept Porter West Machine Hall at 2.04 m/hr. Moving bipedal obstacles detected: 0. Stationary acoustic source detected down Level A Engineering hall: 440.00 Hz brass tuning-fork relay (A4) awaiting manual strike.',
+        '04:00:19  [OVERHEAD SLAB ACCELEROMETER]: Registered abrupt 1,127-second acoustic phase relaxation through the Floor 2 West Rotunda ceiling directly overhead—coincident with umbilical collar bolt signature from East Pavilion.',
+      ],
+      signoff: '— END OF PLUTO CUSTODIAN GRID DUMP · HOLDING STATION ON PAD A7C —',
+      postscript: 'Permanently logged in your personal investigation record — readable anytime via [4] on the Pluto Rover console.',
+      sourceTitle: 'Recovered from the VAX-11/780 occupancy-grid buffer after navigating CMU Rover “Pluto” through the stereo-verified corridor (Level A · Room A7C).',
+    };
 
+    const isPlutoLogUnlocked = (game) => Boolean(game?.hasDiscovery?.('pluto_a7c_sonar_log'));
+
+    const applySensorFusion = () => {
+      if (pState.stereoIdx === 2) {
+        pState.fused[pState.sectorIdx] = true;
+      } else if (pState.stereoIdx === 1 && pState.sectorIdx === 2) {
+        pState.halfCheckedSouth = true;
+      }
+      const fusedCount = pState.fused.filter(Boolean).length;
+      if (!pState.solved) {
+        pState.testedProgress = 0.18 + fusedCount * 0.18;
+      }
+    };
+
+    let curRoverYaw = SECTORS[0].yaw;
+    let prevAuroraVis = false;
     animators.push((t, dt) => {
-      pingWave = Math.max(0, pingWave - dt * 1.1);
-      rover.rotation.y = 0.45 * Math.sin(t * 0.42) + pingWave * 0.6;
-      camHead.rotation.y = 0.55 * Math.sin(t * 1.15);
+      pState.pingWave = Math.max(0, pState.pingWave - dt * 1.15);
+      pState.wheelSpin = Math.max(0, pState.wheelSpin - dt * 1.4);
+      if (pState.driveAnim > 0) {
+        pState.driveAnim = Math.max(0, pState.driveAnim - dt * (pState.driveSuccess ? 0.55 : 1.1));
+      }
+
+      const fx = pState.gameRef?.collab?.getWorldEffect('pluto_a7c_aurora');
+      const fxStr = fx?.active ? fx.strength : 0;
+      const isAurora = fxStr > 0.02;
+      if (isAurora !== prevAuroraVis) {
+        prevAuroraVis = isAurora;
+        if (!isAurora && pState.solved) {
+          pState.solved = false;
+        }
+        drawPlutoCrt(isAurora);
+      }
+
+      const goalYaw = SECTORS[pState.sectorIdx].yaw;
+      curRoverYaw += (goalYaw - curRoverYaw) * Math.min(1, dt * 6.5);
+      rover.rotation.y = curRoverYaw;
+
+      // Translate rover smoothly forward & back along aimed corridor during drive execution
+      const excursion = pState.driveAnim > 0
+        ? Math.sin(pState.driveAnim * Math.PI) * (pState.driveSuccess ? 0.42 : 0.18)
+        : 0;
+      rover.position.x = roverBaseX + Math.sin(pState.driveYaw) * excursion;
+      rover.position.z = roverBaseZ + Math.cos(pState.driveYaw) * excursion;
+
+      for (const w of wheels) {
+        w.rotation.x += dt * (pState.wheelSpin * 6.5 + fxStr * 0.9);
+      }
+
+      // Smoothly slide left & right stereo CCD cameras along brass mast rail (0 / 17 / 34 cm baseline!)
+      const goalSpan = STEREO_MODES[pState.stereoIdx].halfSpan;
+      for (const sc of stereoCams) {
+        const targetX = sc.side * goalSpan;
+        sc.group.position.x += (targetX - sc.group.position.x) * Math.min(1, dt * 10.0);
+      }
+      camHead.rotation.y = (pState.stereoIdx > 0 ? 0.18 : 0.06) * Math.sin(t * 2.2);
+
       const activePod = Math.floor((t * 14.0) % sonarPods.length);
       for (let i = 0; i < sonarPods.length; i++) {
-        const hot = pingWave > 0 && i === activePod;
+        const hot = (pState.pingWave > 0 || isAurora) && i === activePod;
         sonarPods[i].scale.setScalar(hot ? 1.45 : 1.0);
       }
+      plutoLight.intensity = 0.28 + pState.pingWave * 0.45 + fxStr * 1.45;
     });
+
+    const cycleSector = (sound, game) => {
+      pState.gameRef = game || pState.gameRef;
+      pState.sectorIdx = (pState.sectorIdx + 1) % 3;
+      pState.pingWave = 1.2;
+      pState.wheelSpin = 0.6;
+      applySensorFusion();
+      const sec = SECTORS[pState.sectorIdx];
+      if (pState.fused[pState.sectorIdx]) {
+        pState.verdict = `${sec.id} STEREO-FUSED: ${sec.fusedTag}`;
+        pState.verdictCol = pState.sectorIdx === 1 ? '#67e8f9' : '#fca5a5';
+      } else {
+        pState.verdict = `${sec.id} SONAR PRIOR P=${sec.sonarP} — ENGAGE 34cm STEREO [2] TO VERIFY`;
+        pState.verdictCol = '#fde68a';
+      }
+      drawPlutoCrt(Boolean(game?.collab?.getWorldEffect('pluto_a7c_aurora')?.active));
+      if (sound?.playPolaroidSonarSweep) sound.playPolaroidSonarSweep();
+      else sound?.playClockTick?.();
+      return `PLUTO TURRET AIM [1]: ${sec.name} — ${pState.fused[pState.sectorIdx] ? `34 cm stereo fusion confirms ${sec.fusedTag}.` : `Raw Polaroid sonar reads P_occ = ${sec.sonarP} (unverified by full 34 cm stereo baseline).`}`;
+    };
+
+    const cycleStereo = (sound, game) => {
+      pState.gameRef = game || pState.gameRef;
+      pState.stereoIdx = (pState.stereoIdx + 1) % 3;
+      pState.pingWave = 1.0;
+      applySensorFusion();
+      const sec = SECTORS[pState.sectorIdx];
+      if (pState.stereoIdx === 2) {
+        pState.verdict = `34cm FUSION ON ${sec.id}: ${sec.fusedTag}`;
+        pState.verdictCol = pState.sectorIdx === 1 ? '#67e8f9' : '#fca5a5';
+      } else if (pState.stereoIdx === 1) {
+        pState.verdict = pState.sectorIdx === 2
+          ? '17cm STEREO ON S: NEAR CRATE CONFIRMED @ 1.2m (BLOCKED)'
+          : `17cm BASELINE TOO NARROW AT 1.8m+ — SLIDE [2] TO FULL 34cm`;
+        pState.verdictCol = '#fbbf24';
+      } else {
+        pState.verdict = `SONAR ONLY ON ${sec.id} (P=${sec.sonarP}) — SPECULAR / GHOST AMBIGUITY`;
+        pState.verdictCol = '#7dd3fc';
+      }
+      drawPlutoCrt(Boolean(game?.collab?.getWorldEffect('pluto_a7c_aurora')?.active));
+      sound?.playClockTick?.();
+      if (pState.stereoIdx === 2) {
+        return `SLIDING STEREO RAIL [2]: FULL 34 cm BASELINE — Bayesian fusion on ${sec.name} updates P_occ ${sec.sonarP} -> ${sec.fusedP}: ${sec.fusedTag}!`;
+      }
+      if (pState.stereoIdx === 1) {
+        return pState.sectorIdx === 2
+          ? 'SLIDING STEREO RAIL [2]: HALF 17 cm BASELINE — Resolves nearby overturned mop bucket & crate at 1.2 m in South Gap (BLOCKED).'
+          : 'SLIDING STEREO RAIL [2]: HALF 17 cm BASELINE — Disparity baseline too narrow to resolve > 1.8 m features; widen [2] to full 34 cm!';
+      }
+      return `SLIDING STEREO RAIL [2]: SONAR ONLY (0 cm) — Relying solely on 30°-cone Polaroid ultrasonic echoes.`;
+    };
+
+    const commitDrive = (sound, game) => {
+      pState.gameRef = game || pState.gameRef;
+      pState.pingWave = 1.5;
+      pState.wheelSpin = 1.8;
+      pState.driveYaw = SECTORS[pState.sectorIdx].yaw;
+
+      if (pState.sectorIdx === 0) {
+        pState.driveSuccess = false;
+        pState.driveAnim = 1.0;
+        pState.testedProgress = 0.36;
+        pState.verdict = 'BUMPER HALT (NORTH): 45° GLASS DEFLECTED SONAR!';
+        pState.verdictCol = '#f87171';
+        drawPlutoCrt(false);
+        sound?.playClockTick?.();
+        return 'COLLISION HALT IN NORTH GAP — Specular Trap! Smooth 45° vitrine glass deflected the 49.4 kHz Polaroid pulse away, making North look clear (P=0.12) to sonar alone. Cross-check gaps with [2] Full 34 cm Stereo!';
+      }
+
+      if (pState.sectorIdx === 2) {
+        pState.driveSuccess = false;
+        pState.driveAnim = 1.0;
+        pState.testedProgress = 0.44;
+        pState.verdict = 'OBSTACLE HALT (SOUTH): BUCKET & CHALK CRATE @ 1.2m';
+        pState.verdictCol = '#fb923c';
+        drawPlutoCrt(false);
+        sound?.playClockTick?.();
+        return 'OBSTACLE HALT IN SOUTH GAP — Overturned mop bucket & spilled chalk crate at 1.2 m block South Gap (confirmed by both Polaroid sonar and stereo disparity). Aim [1] at another gap!';
+      }
+
+      // Center Gap (sectorIdx === 1): require 34 cm stereo fusion to clear P_occ = 0.84 multipath ghost first!
+      if (!pState.fused[1]) {
+        pState.driveSuccess = false;
+        pState.driveAnim = 1.0;
+        pState.testedProgress = 0.62;
+        pState.verdict = 'PLANNER VETO (CENTER P=0.84): VERIFY WITH 34cm STEREO [2]!';
+        pState.verdictCol = '#fbbf24';
+        drawPlutoCrt(false);
+        sound?.playClockTick?.();
+        return 'BAYESIAN PLANNER VETO (CENTER P_occ = 0.84) — Polaroid sonar sees a strong echo arc across Center Gap. Slide [2] Stereo Rail to Full 34 cm on Center to test whether that echo is solid or a corner multipath ghost!';
+      }
+
+      // Solved! Center Gap multipath ghost cleared via 34 cm stereo (P_occ = 0.06, disp = 0)
+      pState.solved = true;
+      pState.driveSuccess = true;
+      pState.driveAnim = 1.0;
+      pState.testedProgress = 1.0;
+      pState.verdict = '★ WAYPOINT REACHED VIA CENTER GAP (MULTIPATH CLEARED)!';
+      pState.verdictCol = '#4ade80';
+      const newlyUnlocked = Boolean(game?.recordDiscovery?.('pluto_a7c_sonar_log'));
+      drawPlutoCrt(true);
+      sound?.playDiscoveryMotif?.() || sound?.playPolaroidSonarSweep?.() || sound?.playClockTick?.();
+      if (game?.collab) {
+        const who = game.travelerName ? ` (${game.travelerName})` : '';
+        game.collab.triggerWorldEffect('pluto_a7c_aurora', {
+          preset: 'aurora_shield',
+          level: 0.94,
+          durSec: 420,
+          mode: 1,
+          floor: 'A',
+          room: 'A7C',
+          label: 'Pluto Bayesian Grid Lock (A7C)',
+          toast: `CMU Pluto Rover in A7C${who} cleared a multipath sonar ghost via 34 cm stereo — pale aurora clarity sweeps the decks…`,
+          by: game.travelerName || '',
+        });
+      }
+      return `CMU ROVER “PLUTO” (WAYPOINT LOCKED · CENTER CORRIDOR P_occ 0.84 -> 0.06) — 34 cm sliding stereo disparity (disp = 0 px) disproves the corner multipath sonar ghost, bathing all 8 decks in pale-cyan aurora clarity for 7 minutes AND${newlyUnlocked ? ' newly' : ''} unlocking the 03:52 Level-A Custodian Grid Dump [4]!`;
+    };
+
+    const openPlutoLog = (sound, game) => {
+      pState.gameRef = game || pState.gameRef;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      if (!isPlutoLogUnlocked(game)) {
+        return 'VAX-11/780 Custodian Grid Dump is locked — cross-check the three A7C gaps with [2] 34 cm Stereo and navigate Pluto cleanly through the true open corridor [3]!';
+      }
+      if (game?.inspectState?.active) game.closeObjectInspect?.();
+      game?.openLetterModal?.(plutoCustodianLog);
+      return 'Opened Pluto VAX-11/780 Level-A Custodian Grid Dump.';
+    };
+
+    const inspectPlutoIntro = (sound, game) => {
+      pState.gameRef = game || pState.gameRef;
+      pState.pingWave = 1.2;
+      if (sound?.playPolaroidSonarSweep) sound.playPolaroidSonarSweep();
+      else sound?.playClockTick?.();
+      return 'CMU ROVER “PLUTO” (MORAVEC & ELFES 1983–85) — Read the lab note on the pedestal shelf: cross-check North, Center, and South gaps [1] with the sliding 34 cm Stereo Rail [2], then commit Pluto’s drive corridor [3]!';
+    };
 
     interactables.push({
       x,
@@ -13223,14 +13620,67 @@ export class SteampunkPropSystem {
       radius: 2.9,
       inspectObj: g,
       label: 'Ping CMU Pluto Rover Sonar Ring (1983)',
-      action: (sound) => {
-        const msg = sweeps[sweepIdx % sweeps.length];
-        sweepIdx++;
-        pingWave = 1.4;
-        if (sound.playPolaroidSonarSweep) sound.playPolaroidSonarSweep();
-        else sound.playClockTick();
-        return msg;
+      customInspect: {
+        kicker: 'BAYESIAN SENSOR-FUSION MINIGAME · PORTER BAY A7C',
+        title: 'CMU Rover “Pluto” — Moravec & Elfes Occupancy Grid (1983–85)',
+        operateLabel: 'Commit Drive Corridor [Space]',
       },
+      minigame: {
+        id: 'pluto_a7c',
+        fxId: 'pluto_a7c_aurora',
+        getControls: (game) => {
+          pState.gameRef = game || pState.gameRef;
+          const fx = game?.collab?.getWorldEffect('pluto_a7c_aurora');
+          const myLog = isPlutoLogUnlocked(game);
+          const verifiedNow = (fx?.active && myLog) || pState.solved;
+          let status = `${SECTORS[pState.sectorIdx].short} · ${STEREO_MODES[pState.stereoIdx].short}`;
+          if (fx?.active && myLog) {
+            status = `CENTER CORRIDOR TRAVERSED (${fx.remainSec}s) · Aurora clarity active & Custodian Dump unlocked [4]`;
+          } else if (fx?.active && !myLog) {
+            status = `SHARED AURORA CLARITY (${fx.remainSec}s) · Your VAX Custodian Dump Still Locked — Fuse 34 cm Stereo & Drive [3]!`;
+          } else {
+            status += ` · ${pState.verdict}`;
+          }
+          const fusedTag = SECTORS.map((s, idx) => `${s.id}:${pState.fused[idx] ? s.fusedP : '?'}`).join(' ');
+          return {
+            status,
+            meter: {
+              value: verifiedNow ? 1.0 : pState.testedProgress,
+              zoneMin: 0.90,
+              zoneMax: 1.00,
+              color: verifiedNow
+                ? 'linear-gradient(90deg, #38bdf8, #4ade80)'
+                : 'linear-gradient(90deg, #0ea5e9, #f59e0b)',
+              label: `GRID ${fusedTag}`,
+            },
+            buttons: [
+              {
+                key: '1',
+                label: `Aim: ${SECTORS[pState.sectorIdx].short}`,
+                onClick: cycleSector,
+              },
+              {
+                key: '2',
+                label: `Rail: ${STEREO_MODES[pState.stereoIdx].short}`,
+                onClick: cycleStereo,
+              },
+              {
+                key: '3',
+                label: `Drive ${SECTORS[pState.sectorIdx].id} Corridor`,
+                active: !pState.solved,
+                onClick: commitDrive,
+              },
+              {
+                key: '4',
+                label: myLog ? '★ Read 03:52 Patrol Dump' : '03:52 Patrol Dump (Locked)',
+                active: myLog,
+                onClick: openPlutoLog,
+              },
+            ],
+          };
+        },
+      },
+      action: (sound, game) => (game?.inspectState?.active ? commitDrive(sound, game) : inspectPlutoIntro(sound, game)),
     });
 
     group.add(g);

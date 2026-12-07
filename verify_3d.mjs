@@ -879,16 +879,90 @@ props.setLiftFloor('porter_west', '1');
     if (ap2Box.max.y > f3SoffitY) {
       throw new Error(`Floor 2 orb219PhaseAperture top (${ap2Box.max.y.toFixed(2)}) exceeds Floor 3 soffit (${f3SoffitY.toFixed(2)})!`);
     }
+    // Test live browser two-stage flow: 1st press zooms onto enlarged optical plate (observation first), 2nd press ([Space]) opens survey note
+    orbMockGame.inspectState = { active: false };
+    const zoomMsg = oc3.action(sound, orbMockGame);
+    if (
+      !zoomMsg.includes('OBSERVED IN MERIDIAN LENS') ||
+      !orbDisc.has('orb_219_aperture_witnessed') ||
+      orbPlate !== null ||
+      oc3.inspectObj !== ap3
+    ) {
+      throw new Error(`Suite 319 Ocular failed to present enlarged optical plate before opening interpretation modal: ${zoomMsg}`);
+    }
+    orbMockGame.inspectState.active = true;
     const lockedMsg = oc3.action(sound, orbMockGame);
     if (
       !lockedMsg.includes('4/4 RELAYS') ||
-      !orbDisc.has('orb_219_aperture_witnessed') ||
       !orbPlate ||
-      orbPlate.id !== 'orb_219_standing_wave_sightline_record'
+      orbPlate.id !== 'orb_219_standing_wave_sightline_record' ||
+      orbPlate.body.join(' ').includes('Sky-Gallery 321')
     ) {
-      throw new Error(`Suite 319 Ocular failed to record orb_219_aperture_witnessed or open sightline plate: ${lockedMsg}`);
+      throw new Error(`Suite 319 Ocular survey note leaked Room 321 reference without lt_321_l4_subgoal: ${lockedMsg}`);
+    }
+    orbDisc.add('lt_321_l4_subgoal');
+    oc3.action(sound, orbMockGame);
+    if (!orbPlate.body.join(' ').includes('Sky-Gallery 321')) {
+      throw new Error('Suite 319 Ocular survey note failed to link Room 321 cadence when lt_321_l4_subgoal is discovered!');
     }
     props.setpieces.activeRelayIds = new Set();
+
+    // Verify Level A Room A7C CMU Pluto Rover Bayesian Occupancy-Grid Minigame (?v=145)
+    const fAPropsPluto = props.builtFloors.get('A');
+    const plutoItem = fAPropsPluto.interactables.find((it) => it.minigame && it.minigame.id === 'pluto_a7c');
+    if (!plutoItem) {
+      throw new Error('Missing pluto_a7c CMU Pluto Rover minigame in Level A Room A7C!');
+    }
+    const plutoDisc = new Set();
+    let plutoOpenedLog = null;
+    const plutoMockGame = {
+      collab,
+      travelerName: 'Verifier',
+      recordDiscovery: (id) => {
+        const fresh = !plutoDisc.has(id);
+        plutoDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => plutoDisc.has(id),
+      openLetterModal: (lt) => { plutoOpenedLog = lt; },
+    };
+    // 1) Naive North drive halts on 45° specular glass trap
+    const northHalt = plutoItem.minigame.getControls(plutoMockGame).buttons[2].onClick(sound, plutoMockGame);
+    if (!northHalt.includes('Specular Trap')) {
+      throw new Error(`Expected Specular Trap halt on unverified North Gap, got: ${northHalt}`);
+    }
+    // 2) Aim at CENTER, verify planner vetoes driving before 34 cm stereo fusion
+    for (let k = 0; k < 4; k++) {
+      const c = plutoItem.minigame.getControls(plutoMockGame);
+      if (c.buttons[0].label.includes('CENTER')) break;
+      c.buttons[0].onClick(sound, plutoMockGame);
+    }
+    const centerVeto = plutoItem.minigame.getControls(plutoMockGame).buttons[2].onClick(sound, plutoMockGame);
+    if (!centerVeto.includes('VETO')) {
+      throw new Error(`Expected Bayesian planner veto on unfused Center Gap, got: ${centerVeto}`);
+    }
+    // 3) Engage FULL STEREO (34cm) on CENTER, verify zero pre-execution meter peaking >= 0.90, then Drive C Corridor!
+    for (let k = 0; k < 4; k++) {
+      const c = plutoItem.minigame.getControls(plutoMockGame);
+      if (c.buttons[1].label.includes('34cm')) break;
+      c.buttons[1].onClick(sound, plutoMockGame);
+    }
+    if (plutoItem.minigame.getControls(plutoMockGame).meter.value >= 0.90) {
+      throw new Error('Pluto A7C leaked winning meter score prior to [3] Drive Corridor!');
+    }
+    const driveWin = plutoItem.minigame.getControls(plutoMockGame).buttons[2].onClick(sound, plutoMockGame);
+    if (
+      !driveWin.includes('WAYPOINT LOCKED') ||
+      !plutoDisc.has('pluto_a7c_sonar_log') ||
+      !collab.getWorldEffect('pluto_a7c_aurora')?.active
+    ) {
+      throw new Error(`Pluto A7C failed to trigger pluto_a7c_aurora or unlock pluto_a7c_sonar_log: ${driveWin}`);
+    }
+    collab.effects?.clear?.();
+    plutoItem.minigame.getControls(plutoMockGame).buttons[3].onClick(sound, plutoMockGame);
+    if (!plutoOpenedLog || plutoOpenedLog.id !== 'pluto_a7c_custodian_occupancy_log') {
+      throw new Error('Pluto A7C failed to open persistent VAX-11/780 Level-A Custodian Grid Dump!');
+    }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [
