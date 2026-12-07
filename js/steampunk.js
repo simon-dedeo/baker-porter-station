@@ -6359,8 +6359,165 @@ export class SteampunkPropSystem {
   }
 
   // =========================================================================
-  // THE 219 SUITE MASSIVE GLOWING ORB
+  // THE 219 SUITE MASSIVE GLOWING ORB & FOUR-RELAY STANDING-WAVE APERTURE
   // =========================================================================
+  _getOrb219ApertureTex() {
+    if (this._orb219ApertureTex) return this._orb219ApertureTex;
+    const canv = document.createElement('canvas');
+    canv.width = 512;
+    canv.height = 512;
+    const ctx = canv.getContext('2d');
+    if (ctx) {
+      // Deep interferometric optical field
+      const bg = ctx.createRadialGradient(256, 256, 28, 256, 256, 252);
+      bg.addColorStop(0, '#10263a');
+      bg.addColorStop(0.68, '#081523');
+      bg.addColorStop(1, '#040911');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // BH 161D 3-bay dark-green North Mall window seen down the East-West standing-wave axis
+      ctx.fillStyle = '#060c16';
+      ctx.fillRect(116, 108, 280, 166);
+      ctx.strokeStyle = '#2d4b3e';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(116, 108, 280, 166);
+      ctx.beginPath();
+      ctx.moveTo(209, 108); ctx.lineTo(209, 274);
+      ctx.moveTo(303, 108); ctx.lineTo(303, 274);
+      ctx.moveTo(116, 194); ctx.lineTo(396, 194);
+      ctx.stroke();
+
+      // Saturn & tilted ring plane outside the 161D North Mall window + faint L4 crosshair
+      ctx.save();
+      ctx.translate(164, 152);
+      ctx.rotate(-0.28);
+      ctx.strokeStyle = 'rgba(246, 224, 166, 0.72)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 32, 9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ebd08e';
+      ctx.beginPath();
+      ctx.arc(0, 0, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Tiny Saturn L4 Trojan coordinate reticle in the upper-right pane
+      ctx.strokeStyle = 'rgba(123, 242, 255, 0.78)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(348, 146, 7, 0, Math.PI * 2);
+      ctx.moveTo(336, 146); ctx.lineTo(360, 146);
+      ctx.moveTo(348, 134); ctx.lineTo(348, 158);
+      ctx.stroke();
+      ctx.fillStyle = '#7bf2ff';
+      ctx.font = 'bold 11px "Courier New", monospace';
+      ctx.fillText('L4 (+60°)', 318, 172, 72);
+
+      // Phase-displaced reflection in the dark windowpane ONLY: curled sleeper silhouette + interference fringes
+      ctx.save();
+      ctx.fillStyle = 'rgba(123, 242, 255, 0.34)';
+      ctx.strokeStyle = 'rgba(186, 250, 255, 0.82)';
+      ctx.lineWidth = 2;
+      // Head & shoulders curled on the reflected couch plane
+      ctx.beginPath();
+      ctx.arc(228, 226, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(268, 234, 34, 14, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Vertical standing-wave interference comb across the window reflection
+      ctx.strokeStyle = 'rgba(123, 242, 255, 0.22)';
+      ctx.lineWidth = 1.5;
+      for (let fx = 198; fx <= 316; fx += 9) {
+        ctx.beginPath();
+        ctx.moveTo(fx, 202);
+        ctx.lineTo(fx, 264);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Warden Hornbostel-IX's 03:46 amber corridor-doorglass flashlight wedge sweeping EMPTY sofa cushions below!
+      const beamGrad = ctx.createLinearGradient(420, 260, 150, 352);
+      beamGrad.addColorStop(0, 'rgba(255, 204, 102, 0.44)');
+      beamGrad.addColorStop(1, 'rgba(255, 204, 102, 0.04)');
+      ctx.fillStyle = beamGrad;
+      ctx.beginPath();
+      ctx.moveTo(418, 252);
+      ctx.lineTo(148, 304);
+      ctx.lineTo(164, 366);
+      ctx.lineTo(418, 306);
+      ctx.closePath();
+      ctx.fill();
+
+      // Empty Grad Lounge sofa cushions in the foreground (no sleeper in direct room space at 03:46)
+      ctx.fillStyle = '#3b241b';
+      ctx.strokeStyle = '#c89b4b';
+      ctx.lineWidth = 2;
+      ctx.fillRect(164, 306, 174, 46);
+      ctx.strokeRect(164, 306, 174, 46);
+      ctx.beginPath();
+      ctx.moveTo(222, 306); ctx.lineTo(222, 352);
+      ctx.moveTo(280, 306); ctx.lineTo(280, 352);
+      ctx.stroke();
+
+      // Walnut side table + steaming crimson CMU mug beside the empty sofa
+      ctx.fillStyle = '#4a2e1b';
+      ctx.fillRect(352, 322, 38, 32);
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(363, 304, 16, 18);
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.78)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(368, 300);
+      ctx.quadraticCurveTo(362, 290, 371, 282);
+      ctx.quadraticCurveTo(378, 274, 372, 265);
+      ctx.stroke();
+
+      // Brass interferometric reticle rings & crosshairs
+      ctx.strokeStyle = 'rgba(214, 173, 96, 0.85)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(256, 256, 242, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(123, 242, 255, 0.36)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(256, 256, 214, 0, Math.PI * 2);
+      ctx.moveTo(34, 256); ctx.lineTo(106, 256);
+      ctx.moveTo(406, 256); ctx.lineTo(478, 256);
+      ctx.moveTo(256, 34); ctx.lineTo(256, 86);
+      ctx.stroke();
+
+      // Crisp interferometer annotations (all maxWidth-guarded)
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 14px "Courier New", monospace';
+      ctx.fillText('AXIS: 219 ⇄ B50 ⇄ 161D · 1420.405 MHz', 256, 66, 332);
+      ctx.fillStyle = '#7bf2ff';
+      ctx.font = 'bold 12.5px "Courier New", monospace';
+      ctx.fillText('STANDING-WAVE ECHO · 03:46 (−18m 47s)', 256, 88, 316);
+
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 12px "Courier New", monospace';
+      ctx.fillText('DOORBEAM: SOFA EMPTY  |  PANE: REFLECTION PRESENT', 256, 388, 368);
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = 'bold 12px "Courier New", monospace';
+      ctx.fillText('PRIME COMB:  ••   •••   •••••   •••••••   •••••••••••', 256, 414, 350);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'italic 12px Georgia, serif';
+      ctx.fillText(' Δφ = π node held until 04:02 collar severance', 256, 438, 308);
+      ctx.textAlign = 'left';
+    }
+    const tex = new THREE.CanvasTexture(canv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._orb219ApertureTex = tex;
+    return tex;
+  }
+
   _build219SuiteMassiveOrb(x, y, z, group, animators, interactables, isUpperFloor = false) {
     const sanctuary = new THREE.Group();
     sanctuary.position.set(x, y, z);
@@ -6526,12 +6683,57 @@ export class SteampunkPropSystem {
     crownHub.position.y = vaultCrownY - 0.10;
     sanctuary.add(crownRosette, crownHub);
 
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: initMode.inner,
+    const RELAY_SPECS = [
+      { id: 'relay_phil', short: 'PHIL · D4', title: 'Philosophy Relay (D4 · Floor 1)' },
+      { id: 'relay_stat', short: 'STAT · F#4', title: 'Statistics Relay (F#4 · Floor 1)' },
+      { id: 'relay_eng', short: 'ENG · A4', title: 'Engineering Relay (A4 · Level A)' },
+      { id: 'relay_hist', short: 'HIST · D5', title: 'Upper Archive Relay (D5 · Floor 2)' },
+    ];
+
+    // Standing-Wave Phase-Echo Sightline Apertures (Floor 2 main core + Floor 3 upper harmonic focus)
+    // Lower bezel top = 2.12 + 1.40 + 0.036 = 3.556 m (60 cm safely below Floor 3's 4.16 m soffit!)
+    const apertureTex = this._getOrb219ApertureTex();
+    const apertureDiscMat = new THREE.MeshBasicMaterial({
+      map: apertureTex,
       transparent: true,
-      opacity: 0.62,
-      blending: THREE.AdditiveBlending,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
     });
+    const apertureBezelMat = new THREE.MeshStandardMaterial({
+      color: '#d8ad56',
+      metalness: 0.86,
+      roughness: 0.24,
+      emissive: '#3b2a0a',
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0,
+    });
+
+    const lowerApertureGroup = new THREE.Group();
+    lowerApertureGroup.name = 'orb219PhaseAperture';
+    lowerApertureGroup.position.set(1.56, orbCenterY, 0);
+    lowerApertureGroup.rotation.y = Math.PI * 0.5;
+    lowerApertureGroup.visible = false;
+    const lowerBezel = new THREE.Mesh(new THREE.TorusGeometry(1.40, 0.036, 10, 48), apertureBezelMat);
+    const lowerDisc = new THREE.Mesh(new THREE.CircleGeometry(1.37, 48), apertureDiscMat);
+    lowerDisc.position.z = 0.008;
+    lowerApertureGroup.add(lowerBezel, lowerDisc);
+    sanctuary.add(lowerApertureGroup);
+
+    const upperApertureGroup = new THREE.Group();
+    upperApertureGroup.name = 'orb319PhaseAperture';
+    upperApertureGroup.position.set(0.41, upperFocusY, 0);
+    upperApertureGroup.rotation.y = Math.PI * 0.5;
+    upperApertureGroup.visible = false;
+    const upperBezel = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.016, 8, 36), apertureBezelMat);
+    const upperDisc = new THREE.Mesh(new THREE.CircleGeometry(0.325, 36), apertureDiscMat);
+    upperDisc.position.z = 0.005;
+    upperApertureGroup.add(upperBezel, upperDisc);
+    sanctuary.add(upperApertureGroup);
+
+    // Four Departmental Relay Induction Pylons — each responds individually to its departmental relay!
+    const relayPylons = [];
     for (let k = 0; k < 4; k++) {
       const ang = (k / 4) * Math.PI * 2 + Math.PI / 4;
       const px = Math.cos(ang) * 4.8;
@@ -6550,7 +6752,42 @@ export class SteampunkPropSystem {
         coil.position.y = 1.85 + c * 0.32;
         pylon.add(coil);
       }
-      const emitter = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), this.mats.plasmaCyan);
+
+      // Departmental brass nameplate mounted proud (18 mm) on inward-facing pylon collar
+      const pCanv = document.createElement('canvas');
+      pCanv.width = 192;
+      pCanv.height = 64;
+      const pCtx = pCanv.getContext('2d');
+      if (pCtx) {
+        pCtx.fillStyle = '#241a0d';
+        pCtx.fillRect(0, 0, 192, 64);
+        pCtx.strokeStyle = '#d4a84f';
+        pCtx.lineWidth = 4;
+        pCtx.strokeRect(3, 3, 186, 58);
+        pCtx.fillStyle = '#fde68a';
+        pCtx.font = 'bold 21px "Courier New", monospace';
+        pCtx.textAlign = 'center';
+        pCtx.fillText(RELAY_SPECS[k].short, 96, 40, 168);
+      }
+      const pTex = new THREE.CanvasTexture(pCanv);
+      pTex.colorSpace = THREE.SRGBColorSpace;
+      const plateMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.34, 0.115),
+        new THREE.MeshStandardMaterial({
+          map: pTex,
+          roughness: 0.45,
+          metalness: 0.55,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      plateMesh.position.set(-0.245, 1.42, 0);
+      plateMesh.rotation.y = -Math.PI * 0.5;
+      pylon.add(plateMesh);
+
+      const emitterMat = new THREE.MeshBasicMaterial({ color: '#6b5335' });
+      const emitter = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), emitterMat);
       emitter.position.y = 3.1;
       pylon.add(emitter);
       sanctuary.add(pylon);
@@ -6558,10 +6795,23 @@ export class SteampunkPropSystem {
       const pStart = new THREE.Vector3(px, 3.1, pz);
       const pEnd = new THREE.Vector3(0, orbCenterY, 0);
       const bLen = pStart.distanceTo(pEnd);
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.065, bLen, 8), beamMat);
+      const pylonBeamMat = new THREE.MeshBasicMaterial({
+        color: initMode.inner,
+        transparent: true,
+        opacity: 0.16,
+        blending: THREE.AdditiveBlending,
+      });
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.065, bLen, 8), pylonBeamMat);
       beam.position.copy(pStart).add(pEnd).multiplyScalar(0.5);
       beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pEnd.clone().sub(pStart).normalize());
       sanctuary.add(beam);
+
+      relayPylons.push({
+        id: RELAY_SPECS[k].id,
+        emitter,
+        emitterMat,
+        beamMat: pylonBeamMat,
+      });
     }
 
     const moteCount = 260;
@@ -6598,17 +6848,80 @@ export class SteampunkPropSystem {
     light2.position.set(0, orbCenterY + 0.2, 0);
     sanctuary.add(light2);
 
+    let currentInnerHex = initMode.inner;
     const applyMode = (m) => {
+      currentInnerHex = m.inner;
       coreMat.color.set(m.core);
       innerShellMat.color.set(m.inner);
       latticeMat.color.set(m.outer);
       haloMat1.color.set(m.inner);
       haloMat2.color.set(m.outer);
-      beamMat.color.set(m.inner);
+      for (const rp of relayPylons) rp.beamMat.color.set(m.inner);
       light1.color.set(m.light1);
       light2.color.set(m.light2);
     };
     this._orb219Updaters.push(applyMode);
+
+    const orb219SightlineRecord = {
+      id: 'orb_219_standing_wave_sightline_record',
+      from: 'Meridian Interferometer Ocular · Suite 219 / 319 Containment Axis',
+      to: 'Station Harmonic Survey Log (Personal Observation Plate)',
+      date: 'Orbit 41,208 · Four-Relay Phase Coincidence (D4 · F#4 · A4 · D5)',
+      subject: 'EAST–WEST STANDING-WAVE CAUSTIC — Axis 219 ⇄ B50 ⇄ BH 161D (Δt = −18m 47s)',
+      salutation: 'Optical Meridian Transit Observation (Recorded at Full Four-Relay Lock):',
+      body: [
+        '1. PHASE-LOCKED APERTURE: With Philosophy (D4), Statistics (F#4), Level A Engineering (A4), and Upper Archive History (D5) humming in unison, the four equatorial armillary rings damp flat and open a stationary 1420.405 MHz standing-wave lens down the building’s East–West spine.',
+        '2. THE 03:46 DISCREPANCY IN BH 161D: Sighting eastward through the B50 trim axis into the Philosophy Grad Lounge resolves both half-true accounts at once. Warden Hornbostel-IX’s 03:46 corridor-doorglass flashlight sweeps empty leather cushions—yet five meters behind the couch, the dark-green North Mall windowpane holds a sharp, phase-inverted reflection (Δφ = π) of a sleeper curled beside the steaming crimson mug until Tug #3’s 04:02 collar severance collapsed the node.',
+        '3. EASTERN RAY CONTINUATION: Etched along the lower caustic are prime-grouped vernier ticks (2 · 3 · 5 · 7 · 11)—the same IPL-V list-pointer cadence flagged by Sky-Gallery 321. The collimated ray does not terminate at BH 161D’s window glass; it exits into the night sky on a hair-thin return bearing toward an uncharted dark coordinate at Saturn L4 (λ + 60.00°).',
+      ],
+      signoff: '— END OF MERIDIAN OCULAR TRANSIT PLATE (AXIS LOCKED · 4 / 4 RELAYS) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Observed through the Brass Meridian Sightline Ocular in Suite 219 / 319 with all four Departmental Harmonic Relays active.',
+    };
+
+    const buildMeridianOcularStand = (pedH = 1.08) => {
+      const st = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.10, 16), this.mats.mahogany);
+      base.position.y = 0.05;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, pedH, 14), this.mats.brass);
+      post.position.y = 0.10 + pedH * 0.5;
+      const yoke = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 20, Math.PI), this.mats.brass);
+      yoke.rotation.z = Math.PI;
+      yoke.rotation.y = Math.PI * 0.5;
+      yoke.position.y = 0.12 + pedH + 0.09;
+      // Brass spyglass barrel aimed -X straight into the Suite 219 / 319 standing-wave aperture
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.056, 0.46, 16), this.mats.copper);
+      barrel.rotation.z = Math.PI * 0.5;
+      barrel.position.set(-0.03, 0.12 + pedH + 0.09, 0);
+      const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.058, 0.08, 16), this.mats.brass);
+      hood.rotation.z = Math.PI * 0.5;
+      hood.position.set(-0.26, 0.12 + pedH + 0.09, 0);
+      const eyepiece = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.038, 0.07, 14), this.mats.brass);
+      eyepiece.rotation.z = Math.PI * 0.5;
+      eyepiece.position.set(0.22, 0.12 + pedH + 0.09, 0);
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), this.mats.plasmaCyan);
+      lens.position.set(0.25, 0.12 + pedH + 0.09, 0);
+      st.add(base, post, yoke, barrel, hood, eyepiece, lens);
+      return st;
+    };
+
+    const inspectSightlineOcular = (sound, game) => {
+      const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
+      const lockedList = [];
+      const missingList = [];
+      for (const sp of RELAY_SPECS) {
+        if (activeSet?.has?.(sp.id)) lockedList.push(`✓ ${sp.short}`);
+        else missingList.push(`○ ${sp.title}`);
+      }
+      if (missingList.length > 0) {
+        sound?.playClockTick?.();
+        return `MERIDIAN SIGHTLINE OCULAR (${lockedList.length}/4 RELAYS ALIGNED) — Equatorial nutation still shears the 1420.405 MHz core image. Locked: ${lockedList.length ? lockedList.join(', ') : 'none'}. Unaligned: ${missingList.join(' · ')}.`;
+      }
+      const fresh = Boolean(game?.recordDiscovery?.('orb_219_aperture_witnessed'));
+      sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
+      game?.openLetterModal?.(orb219SightlineRecord);
+      return `STANDING-WAVE SIGHTLINE LOCKED (4/4 RELAYS: D4 · F#4 · A4 · D5)${fresh ? ' [Discovery Logged]' : ''} — The phase-echo aperture resolves BH 161D at 03:46 (−18m 47s) and traces the prime-ticked eastern ray outward toward Saturn L4.`;
+    };
 
     let crystal = null;
     if (!isUpperFloor) {
@@ -6631,7 +6944,7 @@ export class SteampunkPropSystem {
         x: consX,
         y: y + 1.3,
         z: consZ,
-        radius: 3.4,
+        radius: 2.6,
         label: 'Shift Orb Resonance',
         action: (sound) => {
           this._orb219ModeIdx = (this._orb219ModeIdx + 1) % modes.length;
@@ -6640,6 +6953,24 @@ export class SteampunkPropSystem {
           sound.playLiftBell();
           return `219 Suite orb & upper 319 containment spire shifted to ${m.name}.`;
         },
+      });
+
+      // Brass Meridian Sightline Ocular alongside the East Dais Console (aimed -X into orb219PhaseAperture)
+      const ocLocalX = 4.30;
+      const ocLocalZ = 1.18;
+      const ocularStand2 = buildMeridianOcularStand(1.12);
+      ocularStand2.position.set(ocLocalX, 0, ocLocalZ);
+      sanctuary.add(ocularStand2);
+
+      interactables.push({
+        x: x + ocLocalX,
+        y: y + 1.34,
+        z: z + ocLocalZ,
+        radius: 2.3,
+        isOrb219Ocular: true,
+        inspectObj: ocularStand2,
+        label: 'Peer Through Standing-Wave Sightline Ocular (219)',
+        action: inspectSightlineOcular,
       });
     } else {
       // Floor 3 Suite 319 East Overlook Pedestal right beside the brass balustrade!
@@ -6661,7 +6992,7 @@ export class SteampunkPropSystem {
         x: overX,
         y: overY + 1.15,
         z: overZ,
-        radius: 2.8,
+        radius: 2.3,
         inspectObj: overGroup,
         label: 'Modulate Suite 219 Containment from 319 Overlook',
         action: (sound) => {
@@ -6672,13 +7003,57 @@ export class SteampunkPropSystem {
           return `319 Upper Overlook Console — Suite 219 Orb & two-story containment spire shifted to ${m.name}.`;
         },
       });
+
+      // Floor 3 Upper Meridian Sightline Ocular beside the 319 East Balustrade (aimed -X into orb319PhaseAperture)
+      const overOcZ = -3.32;
+      const ocularStand3 = buildMeridianOcularStand(1.02);
+      ocularStand3.position.set(overX - x, overY - y, overOcZ - z);
+      sanctuary.add(ocularStand3);
+
+      interactables.push({
+        x: overX,
+        y: overY + 1.24,
+        z: overOcZ,
+        radius: 2.2,
+        isOrb219Ocular: true,
+        inspectObj: ocularStand3,
+        label: 'Peer Through 319 Upper Meridian Sightline Ocular',
+        action: inspectSightlineOcular,
+      });
     }
 
     const crystalBaseY = isUpperFloor ? 1.32 : 1.52;
+    let apertureBlend = 0;
+    const wrapAngle = (a) => {
+      let r = a % (Math.PI * 2);
+      if (r > Math.PI) r -= Math.PI * 2;
+      if (r < -Math.PI) r += Math.PI * 2;
+      return r;
+    };
+
     animators.push((t, dt, boost) => {
-      const pulse = 1 + Math.sin(t * 1.9) * 0.045;
-      const hoverY = orbCenterY + Math.sin(t * 1.0) * 0.08;
-      const upperHoverY = upperFocusY + Math.cos(t * 1.3) * 0.09;
+      const activeSet = this.setpieces?.activeRelayIds;
+      let lockedCount = 0;
+      for (let k = 0; k < 4; k++) {
+        const rp = relayPylons[k];
+        const locked = Boolean(activeSet?.has?.(rp.id));
+        if (locked) lockedCount++;
+        rp.emitterMat.color.set(locked ? '#7bf2ff' : '#6b5335');
+        rp.emitter.scale.setScalar(locked ? 1.14 + Math.sin(t * 4.2 + k) * 0.06 : 0.86);
+        rp.beamMat.color.set(locked ? '#7bf2ff' : currentInnerHex);
+        rp.beamMat.opacity = locked ? (0.76 + Math.sin(t * 3.6 + k) * 0.08) : 0.14;
+      }
+      const allFourLocked = lockedCount === 4;
+      if (allFourLocked) {
+        apertureBlend = dt >= 0.45 ? 1 : Math.min(1, apertureBlend + dt * 2.4);
+      } else {
+        apertureBlend = dt >= 0.45 ? 0 : Math.max(0, apertureBlend - dt * 3.0);
+      }
+
+      const hoverAmp = 0.08 * (1 - 0.72 * apertureBlend);
+      const pulse = 1 + Math.sin(t * 1.9) * (0.045 * (1 - 0.55 * apertureBlend));
+      const hoverY = orbCenterY + Math.sin(t * 1.0) * hoverAmp;
+      const upperHoverY = upperFocusY + Math.cos(t * 1.3) * (0.09 * (1 - 0.72 * apertureBlend));
 
       orbCore.position.y = hoverY;
       orbCore.scale.setScalar(pulse);
@@ -6687,8 +7062,8 @@ export class SteampunkPropSystem {
       innerShell.rotation.y = t * 0.32;
 
       lattice.position.y = hoverY;
-      lattice.rotation.y = -t * 0.36;
-      lattice.rotation.x = t * 0.18;
+      lattice.rotation.y = -t * 0.36 * (1 - 0.65 * apertureBlend);
+      lattice.rotation.x = t * 0.18 * (1 - 0.65 * apertureBlend);
 
       halo1.position.y = hoverY;
       halo1.scale.set(8.6 * pulse, 8.6 * pulse, 1);
@@ -6698,30 +7073,55 @@ export class SteampunkPropSystem {
       upperCore.position.y = upperHoverY;
       upperCore.scale.setScalar(pulse);
       upperLattice.position.y = upperHoverY;
-      upperLattice.rotation.y = t * 0.55;
-      upperLattice.rotation.z = -t * 0.32;
+      upperLattice.rotation.y = t * 0.55 * (1 - 0.65 * apertureBlend);
+      upperLattice.rotation.z = -t * 0.32 * (1 - 0.65 * apertureBlend);
       upperHalo.position.y = upperHoverY;
+
+      lowerApertureGroup.position.y = hoverY;
+      upperApertureGroup.position.y = upperHoverY;
+      const showAp = apertureBlend > 0.02;
+      lowerApertureGroup.visible = showAp;
+      upperApertureGroup.visible = showAp;
+      apertureDiscMat.opacity = 0.94 * apertureBlend;
+      apertureBezelMat.opacity = apertureBlend;
 
       if (crystal) {
         crystal.rotation.y = t * 1.4;
         crystal.position.y = crystalBaseY + Math.sin(t * 2.2) * 0.04;
       }
 
-      armillaryRings.forEach((ar) => {
+      const ringDamp = dt >= 0.45 ? 1 : Math.min(1, dt * 4.5);
+      armillaryRings.forEach((ar, idx) => {
         ar.group.position.y = hoverY;
-        ar.group.rotation.y += dt * ar.spin * boost;
-        ar.group.rotation.x = Math.sin(t * 0.45 + ar.phase) * ar.tilt;
-        ar.group.rotation.z = Math.cos(t * 0.38 + ar.phase) * ar.tilt;
+        const ringLocked = Boolean(activeSet?.has?.(RELAY_SPECS[idx]?.id));
+        if (ringLocked) {
+          // Settle smoothly into a flat, stationary equatorial plane (safely well below Floor 3's 4.16m soffit!)
+          ar.group.rotation.x = wrapAngle(ar.group.rotation.x) * (1 - ringDamp);
+          ar.group.rotation.z = wrapAngle(ar.group.rotation.z) * (1 - ringDamp);
+          ar.group.rotation.y = wrapAngle(ar.group.rotation.y) * (1 - ringDamp);
+        } else {
+          ar.group.rotation.y += dt * ar.spin * boost;
+          ar.group.rotation.x = Math.sin(t * 0.45 + ar.phase) * ar.tilt;
+          ar.group.rotation.z = Math.cos(t * 0.38 + ar.phase) * ar.tilt;
+        }
       });
       upperRings.forEach((ur) => {
         ur.group.position.y = upperHoverY;
-        ur.group.rotation.x += dt * ur.speeds[0] * boost;
-        ur.group.rotation.y += dt * ur.speeds[1] * boost;
-        ur.group.rotation.z += dt * ur.speeds[2] * boost;
+        if (allFourLocked) {
+          // Align vertically perpendicular to the East-West sightline to frame orb319PhaseAperture!
+          ur.group.rotation.x = wrapAngle(ur.group.rotation.x) * (1 - ringDamp);
+          ur.group.rotation.z = wrapAngle(ur.group.rotation.z) * (1 - ringDamp);
+          const dy = wrapAngle(Math.PI * 0.5 - ur.group.rotation.y);
+          ur.group.rotation.y += dy * ringDamp;
+        } else {
+          ur.group.rotation.x += dt * ur.speeds[0] * boost;
+          ur.group.rotation.y += dt * ur.speeds[1] * boost;
+          ur.group.rotation.z += dt * ur.speeds[2] * boost;
+        }
       });
 
-      light1.intensity = (isUpperFloor ? 7.2 : 9.8) + Math.sin(t * 2.3) * 1.2;
-      light2.intensity = 5.8 + Math.cos(t * 1.7) * 1.0;
+      light1.intensity = (isUpperFloor ? 7.2 : 9.8) + apertureBlend * 1.6 + Math.sin(t * 2.3) * 1.2;
+      light2.intensity = 5.8 + apertureBlend * 1.4 + Math.cos(t * 1.7) * 1.0;
 
       const posAttr = moteGeo.attributes.position;
       for (let i = 0; i < moteCount; i++) {
@@ -11597,7 +11997,12 @@ export class SteampunkPropSystem {
     const treeEdges = [
       [0, 1], [0, 2], [0, 3],
       [1, 4], [1, 5], [2, 6], [2, 7], [3, 8], [3, 9],
-      [4, 10], [5, 11], [6, 11], [7, 12], [8, 13], [9, 14],
+      [4, 10], [4, 11], [4, 12],
+      [5, 10], [5, 11], [5, 12],
+      [6, 11], [6, 12], [6, 13],
+      [7, 11], [7, 12], [7, 13],
+      [8, 12], [8, 13], [8, 14],
+      [9, 12], [9, 13], [9, 14],
     ];
     for (const [a, b] of treeEdges) {
       const [x1, y1] = treeCoords[a];
@@ -11646,6 +12051,7 @@ export class SteampunkPropSystem {
       pivotIdx: 0,
       axiomIdx: 0,
       solved: false,
+      testedProgress: 0.22,
       lastVerdict: 'SELECT HEURISTIC BRANCH [1-3], THEN [4] EXECUTE PROOF',
       verdictColor: '#93c5fd',
       tapeSpin: 0,
@@ -11656,24 +12062,19 @@ export class SteampunkPropSystem {
     const getActiveTreePath = () => {
       const mNode = 1 + ltState.methodIdx;
       const sNode = 4 + ltState.methodIdx * 2 + ltState.pivotIdx;
-      let lNode = 10;
-      if (ltState.methodIdx === 1 && ltState.pivotIdx === 1 && ltState.axiomIdx === 1) {
-        lNode = 12; // Canonical 3-step *2.85 Q.E.D. path: 0 -> 2 -> 7 -> 12!
-      } else if (ltState.methodIdx === 2 && ltState.pivotIdx === 1 && ltState.axiomIdx === 0) {
-        lNode = 14; // Russell & Whitehead 5-step proof path: 0 -> 3 -> 9 -> 14!
-      } else {
-        const leafBySub = { 4: 10, 5: 11, 6: 11, 7: 12, 8: 13, 9: 14 };
-        lNode = leafBySub[sNode] ?? 11;
-      }
+      // Every [3] Axiom option (0, 1, 2) maps to a distinct connected bottom leaf bulb (10..14)!
+      // For sNode=7 (Chaining + *2.06): 0->11, 1->12 (*1.3 Q.E.D. path 0->2->7->12), 2->13.
+      // For sNode=9 (Detachment + *2.06): 0->14 (Russell 1910 5-step path 0->3->9->14), 1->13, 2->12.
+      const leafTriples = {
+        4: [10, 11, 12],
+        5: [10, 11, 12],
+        6: [11, 12, 13],
+        7: [11, 12, 13],
+        8: [12, 13, 14],
+        9: [14, 13, 12],
+      };
+      const lNode = (leafTriples[sNode] || [10, 11, 12])[ltState.axiomIdx] ?? 11;
       return [0, mNode, sNode, lNode];
-    };
-
-    const calcHeuristicScore = () => {
-      let matches = 0;
-      if (ltState.methodIdx === 1) matches++;
-      if (ltState.pivotIdx === 1) matches++;
-      if (ltState.axiomIdx === 1) matches++;
-      return matches / 3;
     };
 
     const sCanvas = document.createElement('canvas');
@@ -11701,12 +12102,11 @@ export class SteampunkPropSystem {
       sCtx.strokeStyle = 'rgba(74, 222, 128, 0.30)';
       sCtx.beginPath(); sCtx.moveTo(18, 74); sCtx.lineTo(494, 74); sCtx.stroke();
 
+      const verified = worldActive || ltState.solved;
       sCtx.font = 'bold 14px "Courier New", monospace';
-      sCtx.fillStyle = ltState.methodIdx === 1 ? '#86efac' : '#cbd5e1';
+      sCtx.fillStyle = verified ? '#86efac' : '#cbd5e1';
       sCtx.fillText(`[1] METHOD : ${METHODS[ltState.methodIdx].code}`, 20, 102, 472);
-      sCtx.fillStyle = ltState.pivotIdx === 1 ? '#86efac' : '#cbd5e1';
       sCtx.fillText(`[2] SUBGOAL: ${PIVOTS[ltState.pivotIdx].code}`, 20, 128, 472);
-      sCtx.fillStyle = ltState.axiomIdx === 1 ? '#86efac' : '#cbd5e1';
       sCtx.fillText(`[3] AXIOM  : ${AXIOMS[ltState.axiomIdx].code}`, 20, 154, 472);
 
       sCtx.strokeStyle = 'rgba(74, 222, 128, 0.30)';
@@ -11718,12 +12118,12 @@ export class SteampunkPropSystem {
 
       sCtx.fillStyle = '#e2e8f0';
       sCtx.font = 'italic 13.5px Georgia, serif';
-      if (worldActive || ltState.solved) {
+      if (verified) {
         sCtx.fillText('“I am delighted to know that Principia Mathematica', 20, 228, 472);
         sCtx.fillText('can now be done by machinery.” — B. Russell, 1956', 20, 248, 472);
       } else {
-        sCtx.fillText('Hint on desk card: bridge middle term, pivot via', 20, 228, 472);
-        sCtx.fillText('Syllogism *2.06, introduce “p ∨ …” on (q ⊃ r).', 20, 248, 472);
+        sCtx.fillText('Consult Dec. 1955 hand-sim card on left shelf;', 20, 228, 472);
+        sCtx.fillText('configure [1–3], then press [4] to test deduction.', 20, 248, 472);
       }
       sCtx.fillStyle = '#fbbf24';
       sCtx.font = 'bold 11.5px "Courier New", monospace';
@@ -11797,12 +12197,12 @@ export class SteampunkPropSystem {
       cCtx.font = 'bold 15px "Courier New", monospace';
       cCtx.fillText('DEC 1955 · HAND-SIM CARD (*2.85)', 16, 30, 352);
       cCtx.fillStyle = '#1e293b';
-      cCtx.font = '15px Georgia, serif';
-      cCtx.fillText('1. Bridge (p∨q ⊃ p∨r) via Chaining', 16, 70, 352);
-      cCtx.fillText('   (Detachment takes Russell 5 steps!).', 16, 102, 352);
-      cCtx.fillText('2. Pivot Right via Syllogism *2.06.', 16, 134, 352);
-      cCtx.fillText('3. Consequent [p ∨ (q⊃r)] prepends', 16, 166, 352);
-      cCtx.fillText('   “p ∨ …” — ground in Addition *1.3!', 16, 198, 352);
+      cCtx.font = '14.5px Georgia, serif';
+      cCtx.fillText('1. Bridge (p∨q ⊃ p∨r) via transitive', 16, 70, 352);
+      cCtx.fillText('   middle link (Detachment took 5 steps!).', 16, 102, 352);
+      cCtx.fillText('2. Right *2.06 transform leaves X = (q⊃r).', 16, 134, 352);
+      cCtx.fillText('3. Match the *1.x axiom of schema:', 16, 166, 352);
+      cCtx.fillText('      X  ──►  [ p ∨ X ]', 16, 198, 352);
       cCtx.fillStyle = '#475569';
       cCtx.font = 'italic 13px Georgia, serif';
       cCtx.fillText('— H. A. Simon & A. Newell, Room 321', 16, 234, 352);
@@ -11897,33 +12297,44 @@ export class SteampunkPropSystem {
       ltState.gameRef = game || ltState.gameRef;
       ltState.methodIdx = (ltState.methodIdx + 1) % 3;
       ltState.solved = false;
-      ltState.lastVerdict = `METHOD -> ${METHODS[ltState.methodIdx].short}`;
+      ltState.testedProgress = 0.22;
+      ltState.lastVerdict = `CANDIDATE METHOD -> ${METHODS[ltState.methodIdx].short} (PRESS [4])`;
       ltState.verdictColor = '#93c5fd';
       drawLogicCrt(Boolean(game?.collab?.getWorldEffect('lt_321_harmonic_gold')?.active));
       sound?.playClockTick?.();
-      return `IPL-V HEURISTIC METHOD [1]: ${METHODS[ltState.methodIdx].short} — ${ltState.methodIdx === 1 ? 'Bridges (p ∨ q ⊃ p ∨ r) cleanly across a transitive middle subgoal!' : ltState.methodIdx === 2 ? 'Backward Detachment works in 5 brute steps, not 3.' : 'Direct Substitution alone cannot split a nested implication.'}`;
+      const desc = [
+        'Unifies variable patterns directly within a single clause.',
+        'Links (A ⊃ B) and (B ⊃ C) across a transitive intermediate subgoal.',
+        'Works backward from ⊢ B by searching for an unconditionally true ⊢ A.',
+      ][ltState.methodIdx];
+      return `IPL-V HEURISTIC METHOD [1]: ${METHODS[ltState.methodIdx].short} — ${desc}`;
     };
 
     const stepPivot = (sound, game) => {
       ltState.gameRef = game || ltState.gameRef;
       ltState.pivotIdx = (ltState.pivotIdx + 1) % 2;
       ltState.solved = false;
-      ltState.lastVerdict = `SUBGOAL -> ${PIVOTS[ltState.pivotIdx].short}`;
+      ltState.testedProgress = 0.22;
+      ltState.lastVerdict = `CANDIDATE SUBGOAL -> ${PIVOTS[ltState.pivotIdx].short} (PRESS [4])`;
       ltState.verdictColor = '#93c5fd';
       drawLogicCrt(Boolean(game?.collab?.getWorldEffect('lt_321_harmonic_gold')?.active));
       sound?.playClockTick?.();
-      return `SUBGOAL PIVOT [2]: ${PIVOTS[ltState.pivotIdx].short} — ${ltState.pivotIdx === 1 ? 'Routes through Principia *2.06 syllogistic transform!' : 'Direct left branch leaves (p ∨ q) unreduced.'}`;
+      const desc = ltState.pivotIdx === 1
+        ? 'Applies Principia *2.06 syllogistic transform on the right implication.'
+        : 'Attempts direct reduction on the left disjunctive antecedent (p ∨ q).';
+      return `SUBGOAL PIVOT [2]: ${PIVOTS[ltState.pivotIdx].short} — ${desc}`;
     };
 
     const stepAxiom = (sound, game) => {
       ltState.gameRef = game || ltState.gameRef;
       ltState.axiomIdx = (ltState.axiomIdx + 1) % 3;
       ltState.solved = false;
-      ltState.lastVerdict = `AXIOM -> ${AXIOMS[ltState.axiomIdx].short}`;
+      ltState.testedProgress = 0.22;
+      ltState.lastVerdict = `CANDIDATE AXIOM -> ${AXIOMS[ltState.axiomIdx].short} (PRESS [4])`;
       ltState.verdictColor = '#93c5fd';
       drawLogicCrt(Boolean(game?.collab?.getWorldEffect('lt_321_harmonic_gold')?.active));
       sound?.playClockTick?.();
-      return `AXIOM GROUNDING [3]: ${AXIOMS[ltState.axiomIdx].code} — ${ltState.axiomIdx === 1 ? 'Addition (q ⊃ p ∨ q) directly prepends “p ∨ …” to (q ⊃ r)!' : 'Check the desk card: which axiom introduces “p ∨ …” onto (q ⊃ r)?'}`;
+      return `AXIOM LEAF [3]: ${AXIOMS[ltState.axiomIdx].code} — Path ${getActiveTreePath().join(' -> ')} armed; press [4] Execute Proof to test unification.`;
     };
 
     const executeProof = (sound, game) => {
@@ -11935,6 +12346,7 @@ export class SteampunkPropSystem {
       // Exact 3-step elegant proof that amazed Bertrand Russell: Chaining (1) + Syllogism *2.06 (1) + Addition *1.3 (1)!
       if (ltState.methodIdx === 1 && ltState.pivotIdx === 1 && ltState.axiomIdx === 1) {
         ltState.solved = true;
+        ltState.testedProgress = 1.0;
         ltState.qedFlash = 2.4;
         ltState.lastVerdict = '★ Q.E.D. IN 3 STEPS! (RUSSELL NEEDED 5)';
         ltState.verdictColor = '#4ade80';
@@ -11955,39 +12367,43 @@ export class SteampunkPropSystem {
             by: game.travelerName || '',
           });
         }
-        return `THE LOGIC THEORIST (*2.85 · Q.E.D. IN 3 STEPS: 0 -> 2 -> 7 -> 12) — Chaining + Syllogism *2.06 + Axiom *1.3 (Addition) prunes 9 dead branches, bathing all 8 decks in warm golden clarity for 6.5 minutes AND${newlyUnlocked ? ' newly' : ''} unlocking the IPL-V Orbital Subgoal Trace [5]!`;
+        return `THE LOGIC THEORIST (*2.85 · Q.E.D. IN 3 STEPS: 0 -> 2 -> 7 -> 12) — Chaining + Syllogism *2.06 + Axiom *1.3 (q ⊃ p ∨ q) prunes 9 dead branches, bathing all 8 decks in warm golden clarity for 6.5 minutes AND${newlyUnlocked ? ' newly' : ''} unlocking the IPL-V Orbital Subgoal Trace [5]!`;
       }
 
       // Meaningful diagnostic wrong results (including Whitehead & Russell's historical 5-step proof!)
       if (ltState.methodIdx === 2 && ltState.pivotIdx === 1 && ltState.axiomIdx === 0) {
+        ltState.testedProgress = 0.84;
         ltState.lastVerdict = 'VALID IN 5 STEPS (1910) — CAN PRUNE TO 3!';
         ltState.verdictColor = '#fbbf24';
         drawLogicCrt(false);
-        return 'WHITEHEAD & RUSSELL’S 1910 PROOF (5 STEPS · PATH 0 -> 3 -> 9 -> 14) — Valid, but Detachment + Tautology *1.2 wastes two steps! Read Simon’s Dec. 1955 card on the desk: bridge via Chaining and ground [p ∨ (q ⊃ r)] in Addition *1.3.';
+        return 'WHITEHEAD & RUSSELL’S 1910 PROOF (5 STEPS · PATH 0 -> 3 -> 9 -> 14) — Valid, but Detachment + Tautology *1.2 wastes two steps! Check Simon’s Dec. 1955 card: bridge across a transitive middle link and match X ──► [p ∨ X].';
       }
       if (ltState.methodIdx !== 1) {
+        ltState.testedProgress = 0.38;
         ltState.lastVerdict = `BRANCH PRUNED: ${METHODS[ltState.methodIdx].short} FAILS DEPTH 2`;
         ltState.verdictColor = '#f87171';
         drawLogicCrt(false);
-        return `SUBGOAL FAILURE AT NODE ${1 + ltState.methodIdx} (${METHODS[ltState.methodIdx].short}) — Cannot bridge (p ∨ q ⊃ p ∨ r) in 3 steps without Forward/Backward Chaining [1].`;
+        return `SUBGOAL FAILURE AT NODE ${1 + ltState.methodIdx} (${METHODS[ltState.methodIdx].short}) — Cannot bridge (p ∨ q ⊃ p ∨ r) in 3 steps without a transitive middle-term method [1].`;
       }
       if (ltState.pivotIdx !== 1) {
+        ltState.testedProgress = 0.64;
         ltState.lastVerdict = 'BRANCH PRUNED: DIRECT LEFT LEAVES (p∨q) UNSPLIT';
         ltState.verdictColor = '#fb923c';
         drawLogicCrt(false);
-        return 'DEAD SUBGOAL AT NODE 6 (Direct Left Subtree) — Chaining is right, but you must pivot [2] through Syllogism *2.06 on the Right Subtree!';
+        return 'DEAD SUBGOAL AT NODE 6 (Direct Left Subtree) — Transitive Chaining is right, but Direct Left leaves (p ∨ q) unreduced; test the Right Subtree transform [2]!';
       }
-      ltState.lastVerdict = `AXIOM MISMATCH: ${AXIOMS[ltState.axiomIdx].short} != [p∨(q⊃r)]`;
+      ltState.testedProgress = 0.80;
+      ltState.lastVerdict = `AXIOM MISMATCH: ${AXIOMS[ltState.axiomIdx].short} != [X ──► p∨X]`;
       ltState.verdictColor = '#fbbf24';
       drawLogicCrt(false);
-      return `LEAF UNIFICATION FAILED (${AXIOMS[ltState.axiomIdx].code}) — Chaining + *2.06 reached (q ⊃ r); switch [3] to Addition *1.3 (q ⊃ p ∨ q) to prepend “p ∨ …” in 3 steps!`;
+      return `LEAF UNIFICATION FAILED (${AXIOMS[ltState.axiomIdx].code}) — Chaining + *2.06 reduced the subgoal to X = (q ⊃ r); select the [3] Axiom whose schema maps X ──► [p ∨ X]!`;
     };
 
     const openIplTrace = (sound, game) => {
       ltState.gameRef = game || ltState.gameRef;
       sound?.playPageTurn?.() || sound?.playClockTick?.();
       if (!isLtTraceUnlocked(game)) {
-        return 'IPL-V Subgoal Trace is still locked in list memory — derive Theorem *2.85 in 3 steps ([1] Chaining · [2] Syllogism *2.06 · [3] *1.3 Addition -> [4] Execute Proof) first!';
+        return 'IPL-V Subgoal Trace is still locked in list memory — consult Simon & Newell’s Dec. 1955 hand-sim card on the shelf, derive Theorem *2.85 in 3 steps, and press [4] Execute Proof!';
       }
       if (game?.inspectState?.active) game.closeObjectInspect?.();
       game?.openLetterModal?.(iplSubgoalLetter);
@@ -12013,8 +12429,7 @@ export class SteampunkPropSystem {
           ltState.gameRef = game || ltState.gameRef;
           const fx = game?.collab?.getWorldEffect('lt_321_harmonic_gold');
           const myTrace = isLtTraceUnlocked(game);
-          const score = calcHeuristicScore();
-          const ready = score >= 0.99;
+          const verifiedNow = (fx?.active && myTrace) || ltState.solved;
           let status = `${METHODS[ltState.methodIdx].short} -> ${PIVOTS[ltState.pivotIdx].short} -> ${AXIOMS[ltState.axiomIdx].short}`;
           if (fx?.active && myTrace) {
             status = `*2.85 PROVED IN 3 STEPS (${fx.remainSec}s) · Golden clarity active & IPL-V Trace unlocked [5]`;
@@ -12026,10 +12441,10 @@ export class SteampunkPropSystem {
           return {
             status,
             meter: {
-              value: fx?.active && myTrace ? 1.0 : (0.12 + score * 0.84),
+              value: verifiedNow ? 1.0 : ltState.testedProgress,
               zoneMin: 0.90,
               zoneMax: 1.00,
-              color: ready
+              color: verifiedNow
                 ? 'linear-gradient(90deg, #fbbf24, #4ade80)'
                 : 'linear-gradient(90deg, #3b82f6, #f59e0b)',
               label: `PATH ${getActiveTreePath().join('→')}`,
@@ -12053,7 +12468,7 @@ export class SteampunkPropSystem {
               {
                 key: '4',
                 label: 'Execute *2.85 Proof',
-                active: ready,
+                active: !ltState.solved,
                 onClick: executeProof,
               },
               {

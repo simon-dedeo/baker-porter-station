@@ -801,10 +801,23 @@ props.setLiftFloor('porter_west', '1');
       if (c.buttons[1].label.includes('*2.06')) break;
       c.buttons[1].onClick(sound, ltMockGame);
     }
+    // Verify cycling [3] Axiom across all 3 options produces 3 distinct leaf paths and zero pre-execution score leak
+    const seenLeafPaths = new Set();
+    for (let k = 0; k < 3; k++) {
+      const c = ltItem.minigame.getControls(ltMockGame);
+      seenLeafPaths.add(c.meter.label);
+      c.buttons[2].onClick(sound, ltMockGame);
+    }
+    if (seenLeafPaths.size !== 3) {
+      throw new Error(`Expected 3 distinct leaf paths across [3] Axiom choices, got ${Array.from(seenLeafPaths).join(', ')}`);
+    }
     for (let k = 0; k < 4; k++) {
       const c = ltItem.minigame.getControls(ltMockGame);
       if (c.buttons[2].label.includes('*1.3 ADDITION')) break;
       c.buttons[2].onClick(sound, ltMockGame);
+    }
+    if (ltItem.minigame.getControls(ltMockGame).meter.value >= 0.90) {
+      throw new Error('Logic Theorist 321 leaked winning meter score prior to [4] Execute Proof!');
     }
     const qedMsg = ltItem.minigame.getControls(ltMockGame).buttons[3].onClick(sound, ltMockGame);
     if (
@@ -819,6 +832,63 @@ props.setLiftFloor('porter_west', '1');
     if (!ltOpenedLetter || ltOpenedLetter.id !== 'lt_321_ipl_v_orbital_subgoal_trace') {
       throw new Error('Logic Theorist 321 failed to open persistent IPL-V Orbital Subgoal Trace!');
     }
+
+    // Verify Suite 219 / 319 Four-Relay Phase-Lock, Standing-Wave Sightline Aperture & Floor 3 Soffit Clearance (?v=144)
+    const f2OrbProps = props.builtFloors.get('2');
+    const f3OrbProps = props.builtFloors.get('3');
+    const oc2 = f2OrbProps.interactables.find((it) => it.isOrb219Ocular);
+    const oc3 = f3OrbProps.interactables.find((it) => it.isOrb219Ocular);
+    let ap2 = null;
+    f2OrbProps.group.traverse((o) => { if (o.name === 'orb219PhaseAperture') ap2 = o; });
+    let ap3 = null;
+    f3OrbProps.group.traverse((o) => { if (o.name === 'orb319PhaseAperture') ap3 = o; });
+    if (!oc2 || !oc3 || !ap2 || !ap3) {
+      throw new Error('Missing Suite 219/319 Standing-Wave Sightline Ocular or Phase-Echo Aperture group!');
+    }
+    const orbDisc = new Set();
+    let orbPlate = null;
+    const partialRelays = new Set(['relay_phil', 'relay_stat']);
+    props.setpieces.activeRelayIds = partialRelays;
+    for (const fn of f2OrbProps.animators) fn(1.2, 0.6, 1.0);
+    for (const fn of f3OrbProps.animators) fn(1.2, 0.6, 1.0);
+    const orbMockGame = {
+      activeRelays: partialRelays,
+      recordDiscovery: (id) => {
+        const fresh = !orbDisc.has(id);
+        orbDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => orbDisc.has(id),
+      openLetterModal: (lt) => { orbPlate = lt; },
+    };
+    const partialMsg = oc2.action(sound, orbMockGame);
+    if (ap2.visible || ap3.visible || !partialMsg.includes('2/4 RELAYS ALIGNED') || orbDisc.has('orb_219_aperture_witnessed')) {
+      throw new Error(`Suite 219 aperture opened prematurely on 2/4 relays: ${partialMsg}`);
+    }
+    const fullRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+    props.setpieces.activeRelayIds = fullRelays;
+    orbMockGame.activeRelays = fullRelays;
+    for (const fn of f2OrbProps.animators) fn(2.0, 0.6, 1.0);
+    for (const fn of f3OrbProps.animators) fn(2.0, 0.6, 1.0);
+    if (!ap2.visible || !ap3.visible) {
+      throw new Error('Suite 219 / 319 Phase-Echo Apertures failed to appear when all 4 relays locked!');
+    }
+    f2OrbProps.group.updateMatrixWorld(true);
+    const ap2Box = new THREE.Box3().setFromObject(ap2);
+    const f3SoffitY = building.getFloorY('3', -115.0) - 0.24;
+    if (ap2Box.max.y > f3SoffitY) {
+      throw new Error(`Floor 2 orb219PhaseAperture top (${ap2Box.max.y.toFixed(2)}) exceeds Floor 3 soffit (${f3SoffitY.toFixed(2)})!`);
+    }
+    const lockedMsg = oc3.action(sound, orbMockGame);
+    if (
+      !lockedMsg.includes('4/4 RELAYS') ||
+      !orbDisc.has('orb_219_aperture_witnessed') ||
+      !orbPlate ||
+      orbPlate.id !== 'orb_219_standing_wave_sightline_record'
+    ) {
+      throw new Error(`Suite 319 Ocular failed to record orb_219_aperture_witnessed or open sightline plate: ${lockedMsg}`);
+    }
+    props.setpieces.activeRelayIds = new Set();
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [
