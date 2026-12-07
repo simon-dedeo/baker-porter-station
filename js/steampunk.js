@@ -869,6 +869,8 @@ export class SteampunkPropSystem {
         reservedPts.push([tx, tz]);
         this.setpieces.decorateRoomEnsemble(room434, tx, yAt(tx), tz, Math.PI * 0.5, group, rand);
         this._buildBrashearEquatorialRefractor(tx, yAt(tx), tz, 0.35, group, animators, interactables);
+        this._buildBrashearBlinkComparatorDesk(1.95, yAt(1.95), 1.75, 0.0, group, animators, interactables);
+        reservedPts.push([1.95, 1.75]);
       }
       // 2) Combined Room 446H + 446G (East Observatory Lab) — W3VC Carnegie Tech Radio Club (est. 1913) Deep-Space CW Beacon
       const room446G = flObj.rooms.find((r) => r.id === '446G');
@@ -10683,14 +10685,14 @@ export class SteampunkPropSystem {
     pCtx.fillStyle = '#f5d98e';
     pCtx.font = 'bold 19px Georgia, serif';
     pCtx.textAlign = 'center';
-    pCtx.fillText('JOHN A. BRASHEAR CO. · ALLEGHENY, PA. (1904)', 256, 42);
+    pCtx.fillText('JOHN A. BRASHEAR CO. · ALLEGHENY, PA. (1904)', 256, 42, 476);
     pCtx.fillStyle = '#e5e7eb';
     pCtx.font = 'italic 16px Georgia, serif';
-    pCtx.fillText('“We have loved the stars too fondly', 256, 84);
-    pCtx.fillText('to be fearful of the night.”', 256, 110);
+    pCtx.fillText('“We have loved the stars too fondly', 256, 84, 476);
+    pCtx.fillText('to be fearful of the night.”', 256, 110, 476);
     pCtx.fillStyle = '#c8a048';
     pCtx.font = 'bold 12px "Courier New", monospace';
-    pCtx.fillText('9-INCH ACHROMATIC EQUATORIAL · WEST PAVILION 434', 256, 138);
+    pCtx.fillText('9-INCH ACHROMATIC EQUATORIAL · WEST PAVILION 434', 256, 138, 476);
     const pTex = new THREE.CanvasTexture(pCanvas);
     pTex.colorSpace = THREE.SRGBColorSpace;
     const plaque = new THREE.Mesh(
@@ -10741,7 +10743,8 @@ export class SteampunkPropSystem {
     const dewShield = new THREE.Mesh(new THREE.CylinderGeometry(0.126, 0.118, 0.34, 18), this.mats.brass);
     dewShield.rotation.x = Math.PI * 0.5;
     dewShield.position.z = 1.06;
-    const crownLens = new THREE.Mesh(new THREE.CircleGeometry(0.114, 20), this.mats.leydenGlass);
+    const crownLensMat = this.mats.leydenGlass.clone();
+    const crownLens = new THREE.Mesh(new THREE.CircleGeometry(0.114, 20), crownLensMat);
     crownLens.position.z = 1.232;
     tubeGroup.add(mainTube, dewShield, crownLens);
 
@@ -10790,7 +10793,14 @@ export class SteampunkPropSystem {
         pitch: -0.18,
         msg: 'TARGET 4 (HAMERSCHLAG DRIFT FRAGMENT) — Clockwork setting circles lock onto a tumbling brick chimney fragment 42 km astern, still dusted with Oakland soot.',
       },
+      {
+        yaw: -1.18,
+        pitch: -0.29,
+        isL4: true,
+        msg: '',
+      },
     ];
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
     let targetIdx = 0;
     let curYaw = targets[0].yaw;
     let curPitch = targets[0].pitch;
@@ -10802,6 +10812,16 @@ export class SteampunkPropSystem {
       curPitch += (goal.pitch - curPitch) * Math.min(1, dt * 3.2);
       slewPivot.rotation.y = curYaw;
       tubeGroup.rotation.x = curPitch;
+
+      const activeSet = this.setpieces?.activeRelayIds;
+      const allRelays = RELAY_IDS.every((id) => Boolean(activeSet?.has?.(id)));
+      if (goal.isL4 && allRelays) {
+        crownLensMat.emissive = crownLensMat.emissive || new THREE.Color('#000000');
+        crownLensMat.emissive.set('#67e8f9');
+        crownLensMat.emissiveIntensity = 0.42 + 0.14 * Math.sin(t * 2.6);
+      } else if (crownLensMat.emissive) {
+        crownLensMat.emissiveIntensity = 0.0;
+      }
     });
 
     interactables.push({
@@ -10811,11 +10831,326 @@ export class SteampunkPropSystem {
       radius: 2.8,
       inspectObj: g,
       label: 'Slew Brashear Equatorial Refractor',
-      action: (sound) => {
+      action: (sound, game) => {
         targetIdx = (targetIdx + 1) % targets.length;
         sound.playLeverClunk();
         sound.playClockTick();
-        return targets[targetIdx].msg;
+        const cur = targets[targetIdx];
+        if (!cur.isL4) return cur.msg;
+
+        const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
+        let lockedCount = 0;
+        for (const id of RELAY_IDS) {
+          if (activeSet?.has?.(id)) lockedCount++;
+        }
+        if (lockedCount < 4) {
+          return `TARGET 5 (SATURN L4 TROJAN POINT · λ + 60.00° · DARK OCCULTATION) — Two degrees ahead of Helene, three 14th-magnitude background stars cut out behind an unlit 18-arcsec octagonal profile (0.00 m/s relative drift). Near its upper rim, a tiny shutter blinks ••  •••  •••••  •••••••  ••••••••••• into the dark; without Suite 219’s collimated standing-wave ray (${lockedCount}/4 departmental relays active), its shadowed masonry remains unresolved.`;
+        }
+        const fresh = Boolean(game?.recordDiscovery?.('brashear_434_l4_silhouette'));
+        sound?.playDiscoveryMotif?.();
+        return `TARGET 5 (SATURN L4 · λ + 60.00° · GRAZED BY SUITE 219 RAY)${fresh ? ' [Discovery Logged]' : ''} — Baker–Porter’s own eastward standing-wave ray grazes the dark L4 silhouette! Outlined in faint cyan-gold relief is an unlit octagonal brick-and-copper cupola drum—matching Hornbostel’s 1912 Hamerschlag machinery tower sheared off at T=0—holding motionless Trojan station while its upper lantern shutter answers 2 · 3 · 5 · 7 · 11 with thirteen pulses (•••••••••••••).`;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Floor 4 Room 434 Companion — 1904 Brashear Dual-Plate Blink Comparator & Allegheny Light-Table:
+   * Holds Astronomer J. Keeler-IV's two inverted silver-halide glass negatives of Saturn L4 (λ + 60.00°),
+   * comparing Orbit 41,190 (three background stars unobstructed) against 03:35 Departure Eve (three stars
+   * occulted by an unlit octagonal cupola silhouette with 2-3-5-7-11 shutter dots).
+   */
+  _buildBrashearBlinkComparatorDesk(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Mahogany astronomer's plate table + turned legs & brass ferrules
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.06, 0.78), this.mats.mahogany);
+    top.position.y = 0.81;
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.09, 0.68), this.mats.oak);
+    apron.position.y = 0.74;
+    g.add(top, apron);
+    for (const sx of [-0.58, 0.58]) {
+      for (const sz of [-0.31, 0.31]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.028, 0.70, 10), this.mats.mahogany);
+        leg.position.set(sx, 0.35, sz);
+        const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.06, 10), this.mats.brass);
+        ferrule.position.set(sx, 0.03, sz);
+        g.add(leg, ferrule);
+      }
+    }
+
+    // 2. Slanted brass lightbox stage on left-center of table (tilted 0.24 rad toward +Z viewer)
+    const stagePivot = new THREE.Group();
+    stagePivot.position.set(-0.16, 0.855, 0.02);
+    stagePivot.rotation.x = 0.24;
+    g.add(stagePivot);
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.036, 0.48), this.mats.brass);
+    stagePivot.add(frame);
+
+    // Inverted astronomical silver-halide dual glass negatives (+20 mm proud above brass stage)
+    const pCanv = document.createElement('canvas');
+    pCanv.width = 512;
+    pCanv.height = 288;
+    const ctx = pCanv.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#1b1610';
+      ctx.fillRect(0, 0, 512, 288);
+
+      const stars = [
+        [34, 46, 2.0], [72, 62, 1.6], [196, 48, 2.3], [52, 134, 1.8],
+        [188, 124, 1.7], [44, 198, 2.2], [96, 212, 1.5], [178, 204, 2.0],
+        [148, 76, 1.9], [86, 96, 1.4],
+      ];
+      // Three 14th-magnitude background stars right inside the L4 (+60.00°) reticle!
+      const l4Stars = [
+        [124, 134, 2.3],
+        [139, 146, 2.1],
+        [118, 154, 1.9],
+      ];
+
+      for (let side = 0; side < 2; side++) {
+        const ox = side === 0 ? 12 : 264;
+        // Backlit milk-glass negative emulsion
+        ctx.fillStyle = '#f3ecda';
+        ctx.fillRect(ox, 14, 236, 236);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ox, 14, 236, 236);
+
+        // Fine astrometric reseau grid
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.20)';
+        ctx.lineWidth = 1;
+        for (let gStep = 40; gStep < 236; gStep += 40) {
+          ctx.beginPath();
+          ctx.moveTo(ox + gStep, 14); ctx.lineTo(ox + gStep, 250);
+          ctx.moveTo(ox, 14 + gStep); ctx.lineTo(ox + 236, 14 + gStep);
+          ctx.stroke();
+        }
+
+        // Unchanged field stars (black dots on white astronomical negative)
+        ctx.fillStyle = '#0f172a';
+        for (const [sx, sy, sr] of stars) {
+          ctx.beginPath();
+          ctx.arc(ox + sx, 14 + sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.font = 'bold 10px "Courier New", monospace';
+        ctx.fillText('HELENE', ox + 150, 14 + 72, 64);
+
+        // Dashed L4 (+60.00°) fiducial ring centered at (ox + 128, 14 + 142)
+        const cx = ox + 128;
+        const cy = 14 + 142;
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#7c2d12';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#7c2d12';
+        ctx.font = 'bold 10.5px "Courier New", monospace';
+        ctx.fillText('L4 (+60.00°)', cx - 38, cy + 52, 86);
+
+        if (side === 0) {
+          // PLATE 434-A (18 orbits ago): All 3 background stars clearly exposed inside L4!
+          ctx.fillStyle = '#0f172a';
+          for (const [sx, sy, sr] of l4Stars) {
+            ctx.beginPath();
+            ctx.arc(ox + sx, 14 + sy, sr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          // PLATE 434-B (03:35 tonight): Unlit octagonal cupola tower silhouette occults all 3 L4 stars!
+          // On an inverted negative, zero-light occultation leaves a crisp unexposed pale octagonal silhouette
+          // outlined against faint sky fog, erasing the 3 background stars completely!
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.10)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 35, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#faf6ea';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          // Octagonal drum + cupola crown silhouette
+          ctx.moveTo(cx - 18, cy + 20);
+          ctx.lineTo(cx - 18, cy - 2);
+          ctx.lineTo(cx - 11, cy - 12);
+          ctx.lineTo(cx - 6, cy - 22);
+          ctx.lineTo(cx + 6, cy - 22);
+          ctx.lineTo(cx + 11, cy - 12);
+          ctx.lineTo(cx + 18, cy - 2);
+          ctx.lineTo(cx + 18, cy + 20);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Five grouped silver-halide shutter exposure pinpricks along the upper cupola rim (2, 3, 5, 7, 11)
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 9.5px "Courier New", monospace';
+          ctx.fillText('•• ••• ••••• ••••••• •••••••••••', ox + 26, cy - 26, 194);
+        }
+
+        // Plate header & footer labels (all maxWidth-guarded)
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 11.5px "Courier New", monospace';
+        ctx.fillText(
+          side === 0 ? 'PLATE 434-A · ORBIT 41,190' : 'PLATE 434-B · 03:35 TONIGHT',
+          ox + 10,
+          32,
+          216
+        );
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold 11px "Courier New", monospace';
+        ctx.fillText(
+          side === 0 ? '3 BKG STARS VISIBLE IN L4' : '3 STARS OCCULTED · 0 DRIFT',
+          ox + 16,
+          273,
+          208
+        );
+      }
+    }
+    const platesTex = new THREE.CanvasTexture(pCanv);
+    platesTex.colorSpace = THREE.SRGBColorSpace;
+    const platesMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.78, 0.43),
+      new THREE.MeshStandardMaterial({
+        map: platesTex,
+        emissive: '#fff5dc',
+        emissiveMap: platesTex,
+        emissiveIntensity: 0.48,
+        roughness: 0.32,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    platesMesh.rotation.x = -Math.PI * 0.5;
+    platesMesh.position.y = 0.024;
+    stagePivot.add(platesMesh);
+
+    // Twin brass guide rails + shuttling Blink Stereoscope Ocular Carriage (+92 mm above glass negatives)
+    for (const rz of [-0.19, 0.19]) {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.80, 8), this.mats.brass);
+      rail.rotation.z = Math.PI * 0.5;
+      rail.position.set(0, 0.068, rz);
+      stagePivot.add(rail);
+    }
+    const blinkCarriage = new THREE.Group();
+    blinkCarriage.position.set(-0.19, 0.075, 0);
+    const bridgeBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.022, 0.40), this.mats.copper);
+    const ocularTube = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.11, 12), this.mats.brass);
+    ocularTube.position.y = 0.06;
+    const ocularRim = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.006, 8, 16), this.mats.darkIron);
+    ocularRim.rotation.x = Math.PI * 0.5;
+    ocularRim.position.y = 0.116;
+    blinkCarriage.add(bridgeBar, ocularTube, ocularRim);
+    stagePivot.add(blinkCarriage);
+
+    // 3. Penciled Manila Glass-Plate Envelope on right side of desk (+20 mm proud of mahogany top)
+    const envCanv = document.createElement('canvas');
+    envCanv.width = 256;
+    envCanv.height = 192;
+    const eCtx = envCanv.getContext('2d');
+    if (eCtx) {
+      eCtx.fillStyle = '#e7d3a8';
+      eCtx.fillRect(0, 0, 256, 192);
+      eCtx.strokeStyle = '#78350f';
+      eCtx.lineWidth = 3;
+      eCtx.strokeRect(4, 4, 248, 184);
+      eCtx.fillStyle = '#78350f';
+      eCtx.font = 'bold 13px "Courier New", monospace';
+      eCtx.fillText('PLATE ENV. #434-A/B', 14, 28, 228);
+      eCtx.fillStyle = '#1e293b';
+      eCtx.font = '13px Georgia, serif';
+      eCtx.fillText('Sector: Saturn L4 (+60.00°)', 14, 58, 228);
+      eCtx.fillText('Exp. 03:35 · J. Keeler-IV', 14, 84, 228);
+      eCtx.fillText('“Three m14 stars occulted;', 14, 118, 228);
+      eCtx.fillText('range rate = 0.00 m/s.”', 14, 142, 228);
+      eCtx.fillStyle = '#7c2d12';
+      eCtx.font = 'bold 11.5px "Courier New", monospace';
+      eCtx.fillText('TARGET 5 SET ON REFRACTOR', 14, 172, 228);
+    }
+    const envTex = new THREE.CanvasTexture(envCanv);
+    envTex.colorSpace = THREE.SRGBColorSpace;
+    const envMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.32, 0.24),
+      new THREE.MeshStandardMaterial({
+        map: envTex,
+        roughness: 0.80,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    envMesh.rotation.x = -Math.PI * 0.5;
+    envMesh.rotation.z = -0.08;
+    envMesh.position.set(0.44, 0.860, 0.04);
+    g.add(envMesh);
+
+    const deskLight = new THREE.PointLight('#ffe7b0', 0.46, 4.6);
+    deskLight.position.set(-0.16, 1.32, 0.18);
+    g.add(deskLight);
+
+    const keeler434PlateEnvelope = {
+      id: 'brashear_434_keeler_plate_envelope',
+      from: 'Astronomer J. Keeler-IV · West Attic Observatory Pavilion (Room 434)',
+      to: 'Allegheny Deep-Sky Blink-Comparator Jacket #434-A/B',
+      date: 'Orbit 41,208 · 03:41 Station Time (Penciled Before Attic Evacuation)',
+      subject: 'SATURN L4 OCCULTATION PAIR — Zero-Albedo Silhouette at λ + 60.00°',
+      salutation: 'Handwritten Jacket Notes on Backlit Glass Negatives 434-A & 434-B:',
+      body: [
+        '1. STAR OCCULTATION AT L4: Comparing Orbit 41,190 (Plate 434-A) against tonight’s 03:35 exposure (Plate 434-B), three 14th-magnitude background stars two degrees ahead of Helene are cleanly cut off by an unlit octagonal silhouette (18 arc-seconds tall, zero solar reflection, zero thermal plume).',
+        '2. STATIONKEEPING, NOT INTERCEPT: Downstairs wardens heard 1420.405 MHz lock along that bearing and sounded evacuation—yet across eighteen consecutive orbits on the micrometer screw, its range rate relative to Baker–Porter is 0.00 m/s. Whatever sits in that Trojan shadow is holding exact co-orbital station and blinking grouped shutter pulses (2 · 3 · 5 · 7 · 11) from its upper cupola.',
+        '3. SETTING-CIRCLE NOTE: I left Target 5 (λ + 60.00°) clamped on the 9-inch Brashear Equatorial Refractor three paces west. Against dark sky alone the flint-crown doublet sees only the black star-cutout; it would take Suite 219’s collimated four-relay standing-wave ray to graze that masonry and show what structure is actually parked out there.',
+      ],
+      signoff: '— J. KEELER-IV, ATTIC PAVILION 434 (03:41, CLEARED FOR EAST TUG #3) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Penciled on the manila glass-plate jacket beside the 1904 Brashear Blink Comparator (Floor 4 · Room 434).',
+    };
+
+    let blinkSide = 0;
+    let blinkPulse = 0;
+    animators.push((t, dt) => {
+      blinkPulse = Math.max(0, blinkPulse - dt * 0.9);
+      const autoSide = blinkPulse > 0 ? (Math.floor(t * 2.6) % 2) : blinkSide;
+      const goalX = autoSide === 0 ? -0.19 : 0.19;
+      blinkCarriage.position.x += (goalX - blinkCarriage.position.x) * Math.min(1, dt * 8.0);
+    });
+
+    interactables.push({
+      x,
+      y: y + 0.95,
+      z,
+      radius: 2.5,
+      isBlink434: true,
+      inspectObj: stagePivot,
+      label: 'Blink L4 Glass Photographic Negatives (434)',
+      customInspect: {
+        kicker: 'ALLEGHENY ASTROMETRY · WEST PAVILION 434',
+        title: '1904 Brashear Dual-Plate Blink Comparator (Saturn L4)',
+        fyOffset: 0.90,
+        pitch: -0.44,
+        dist: 0.80,
+        operateLabel: 'Read Plate Jacket [Space]',
+      },
+      action: (sound, game) => {
+        blinkSide = (blinkSide + 1) % 2;
+        blinkPulse = 2.4;
+        const fresh = Boolean(game?.recordDiscovery?.('brashear_434_blink_plates'));
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playClockTick?.();
+          return `OBSERVED ON BACKLIT GLASS NEGATIVES (434-A vs. 434-B)${fresh ? ' [Discovery Logged]' : ''} — On left negative 434-A (Orbit 41,190), three black star dots appear cleanly inside the dashed L4 (+60.00°) ring. On right negative 434-B (03:35 tonight), all three stars vanish behind an unexposed octagonal cupola silhouette with five grouped exposure marks along its upper rim (••  •••  •••••  •••••••  •••••••••••). Press [Space] to read Astronomer Keeler-IV’s penciled plate jacket.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(keeler434PlateEnvelope);
+        return `ALLEGHENY BLINK COMPARATOR (PLATES 434-A / 434-B)${fresh ? ' [Discovery Logged]' : ''} — Opened Astronomer Keeler-IV’s 03:41 Plate Jacket.`;
       },
     });
 
@@ -12122,12 +12457,13 @@ export class SteampunkPropSystem {
     const crtTex = new THREE.CanvasTexture(sCanvas);
     crtTex.colorSpace = THREE.SRGBColorSpace;
 
-    const drawLogicCrt = (worldActive = false) => {
+    const drawLogicCrt = (_worldActive = false) => {
       const sCtx = sCanvas.getContext('2d');
       if (!sCtx) return;
+      const verified = Boolean(ltState.gameRef?.hasDiscovery?.('lt_321_l4_subgoal')) || ltState.solved;
       sCtx.fillStyle = '#071512';
       sCtx.fillRect(0, 0, 512, 288);
-      sCtx.strokeStyle = worldActive || ltState.solved ? '#4ade80' : '#c89e46';
+      sCtx.strokeStyle = verified ? '#4ade80' : '#c89e46';
       sCtx.lineWidth = 4;
       sCtx.strokeRect(4, 4, 504, 280);
 
@@ -12141,7 +12477,6 @@ export class SteampunkPropSystem {
       sCtx.strokeStyle = 'rgba(74, 222, 128, 0.30)';
       sCtx.beginPath(); sCtx.moveTo(18, 74); sCtx.lineTo(494, 74); sCtx.stroke();
 
-      const verified = worldActive || ltState.solved;
       sCtx.font = 'bold 14px "Courier New", monospace';
       sCtx.fillStyle = verified ? '#86efac' : '#cbd5e1';
       sCtx.fillText(`[1] METHOD : ${METHODS[ltState.methodIdx].code}`, 20, 102, 472);
@@ -13233,15 +13568,15 @@ export class SteampunkPropSystem {
       nCtx.strokeStyle = 'rgba(15, 118, 110, 0.32)';
       nCtx.beginPath(); nCtx.moveTo(14, 38); nCtx.lineTo(370, 38); nCtx.stroke();
       nCtx.fillStyle = '#1e293b';
-      nCtx.font = '14px Georgia, serif';
-      nCtx.fillText('Sonar alone has two classic failure modes:', 16, 64, 352);
-      nCtx.fillText('• 45° smooth glass deflects 49 kHz pulses', 16, 94, 352);
-      nCtx.fillText('  (reads CLEAR to sonar, SOLID in stereo!).', 16, 118, 352);
-      nCtx.fillText('• Corner pipes throw multipath ghost arcs', 16, 148, 352);
-      nCtx.fillText('  (reads BLOCKED to sonar, disp=0 in stereo!).', 16, 172, 352);
+      nCtx.font = '13.5px Georgia, serif';
+      nCtx.fillText('Compare 49 kHz Sonar vs. 34 cm Stereo Disparity:', 16, 62, 352);
+      nCtx.fillText('• Disparity d > 0 px = real surface at range', 16, 92, 352);
+      nCtx.fillText('  (even if 45° glass deflected sonar away!).', 16, 116, 352);
+      nCtx.fillText('• Disparity d = 0 px = clear sightline > 8 m', 16, 146, 352);
+      nCtx.fillText('  (any short sonar echo there is a pipe ghost!).', 16, 170, 352);
       nCtx.fillStyle = '#7c2d12';
-      nCtx.font = 'bold 13px "Courier New", monospace';
-      nCtx.fillText('Cross-check gaps at 34 cm stereo before drive!', 16, 206, 352);
+      nCtx.font = 'bold 12.5px "Courier New", monospace';
+      nCtx.fillText('Measure >= 2 sectors at 34 cm to calibrate VAX!', 16, 204, 352);
       nCtx.fillStyle = '#475569';
       nCtx.font = 'italic 12.5px Georgia, serif';
       nCtx.fillText('— Robotics Inst. Bay A7C · Porter Level A', 16, 234, 352);
@@ -13263,9 +13598,9 @@ export class SteampunkPropSystem {
     g.add(noteCard);
 
     const SECTORS = [
-      { id: 'N', name: 'NORTH GAP (+28°)', short: 'NORTH (+28°)', yaw: 0.48, sonarP: '0.12', fusedP: '0.96', fusedTag: '45° GLASS @ 1.8m (BLOCKED)' },
-      { id: 'C', name: 'CENTER GAP (0°)', short: 'CENTER (0°)', yaw: 0.0, sonarP: '0.84', fusedP: '0.06', fusedTag: 'DISP=0 · GHOST CLEARED (OPEN)' },
-      { id: 'S', name: 'SOUTH GAP (−28°)', short: 'SOUTH (−28°)', yaw: -0.48, sonarP: '0.91', fusedP: '0.98', fusedTag: 'CRATE & BUCKET @ 1.2m (BLOCKED)' },
+      { id: 'N', name: 'NORTH GAP (+28°)', short: 'NORTH (+28°)', yaw: 0.48, sonarRange: '4.9m (weak)', sonarP: '0.12', stereoDisp: 'd=+14px (1.8m)', rawMeasure: 'SONAR 4.9m vs STEREO d=+14px (1.8m)' },
+      { id: 'C', name: 'CENTER GAP (0°)', short: 'CENTER (0°)', yaw: 0.0, sonarRange: '1.8m (strong)', sonarP: '0.84', stereoDisp: 'd=0px (>8.0m)', rawMeasure: 'SONAR 1.8m vs STEREO d=0px (>8.0m)' },
+      { id: 'S', name: 'SOUTH GAP (−28°)', short: 'SOUTH (−28°)', yaw: -0.48, sonarRange: '1.2m (strong)', sonarP: '0.91', stereoDisp: 'd=+23px (1.2m)', rawMeasure: 'SONAR 1.2m & STEREO d=+23px (1.2m)' },
     ];
     const STEREO_MODES = [
       { short: 'SONAR ONLY (0cm)', halfSpan: 0.075 },
@@ -13273,7 +13608,7 @@ export class SteampunkPropSystem {
       { short: 'FULL STEREO (34cm)', halfSpan: 0.195 },
     ];
 
-    // Start aimed at NORTH in SONAR ONLY mode, where naive sonar falsely reports P_occ = 0.12!
+    // Start aimed at NORTH in SONAR ONLY mode, where naive sonar falsely reports 4.9m weak echo!
     const pState = {
       sectorIdx: 0,
       stereoIdx: 0,
@@ -13281,7 +13616,7 @@ export class SteampunkPropSystem {
       halfCheckedSouth: false,
       solved: false,
       testedProgress: 0.18,
-      verdict: 'SONAR PRIOR ONLY — SLIDE [2] TO 34cm STEREO TO FUSE LOG-ODDS',
+      verdict: 'COMPARE SONAR ECHO vs. STEREO DISPARITY [1-2], THEN DRIVE [3]',
       verdictCol: '#7dd3fc',
       pingWave: 0,
       driveAnim: 0,
@@ -13297,10 +13632,11 @@ export class SteampunkPropSystem {
     const mTex = new THREE.CanvasTexture(mCanvas);
     mTex.colorSpace = THREE.SRGBColorSpace;
 
-    const drawPlutoCrt = (worldActive = false) => {
+    const drawPlutoCrt = (_worldActive = false) => {
       const mCtx = mCanvas.getContext('2d');
       if (!mCtx) return;
-      const verified = worldActive || pState.solved;
+      // Strict C09 separation: physical 3D CRT shows solved route conclusion ONLY for this traveler's personal evidence!
+      const verified = Boolean(pState.gameRef?.hasDiscovery?.('pluto_a7c_sonar_log')) || pState.solved;
       mCtx.fillStyle = '#061119';
       mCtx.fillRect(0, 0, 512, 320);
       mCtx.strokeStyle = verified ? '#38bdf8' : '#d4a64a';
@@ -13314,7 +13650,7 @@ export class SteampunkPropSystem {
       mCtx.font = 'bold 12.5px "Courier New", monospace';
       mCtx.fillText(`AIM: ${SECTORS[pState.sectorIdx].short}  |  MODE: ${STEREO_MODES[pState.stereoIdx].short}`, 16, 51, 480);
 
-      // Draw 3 corridor rows (NORTH, CENTER, SOUTH) across central partition column
+      // Draw 3 corridor rows (NORTH, CENTER, SOUTH) with neutral raw sensor measurements (no OPEN/BLOCKED spoilers!)
       const rowY = [72, 128, 184];
       for (let r = 0; r < 3; r++) {
         const y0 = rowY[r];
@@ -13327,45 +13663,32 @@ export class SteampunkPropSystem {
         mCtx.lineWidth = aimed ? 2.5 : 1;
         mCtx.strokeRect(16, y0, 480, 46);
 
-        // Rover origin marker -> Partition Gap Cell -> Relay Bay Goal
         mCtx.fillStyle = '#e2e8f0';
         mCtx.font = 'bold 13px "Courier New", monospace';
         mCtx.fillText(`${aimed ? '►' : ' '} ${SECTORS[r].id}`, 24, y0 + 28, 44);
 
-        // Partition gap cell (x = 80..226)
-        let cellCol = 'rgba(245, 158, 11, 0.32)';
-        let cellTxt = `SONAR P=${SECTORS[r].sonarP} (?)`;
-        let detailTxt = r === 0
-          ? 'Low echo — open or 45° glass?'
-          : 'Strong arc — solid or ghost?';
+        // Raw Sonar reading cell (x = 76..226) & neutral Stereo Disparity column (x = 232..486)
+        const cellCol = isFused ? 'rgba(56, 189, 248, 0.22)' : 'rgba(245, 158, 11, 0.22)';
+        const cellTxt = `SONAR ${SECTORS[r].sonarRange.split(' ')[0]} (P=${SECTORS[r].sonarP})`;
+        let detailTxt = 'STEREO: unmeasured';
         if (isFused) {
-          if (r === 1) {
-            cellCol = 'rgba(34, 211, 238, 0.34)';
-            cellTxt = `FUSED P=${SECTORS[r].fusedP}`;
-            detailTxt = SECTORS[r].fusedTag;
-          } else {
-            cellCol = 'rgba(239, 68, 68, 0.36)';
-            cellTxt = `FUSED P=${SECTORS[r].fusedP}`;
-            detailTxt = SECTORS[r].fusedTag;
-          }
+          detailTxt = `34cm: ${SECTORS[r].stereoDisp}`;
         } else if (southHalf) {
-          cellCol = 'rgba(239, 68, 68, 0.30)';
-          cellTxt = '17cm P=0.95';
-          detailTxt = 'NEAR CRATE @ 1.2m (BLOCKED)';
+          detailTxt = '17cm: d=+11px (1.2m)';
         }
         mCtx.fillStyle = cellCol;
-        mCtx.fillRect(76, y0 + 6, 144, 34);
+        mCtx.fillRect(76, y0 + 6, 148, 34);
         mCtx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
         mCtx.lineWidth = 1;
-        mCtx.strokeRect(76, y0 + 6, 144, 34);
+        mCtx.strokeRect(76, y0 + 6, 148, 34);
 
         mCtx.fillStyle = '#fef08a';
-        mCtx.font = 'bold 12px "Courier New", monospace';
-        mCtx.fillText(cellTxt, 84, y0 + 28, 128);
+        mCtx.font = 'bold 11.5px "Courier New", monospace';
+        mCtx.fillText(cellTxt, 82, y0 + 28, 136);
 
-        mCtx.fillStyle = isFused ? (r === 1 ? '#67e8f9' : '#fca5a5') : '#cbd5e1';
+        mCtx.fillStyle = isFused ? '#bae6fd' : '#cbd5e1';
         mCtx.font = 'bold 12px "Courier New", monospace';
-        mCtx.fillText(detailTxt, 232, y0 + 28, 254);
+        mCtx.fillText(detailTxt, 234, y0 + 28, 252);
       }
 
       mCtx.fillStyle = pState.verdictCol;
@@ -13377,7 +13700,7 @@ export class SteampunkPropSystem {
       if (verified) {
         mCtx.fillText('Center multipath ghost cleared; VAX-11/780 route locked to ★.', 16, 292, 480);
       } else {
-        mCtx.fillText('Read lab clipboard below: fuse 34 cm stereo [2], then drive [3].', 16, 292, 480);
+        mCtx.fillText('Compare sonar range vs. stereo disparity (d px) on clipboard.', 16, 292, 480);
       }
       mTex.needsUpdate = true;
     };
@@ -13484,16 +13807,16 @@ export class SteampunkPropSystem {
       applySensorFusion();
       const sec = SECTORS[pState.sectorIdx];
       if (pState.fused[pState.sectorIdx]) {
-        pState.verdict = `${sec.id} STEREO-FUSED: ${sec.fusedTag}`;
-        pState.verdictCol = pState.sectorIdx === 1 ? '#67e8f9' : '#fca5a5';
+        pState.verdict = `${sec.id} MEASURED: ${sec.rawMeasure}`;
+        pState.verdictCol = '#bae6fd';
       } else {
-        pState.verdict = `${sec.id} SONAR PRIOR P=${sec.sonarP} — ENGAGE 34cm STEREO [2] TO VERIFY`;
+        pState.verdict = `${sec.id} SONAR: ${sec.sonarRange} (P=${sec.sonarP}) · STEREO UNMEASURED`;
         pState.verdictCol = '#fde68a';
       }
-      drawPlutoCrt(Boolean(game?.collab?.getWorldEffect('pluto_a7c_aurora')?.active));
+      drawPlutoCrt(false);
       if (sound?.playPolaroidSonarSweep) sound.playPolaroidSonarSweep();
       else sound?.playClockTick?.();
-      return `PLUTO TURRET AIM [1]: ${sec.name} — ${pState.fused[pState.sectorIdx] ? `34 cm stereo fusion confirms ${sec.fusedTag}.` : `Raw Polaroid sonar reads P_occ = ${sec.sonarP} (unverified by full 34 cm stereo baseline).`}`;
+      return `PLUTO TURRET AIM [1]: ${sec.name} — ${pState.fused[pState.sectorIdx] ? `Recorded readings: ${sec.rawMeasure}.` : `49.4 kHz Polaroid sonar returns ${sec.sonarRange} (P_prior = ${sec.sonarP}); stereo disparity not yet measured at 34 cm.`}`;
     };
 
     const cycleStereo = (sound, game) => {
@@ -13503,28 +13826,28 @@ export class SteampunkPropSystem {
       applySensorFusion();
       const sec = SECTORS[pState.sectorIdx];
       if (pState.stereoIdx === 2) {
-        pState.verdict = `34cm FUSION ON ${sec.id}: ${sec.fusedTag}`;
-        pState.verdictCol = pState.sectorIdx === 1 ? '#67e8f9' : '#fca5a5';
+        pState.verdict = `${sec.id} MEASURED: ${sec.rawMeasure}`;
+        pState.verdictCol = '#bae6fd';
       } else if (pState.stereoIdx === 1) {
         pState.verdict = pState.sectorIdx === 2
-          ? '17cm STEREO ON S: NEAR CRATE CONFIRMED @ 1.2m (BLOCKED)'
-          : `17cm BASELINE TOO NARROW AT 1.8m+ — SLIDE [2] TO FULL 34cm`;
+          ? '17cm STEREO ON S: d=+11px @ 1.2m (matches 1.2m sonar)'
+          : `17cm STEREO ON ${sec.id}: sub-pixel disparity beyond 1.6m`;
         pState.verdictCol = '#fbbf24';
       } else {
-        pState.verdict = `SONAR ONLY ON ${sec.id} (P=${sec.sonarP}) — SPECULAR / GHOST AMBIGUITY`;
+        pState.verdict = `SONAR ONLY ON ${sec.id}: ${sec.sonarRange} (P=${sec.sonarP})`;
         pState.verdictCol = '#7dd3fc';
       }
-      drawPlutoCrt(Boolean(game?.collab?.getWorldEffect('pluto_a7c_aurora')?.active));
+      drawPlutoCrt(false);
       sound?.playClockTick?.();
       if (pState.stereoIdx === 2) {
-        return `SLIDING STEREO RAIL [2]: FULL 34 cm BASELINE — Bayesian fusion on ${sec.name} updates P_occ ${sec.sonarP} -> ${sec.fusedP}: ${sec.fusedTag}!`;
+        return `SLIDING STEREO RAIL [2]: FULL 34 cm BASELINE ON ${sec.name} — ${sec.rawMeasure}. Compare both sensors against the pedestal lab note before driving!`;
       }
       if (pState.stereoIdx === 1) {
         return pState.sectorIdx === 2
-          ? 'SLIDING STEREO RAIL [2]: HALF 17 cm BASELINE — Resolves nearby overturned mop bucket & crate at 1.2 m in South Gap (BLOCKED).'
-          : 'SLIDING STEREO RAIL [2]: HALF 17 cm BASELINE — Disparity baseline too narrow to resolve > 1.8 m features; widen [2] to full 34 cm!';
+          ? 'SLIDING STEREO RAIL [2]: HALF 17 cm BASELINE — Measures disparity d = +11 px (1.2 m) in South Gap, matching the 1.2 m sonar return.'
+          : 'SLIDING STEREO RAIL [2]: HALF 17 cm BASELINE — Baseline too narrow to resolve sub-pixel disparity beyond 1.6 m.';
       }
-      return `SLIDING STEREO RAIL [2]: SONAR ONLY (0 cm) — Relying solely on 30°-cone Polaroid ultrasonic echoes.`;
+      return `SLIDING STEREO RAIL [2]: SONAR ONLY (0 cm) — Measuring 30°-cone Polaroid ultrasonic range alone (${sec.sonarRange}).`;
     };
 
     const commitDrive = (sound, game) => {
@@ -13541,7 +13864,7 @@ export class SteampunkPropSystem {
         pState.verdictCol = '#f87171';
         drawPlutoCrt(false);
         sound?.playClockTick?.();
-        return 'COLLISION HALT IN NORTH GAP — Specular Trap! Smooth 45° vitrine glass deflected the 49.4 kHz Polaroid pulse away, making North look clear (P=0.12) to sonar alone. Cross-check gaps with [2] Full 34 cm Stereo!';
+        return 'COLLISION HALT IN NORTH GAP — Specular Trap! Smooth 45° vitrine glass deflected the 49.4 kHz Polaroid pulse away (4.9 m weak sonar), whereas 34 cm stereo measures d = +14 px at 1.8 m.';
       }
 
       if (pState.sectorIdx === 2) {
@@ -13552,19 +13875,24 @@ export class SteampunkPropSystem {
         pState.verdictCol = '#fb923c';
         drawPlutoCrt(false);
         sound?.playClockTick?.();
-        return 'OBSTACLE HALT IN SOUTH GAP — Overturned mop bucket & spilled chalk crate at 1.2 m block South Gap (confirmed by both Polaroid sonar and stereo disparity). Aim [1] at another gap!';
+        return 'OBSTACLE HALT IN SOUTH GAP — Overturned mop bucket & spilled chalk crate at 1.2 m block South Gap (both 1.2 m sonar and d = +23 px stereo agree).';
       }
 
-      // Center Gap (sectorIdx === 1): require 34 cm stereo fusion to clear P_occ = 0.84 multipath ghost first!
-      if (!pState.fused[1]) {
+      // Center Gap (sectorIdx === 1): require 34 cm stereo on Center AND at least one reference sector so the player compares sensor disagreements!
+      const fusedCount = pState.fused.filter(Boolean).length;
+      if (!pState.fused[1] || fusedCount < 2) {
         pState.driveSuccess = false;
         pState.driveAnim = 1.0;
         pState.testedProgress = 0.62;
-        pState.verdict = 'PLANNER VETO (CENTER P=0.84): VERIFY WITH 34cm STEREO [2]!';
+        pState.verdict = !pState.fused[1]
+          ? 'PLANNER VETO (CENTER 1.8m SONAR): MEASURE STEREO [2]!'
+          : 'PLANNER VETO: MEASURE >= 2 SECTORS AT 34cm TO COMPARE!';
         pState.verdictCol = '#fbbf24';
         drawPlutoCrt(false);
         sound?.playClockTick?.();
-        return 'BAYESIAN PLANNER VETO (CENTER P_occ = 0.84) — Polaroid sonar sees a strong echo arc across Center Gap. Slide [2] Stereo Rail to Full 34 cm on Center to test whether that echo is solid or a corner multipath ghost!';
+        return !pState.fused[1]
+          ? 'BAYESIAN PLANNER VETO (CENTER SONAR = 1.8 m, P = 0.84) — Measure 34 cm stereo disparity on Center first to test whether that 1.8 m sonar echo has real binocular parallax!'
+          : 'BAYESIAN PLANNER CALIBRATION VETO — Measure at least one adjacent sector (North or South) at 34 cm stereo to compare a real surface disparity (d > 0 px) against Center’s d = 0 px reading before overriding the sonar prior!';
       }
 
       // Solved! Center Gap multipath ghost cleared via 34 cm stereo (P_occ = 0.06, disp = 0)
@@ -13641,7 +13969,7 @@ export class SteampunkPropSystem {
           } else {
             status += ` · ${pState.verdict}`;
           }
-          const fusedTag = SECTORS.map((s, idx) => `${s.id}:${pState.fused[idx] ? s.fusedP : '?'}`).join(' ');
+          const fusedTag = SECTORS.map((s, idx) => `${s.id}:${pState.fused[idx] ? s.stereoDisp.split(' ')[0] : '?'}`).join(' ');
           return {
             status,
             meter: {

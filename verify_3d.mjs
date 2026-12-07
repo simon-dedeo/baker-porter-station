@@ -941,11 +941,30 @@ props.setLiftFloor('porter_west', '1');
     if (!centerVeto.includes('VETO')) {
       throw new Error(`Expected Bayesian planner veto on unfused Center Gap, got: ${centerVeto}`);
     }
-    // 3) Engage FULL STEREO (34cm) on CENTER, verify zero pre-execution meter peaking >= 0.90, then Drive C Corridor!
+    // 3) Engage FULL STEREO (34cm) on CENTER: verify raw measurement (no OPEN/BLOCKED spoiler) & single-sector calibration veto
+    let stereoMsgC = '';
     for (let k = 0; k < 4; k++) {
       const c = plutoItem.minigame.getControls(plutoMockGame);
       if (c.buttons[1].label.includes('34cm')) break;
-      c.buttons[1].onClick(sound, plutoMockGame);
+      stereoMsgC = c.buttons[1].onClick(sound, plutoMockGame);
+    }
+    if (/\b(OPEN|BLOCKED)\b/.test(stereoMsgC)) {
+      throw new Error(`Pluto A7C stereo measurement leaked OPEN/BLOCKED verdict before inference: ${stereoMsgC}`);
+    }
+    const singleSectorVeto = plutoItem.minigame.getControls(plutoMockGame).buttons[2].onClick(sound, plutoMockGame);
+    if (!singleSectorVeto.includes('CALIBRATION VETO')) {
+      throw new Error(`Expected multi-sector calibration veto when only Center is measured, got: ${singleSectorVeto}`);
+    }
+    // 4) Compare against NORTH at 34cm (d=+14px vs d=0px), return to CENTER, verify meter < 0.90, then Drive C Corridor!
+    for (let k = 0; k < 4; k++) {
+      const c = plutoItem.minigame.getControls(plutoMockGame);
+      if (c.buttons[0].label.includes('NORTH')) break;
+      c.buttons[0].onClick(sound, plutoMockGame);
+    }
+    for (let k = 0; k < 4; k++) {
+      const c = plutoItem.minigame.getControls(plutoMockGame);
+      if (c.buttons[0].label.includes('CENTER')) break;
+      c.buttons[0].onClick(sound, plutoMockGame);
     }
     if (plutoItem.minigame.getControls(plutoMockGame).meter.value >= 0.90) {
       throw new Error('Pluto A7C leaked winning meter score prior to [3] Drive Corridor!');
@@ -962,6 +981,55 @@ props.setLiftFloor('porter_west', '1');
     plutoItem.minigame.getControls(plutoMockGame).buttons[3].onClick(sound, plutoMockGame);
     if (!plutoOpenedLog || plutoOpenedLog.id !== 'pluto_a7c_custodian_occupancy_log') {
       throw new Error('Pluto A7C failed to open persistent VAX-11/780 Level-A Custodian Grid Dump!');
+    }
+
+    // Verify Floor 4 Room 434 Dual-Plate Blink Comparator & Brashear Refractor Target 5 L4 Sightline (?v=146)
+    const f4Props434 = props.builtFloors.get('4');
+    const blinkItem = f4Props434.interactables.find((it) => it.isBlink434);
+    const brashearItem = f4Props434.interactables.find((it) => it.label === 'Slew Brashear Equatorial Refractor');
+    if (!blinkItem || !brashearItem) {
+      throw new Error('Missing Room 434 Brashear Blink Comparator or Equatorial Refractor interactable!');
+    }
+    const obsDisc = new Set();
+    let obsJacket = null;
+    const obsGame = {
+      activeRelays: new Set(['relay_phil', 'relay_stat']),
+      inspectState: { active: false },
+      recordDiscovery: (id) => {
+        const fresh = !obsDisc.has(id);
+        obsDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => obsDisc.has(id),
+      openLetterModal: (lt) => { obsJacket = lt; },
+    };
+    const blinkObsMsg = blinkItem.action(sound, obsGame);
+    if (!blinkObsMsg.includes('OBSERVED ON BACKLIT GLASS NEGATIVES') || !obsDisc.has('brashear_434_blink_plates') || obsJacket !== null) {
+      throw new Error(`Room 434 Blink Comparator failed observation-first flow: ${blinkObsMsg}`);
+    }
+    obsGame.inspectState.active = true;
+    blinkItem.action(sound, obsGame);
+    if (!obsJacket || obsJacket.id !== 'brashear_434_keeler_plate_envelope') {
+      throw new Error('Room 434 Blink Comparator failed to open Keeler-IV Plate Jacket on second press!');
+    }
+    // Slew Brashear Refractor to Target 5 (L4) with 2/4 relays -> dark occultation only
+    let l4DarkMsg = '';
+    for (let s = 0; s < 6; s++) {
+      const m = brashearItem.action(sound, obsGame);
+      if (m.includes('TARGET 5')) { l4DarkMsg = m; break; }
+    }
+    if (!l4DarkMsg.includes('DARK OCCULTATION') || obsDisc.has('brashear_434_l4_silhouette')) {
+      throw new Error(`Expected dark L4 occultation at 2/4 relays, got: ${l4DarkMsg}`);
+    }
+    // Activate all 4/4 relays and slew back around to Target 5 -> grazed silhouette & 13-pulse reply!
+    obsGame.activeRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+    let l4LitMsg = '';
+    for (let s = 0; s < 6; s++) {
+      const m = brashearItem.action(sound, obsGame);
+      if (m.includes('TARGET 5')) { l4LitMsg = m; break; }
+    }
+    if (!l4LitMsg.includes('GRAZED BY SUITE 219 RAY') || !l4LitMsg.includes('•••••••••••••') || !obsDisc.has('brashear_434_l4_silhouette')) {
+      throw new Error(`Brashear Refractor Target 5 failed to resolve L4 silhouette at 4/4 relays: ${l4LitMsg}`);
     }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
