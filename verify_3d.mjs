@@ -1028,8 +1028,70 @@ props.setLiftFloor('porter_west', '1');
       const m = brashearItem.action(sound, obsGame);
       if (m.includes('TARGET 5')) { l4LitMsg = m; break; }
     }
-    if (!l4LitMsg.includes('GRAZED BY SUITE 219 RAY') || !l4LitMsg.includes('•••••••••••••') || !obsDisc.has('brashear_434_l4_silhouette')) {
+    if (!l4LitMsg.includes('GRAZED BY SUITE 219 RAY') || !l4LitMsg.includes('••••• · ••••• · •••') || !obsDisc.has('brashear_434_l4_silhouette')) {
       throw new Error(`Brashear Refractor Target 5 failed to resolve L4 silhouette at 4/4 relays: ${l4LitMsg}`);
+    }
+
+    // Verify Sub-Basement C Room C1 Orbital Separation Seismograph S-P Deconvolution Minigame (?v=147)
+    const fCPropsSeismo = props.builtFloors.get('C');
+    const seismoItem = fCPropsSeismo.interactables.find((it) => it.minigame && it.minigame.id === 'seismo_c1');
+    if (!seismoItem) {
+      throw new Error('Missing seismo_c1 Orbital Separation Seismograph minigame in Sub-Basement C Room C1!');
+    }
+    const seismoDisc = new Set();
+    let seismoStrip = null;
+    const seismoGame = {
+      collab,
+      travelerName: 'Verifier',
+      recordDiscovery: (id) => {
+        const fresh = !seismoDisc.has(id);
+        seismoDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => seismoDisc.has(id),
+      openLetterModal: (lt) => { seismoStrip = lt; },
+    };
+    // 1) West Buttress reports no brittle fracture
+    const westFail = seismoItem.minigame.getControls(seismoGame).buttons[3].onClick(sound, seismoGame);
+    if (!westFail.includes('NO BRITTLE FRACTURE')) {
+      throw new Error(`Expected NO BRITTLE FRACTURE on West Buttress, got: ${westFail}`);
+    }
+    // 2) Switch to NORTH TUNNEL on coarse timebase -> rejected until MICRO 0.05s/div is inspected
+    for (let k = 0; k < 4; k++) {
+      const c = seismoItem.minigame.getControls(seismoGame);
+      if (c.buttons[0].label.includes('NORTH')) break;
+      c.buttons[0].onClick(sound, seismoGame);
+    }
+    const coarseReject = seismoItem.minigame.getControls(seismoGame).buttons[3].onClick(sound, seismoGame);
+    if (!coarseReject.includes('TIMEBASE TOO COARSE')) {
+      throw new Error(`Expected TIMEBASE TOO COARSE before 0.05s/div micro inspection, got: ${coarseReject}`);
+    }
+    // 3) Toggle to MICRO (0.05s/div) -> raw grid divisions reported without leaking "380"
+    const microRead = seismoItem.minigame.getControls(seismoGame).buttons[1].onClick(sound, seismoGame);
+    if (!microRead.includes('1.0 div') || !microRead.includes('5.0 div') || microRead.includes('380')) {
+      throw new Error(`Unexpected micro-grid measurement readout on North Tunnel: ${microRead}`);
+    }
+    // 4) Select 380 ft Range Gate, verify zero pre-execution meter peaking >= 0.90, then Reconstruct Fracture!
+    for (let k = 0; k < 5; k++) {
+      const c = seismoItem.minigame.getControls(seismoGame);
+      if (c.buttons[2].label.includes('380 ft')) break;
+      c.buttons[2].onClick(sound, seismoGame);
+    }
+    if (seismoItem.minigame.getControls(seismoGame).meter.value >= 0.90) {
+      throw new Error('Seismograph C-1 leaked winning meter score prior to [4] Reconstruct Fracture!');
+    }
+    const seismoWin = seismoItem.minigame.getControls(seismoGame).buttons[3].onClick(sound, seismoGame);
+    if (
+      !seismoWin.includes('380 FT GUILLOTINE LOCKED') ||
+      !seismoDisc.has('seismo_c1_guillotine_trace') ||
+      !collab.getWorldEffect('seismo_c1_bedrock')?.active
+    ) {
+      throw new Error(`Seismograph C-1 failed to trigger seismo_c1_bedrock or unlock seismo_c1_guillotine_trace: ${seismoWin}`);
+    }
+    collab.effects?.clear?.();
+    seismoItem.minigame.getControls(seismoGame).buttons[4].onClick(sound, seismoGame);
+    if (!seismoStrip || seismoStrip.id !== 'seismo_c1_guillotine_recoil_record') {
+      throw new Error('Seismograph C-1 failed to open persistent T=0 Guillotine & Recoil Strip!');
     }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!

@@ -10499,91 +10499,263 @@ export class SteampunkPropSystem {
     deck.position.y = 0.85;
     g.add(plinth, pedestal, deck);
 
-    // 2. Illuminated parchment strip-chart drum with Departure Day bedrock-shear waveform!
+    const PIERS = [
+      { id: 'WEST', short: 'WEST BUTTRESS', code: 'CH-W · PORTER WEST PIER', pDiv: null, sDiv: null },
+      { id: 'SOUTH', short: 'SOUTH CUT', code: 'CH-S · SCHENLEY FOOTING', pDiv: 1.0, sDiv: 2.0 },
+      { id: 'NORTH', short: 'NORTH TUNNEL', code: 'CH-N · FREW/SCAIFE CONDUIT', pDiv: 1.0, sDiv: 5.0 },
+    ];
+    const SCALES = [
+      { short: 'COARSE (1.00s/div)', micro: false },
+      { short: 'MICRO (0.05s/div)', micro: true },
+    ];
+    const GATES = [95, 190, 380, 570];
+
+    const sState = {
+      pierIdx: 0,
+      scaleIdx: 0,
+      gateIdx: 1, // 190 ft default so player calculates 4.0 div * 0.05 s * 1900 ft/s = 380 ft!
+      inspectedMicro: [false, false, false],
+      solved: false,
+      testedProgress: 0.18,
+      verdict: 'SELECT PIER [1] & MICRO 0.05s/div [2] TO MEASURE P/S LAG',
+      verdictCol: '#78350f',
+      speedBoost: 1.0,
+      gameRef: null,
+    };
+
+    const isSeismoUnlocked = (game) => Boolean(game?.hasDiscovery?.('seismo_c1_guillotine_trace'));
+
+    // 2. Dynamic Illuminated Parchment Strip-Chart Drum (512 x 288, all fillText maxWidth-guarded)
     const cCanvas = document.createElement('canvas');
     cCanvas.width = 512;
-    cCanvas.height = 256;
-    const cCtx = cCanvas.getContext('2d');
-    cCtx.fillStyle = '#f4e7c8';
-    cCtx.fillRect(0, 0, 512, 256);
-    cCtx.strokeStyle = 'rgba(155, 116, 56, 0.28)';
-    cCtx.lineWidth = 1;
-    for (let gx = 0; gx < 512; gx += 32) {
-      cCtx.beginPath(); cCtx.moveTo(gx, 0); cCtx.lineTo(gx, 256); cCtx.stroke();
-    }
-    for (let gy = 0; gy < 256; gy += 32) {
-      cCtx.beginPath(); cCtx.moveTo(0, gy); cCtx.lineTo(512, gy); cCtx.stroke();
-    }
-    // Red-ink seismic trace: quiet Schenley bedrock -> huge Departure Shear burst -> 0.000g orbital flatline!
-    cCtx.strokeStyle = '#991b1b';
-    cCtx.lineWidth = 2.6;
-    cCtx.beginPath();
-    for (let px = 0; px < 512; px++) {
-      let amp = 3.0 * Math.sin(px * 0.25);
-      if (px >= 165 && px <= 265) {
-        const env = Math.sin(((px - 165) / 100) * Math.PI);
-        amp = env * 92.0 * Math.sin(px * 0.95);
-      } else if (px > 265) {
-        amp = 1.2 * Math.sin(px * 0.08);
-      }
-      const py = 128 + amp;
-      if (px === 0) cCtx.moveTo(px, py);
-      else cCtx.lineTo(px, py);
-    }
-    cCtx.stroke();
-    cCtx.fillStyle = '#1e293b';
-    cCtx.font = 'bold 14px "Courier New", monospace';
-    cCtx.fillText('PITTSBURGH BEDROCK', 14, 28);
-    cCtx.fillStyle = '#991b1b';
-    cCtx.fillText('T=0 BEDROCK SHEAR', 162, 28);
-    cCtx.fillStyle = '#1d4ed8';
-    cCtx.fillText('BELT ORBIT · 0.000g', 320, 28);
-
+    cCanvas.height = 288;
     const chartTex = new THREE.CanvasTexture(cCanvas);
     chartTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawSeismoChart = () => {
+      const cCtx = cCanvas.getContext('2d');
+      if (!cCtx) return;
+      // Strict C09: drum shows verified deconvolution stamp ONLY for this traveler's personal evidence!
+      const verified = isSeismoUnlocked(sState.gameRef) || sState.solved;
+      const pier = PIERS[sState.pierIdx];
+      const isMicro = SCALES[sState.scaleIdx].micro;
+
+      cCtx.fillStyle = '#f4e7c8';
+      cCtx.fillRect(0, 0, 512, 288);
+      cCtx.strokeStyle = verified ? '#15803d' : '#854d0e';
+      cCtx.lineWidth = 4;
+      cCtx.strokeRect(4, 4, 504, 280);
+
+      // 8 horizontal divisions (px = 32..480, 56 px per division!)
+      const x0 = 32;
+      const divW = 56;
+      cCtx.strokeStyle = 'rgba(133, 77, 14, 0.26)';
+      cCtx.lineWidth = 1;
+      for (let d = 0; d <= 8; d++) {
+        const gx = x0 + d * divW;
+        cCtx.beginPath(); cCtx.moveTo(gx, 46); cCtx.lineTo(gx, 224); cCtx.stroke();
+      }
+      for (let gy = 54; gy <= 222; gy += 28) {
+        cCtx.beginPath(); cCtx.moveTo(x0, gy); cCtx.lineTo(x0 + 8 * divW, gy); cCtx.stroke();
+      }
+
+      cCtx.fillStyle = '#1e293b';
+      cCtx.font = 'bold 14px "Courier New", monospace';
+      cCtx.fillText(`${pier.code} · ${SCALES[sState.scaleIdx].short}`, 18, 28, 476);
+
+      // Red-ink recorded T=0 waveform for the selected pier face & drum timebase
+      const midY = 136;
+      cCtx.strokeStyle = '#991b1b';
+      cCtx.lineWidth = 2.5;
+      cCtx.beginPath();
+      for (let px = x0; px <= x0 + 8 * divW; px++) {
+        const div = (px - x0) / divW;
+        let amp = 0;
+        if (!isMicro) {
+          // Coarse 1.00 s/div overview: P and S are compressed inside a single spike near div 2.0
+          if (pier.pDiv === null) {
+            amp = 16 * Math.sin(div * 1.9);
+          } else {
+            const burst = Math.exp(-Math.pow((div - 2.2) * 3.4, 2));
+            amp = 2.5 * Math.sin(div * 8.0) + burst * (pier.id === 'NORTH' ? 68 : 44) * Math.sin(div * 32.0);
+          }
+        } else if (pier.pDiv === null) {
+          // West Buttress micro view: smooth low-frequency hull attitude roll (no P or S fracture onset!)
+          amp = 18 * Math.sin(div * 0.85);
+        } else {
+          // Brittle fracture channel on 0.05 s/div micro grid: sharp P arrival at pDiv, larger S shear arrival at sDiv!
+          amp = 1.6 * Math.sin(div * 9.0);
+          if (div >= pier.pDiv) {
+            const dtP = div - pier.pDiv;
+            amp += 22 * Math.exp(-dtP * 1.5) * Math.sin(dtP * 26.0);
+          }
+          if (div >= pier.sDiv) {
+            const dtS = div - pier.sDiv;
+            const sPeak = pier.id === 'NORTH' ? 64 : 46;
+            amp += sPeak * Math.exp(-dtS * 0.85) * Math.sin(dtS * 17.0);
+          }
+        }
+        const py = Math.max(52, Math.min(220, midY - amp));
+        if (px === x0) cCtx.moveTo(px, py);
+        else cCtx.lineTo(px, py);
+      }
+      cCtx.stroke();
+
+      // Raw P and S onset markers ONLY on 0.05 s/div micro scale (no computed Δt or distance spoiler!)
+      if (isMicro && pier.pDiv !== null) {
+        for (const [tag, dPos, col] of [['P', pier.pDiv, '#1d4ed8'], ['S', pier.sDiv, '#7c2d12']]) {
+          const mx = x0 + dPos * divW;
+          cCtx.save();
+          cCtx.setLineDash([4, 3]);
+          cCtx.strokeStyle = col;
+          cCtx.lineWidth = 2;
+          cCtx.beginPath(); cCtx.moveTo(mx, 48); cCtx.lineTo(mx, 222); cCtx.stroke();
+          cCtx.restore();
+          cCtx.fillStyle = col;
+          cCtx.font = 'bold 13px "Courier New", monospace';
+          cCtx.fillText(`${tag}`, mx + 4, 62, 24);
+        }
+      }
+
+      // Division ruler along bottom of grid (0..8 div)
+      cCtx.fillStyle = '#334155';
+      cCtx.font = 'bold 11.5px "Courier New", monospace';
+      for (let d = 0; d <= 8; d++) {
+        cCtx.fillText(`${d}`, x0 + d * divW - 4, 240, 18);
+      }
+      cCtx.fillText('div', 484, 240, 24);
+
+      cCtx.fillStyle = verified ? '#15803d' : sState.verdictCol;
+      cCtx.font = 'bold 12px "Courier New", monospace';
+      cCtx.fillText(
+        verified ? '★ 380 FT TUNNEL GUILLOTINE DECONVOLVED (TWIN RECOIL LOGGED)' : sState.verdict,
+        18,
+        266,
+        476
+      );
+      chartTex.needsUpdate = true;
+    };
+    drawSeismoChart();
+
     const chartMat = new THREE.MeshStandardMaterial({
       map: chartTex,
       emissive: '#fff3d1',
       emissiveMap: chartTex,
-      emissiveIntensity: 0.18,
-      roughness: 0.72,
+      emissiveIntensity: 0.24,
+      roughness: 0.68,
     });
 
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.56, 22), chartMat);
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.56, 24), chartMat);
     drum.rotation.z = Math.PI * 0.5;
-    drum.position.set(-0.26, 1.14, 0.02);
+    drum.position.set(-0.26, 1.14, -0.02);
     g.add(drum);
+
+    // Angled flat strip-chart reading platen right in front of drum (+22 mm proud so P/S grid divisions are crystal-clear in Close-Up!)
+    const platenBase = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.024, 0.30), this.mats.brass);
+    platenBase.position.set(-0.26, 0.94, 0.22);
+    platenBase.rotation.x = 0.46;
+    const platenSheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.54, 0.27),
+      new THREE.MeshStandardMaterial({
+        map: chartTex,
+        emissive: '#fff3d1',
+        emissiveMap: chartTex,
+        emissiveIntensity: 0.36,
+        roughness: 0.58,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    platenSheet.position.set(-0.26, 0.958, 0.229);
+    platenSheet.rotation.x = -Math.PI * 0.5 + 0.46;
+    g.add(platenBase, platenSheet);
 
     for (const dx of [-0.55, 0.03]) {
       const trunnion = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.34, 0.08), this.mats.brass);
-      trunnion.position.set(dx, 1.05, 0.02);
+      trunnion.position.set(dx, 1.05, -0.02);
       g.add(trunnion);
     }
 
     // Delicate brass recording stylus arm poised against the drum
     const stylusPivot = new THREE.Group();
-    stylusPivot.position.set(-0.26, 1.18, 0.32);
+    stylusPivot.position.set(-0.26, 1.18, 0.28);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.24), this.mats.brass);
     arm.position.z = -0.10;
     stylusPivot.add(arm);
     g.add(stylusPivot);
 
-    // 3. Arched brass tripod & gimbaled micro-gravity plumb-bob on the right half of the pier
+    // 3-position brass geophone rotary switch + sliding brass Range-Gate Vernier Caliper on front mahogany apron
+    const rotaryKnob = new THREE.Group();
+    rotaryKnob.position.set(-0.60, 0.895, 0.32);
+    const rDial = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.024, 14), this.mats.brass);
+    const rPtr = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.024, 0.075), this.mats.copper);
+    rPtr.position.y = 0.02;
+    rotaryKnob.add(rDial, rPtr);
+    g.add(rotaryKnob);
+
+    const scaleRail = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.016, 0.024), this.mats.brass);
+    scaleRail.position.set(0.36, 0.892, 0.34);
+    const gateSlider = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.036, 0.042), this.mats.copper);
+    gateSlider.position.set(0.36, 0.904, 0.34);
+    g.add(scaleRail, gateSlider);
+
+    // 1912 Bureau of Mines Sandstone S-P Wave-Speed Brass Plate mounted proud (+20 mm) on front apron
+    const wCanv = document.createElement('canvas');
+    wCanv.width = 448;
+    wCanv.height = 176;
+    const wCtx = wCanv.getContext('2d');
+    if (wCtx) {
+      wCtx.fillStyle = '#22170d';
+      wCtx.fillRect(0, 0, 448, 176);
+      wCtx.strokeStyle = '#d4a64a';
+      wCtx.lineWidth = 4;
+      wCtx.strokeRect(4, 4, 440, 168);
+      wCtx.fillStyle = '#f5d98e';
+      wCtx.font = 'bold 14px "Courier New", monospace';
+      wCtx.fillText('U.S. BUREAU OF MINES · SANDSTONE S–P TABLE (1912)', 14, 28, 420);
+      wCtx.fillStyle = '#e2e8f0';
+      wCtx.font = '13.5px Georgia, serif';
+      wCtx.fillText('• Wave-lag factor  k = 1,900 ft / sec', 16, 58, 416);
+      wCtx.fillText('• Fracture Range   D = 1,900 × (t_S − t_P)', 16, 84, 416);
+      wCtx.fillText('  (On 0.05 s/div micro-grid: 1 div = 0.05 s)', 16, 110, 416);
+      wCtx.fillStyle = '#fde68a';
+      wCtx.font = 'bold 12.5px "Courier New", monospace';
+      wCtx.fillText('GOAL: ISOLATE 380 FT NORTH STEAM-TUNNEL GUILLOTINE', 14, 146, 420);
+    }
+    const wTex = new THREE.CanvasTexture(wCanv);
+    wTex.colorSpace = THREE.SRGBColorSpace;
+    const wavePlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.56, 0.22),
+      new THREE.MeshStandardMaterial({
+        map: wTex,
+        roughness: 0.42,
+        metalness: 0.48,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    wavePlate.position.set(0.36, 0.902, 0.19);
+    wavePlate.rotation.x = -Math.PI * 0.5 + 0.18;
+    g.add(wavePlate);
+
+    // 3. Arched brass tripod & gimbaled micro-gravity plumb-bob on the rear-right half of the pier
     const archH = 0.76;
     for (let k = 0; k < 3; k++) {
       const ang = (k / 3) * Math.PI * 2;
       const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.020, archH, 8), this.mats.brass);
-      strut.position.set(0.36 + Math.cos(ang) * 0.14, 0.88 + archH * 0.48, Math.sin(ang) * 0.14);
+      strut.position.set(0.38 + Math.cos(ang) * 0.14, 0.88 + archH * 0.48, -0.14 + Math.sin(ang) * 0.14);
       strut.rotation.z = Math.cos(ang) * 0.18;
       strut.rotation.x = -Math.sin(ang) * 0.18;
       g.add(strut);
     }
     const ringOuter = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.014, 8, 22), this.mats.copper);
-    ringOuter.position.set(0.36, 1.32, 0);
+    ringOuter.position.set(0.38, 1.32, -0.14);
     g.add(ringOuter);
 
     const bobPivot = new THREE.Group();
-    bobPivot.position.set(0.36, 1.62, 0);
+    bobPivot.position.set(0.38, 1.62, -0.14);
     const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.44, 6), this.mats.brass);
     wire.position.y = -0.22;
     const bob = new THREE.Mesh(this.setpieces.bobLatheGeo, this.mats.brass);
@@ -10592,43 +10764,287 @@ export class SteampunkPropSystem {
     bobPivot.add(wire, bob);
     g.add(bobPivot);
 
-    // Protective glass vitrine hood over the seismograph deck
-    const glassHood = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.86, 0.78), this.mats.glassTube);
-    glassHood.position.set(0, 1.31, 0);
+    // Protective glass vitrine hood over the rear drum & plumb-bob (leaving front apron plate & controls accessible)
+    const glassHood = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.84, 0.54), this.mats.glassTube);
+    glassHood.position.set(0, 1.30, -0.12);
     g.add(glassHood);
 
-    let speedBoost = 1.0;
-    let readIdx = 0;
+    const seismoLight = new THREE.PointLight('#ffc078', 0.30, 7.5);
+    seismoLight.position.set(0, 1.92, 0.26);
+    g.add(seismoLight);
+
+    const seismoGuillotineLetter = {
+      id: 'seismo_c1_guillotine_recoil_record',
+      from: 'Wiechert Foundation Seismograph Pier C-1 (-17.6 m Sub-Basement)',
+      to: 'Departure Day Structural Separation Archive',
+      date: 'T = 0 + 0.00 s → T = 0 + 9.60 s (Deconvolved 380 ft North Conduit)',
+      subject: 'DECONVOLVED T=0 GUILLOTINE STRIP — Twin Lift-Off Recoil at 380 Feet North',
+      salutation: 'High-Speed 0.05 s/div Bedrock Shear Reconstruction (CH-N · 380 ft Gate):',
+      body: [
+        '1. PRIMARY GUILLOTINE SHEAR (T = 0.00 s, RANGE 380 FT): Compressional P-wave (1.0 div) and transverse S-wave (5.0 div, Δt = 0.20 s) isolate the exact point beneath Frew & Scaife where the 12-inch cast-iron steam mains to the Hamerschlag Hall boiler house parted cleanly.',
+        '2. UNEXPECTED SECOND RECOIL (T + 4.80 s): Four-point-eight seconds after Baker–Porter’s own sandstone footings lifted clear, the severed north bedrock stump transmitted a second upward unloading rebound (0.31 × Baker–Porter’s mass impulse) before planetary contact dropped to 0.0000 mm/s.',
+        '3. MARGIN PENCIL NOTE (CUSTODIAN ENGINEER R. HORNBOSTEL): “We were told only Baker–Porter was winched out of Oakland ravine that night. Why does the north geophone show a second heavy masonry anchor lifting off the Hamerschlag cliff four seconds behind us?”',
+      ],
+      signoff: '— END OF PIER C-1 DECONVOLUTION STRIP (1.000 g TRIM / 0.0000 mm/s CRUST) —',
+      postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] on the Pier C-1 Seismograph.',
+      sourceTitle: 'Deconvolved from the Sub-Basement C-1 Separation Seismograph at the 380 ft North Steam-Tunnel range gate.',
+    };
+
+    let prevBedrockVis = false;
     animators.push((t, dt) => {
-      speedBoost = Math.max(1.0, speedBoost - dt * 1.8);
-      drum.rotation.x += dt * 0.35 * speedBoost;
+      sState.speedBoost = Math.max(1.0, sState.speedBoost - dt * 1.8);
+      const fx = sState.gameRef?.collab?.getWorldEffect('seismo_c1_bedrock');
+      const fxStr = fx?.active ? fx.strength : 0;
+      const isBedrock = fxStr > 0.02;
+      if (isBedrock !== prevBedrockVis) {
+        prevBedrockVis = isBedrock;
+        if (!isBedrock && sState.solved) {
+          sState.solved = false;
+        }
+        drawSeismoChart();
+      }
+
+      const scaleMul = SCALES[sState.scaleIdx].micro ? 1.55 : 0.42;
+      drum.rotation.x += dt * scaleMul * sState.speedBoost;
       ringOuter.rotation.y = t * 0.45;
-      ringOuter.rotation.x = 0.22 * Math.sin(t * 0.7);
-      bobPivot.rotation.z = 0.065 * Math.sin(t * 1.15);
-      bobPivot.rotation.x = 0.055 * Math.cos(t * 0.92);
-      stylusPivot.rotation.y = 0.05 * Math.sin(t * 7.5 * speedBoost);
+      ringOuter.rotation.x = 0.22 * Math.sin(t * 0.7) * (1 - 0.65 * fxStr);
+      bobPivot.rotation.z = 0.065 * Math.sin(t * 1.15) * (1 - 0.70 * fxStr);
+      bobPivot.rotation.x = 0.055 * Math.cos(t * 0.92) * (1 - 0.70 * fxStr);
+      stylusPivot.rotation.y = 0.05 * Math.sin(t * 7.5 * sState.speedBoost);
+
+      const goalKnob = (sState.pierIdx - 1) * 0.65;
+      rotaryKnob.rotation.y += (goalKnob - rotaryKnob.rotation.y) * Math.min(1, dt * 10.0);
+      const goalGateX = 0.225 + (sState.gateIdx / 3) * 0.27;
+      gateSlider.position.x += (goalGateX - gateSlider.position.x) * Math.min(1, dt * 10.0);
+      seismoLight.intensity = 0.28 + fxStr * 1.45;
     });
 
-    const entries = [
-      'SEPARATION SEISMOGRAPH (SUB-BASEMENT C-1) — Installed directly on the deepest foundation pier (-17.6 m) to monitor hull stress when the orbital tug lifted Baker–Porter out of Oakland.',
-      'RED-INK TRACE AT T=0 — A violent 4.8-second shear spike marks the instant the Schenley Park sandstone footings parted and the Hamerschlag steam tunnel was guillotined clean.',
-      'CURRENT READING — Vertical acceleration: 1.000 g artificial station trim; lateral bedrock microseism: 0.0000 mm/s (no planetary crust attached).',
-    ];
+    const recordMicroInspection = () => {
+      if (SCALES[sState.scaleIdx].micro) {
+        sState.inspectedMicro[sState.pierIdx] = true;
+      }
+      const cnt = sState.inspectedMicro.filter(Boolean).length;
+      if (!sState.solved) {
+        sState.testedProgress = 0.18 + cnt * 0.12;
+      }
+    };
+
+    const describeRawPier = () => {
+      const pier = PIERS[sState.pierIdx];
+      if (!SCALES[sState.scaleIdx].micro) {
+        return pier.pDiv === null
+          ? '1.00 s/div coarse trace: smooth continuous 0.25 Hz sway.'
+          : '1.00 s/div coarse trace: P and S arrivals compressed into one spike (switch [2] to MICRO 0.05 s/div to resolve grid divisions).';
+      }
+      if (pier.pDiv === null) {
+        return '0.05 s/div micro-grid: smooth low-frequency sway; no impulsive P or S onset markers.';
+      }
+      return `0.05 s/div micro-grid: P-onset at ${pier.pDiv.toFixed(1)} div, S-onset at ${pier.sDiv.toFixed(1)} div.`;
+    };
+
+    const cyclePier = (sound, game) => {
+      sState.gameRef = game || sState.gameRef;
+      sState.pierIdx = (sState.pierIdx + 1) % PIERS.length;
+      sState.solved = false;
+      sState.speedBoost = 2.6;
+      recordMicroInspection();
+      const pier = PIERS[sState.pierIdx];
+      sState.verdict = SCALES[sState.scaleIdx].micro
+        ? (pier.pDiv === null ? `${pier.short}: NO IMPULSIVE P/S ARRIVAL` : `${pier.short}: P @ ${pier.pDiv.toFixed(1)} div, S @ ${pier.sDiv.toFixed(1)} div`)
+        : `${pier.short} (COARSE 1.00s/div — ZOOM [2] TO MEASURE)`;
+      sState.verdictCol = '#78350f';
+      drawSeismoChart();
+      sound?.playClockTick?.();
+      return `GEOPHONE CHANNEL [1]: ${pier.short} — ${describeRawPier()}`;
+    };
+
+    const toggleDrumScale = (sound, game) => {
+      sState.gameRef = game || sState.gameRef;
+      sState.scaleIdx = (sState.scaleIdx + 1) % SCALES.length;
+      sState.solved = false;
+      sState.speedBoost = 3.2;
+      recordMicroInspection();
+      const pier = PIERS[sState.pierIdx];
+      sState.verdict = SCALES[sState.scaleIdx].micro
+        ? (pier.pDiv === null ? `${pier.short}: NO IMPULSIVE P/S ARRIVAL` : `${pier.short}: P @ ${pier.pDiv.toFixed(1)} div, S @ ${pier.sDiv.toFixed(1)} div`)
+        : `${pier.short}: COARSE 1.00s/div OVERVIEW`;
+      sState.verdictCol = '#78350f';
+      drawSeismoChart();
+      sound?.playClockTick?.();
+      return `DRUM TIMEBASE [2]: ${SCALES[sState.scaleIdx].short} — ${describeRawPier()}`;
+    };
+
+    const cycleRangeGate = (sound, game) => {
+      sState.gameRef = game || sState.gameRef;
+      sState.gateIdx = (sState.gateIdx + 1) % GATES.length;
+      sState.solved = false;
+      sState.verdict = `RANGE GATE SET TO ${GATES[sState.gateIdx]} FT (PRESS [4] TO TEST)`;
+      sState.verdictCol = '#78350f';
+      drawSeismoChart();
+      sound?.playClockTick?.();
+      return `VERNIER RANGE GATE [3]: ${GATES[sState.gateIdx]} ft armed on front caliper. Press [4] Reconstruct Fracture to test against the selected pier waveform.`;
+    };
+
+    const lockSeismoDeconv = (sound, game) => {
+      sState.gameRef = game || sState.gameRef;
+      sState.speedBoost = 4.2;
+      sound?.playLeverClunk?.();
+      sound?.playClockTick?.();
+
+      const pier = PIERS[sState.pierIdx];
+      const gateFt = GATES[sState.gateIdx];
+
+      if (pier.pDiv === null) {
+        sState.testedProgress = 0.30;
+        sState.verdict = 'WEST PIER: CONTINUOUS TRIM ROLL ONLY (NO FRACTURE)';
+        sState.verdictCol = '#b91c1c';
+        drawSeismoChart();
+        return 'NO BRITTLE FRACTURE ON WEST PIER — Porter West Buttress carries only smooth 0.25 Hz orbital trim sway with no P or S shear arrivals. Switch [1] to another pier face!';
+      }
+
+      if (!sState.inspectedMicro[sState.pierIdx]) {
+        sState.testedProgress = 0.42;
+        sState.verdict = 'COARSE SCALE SMEAR: INSPECT MICRO 0.05s/div [2] FIRST!';
+        sState.verdictCol = '#b45309';
+        drawSeismoChart();
+        return `TIMEBASE TOO COARSE ON ${pier.short} — Switch [2] Drum Scale to MICRO (0.05 s/div) on this channel so you can measure the P and S onset grid divisions before locking deconvolution!`;
+      }
+
+      const trueFt = Math.round((pier.sDiv - pier.pDiv) * 0.05 * 1900);
+      if (gateFt !== trueFt) {
+        sState.testedProgress = 0.56;
+        sState.verdict = `DISPERSION SMEAR: ${gateFt} FT != k*(t_S - t_P) ON ${pier.id}`;
+        sState.verdictCol = '#b91c1c';
+        drawSeismoChart();
+        return `DISPERSION MISMATCH (${gateFt} FT GATE ON ${pier.short}) — On the 0.05 s/div micro-grid, P is at ${pier.pDiv.toFixed(1)} div and S is at ${pier.sDiv.toFixed(1)} div; compute D = 1,900 ft/s × (t_S − t_P) from the Bureau of Mines brass table!`;
+      }
+
+      if (pier.id === 'SOUTH') {
+        sState.testedProgress = 0.76;
+        sState.verdict = '95 FT SCHENLEY WALL RESOLVED — TARGET IS 380 FT TUNNEL!';
+        sState.verdictCol = '#b45309';
+        drawSeismoChart();
+        return 'LOCAL FOOTING SNAP RESOLVED (95 FT · SCHENLEY RETAINING WALL) — Clean 1.0-div (0.05 s) deconvolution of the south sandstone retaining wall! Valid local fracture, but the Sub-Basement target is the 380 ft North Steam-Tunnel Guillotine.';
+      }
+
+      // Solved! NORTH TUNNEL + MICRO inspected + 380 FT Gate
+      sState.solved = true;
+      sState.testedProgress = 1.0;
+      sState.verdict = '★ 380 FT TUNNEL GUILLOTINE DECONVOLVED!';
+      sState.verdictCol = '#15803d';
+      const newlyUnlocked = Boolean(game?.recordDiscovery?.('seismo_c1_guillotine_trace'));
+      drawSeismoChart();
+      sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(2);
+      if (game?.collab) {
+        const who = game.travelerName ? ` (${game.travelerName})` : '';
+        game.collab.triggerWorldEffect('seismo_c1_bedrock', {
+          preset: 'bedrock_copper',
+          level: 0.94,
+          durSec: 420,
+          mode: 0,
+          floor: 'C',
+          room: 'C1',
+          label: 'Pier C-1 Bedrock Deconvolution (380 ft)',
+          toast: `Separation Seismograph in C-1${who} deconvolved the 380 ft T=0 shear trace — warm copper-sandstone stillness settles over the hull…`,
+          by: game.travelerName || '',
+        });
+      }
+      return `SEPARATION SEISMOGRAPH (CH-N · Δt = 0.20 s · 380 FT GUILLOTINE LOCKED) — Deconvolving the Frew & Scaife steam-main shear settles all 8 decks into warm burnished-copper stillness for 7 minutes AND${newlyUnlocked ? ' newly' : ''} unlocks the T=0 Second-Recoil Strip [5]!`;
+    };
+
+    const openSeismoStrip = (sound, game) => {
+      sState.gameRef = game || sState.gameRef;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      if (!isSeismoUnlocked(game)) {
+        return 'T=0 Deconvolved Shear Strip is still smeared — measure P and S grid divisions on [2] MICRO (0.05 s/div), match D = 1,900 × (t_S − t_P) to the 380 ft steam-tunnel guillotine [3], and press [4]!';
+      }
+      if (game?.inspectState?.active) game.closeObjectInspect?.();
+      game?.openLetterModal?.(seismoGuillotineLetter);
+      return 'Opened Pier C-1 Deconvolved T=0 Guillotine & Recoil Strip.';
+    };
+
+    const inspectSeismoIntro = (sound, game) => {
+      sState.gameRef = game || sState.gameRef;
+      sState.speedBoost = 2.5;
+      sound?.playClockTick?.();
+      return 'SEPARATION SEISMOGRAPH (PIER C-1 · −17.6 M) — Consult the 1912 Bureau of Mines S–P wave-speed plate on the front deck: inspect each pier [1] at MICRO 0.05 s/div [2], set [3] Range Gate to the 380 ft steam-tunnel guillotine, and press [4]!';
+    };
 
     interactables.push({
       x,
-      y: y + 1.25,
+      y: y + 1.15,
       z,
       radius: 2.6,
       inspectObj: g,
       label: 'Advance Separation Seismograph Drum',
-      action: (sound) => {
-        speedBoost = 4.5;
-        sound.playClockTick();
-        const msg = entries[readIdx % entries.length];
-        readIdx++;
-        return msg;
+      customInspect: {
+        kicker: 'S–P WAVE DECONVOLUTION MINIGAME · SUB-BASEMENT C-1',
+        title: 'Wiechert Orbital Separation Seismograph (−17.6 m Pier)',
+        fyOffset: 1.04,
+        pitch: -0.26,
+        dist: 1.06,
+        operateLabel: 'Reconstruct Fracture [Space]',
       },
+      minigame: {
+        id: 'seismo_c1',
+        fxId: 'seismo_c1_bedrock',
+        getControls: (game) => {
+          sState.gameRef = game || sState.gameRef;
+          const fx = game?.collab?.getWorldEffect('seismo_c1_bedrock');
+          const myStrip = isSeismoUnlocked(game);
+          const verifiedNow = (fx?.active && myStrip) || sState.solved;
+          let status = `${PIERS[sState.pierIdx].short} · ${SCALES[sState.scaleIdx].short} · GATE ${GATES[sState.gateIdx]} FT`;
+          if (fx?.active && myStrip) {
+            status = `380 FT GUILLOTINE LOCKED (${fx.remainSec}s) · Copper stillness active & T=0 Recoil Strip unlocked [5]`;
+          } else if (fx?.active && !myStrip) {
+            status = `SHARED COPPER STILLNESS (${fx.remainSec}s) · Your T=0 Strip Still Unresolved — Measure 0.05s/div Lag & Press [4]!`;
+          } else {
+            status += ` · ${sState.verdict}`;
+          }
+          return {
+            status,
+            meter: {
+              value: verifiedNow ? 1.0 : sState.testedProgress,
+              zoneMin: 0.90,
+              zoneMax: 1.00,
+              color: verifiedNow
+                ? 'linear-gradient(90deg, #f59e0b, #4ade80)'
+                : 'linear-gradient(90deg, #b45309, #fbbf24)',
+              label: `${PIERS[sState.pierIdx].id} · ${GATES[sState.gateIdx]}ft`,
+            },
+            buttons: [
+              {
+                key: '1',
+                label: `Pier: ${PIERS[sState.pierIdx].short}`,
+                onClick: cyclePier,
+              },
+              {
+                key: '2',
+                label: `Scale: ${SCALES[sState.scaleIdx].short}`,
+                onClick: toggleDrumScale,
+              },
+              {
+                key: '3',
+                label: `Gate: ${GATES[sState.gateIdx]} ft`,
+                onClick: cycleRangeGate,
+              },
+              {
+                key: '4',
+                label: 'Reconstruct Fracture',
+                active: !sState.solved,
+                onClick: lockSeismoDeconv,
+              },
+              {
+                key: '5',
+                label: myStrip ? '★ Read T=0 Recoil Strip' : 'T=0 Recoil Strip (Locked)',
+                active: myStrip,
+                onClick: openSeismoStrip,
+              },
+            ],
+          };
+        },
+      },
+      action: (sound, game) => (game?.inspectState?.active ? lockSeismoDeconv(sound, game) : inspectSeismoIntro(sound, game)),
     });
 
     group.add(g);
@@ -10772,6 +11188,195 @@ export class SteampunkPropSystem {
     stool.rotation.y = -0.35;
     g.add(stool);
 
+    // 3. 1904 Allegheny Camera-Lucida Ocular Projection Disc mounted beside the pier (+Z visible in Close-Up!)
+    // Visually displays the live telescopic field for all 5 targets—including the dark vs. grazed L4 silhouette & static 13-bead reply!
+    const ocStand = new THREE.Group();
+    ocStand.position.set(0.50, 1.18, 0.30);
+    ocStand.rotation.y = -0.16;
+    const ocArm = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.44, 10), this.mats.brass);
+    ocArm.rotation.z = Math.PI * 0.5;
+    ocArm.position.set(-0.24, 0, -0.08);
+    const ocBezel = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 10, 36), this.mats.brass);
+    ocStand.add(ocArm, ocBezel);
+
+    const fCanv = document.createElement('canvas');
+    fCanv.width = 384;
+    fCanv.height = 384;
+    const fTex = new THREE.CanvasTexture(fCanv);
+    fTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawBrashearField = (idx, allRelays) => {
+      const fCtx = fCanv.getContext('2d');
+      if (!fCtx) return;
+      fCtx.fillStyle = '#050b14';
+      fCtx.fillRect(0, 0, 384, 384);
+
+      // Subtle background starfield
+      fCtx.fillStyle = '#cbd5e1';
+      for (const [sx, sy, sr] of [[68, 94, 1.5], [308, 104, 1.7], [84, 276, 1.4], [298, 268, 1.8], [140, 74, 1.3], [254, 134, 1.6]]) {
+        fCtx.beginPath(); fCtx.arc(sx, sy, sr, 0, Math.PI * 2); fCtx.fill();
+      }
+
+      if (idx === 0) {
+        // Target 1: Saturn & A-ring Encke gap
+        fCtx.save();
+        fCtx.translate(192, 192);
+        fCtx.rotate(-0.26);
+        fCtx.strokeStyle = '#fde68a';
+        fCtx.lineWidth = 10;
+        fCtx.beginPath(); fCtx.ellipse(0, 0, 110, 32, 0, 0, Math.PI * 2); fCtx.stroke();
+        fCtx.strokeStyle = '#050b14';
+        fCtx.lineWidth = 2.4;
+        fCtx.beginPath(); fCtx.ellipse(0, 0, 104, 30, 0, 0, Math.PI * 2); fCtx.stroke();
+        fCtx.fillStyle = '#ebd08e';
+        fCtx.beginPath(); fCtx.arc(0, 0, 42, 0, Math.PI * 2); fCtx.fill();
+        fCtx.restore();
+      } else if (idx === 1) {
+        // Target 2: Miami Gaiasphere + twin solar mirror sails
+        fCtx.fillStyle = '#34d399';
+        fCtx.beginPath(); fCtx.arc(192, 192, 8, 0, Math.PI * 2); fCtx.fill();
+        fCtx.fillStyle = '#fde68a';
+        for (const dx of [-34, 34]) {
+          fCtx.beginPath();
+          fCtx.moveTo(192 + dx, 174); fCtx.lineTo(202 + dx, 192);
+          fCtx.lineTo(192 + dx, 210); fCtx.lineTo(182 + dx, 192);
+          fCtx.closePath(); fCtx.fill();
+        }
+      } else if (idx === 2) {
+        // Target 3: Retrograde Sol & pale-cyan Earth-Moon double star
+        fCtx.fillStyle = '#fde047';
+        fCtx.beginPath(); fCtx.arc(128, 186, 11, 0, Math.PI * 2); fCtx.fill();
+        fCtx.fillStyle = '#67e8f9';
+        fCtx.beginPath(); fCtx.arc(248, 192, 4.5, 0, Math.PI * 2); fCtx.fill();
+        fCtx.fillStyle = '#e2e8f0';
+        fCtx.beginPath(); fCtx.arc(263, 185, 2.4, 0, Math.PI * 2); fCtx.fill();
+      } else if (idx === 3) {
+        // Target 4: Tumbling brick chimney fragment 42 km astern
+        fCtx.save();
+        fCtx.translate(192, 196);
+        fCtx.rotate(0.38);
+        fCtx.fillStyle = '#7c2d12';
+        fCtx.strokeStyle = '#d6a85a';
+        fCtx.lineWidth = 2;
+        fCtx.fillRect(-26, -48, 52, 96);
+        fCtx.strokeRect(-26, -48, 52, 96);
+        fCtx.restore();
+      } else {
+        // Target 5: SATURN L4 (λ + 60.00°) — Dark occulting silhouette vs. 4-relay grazed brick-and-copper cupola!
+        fCtx.fillStyle = '#94a3b8';
+        fCtx.font = 'bold 11px "Courier New", monospace';
+        fCtx.fillText('HELENE', 262, 128, 64);
+
+        if (allRelays) {
+          // Grazing golden-cyan standing-wave beam from left (Suite 219 -> BH 161D -> L4)
+          const ray = fCtx.createLinearGradient(24, 192, 248, 192);
+          ray.addColorStop(0, 'rgba(103, 232, 249, 0.30)');
+          ray.addColorStop(1, 'rgba(253, 230, 138, 0.04)');
+          fCtx.fillStyle = ray;
+          fCtx.beginPath();
+          fCtx.moveTo(20, 132); fCtx.lineTo(246, 152);
+          fCtx.lineTo(246, 256); fCtx.lineTo(20, 266);
+          fCtx.closePath(); fCtx.fill();
+        }
+
+        // Octagonal drum + cupola silhouette at center (192, 206)
+        fCtx.beginPath();
+        fCtx.moveTo(150, 256);
+        fCtx.lineTo(150, 192);
+        fCtx.lineTo(166, 168);
+        fCtx.lineTo(178, 142);
+        fCtx.lineTo(206, 142);
+        fCtx.lineTo(218, 168);
+        fCtx.lineTo(234, 192);
+        fCtx.lineTo(234, 256);
+        fCtx.closePath();
+
+        if (!allRelays) {
+          // Unaligned (< 4 relays): Pitch-black zero-albedo star-occulting cutout + static 2-3-5-7-11 dots
+          fCtx.fillStyle = '#020409';
+          fCtx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+          fCtx.lineWidth = 1.6;
+          fCtx.fill();
+          fCtx.stroke();
+          fCtx.fillStyle = '#fbbf24';
+          fCtx.font = 'bold 12px "Courier New", monospace';
+          fCtx.textAlign = 'center';
+          fCtx.fillText('••  •••  •••••  •••••••  •••••••••••', 192, 126, 286);
+        } else {
+          // Aligned (4/4 relays): Grazed warm red-brick octagonal drum, arched corbel courses & verdigris copper cupola louvers!
+          fCtx.fillStyle = '#6b291a';
+          fCtx.strokeStyle = '#7bf2ff';
+          fCtx.lineWidth = 2.2;
+          fCtx.fill();
+          fCtx.stroke();
+          // Verdigris copper cupola upper stage & louver slits
+          fCtx.fillStyle = '#2d6a5b';
+          fCtx.fillRect(172, 146, 40, 24);
+          // Three arched brick corbel bays across the octagonal drum
+          fCtx.fillStyle = '#2a110b';
+          for (const ax of [164, 186, 208]) {
+            fCtx.fillRect(ax, 198, 12, 36);
+          }
+          // Static 13-bead lantern reply above cupola (grouped 5-5-3 with hairspaces so 13 is effortlessly readable!)
+          fCtx.fillStyle = '#fef08a';
+          fCtx.font = 'bold 13px "Courier New", monospace';
+          fCtx.textAlign = 'center';
+          fCtx.fillText('REPLY (13):  ••••• · ••••• · •••', 192, 118, 286);
+        }
+      }
+
+      // Outer brass micrometer reticle ring & header/footer captions
+      fCtx.strokeStyle = '#d4a64a';
+      fCtx.lineWidth = 6;
+      fCtx.beginPath(); fCtx.arc(192, 192, 180, 0, Math.PI * 2); fCtx.stroke();
+      fCtx.strokeStyle = 'rgba(125, 211, 252, 0.28)';
+      fCtx.lineWidth = 1;
+      fCtx.beginPath();
+      fCtx.moveTo(28, 192); fCtx.lineTo(136, 192);
+      fCtx.moveTo(248, 192); fCtx.lineTo(356, 192);
+      fCtx.stroke();
+
+      const titles = [
+        'TARGET 1 · ENCKE GAP',
+        'TARGET 2 · MIAMI GAIASPHERE',
+        'TARGET 3 · SOL & TERRA-LUNA',
+        'TARGET 4 · 42 KM ASTERN',
+        allRelays ? 'TARGET 5 · L4 GRAZED MASONRY' : 'TARGET 5 · L4 DARK SILHOUETTE',
+      ];
+      fCtx.textAlign = 'center';
+      fCtx.fillStyle = '#fde68a';
+      fCtx.font = 'bold 13px "Courier New", monospace';
+      fCtx.fillText(titles[idx] || titles[0], 192, 58, 256);
+      fCtx.fillStyle = '#93c5fd';
+      fCtx.font = '11.5px "Courier New", monospace';
+      fCtx.fillText(
+        idx === 4
+          ? (allRelays ? 'BRICK DRUM & COPPER LOUVERS · 4/4 RAY' : 'ZERO ALBEDO · RIM: 2 · 3 · 5 · 7 · 11')
+          : 'BRASHEAR 9-IN DOUBLET · OCULAR PLATE',
+        192,
+        334,
+        268
+      );
+      fCtx.textAlign = 'left';
+      fTex.needsUpdate = true;
+    };
+    drawBrashearField(0, false);
+
+    const ocDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.18, 36),
+      new THREE.MeshStandardMaterial({
+        map: fTex,
+        emissive: '#ffffff',
+        emissiveMap: fTex,
+        emissiveIntensity: 0.56,
+        roughness: 0.30,
+        side: THREE.DoubleSide,
+      })
+    );
+    ocDisc.position.z = 0.008;
+    ocStand.add(ocDisc);
+    g.add(ocStand);
+
     const targets = [
       {
         yaw: -0.62,
@@ -10804,6 +11409,8 @@ export class SteampunkPropSystem {
     let targetIdx = 0;
     let curYaw = targets[0].yaw;
     let curPitch = targets[0].pitch;
+    let prevFieldTarget = 0;
+    let prevFieldRelays = false;
 
     animators.push((t, dt) => {
       govSpin.rotation.y = t * 5.2;
@@ -10815,6 +11422,11 @@ export class SteampunkPropSystem {
 
       const activeSet = this.setpieces?.activeRelayIds;
       const allRelays = RELAY_IDS.every((id) => Boolean(activeSet?.has?.(id)));
+      if (prevFieldTarget !== targetIdx || prevFieldRelays !== allRelays) {
+        prevFieldTarget = targetIdx;
+        prevFieldRelays = allRelays;
+        drawBrashearField(targetIdx % targets.length, allRelays);
+      }
       if (goal.isL4 && allRelays) {
         crownLensMat.emissive = crownLensMat.emissive || new THREE.Color('#000000');
         crownLensMat.emissive.set('#67e8f9');
@@ -10826,7 +11438,7 @@ export class SteampunkPropSystem {
 
     interactables.push({
       x,
-      y: y + 1.45,
+      y: y + 1.32,
       z,
       radius: 2.8,
       inspectObj: g,
@@ -10836,19 +11448,22 @@ export class SteampunkPropSystem {
         sound.playLeverClunk();
         sound.playClockTick();
         const cur = targets[targetIdx];
-        if (!cur.isL4) return cur.msg;
-
         const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
         let lockedCount = 0;
         for (const id of RELAY_IDS) {
           if (activeSet?.has?.(id)) lockedCount++;
         }
+        drawBrashearField(targetIdx, lockedCount === 4);
+        prevFieldTarget = targetIdx;
+        prevFieldRelays = lockedCount === 4;
+        if (!cur.isL4) return cur.msg;
+
         if (lockedCount < 4) {
-          return `TARGET 5 (SATURN L4 TROJAN POINT · λ + 60.00° · DARK OCCULTATION) — Two degrees ahead of Helene, three 14th-magnitude background stars cut out behind an unlit 18-arcsec octagonal profile (0.00 m/s relative drift). Near its upper rim, a tiny shutter blinks ••  •••  •••••  •••••••  ••••••••••• into the dark; without Suite 219’s collimated standing-wave ray (${lockedCount}/4 departmental relays active), its shadowed masonry remains unresolved.`;
+          return `TARGET 5 (SATURN L4 TROJAN POINT · λ + 60.00° · DARK OCCULTATION) — On the ocular projection disc, three 14th-magnitude background stars cut out behind an unlit 18-arcsec octagonal profile with static grouped rim beads (••  •••  •••••  •••••••  •••••••••••). Without Suite 219’s collimated standing-wave ray (${lockedCount}/4 departmental relays active), its shadowed surface remains dark.`;
         }
         const fresh = Boolean(game?.recordDiscovery?.('brashear_434_l4_silhouette'));
         sound?.playDiscoveryMotif?.();
-        return `TARGET 5 (SATURN L4 · λ + 60.00° · GRAZED BY SUITE 219 RAY)${fresh ? ' [Discovery Logged]' : ''} — Baker–Porter’s own eastward standing-wave ray grazes the dark L4 silhouette! Outlined in faint cyan-gold relief is an unlit octagonal brick-and-copper cupola drum—matching Hornbostel’s 1912 Hamerschlag machinery tower sheared off at T=0—holding motionless Trojan station while its upper lantern shutter answers 2 · 3 · 5 · 7 · 11 with thirteen pulses (•••••••••••••).`;
+        return `TARGET 5 (SATURN L4 · λ + 60.00° · GRAZED BY SUITE 219 RAY)${fresh ? ' [Discovery Logged]' : ''} — On the ocular projection disc, Baker–Porter’s eastward standing-wave ray grazes the L4 silhouette, revealing three arched red-brick corbel bays beneath a verdigris copper louvered cupola (matching Hornbostel’s 1912 Hamerschlag machinery tower) and a static thirteen-bead lantern group above the louvers (••••• · ••••• · ••• = 13).`;
       },
     });
 
@@ -11008,7 +11623,7 @@ export class SteampunkPropSystem {
         ctx.fillStyle = '#fde68a';
         ctx.font = 'bold 11px "Courier New", monospace';
         ctx.fillText(
-          side === 0 ? '3 BKG STARS VISIBLE IN L4' : '3 STARS OCCULTED · 0 DRIFT',
+          side === 0 ? '3 BKG STARS VISIBLE IN L4' : '3 STARS OCCULTED IN L4',
           ox + 16,
           273,
           208
@@ -11070,8 +11685,8 @@ export class SteampunkPropSystem {
       eCtx.font = '13px Georgia, serif';
       eCtx.fillText('Sector: Saturn L4 (+60.00°)', 14, 58, 228);
       eCtx.fillText('Exp. 03:35 · J. Keeler-IV', 14, 84, 228);
-      eCtx.fillText('“Three m14 stars occulted;', 14, 118, 228);
-      eCtx.fillText('range rate = 0.00 m/s.”', 14, 142, 228);
+      eCtx.fillText('“Plates: 3 m14 stars gone.', 14, 118, 228);
+      eCtx.fillText('Ledger #9: 0.00 m/s drift.”', 14, 142, 228);
       eCtx.fillStyle = '#7c2d12';
       eCtx.font = 'bold 11.5px "Courier New", monospace';
       eCtx.fillText('TARGET 5 SET ON REFRACTOR', 14, 172, 228);
@@ -11105,9 +11720,9 @@ export class SteampunkPropSystem {
       subject: 'SATURN L4 OCCULTATION PAIR — Zero-Albedo Silhouette at λ + 60.00°',
       salutation: 'Handwritten Jacket Notes on Backlit Glass Negatives 434-A & 434-B:',
       body: [
-        '1. STAR OCCULTATION AT L4: Comparing Orbit 41,190 (Plate 434-A) against tonight’s 03:35 exposure (Plate 434-B), three 14th-magnitude background stars two degrees ahead of Helene are cleanly cut off by an unlit octagonal silhouette (18 arc-seconds tall, zero solar reflection, zero thermal plume).',
-        '2. STATIONKEEPING, NOT INTERCEPT: Downstairs wardens heard 1420.405 MHz lock along that bearing and sounded evacuation—yet across eighteen consecutive orbits on the micrometer screw, its range rate relative to Baker–Porter is 0.00 m/s. Whatever sits in that Trojan shadow is holding exact co-orbital station and blinking grouped shutter pulses (2 · 3 · 5 · 7 · 11) from its upper cupola.',
-        '3. SETTING-CIRCLE NOTE: I left Target 5 (λ + 60.00°) clamped on the 9-inch Brashear Equatorial Refractor three paces west. Against dark sky alone the flint-crown doublet sees only the black star-cutout; it would take Suite 219’s collimated four-relay standing-wave ray to graze that masonry and show what structure is actually parked out there.',
+        '1. DIRECTLY VISIBLE ON PLATES 434-A & 434-B: Comparing Orbit 41,190 (Plate 434-A) against tonight’s 03:35 exposure (Plate 434-B) establishes one fact directly: three 14th-magnitude background stars two degrees ahead of Helene are newly cut off by an unlit octagonal silhouette with grouped upper-rim exposure marks (2 · 3 · 5 · 7 · 11).',
+        '2. SEPARATE MICROMETER LEDGER CLAIM (18 TRANSITS): Downstairs wardens treated 1420.405 MHz lock from that bearing as an incoming intercept. However, in my separate filar-micrometer transit ledger (Book #9, Orbits 41,191–41,208), the occulting edge’s angular drift relative to Baker–Porter measured 0.00 arcsec/orbit—indicating co-orbital Trojan stationkeeping if my transit timings hold.',
+        '3. SETTING-CIRCLE NOTE: I left Target 5 (λ + 60.00°) clamped on the 9-inch Brashear Equatorial Refractor and its ocular projection disc three paces west. Against dark sky alone the doublet projects only the black star-cutout; it would take Suite 219’s collimated four-relay standing-wave ray to graze that surface and project what structure is parked there.',
       ],
       signoff: '— J. KEELER-IV, ATTIC PAVILION 434 (03:41, CLEARED FOR EAST TUG #3) —',
       postscript: 'Permanently logged in your personal investigation record.',
