@@ -13214,20 +13214,20 @@ export class SteampunkPropSystem {
 
     const wakeUpLetter = {
       id: 'evacuation_warden_wakeup_161d',
-      from: 'Chief Warden H. V. Hornbostel-IX (Dietrich Evacuation Watch)',
-      to: 'Sleeping Graduate Fellow, Dietrich Graduate Lounge (BH 161D)',
-      date: 'Orbit 41,208 · Final Launch Bell + 00h 14m',
-      subject: 'DO NOT PANIC — Last Transport to Miami Gaiasphere Has Cleared Dock',
-      salutation: 'Fellow Traveler,',
+      from: 'Office of the Chief Warden & Dean’s Watch (Dietrich Habitat)',
+      to: 'All Department Chairs & Floor Wardens — Suite 161 Distribution Copy',
+      date: 'Orbit 41,208 · T − 00h 14m to Umbilical Severance',
+      subject: 'DIRECTIVE 219-OMEGA — MANUAL SHUTDOWN ABORTED · ABANDON IN PLACE',
+      salutation: 'IMMEDIATE EVACUATION ORDER:',
       body: [
-        'We shook your shoulder twice in the 161D Grad Lounge when the Riemannian prime-harmonic surge tripped the Hull Breakers, and a third time when the Philosophy & Statistics tugs cast off for the Miami Gaiasphere. You pulled the tartan blanket over your ears while Saturn’s ringlight drifted across the seminar table, so I left your coffee hot on the walnut stand and sealed the East Pavilion behind us.',
-        'Step out the east door of the lounge and walk south through the BH 161 Philosophy Suite to reach the Grand East Atrium — the apparatus across all eight decks was left running mid-experiment when the faculty bolted:',
-        '• GRAND EAST ATRIUM & DEAN’S SUITE (Floor 1 · Rooms 176 & 160): Sign the Visitor Logbook on the brass lectern, check live Akdeniz GPU & GitHub revision boards, or coast the downhill swivel chair west past the Bach radio.\n• SUITE 219 CONTAINMENT ROTUNDA (Floor 2 West): The luminous Orb is still resonating inside the sealed 219 rotunda.\n• EVA POD BAY 4 (Floor 3 · Upper Hoistway 380): Pod 4 is fuelled on its umbilical — step onto the lift cab roof or press [G] to fly a 6-DOF spacewalk outside the hull.\n• OTTO STERN, SPERRY GYROSTAT & MONIAC-IX (Rooms B6, B50 & 222D): Each laboratory instrument still responds to live calibration.',
-        'Chalk a note on the Graduate Lounge slate behind your couch (or on the Travelers’ Slate out in the East Foyer) so the next ghost knows you woke up.',
+        'Effective immediately, all manual shutdown checklists across Baker and Porter Halls are CANCELLED. At 03:41 Station Time, the Riemannians’ 21-cm prime-harmonic carrier coupled directly into the Suite 219 Containment Core, driving torsional phase shear down the sloped Baker spine faster than the main breakers can damp. Sending crews back into the sub-decks or upper rotunda to pull damper rods by hand now carries an unacceptable risk of phase-locking the docking collar and dragging the Miami Gaiasphere tugs into the resonance well with us.',
+        'Explosive severance bolts are armed for 04:00 sharp. Every laboratory and stabilization plant is to be abandoned live under current load — DO NOT dispatch technicians to safe, drain, or spin down any of the following:',
+        '• SUITE 219 CONTAINMENT ROTUNDA (Floor 2 West · Room 278): Primary Orb remains unquenched at harmonic lock; corridor shear inside the West Wing exceeds safe manual entry.\n• ATTITUDE & VACUUM SUB-DECKS (Rooms B50 & B6): The Sperry Twin-Gimbal Gyrostat is still spinning at full datum RPM and the Otto Stern molecular-beam manifold remains under high vacuum and live filament current.\n• METALLURGICAL, HYDRAULIC & ATTIC ARRAYS (Rooms 225C, 222D & 446H): The Bessemer vessel was left mid-blow, MONIAC-IX is still circulating live head, and the W3VC plate tank remains keyed to the emergency distress band.\n• UPPER HOISTWAY DOCK (Floor 3 · Shaft 380): Discovery EVA Pod 4 could not be craned aboard Tug #3 in time and has been left fuelled on its magnetic umbilical.',
+        'Suite 161 personnel: leave loose seminar binders where they lie, proceed east out of 161D and south through the double glass doors into the Grand East Atrium (176), strike your name in the Foyer Logbook only if passing the lectern, and board Miami Gaiasphere Tug #3 at once.',
       ],
-      signoff: 'Clear skies & steady gyros,\nH. V. Hornbostel-IX\nDietrich Night-Watch Warden',
-      postscript: 'P.S. Press [G] anytime to consult the Station Directory, pin a compass bearing to any anomaly, or jump straight there.',
-      sourceTitle: 'Left beside your nap couch in the Dietrich Graduate Lounge (Floor 1 · Room 161D).',
+      signoff: 'By order of the Evacuation Watch,\nH. V. Hornbostel-IX, Chief Station Warden',
+      postscript: 'Handwritten in red grease-pencil across bottom margin: “161D CLEARED BY SIGHT FROM DOORGLASS — NOBODY LEFT INSIDE. SEALING EAST PAVILION.”  (Press [G] anytime for the Station Directory & deck telemetry.)',
+      sourceTitle: 'Stamped copy of Directive 219-Omega left beside the coffee mug on the BH 161D Graduate Lounge table.',
     };
 
     interactables.push({
@@ -13236,7 +13236,7 @@ export class SteampunkPropSystem {
       z: sideZ,
       radius: 2.40,
       noInspect: true,
-      label: 'Read Urgent Evacuation Note (Beside Your Couch)',
+      label: 'Read Emergency Evacuation & Shutdown Directive (Beside Couch)',
       action: (sound, game) => {
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         if (game && game.openLetterModal) {
@@ -13675,15 +13675,15 @@ export class SteampunkPropSystem {
         id: 'spilled_dossier_suite_161_trail',
         from: 'Modal Epistemology Working Group (BH 161)',
         to: 'Containment Review Desk · Suite 219 (Floor 2 West)',
-        date: 'Orbit 41,208 · 18m Before Final Tug Bell',
-        subject: 'BOX B SLIPPED LOOSE — Keep Heading South Into the Main Hall',
-        salutation: 'Margin Note (penciled across Folder 4):',
+        date: 'Orbit 41,208 · 11m Before Collar Severance',
+        subject: 'FOLDER 4 — Unquenched Harmonic Drift & Aborted Safing Notes',
+        salutation: 'Scrawled across inside flap of Manila Folder 4:',
         body: [
-          'The binder strap snapped at the corner outside 161J while we were hauling the 21-cm harmonic plots from the Graduate Lounge toward the Main Hall stairs. Leave the loose proofs — we only need the primary phase ledger before the Philosophy tug seals its hatch.',
-          'If anyone wakes late in 161D: follow the spilled sheets south through the glass doors into the East Atrium. You will hear the Bach receiver down the sloped corridor long before you reach the Rotunda.',
+          'The crate strap snapped outside 161J just as Hornbostel’s Abort-Safing bell came over the intercom. Leave the loose proofs on the parquet — nobody is going up to Suite 219 to pull the damper rods by hand with the West Wing already ringing at 1420 MHz.',
+          'Keep moving south through the glass doors into the Main Hall. Even from the Atrium steps you can feel the floor grade humming against the unbraked gyrostat down in B50.',
         ],
         signoff: '— K. K. & S. R. (BH 161)',
-        postscript: 'penciled at bottom edge: "p_137 = 773 — check whether the Sperry gyrostat in B50 drifts by the same phase angle."',
+        postscript: 'penciled at bottom edge: "p_137 = 773 — if the Sperry gimbal in B50 and the Stern beam in B6 stay unquenched, the whole hull becomes an interferometer."',
         sourceTitle: 'Spilled from an evacuation crate mid-corridor in Suite 161 between the Grad Lounge and the Main Hall.',
       };
 

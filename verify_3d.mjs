@@ -643,7 +643,9 @@ props.setLiftFloor('porter_west', '1');
   if (!spawnRm || spawnRm.id !== '161D' || spawnRm.spaceType !== 'lounge') {
     throw new Error(`Expected spawn in Floor 1 Room 161D Graduate Lounge, got ${spawnRm?.id} (${spawnRm?.spaceType})!`);
   }
-  const wakeNote = f1Props.interactables.find((it) => it.label && it.label.includes('Urgent Evacuation Note'));
+  const wakeNote = f1Props.interactables.find(
+    (it) => it.label && it.label.includes('Emergency Evacuation & Shutdown Directive')
+  );
   const dirBoard = f1Props.interactables.find((it) => it.label && it.label.includes('Station Directory'));
   const foyerLogbook = f1Props.interactables.find(
     (it) => it.x > 148 && it.label && it.label.includes('Open Station Visitor Logbook')
