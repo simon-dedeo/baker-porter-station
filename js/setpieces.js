@@ -241,7 +241,7 @@ export const FIELD_JOURNALS = {
     dept: 'BH 161D Graduate Lounge · Gaiasphere Atlas Margin',
     title: '03:38 Station Time — Reflection in the North Window',
     author: 'M. Lindqvist (BH 161J), penned beside the Linking Atlas before the alarm',
-    text: 'Rudich and I ducked into 161D at 03:38 to pull the Miami Gaiasphere orbital plates before heading down to Dock 3. Your cordovan sofa was empty—only a rumpled tartan blanket still holding the hollow of a shoulder, and a freshly poured CMU mug steaming on the walnut stand. Yet when I glanced up at the dark North Mall glass against Saturn’s ringlight, I could have sworn I saw your reflection fast asleep on those exact cushions. When I turned back, nobody was there. Something in the 219 standing wave is making the East End-Node skip like a scratched record; if W3VC’s intercept tape up in 446H survived, it will have logged the phase drift.',
+    text: 'Rudich and I ducked into 161D at 03:38 to pull the Miami Gaiasphere orbital plates before heading down to Dock 3. Your cordovan sofa was completely empty—only a rumpled tartan blanket still holding the hollow of a shoulder, and a freshly poured CMU mug steaming on the walnut stand. Yet when I glanced up at the dark North Mall glass against Saturn’s ringlight, I could have sworn I saw your reflection fast asleep on those exact cushions. When I turned back, nobody was there. Up the east stair, W3VC’s automatic guard-band teleprinter in 446H was already chattering nonstop against the hull static.',
   },
   pittsburgh_miracle: {
     id: 'pittsburgh_miracle',

@@ -765,6 +765,61 @@ props.setLiftFloor('porter_west', '1');
       throw new Error(`Missing Philosophy 161F asteroid breach vignette (${breachGrp?.children?.length || 0} objs) or Clark Glymour notice!`);
     }
   }
+  // Verify Floor 3 Room 321 Simon-Newell-Shaw Logic Theorist (*2.85) Inference Minigame & IPL-V Trace Discovery!
+  {
+    const f3PropsLt = props.builtFloors.get('3');
+    const ltItem = f3PropsLt.interactables.find((it) => it.minigame && it.minigame.id === 'lt_321');
+    if (!ltItem) {
+      throw new Error('Missing lt_321 Logic Theorist Close-Up Inspection minigame in Floor 3 Room 321!');
+    }
+    const ltDisc = new Set();
+    let ltOpenedLetter = null;
+    const ltMockGame = {
+      collab,
+      travelerName: 'Verifier',
+      recordDiscovery: (id) => {
+        const fresh = !ltDisc.has(id);
+        ltDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => ltDisc.has(id),
+      openLetterModal: (lt) => { ltOpenedLetter = lt; },
+    };
+    // Verify diagnostic failure before configuring Chaining + Syllogism *2.06 + *1.3 Addition
+    const failMsg = ltItem.minigame.getControls(ltMockGame).buttons[3].onClick(sound, ltMockGame);
+    if (!failMsg.includes('FAILURE') && !failMsg.includes('1910')) {
+      throw new Error(`Expected meaningful diagnostic feedback on unaligned *2.85 branch, got: ${failMsg}`);
+    }
+    // Select Chaining + Syllogism *2.06 + *1.3 Addition via visible button labels (no magic tap indices!)
+    for (let k = 0; k < 4; k++) {
+      const c = ltItem.minigame.getControls(ltMockGame);
+      if (c.buttons[0].label.includes('CHAINING')) break;
+      c.buttons[0].onClick(sound, ltMockGame);
+    }
+    for (let k = 0; k < 3; k++) {
+      const c = ltItem.minigame.getControls(ltMockGame);
+      if (c.buttons[1].label.includes('*2.06')) break;
+      c.buttons[1].onClick(sound, ltMockGame);
+    }
+    for (let k = 0; k < 4; k++) {
+      const c = ltItem.minigame.getControls(ltMockGame);
+      if (c.buttons[2].label.includes('*1.3 ADDITION')) break;
+      c.buttons[2].onClick(sound, ltMockGame);
+    }
+    const qedMsg = ltItem.minigame.getControls(ltMockGame).buttons[3].onClick(sound, ltMockGame);
+    if (
+      !qedMsg.includes('Q.E.D. IN 3 STEPS') ||
+      !ltDisc.has('lt_321_l4_subgoal') ||
+      !collab.getWorldEffect('lt_321_harmonic_gold')?.active
+    ) {
+      throw new Error(`Logic Theorist 321 failed to trigger lt_321_harmonic_gold or unlock lt_321_l4_subgoal: ${qedMsg}`);
+    }
+    collab.effects?.clear?.();
+    ltItem.minigame.getControls(ltMockGame).buttons[4].onClick(sound, ltMockGame);
+    if (!ltOpenedLetter || ltOpenedLetter.id !== 'lt_321_ipl_v_orbital_subgoal_trace') {
+      throw new Error('Logic Theorist 321 failed to open persistent IPL-V Orbital Subgoal Trace!');
+    }
+  }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [
     [spawnX, spawnZ],

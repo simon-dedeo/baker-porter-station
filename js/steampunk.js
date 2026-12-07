@@ -10673,8 +10673,8 @@ export class SteampunkPropSystem {
       salutation: 'Punched Paper-Tape Buffer (91% Carrier Interference):',
       body: [
         '04:00:02  K4MIA/TUG-3 DE W3VC-AUTO · EXPLOSIVE COLLAR BOLTS FIRED · RANGE 1,410 M … [1420.405 MHZ ZETA-COMB INTERFERENCE] …',
-        '04:00:19  TUG-3 DOPPLER LOG: STANDING-WAVE ANTINODE COLLAPSE ACROSS [###] ↔ B50 ↔ BH-161D · LORENTZIAN PHASE POCKET Δt = −18m [##]s … [CARRIER OVERFLOW] …',
-        '04:01:08  VOICE/CW OVERRIDE (LINDQVIST, M. — TUG-3): “—LOOK AT THE HULL INFRARED FOR 161D! THE SOFA REGISTERED EMPTY AT 03:38 AND 03:46—WHY IS A WARM SILHOUETTE [#### STATIC ####] TWO MINUTES AFTER WE BLEW THE LOCK?!”',
+        '04:00:19  TUG-3 DOPPLER LOG: HULL STRAIN ANOMALY ACROSS [#### CARRIER OVERFLOW ####] · Δt = [####] …',
+        '04:01:08  VOICE/CW OVERRIDE (LINDQVIST, M. — TUG-3 AFT SCOPE): “—W3VC, LOG THIS! LOOK THROUGH THE 161D NORTH MALL GLASS ON INFRARED—AT 03:38 AND 03:46 THAT SOFA WAS [#### 1420.405 MHZ COMB SATURATION ####]—”',
       ],
       signoff: '[DISCRIMINATOR SATURATED BY 1420.405 MHZ STANDING WAVE]',
       postscript: 'Operator Note stenciled on teleprinter hood: “To strip Riemannian comb hash from a stored tape, dip W3VC’s [1] Plate Cap & [2] Load Coil below 1.40:1 SWR on the rig beside this stand and press [3] Key CQ GAIASPHERE.”',
@@ -10686,13 +10686,13 @@ export class SteampunkPropSystem {
       from: 'Miami Gaiasphere Tug #3 (K4MIA/M) ↔ W3VC Auto-Relay (Attic 446G/H)',
       to: 'Permanent Severance Black-Box Record · Guard Band 1420.405 MHz',
       date: 'Orbit 41,208 · 04:00:02 – 04:01:52 Station Time (PHASE-CONJUGATE DECODED)',
-      subject: 'DECODED 04:00 SEVERANCE TRANSCRIPT — Why Room 161D Checked Empty',
+      subject: 'DECODED 04:00 SEVERANCE TRANSCRIPT — Tug #3 Aft Infrared & Doppler Log',
       salutation: 'Creed Model 75 Clean Printout (1420.405 MHz Comb Null Applied):',
       body: [
         '04:00:02  [W3VC-AUTO]: Umbilical severance bolts fired cleanly. Tug #3 (Dietrich Philosophy & Statistics) clearing East Pavilion forecourt at 18.4 m/s.',
-        '04:00:19  [TUG-3 NAV TELEMETRY]: Hull strain release detected! Severing the collar collapsed a 1,127-second (−18m 47s) standing-wave phase pocket spanning Suite 219 (west antinode), Mezzanine B50 (gyro datum node), and Lounge BH 161D (east brick end-node).',
-        '04:01:08  [M. LINDQVIST · TUG-3 AFT SCOPE]: “W3VC, log this—look at the long-wave infrared scan through the 161D North Mall glass! Both Hornbostel and I looked straight at that cordovan sofa at 03:38 and 03:46 and saw nobody there, only the reflection in the windowpane. Now the pocket snapped shut and someone is asleep on the cushions TWO MINUTES AFTER WE BLEW THE DOCKING COLLAR!”',
-        '04:01:44  [CHIEF ENG. VANCE · TUG-3 HELM]: “Negative on burn-back, Lindqvist—our delta-v margin to the Gaiasphere is zero. Whoever was napping in 161D wasn’t overlooked; the 219 core held that corner nineteen minutes behind the hull clock while we evacuated around them. Transmit one blind advisory to the W3VC buffer: DO NOT touch the Suite 219 core unshielded until all four departmental tuning-fork relays are humming in phase, or the next slip won’t be nineteen minutes.”',
+        '04:00:19  [TUG-3 NAV TELEMETRY]: Sudden 1,127-second (−18m 47s) Doppler phase discontinuity registered along the hull axis linking West Rotunda 219, Mezzanine B50, and East End-Bay 161D.',
+        '04:01:08  [M. LINDQVIST · TUG-3 AFT SCOPE]: “W3VC, log this—look at the long-wave infrared scan through the 161D North Mall glass! Both Hornbostel and I looked straight at that cordovan sofa at 03:38 and 03:46 and saw nobody there, only a reflection in the windowpane. Two minutes after collar severance, a warm human figure is lying on those exact cushions!”',
+        '04:01:44  [CHIEF ENG. VANCE · TUG-3 HELM]: “Negative on burn-back, Lindqvist—our delta-v margin to the Gaiasphere is zero. If that Doppler spike is real, my working guess is that 219’s standing wave held the east brick end-node nineteen minutes behind the hull clock until severance collapsed it. Transmit one blind advisory to the W3VC buffer: DO NOT touch the Suite 219 core unshielded until all four departmental tuning-fork relays are humming in phase.”',
       ],
       signoff: '— END OF RECORDED GUARD-BAND BURST · CARRIER LOST AT RANGE 42,800 KM —',
       postscript: 'Permanently logged in your personal station record — readable anytime at this teleprinter without re-tuning.',
@@ -10874,8 +10874,11 @@ export class SteampunkPropSystem {
           const { swr, plateMa, match } = calcSwr();
           const ready = swr <= 1.42;
           let status = `Plate [${wState.plateTap}/7] · Load [${wState.loadTap}/7] · SWR ${swr.toFixed(2)}:1 · Ip ${plateMa} mA`;
-          if (fx?.active) {
-            status = `CARRIER LOCKED TO K4MIA/GAIASPHERE (${fx.remainSec}s) · Riemannian static nulled station-wide`;
+          const myTapeDone = isTapeUnlocked(game);
+          if (fx?.active && myTapeDone) {
+            status = `CARRIER LOCKED TO K4MIA/GAIASPHERE (${fx.remainSec}s) · Static nulled & your 04:00 Creed Tape is decoded [5]`;
+          } else if (fx?.active && !myTapeDone) {
+            status = `SHARED SKY CLEAR (${fx.remainSec}s) · Your Creed Tape Still Undecoded — ${ready ? 'Press [3] Key CQ to Decode!' : `Tune < 1.40:1 SWR (now ${swr.toFixed(2)}:1)`}`;
           } else if (ready) {
             status += ' · ★ RESONANT DIP! Press [3] Key CQ GAIASPHERE!';
           } else {
@@ -11560,13 +11563,13 @@ export class SteampunkPropSystem {
     pCtx.fillStyle = '#f5d98e';
     pCtx.font = 'bold 19px Georgia, serif';
     pCtx.textAlign = 'center';
-    pCtx.fillText('SIMON · NEWELL · SHAW — “THE LOGIC THEORIST” (1956)', 320, 38);
+    pCtx.fillText('SIMON · NEWELL · SHAW — “THE LOGIC THEORIST” (1956)', 320, 38, 608);
     pCtx.fillStyle = '#e5e7eb';
     pCtx.font = 'italic 15px Georgia, serif';
-    pCtx.fillText('IPL-V Heuristic Subgoal Tree & Principia Mathematica Proof Engine', 320, 68);
+    pCtx.fillText('IPL-V Heuristic Subgoal Tree & Principia Mathematica Proof Engine', 320, 68, 608);
     pCtx.fillStyle = '#c8a048';
     pCtx.font = 'bold 12px "Courier New", monospace';
-    pCtx.fillText('SOCIAL & DECISION SCIENCES SKY-GALLERY 321 · CARNEGIE TECH', 320, 95);
+    pCtx.fillText('SOCIAL & DECISION SCIENCES SKY-GALLERY 321 · CARNEGIE TECH', 320, 95, 608);
     const pTex = new THREE.CanvasTexture(pCanvas);
     pTex.colorSpace = THREE.SRGBColorSpace;
     const plaque = new THREE.Mesh(
@@ -11594,7 +11597,7 @@ export class SteampunkPropSystem {
     const treeEdges = [
       [0, 1], [0, 2], [0, 3],
       [1, 4], [1, 5], [2, 6], [2, 7], [3, 8], [3, 9],
-      [4, 10], [5, 11], [7, 12], [8, 13], [9, 14],
+      [4, 10], [5, 11], [6, 11], [7, 12], [8, 13], [9, 14],
     ];
     for (const [a, b] of treeEdges) {
       const [x1, y1] = treeCoords[a];
@@ -11621,39 +11624,114 @@ export class SteampunkPropSystem {
       treeBulbs.push(bulb);
     }
 
-    // 3. Right Bay (x = +0.48): Backlit Principia Mathematica CRT Scope + Dual Punched-Paper Tape Reels
+    // 3. Right Bay (x = +0.48): Dynamic Green-Phosphor IPL-V Proof CRT + Punched-Paper Tape Reels
+    const METHODS = [
+      { short: 'SUBSTITUTION', code: 'M1 · SUBST', node: 1 },
+      { short: 'CHAINING', code: 'M2 · CHAIN', node: 2 },
+      { short: 'DETACHMENT', code: 'M3 · DETACH', node: 3 },
+    ];
+    const PIVOTS = [
+      { short: 'DIRECT LEFT', code: 'SUBTREE L (Direct)' },
+      { short: 'SYLLOGISM *2.06', code: 'SUBTREE R (*2.06)' },
+    ];
+    const AXIOMS = [
+      { short: '*1.2 TAUTOLOGY', code: '*1.2 (p∨p ⊃ p)' },
+      { short: '*1.3 ADDITION', code: '*1.3 (q ⊃ p∨q)' },
+      { short: '*1.4 PERMUTE', code: '*1.4 (p∨q ⊃ q∨p)' },
+    ];
+
+    // Start detuned on Russell's brute-force Detachment + Direct Left + *1.2 so the player infers the 3-step shortcut!
+    const ltState = {
+      methodIdx: 2,
+      pivotIdx: 0,
+      axiomIdx: 0,
+      solved: false,
+      lastVerdict: 'SELECT HEURISTIC BRANCH [1-3], THEN [4] EXECUTE PROOF',
+      verdictColor: '#93c5fd',
+      tapeSpin: 0,
+      qedFlash: 0,
+      gameRef: null,
+    };
+
+    const getActiveTreePath = () => {
+      const mNode = 1 + ltState.methodIdx;
+      const sNode = 4 + ltState.methodIdx * 2 + ltState.pivotIdx;
+      let lNode = 10;
+      if (ltState.methodIdx === 1 && ltState.pivotIdx === 1 && ltState.axiomIdx === 1) {
+        lNode = 12; // Canonical 3-step *2.85 Q.E.D. path: 0 -> 2 -> 7 -> 12!
+      } else if (ltState.methodIdx === 2 && ltState.pivotIdx === 1 && ltState.axiomIdx === 0) {
+        lNode = 14; // Russell & Whitehead 5-step proof path: 0 -> 3 -> 9 -> 14!
+      } else {
+        const leafBySub = { 4: 10, 5: 11, 6: 11, 7: 12, 8: 13, 9: 14 };
+        lNode = leafBySub[sNode] ?? 11;
+      }
+      return [0, mNode, sNode, lNode];
+    };
+
+    const calcHeuristicScore = () => {
+      let matches = 0;
+      if (ltState.methodIdx === 1) matches++;
+      if (ltState.pivotIdx === 1) matches++;
+      if (ltState.axiomIdx === 1) matches++;
+      return matches / 3;
+    };
+
     const sCanvas = document.createElement('canvas');
     sCanvas.width = 512;
     sCanvas.height = 288;
-    const sCtx = sCanvas.getContext('2d');
-    sCtx.fillStyle = '#071512';
-    sCtx.fillRect(0, 0, 512, 288);
-    sCtx.strokeStyle = '#c89e46';
-    sCtx.lineWidth = 4;
-    sCtx.strokeRect(4, 4, 504, 280);
-    sCtx.fillStyle = '#4ade80';
-    sCtx.font = 'bold 19px "Courier New", monospace';
-    sCtx.fillText('IPL-V LIST MEMORY · THEOREM *2.85', 18, 34);
-    sCtx.fillStyle = '#fef08a';
-    sCtx.font = 'bold 16px "Courier New", monospace';
-    sCtx.fillText('⊢ (p ∨ q ⊃ p ∨ r) ⊃ [p ∨ (q ⊃ r)]', 18, 68);
-    sCtx.fillStyle = '#67e8f9';
-    sCtx.font = '14px "Courier New", monospace';
-    sCtx.fillText('1. SUBGOAL DETACHMENT FROM AXIOM *1.3', 20, 104);
-    sCtx.fillText('2. SUBSTITUTION [q/p, (q ⊃ r)/q] -> *2.06', 20, 128);
-    sCtx.fillText('3. Q.E.D. IN 3 STEPS (RUSSELL USED 5)', 20, 152);
-    sCtx.strokeStyle = 'rgba(74, 222, 128, 0.35)';
-    sCtx.beginPath(); sCtx.moveTo(18, 174); sCtx.lineTo(494, 174); sCtx.stroke();
-    sCtx.fillStyle = '#e2e8f0';
-    sCtx.font = 'italic 14px Georgia, serif';
-    sCtx.fillText('“I am delighted to know that Principia', 22, 202);
-    sCtx.fillText('Mathematica can now be done by machinery.”', 22, 224);
-    sCtx.fillStyle = '#fbbf24';
-    sCtx.font = 'bold 12px "Courier New", monospace';
-    sCtx.fillText('— BERTRAND RUSSELL TO H. A. SIMON, 2 NOV 1956', 22, 254);
-
     const crtTex = new THREE.CanvasTexture(sCanvas);
     crtTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawLogicCrt = (worldActive = false) => {
+      const sCtx = sCanvas.getContext('2d');
+      if (!sCtx) return;
+      sCtx.fillStyle = '#071512';
+      sCtx.fillRect(0, 0, 512, 288);
+      sCtx.strokeStyle = worldActive || ltState.solved ? '#4ade80' : '#c89e46';
+      sCtx.lineWidth = 4;
+      sCtx.strokeRect(4, 4, 504, 280);
+
+      sCtx.fillStyle = '#4ade80';
+      sCtx.font = 'bold 17px "Courier New", monospace';
+      sCtx.fillText('JOHNNIAC IPL-V · GOAL THEOREM *2.85', 18, 32, 476);
+      sCtx.fillStyle = '#fef08a';
+      sCtx.font = 'bold 16px "Courier New", monospace';
+      sCtx.fillText('⊢ (p ∨ q ⊃ p ∨ r) ⊃ [p ∨ (q ⊃ r)]', 18, 60, 476);
+
+      sCtx.strokeStyle = 'rgba(74, 222, 128, 0.30)';
+      sCtx.beginPath(); sCtx.moveTo(18, 74); sCtx.lineTo(494, 74); sCtx.stroke();
+
+      sCtx.font = 'bold 14px "Courier New", monospace';
+      sCtx.fillStyle = ltState.methodIdx === 1 ? '#86efac' : '#cbd5e1';
+      sCtx.fillText(`[1] METHOD : ${METHODS[ltState.methodIdx].code}`, 20, 102, 472);
+      sCtx.fillStyle = ltState.pivotIdx === 1 ? '#86efac' : '#cbd5e1';
+      sCtx.fillText(`[2] SUBGOAL: ${PIVOTS[ltState.pivotIdx].code}`, 20, 128, 472);
+      sCtx.fillStyle = ltState.axiomIdx === 1 ? '#86efac' : '#cbd5e1';
+      sCtx.fillText(`[3] AXIOM  : ${AXIOMS[ltState.axiomIdx].code}`, 20, 154, 472);
+
+      sCtx.strokeStyle = 'rgba(74, 222, 128, 0.30)';
+      sCtx.beginPath(); sCtx.moveTo(18, 172); sCtx.lineTo(494, 172); sCtx.stroke();
+
+      sCtx.fillStyle = ltState.verdictColor;
+      sCtx.font = 'bold 13px "Courier New", monospace';
+      sCtx.fillText(ltState.lastVerdict, 20, 198, 472);
+
+      sCtx.fillStyle = '#e2e8f0';
+      sCtx.font = 'italic 13.5px Georgia, serif';
+      if (worldActive || ltState.solved) {
+        sCtx.fillText('“I am delighted to know that Principia Mathematica', 20, 228, 472);
+        sCtx.fillText('can now be done by machinery.” — B. Russell, 1956', 20, 248, 472);
+      } else {
+        sCtx.fillText('Hint on desk card: bridge middle term, pivot via', 20, 228, 472);
+        sCtx.fillText('Syllogism *2.06, introduce “p ∨ …” on (q ⊃ r).', 20, 248, 472);
+      }
+      sCtx.fillStyle = '#fbbf24';
+      sCtx.font = 'bold 11.5px "Courier New", monospace';
+      sCtx.fillText('PATH NODES: ' + getActiveTreePath().join(' -> '), 20, 271, 472);
+      crtTex.needsUpdate = true;
+    };
+    drawLogicCrt(false);
+
     const crtMat = new THREE.MeshStandardMaterial({
       map: crtTex,
       emissive: '#ffffff',
@@ -11664,6 +11742,11 @@ export class SteampunkPropSystem {
     const crtFace = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.43), crtMat);
     crtFace.position.set(0.48, 1.52, 0.202);
     g.add(crtFace);
+
+    // Warm golden ambient glow lamp crowning the Sky-Gallery 321 proof rack
+    const ltLight = new THREE.PointLight('#ffe08a', 0.30, 8.5);
+    ltLight.position.set(0, 2.08, 0.45);
+    g.add(ltLight);
 
     // Punched-paper tape reels & optical reader head at y = 1.04 on the right bay
     const reels = [];
@@ -11689,47 +11772,227 @@ export class SteampunkPropSystem {
     readHead.position.set(0.48, 1.04, 0.215);
     g.add(tapeStrip, readHead);
 
-    // Stack of Christmas 1955 hand-simulation index cards on the oak operator shelf (+24 mm above shelf top)
+    // Stack of Christmas 1955 hand-simulation index cards on left of oak shelf + legible top heuristic clue card!
     for (let c = 0; c < 3; c++) {
-      const cardDeck = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.036, 0.14), this.mats.parchment);
-      cardDeck.position.set(-0.52 + c * 0.28, 0.824, 0.36);
-      cardDeck.rotation.y = (c - 1) * 0.12;
+      const cardDeck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.030, 0.16), this.mats.parchment);
+      cardDeck.position.set(-0.56 + c * 0.24, 0.820, 0.36);
+      cardDeck.rotation.y = (c - 1) * 0.10;
       g.add(cardDeck);
     }
+    const cardCanv = document.createElement('canvas');
+    cardCanv.width = 384;
+    cardCanv.height = 256;
+    const cCtx = cardCanv.getContext('2d');
+    if (cCtx) {
+      cCtx.fillStyle = '#f6ecd2';
+      cCtx.fillRect(0, 0, 384, 256);
+      cCtx.strokeStyle = '#b91c1c';
+      cCtx.lineWidth = 2;
+      cCtx.beginPath(); cCtx.moveTo(0, 44); cCtx.lineTo(384, 44); cCtx.stroke();
+      cCtx.strokeStyle = 'rgba(59, 130, 246, 0.28)';
+      for (let ry = 76; ry < 244; ry += 32) {
+        cCtx.beginPath(); cCtx.moveTo(0, ry); cCtx.lineTo(384, ry); cCtx.stroke();
+      }
+      cCtx.fillStyle = '#7f1d1d';
+      cCtx.font = 'bold 15px "Courier New", monospace';
+      cCtx.fillText('DEC 1955 · HAND-SIM CARD (*2.85)', 16, 30, 352);
+      cCtx.fillStyle = '#1e293b';
+      cCtx.font = '15px Georgia, serif';
+      cCtx.fillText('1. Bridge (p∨q ⊃ p∨r) via Chaining', 16, 70, 352);
+      cCtx.fillText('   (Detachment takes Russell 5 steps!).', 16, 102, 352);
+      cCtx.fillText('2. Pivot Right via Syllogism *2.06.', 16, 134, 352);
+      cCtx.fillText('3. Consequent [p ∨ (q⊃r)] prepends', 16, 166, 352);
+      cCtx.fillText('   “p ∨ …” — ground in Addition *1.3!', 16, 198, 352);
+      cCtx.fillStyle = '#475569';
+      cCtx.font = 'italic 13px Georgia, serif';
+      cCtx.fillText('— H. A. Simon & A. Newell, Room 321', 16, 234, 352);
+    }
+    const cardTex = new THREE.CanvasTexture(cardCanv);
+    cardTex.colorSpace = THREE.SRGBColorSpace;
+    const topCard = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.26, 0.175),
+      new THREE.MeshStandardMaterial({ map: cardTex, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    );
+    topCard.rotation.x = -Math.PI * 0.5;
+    topCard.rotation.z = 0.05;
+    topCard.position.set(-0.32, 0.840, 0.36);
+    g.add(topCard);
 
-    const proofs = [
-      {
-        activeNodes: [0, 2, 7, 12],
-        msg: 'THE LOGIC THEORIST (*2.85 · ELEGANT PROOF) — Chaining + Substitution prunes 9 dead branches and derives Whitehead & Russell’s Theorem *2.85 in 3 steps instead of 5. (J. Symbolic Logic declined co-authoring “Logic Theorist” in 1957!)',
-      },
-      {
-        activeNodes: [0, 1, 4, 10],
-        msg: 'CHRISTMAS BREAK HAND-SIMULATION (DEC. 1955) — Index cards on the desk trace Herb Simon & Allen Newell’s human subroutine run, where grad students held IPL list cells in hand to prove Principia *2.01 before machine code existed.',
-      },
-      {
-        activeNodes: [0, 3, 9, 14],
-        msg: 'BERTRAND RUSSELL REPLY (PLAS PENRHYN, 2 NOV. 1956) — “If you had told me this forty-five years ago, Whitehead and I would not have wasted ten years doing it by hand.”',
-      },
-      {
-        activeNodes: [0, 1, 5, 11, 2, 6],
-        msg: 'GENERAL PROBLEM SOLVER EXTENSION (11,984 AD) — Means–Ends Analysis subgoal table remains active, reducing orbital drift differences between Baker–Porter Station and Saturn’s L4 Trojan point.',
-      },
-    ];
-    let proofIdx = 0;
-    let tapeSpin = 0;
+    // Three tactile brass JOHNNIAC toggle switches on right half of oak operator shelf (x = +0.18, +0.44, +0.70)
+    const toggleLevers = [];
+    for (const tx of [0.18, 0.44, 0.70]) {
+      const swPlate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.018, 0.16), this.mats.brass);
+      swPlate.position.set(tx, 0.815, 0.36);
+      const swPivot = new THREE.Group();
+      swPivot.position.set(tx, 0.828, 0.36);
+      const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.085, 8), this.mats.copper);
+      lever.position.y = 0.04;
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), this.mats.brass);
+      tip.position.y = 0.084;
+      swPivot.add(lever, tip);
+      g.add(swPlate, swPivot);
+      toggleLevers.push(swPivot);
+    }
 
+    const iplSubgoalLetter = {
+      id: 'lt_321_ipl_v_orbital_subgoal_trace',
+      from: 'JOHNNIAC IPL-V Means–Ends Co-Processor (Sky-Gallery 321)',
+      to: 'Social & Decision Sciences Navigation Desk · Floor 3',
+      date: 'Orbit 41,208 · 03:19 Station Time (Auto-Saved List Memory Dump)',
+      subject: 'IPL-V SUBGOAL TRACE — Why the 4 Departmental Relays Act Like List Cells',
+      salutation: 'Punched Paper-Tape Printout (Unlocked on 3-Step *2.85 Resonance):',
+      body: [
+        'SUBGOAL 00 (MEANS–ENDS ANALYSIS): Maintain Baker–Porter Station at Saturn L4 Trojan equilibrium (Δv_drift -> 0.00 m/s) without firing chemical thrusters.',
+        'ANOMALY LOGGED AT 03:19:14 — Whenever the four departmental brass tuning-fork relays (Philosophy, Statistics, Level A Engineering, Floor 2 History) are all humming together, the 1420.405 MHz bursts from Suite 219 stop behaving like external jamming.',
+        'Instead, each prime-spaced pulse prunes dead orbital-trim branches across the hull in exact IPL-V pointer order—41% faster than Newell & Shaw’s 1956 heuristic. Note penciled in margin by J. H. Miller’s lab group: “Are the Riemannians bombarding the building, or did Dietrich’s four relays turn Suite 219 into a receiver that finishes their proofs?”',
+      ],
+      signoff: '— END OF IPL-V LIST MEMORY DUMP (CELLS L0 -> L2 -> L7 -> L12) —',
+      postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] on the Logic Theorist console.',
+      sourceTitle: 'Printed from JOHNNIAC IPL-V list memory after deriving Principia Theorem *2.85 in 3 steps (Floor 3 · Room 321).',
+    };
+
+    const isLtTraceUnlocked = (game) => Boolean(game?.hasDiscovery?.('lt_321_l4_subgoal'));
+
+    let prevGoldVis = false;
     animators.push((t, dt) => {
-      tapeSpin = Math.max(0, tapeSpin - dt * 0.75);
-      const spd = 0.55 + tapeSpin * 6.5;
+      ltState.tapeSpin = Math.max(0, ltState.tapeSpin - dt * 0.75);
+      ltState.qedFlash = Math.max(0, ltState.qedFlash - dt * 0.85);
+      const fx = ltState.gameRef?.collab?.getWorldEffect('lt_321_harmonic_gold');
+      const fxStr = fx?.active ? fx.strength : 0;
+      const isGold = fxStr > 0.02;
+      if (isGold !== prevGoldVis) {
+        prevGoldVis = isGold;
+        if (!isGold && ltState.solved) {
+          ltState.solved = false;
+        }
+        drawLogicCrt(isGold);
+      }
+
+      const spd = 0.45 + ltState.tapeSpin * 6.5 + fxStr * 1.8;
       reels[0].rotation.z -= dt * spd;
       reels[1].rotation.z -= dt * spd * 1.18;
-      const active = proofs[proofIdx % proofs.length].activeNodes;
+
+      // Smoothly animate physical toggle switch angles on the oak shelf
+      const goalAngles = [
+        (ltState.methodIdx - 1) * 0.36,
+        (ltState.pivotIdx === 1 ? 0.32 : -0.32),
+        (ltState.axiomIdx - 1) * 0.36,
+      ];
+      for (let s = 0; s < 3; s++) {
+        toggleLevers[s].rotation.x += (goalAngles[s] - toggleLevers[s].rotation.x) * Math.min(1, dt * 12);
+      }
+
+      const active = getActiveTreePath();
       for (let i = 0; i < treeBulbs.length; i++) {
         const onPath = active.includes(i);
-        const pulse = onPath ? 1.32 + 0.18 * Math.sin(t * 7.5 + i) : 0.72;
+        const pulse = onPath
+          ? (isGold || ltState.qedFlash > 0 ? 1.48 + 0.24 * Math.sin(t * 10.0 + i) : 1.24 + 0.14 * Math.sin(t * 6.5 + i))
+          : 0.64;
         treeBulbs[i].scale.setScalar(pulse);
       }
+      ltLight.intensity = 0.26 + ltState.qedFlash * 0.85 + fxStr * 1.55;
     });
+
+    const stepMethod = (sound, game) => {
+      ltState.gameRef = game || ltState.gameRef;
+      ltState.methodIdx = (ltState.methodIdx + 1) % 3;
+      ltState.solved = false;
+      ltState.lastVerdict = `METHOD -> ${METHODS[ltState.methodIdx].short}`;
+      ltState.verdictColor = '#93c5fd';
+      drawLogicCrt(Boolean(game?.collab?.getWorldEffect('lt_321_harmonic_gold')?.active));
+      sound?.playClockTick?.();
+      return `IPL-V HEURISTIC METHOD [1]: ${METHODS[ltState.methodIdx].short} — ${ltState.methodIdx === 1 ? 'Bridges (p ∨ q ⊃ p ∨ r) cleanly across a transitive middle subgoal!' : ltState.methodIdx === 2 ? 'Backward Detachment works in 5 brute steps, not 3.' : 'Direct Substitution alone cannot split a nested implication.'}`;
+    };
+
+    const stepPivot = (sound, game) => {
+      ltState.gameRef = game || ltState.gameRef;
+      ltState.pivotIdx = (ltState.pivotIdx + 1) % 2;
+      ltState.solved = false;
+      ltState.lastVerdict = `SUBGOAL -> ${PIVOTS[ltState.pivotIdx].short}`;
+      ltState.verdictColor = '#93c5fd';
+      drawLogicCrt(Boolean(game?.collab?.getWorldEffect('lt_321_harmonic_gold')?.active));
+      sound?.playClockTick?.();
+      return `SUBGOAL PIVOT [2]: ${PIVOTS[ltState.pivotIdx].short} — ${ltState.pivotIdx === 1 ? 'Routes through Principia *2.06 syllogistic transform!' : 'Direct left branch leaves (p ∨ q) unreduced.'}`;
+    };
+
+    const stepAxiom = (sound, game) => {
+      ltState.gameRef = game || ltState.gameRef;
+      ltState.axiomIdx = (ltState.axiomIdx + 1) % 3;
+      ltState.solved = false;
+      ltState.lastVerdict = `AXIOM -> ${AXIOMS[ltState.axiomIdx].short}`;
+      ltState.verdictColor = '#93c5fd';
+      drawLogicCrt(Boolean(game?.collab?.getWorldEffect('lt_321_harmonic_gold')?.active));
+      sound?.playClockTick?.();
+      return `AXIOM GROUNDING [3]: ${AXIOMS[ltState.axiomIdx].code} — ${ltState.axiomIdx === 1 ? 'Addition (q ⊃ p ∨ q) directly prepends “p ∨ …” to (q ⊃ r)!' : 'Check the desk card: which axiom introduces “p ∨ …” onto (q ⊃ r)?'}`;
+    };
+
+    const executeProof = (sound, game) => {
+      ltState.gameRef = game || ltState.gameRef;
+      ltState.tapeSpin = 2.2;
+      if (sound?.playRelayProofStep) sound.playRelayProofStep();
+      else sound?.playClockTick?.();
+
+      // Exact 3-step elegant proof that amazed Bertrand Russell: Chaining (1) + Syllogism *2.06 (1) + Addition *1.3 (1)!
+      if (ltState.methodIdx === 1 && ltState.pivotIdx === 1 && ltState.axiomIdx === 1) {
+        ltState.solved = true;
+        ltState.qedFlash = 2.4;
+        ltState.lastVerdict = '★ Q.E.D. IN 3 STEPS! (RUSSELL NEEDED 5)';
+        ltState.verdictColor = '#4ade80';
+        const newlyUnlocked = Boolean(game?.recordDiscovery?.('lt_321_l4_subgoal'));
+        drawLogicCrt(true);
+        sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(3);
+        if (game?.collab) {
+          const who = game.travelerName ? ` (${game.travelerName})` : '';
+          game.collab.triggerWorldEffect('lt_321_harmonic_gold', {
+            preset: 'harmonic_gold',
+            level: 0.95,
+            durSec: 390,
+            mode: 2,
+            floor: '3',
+            room: '321',
+            label: 'Logic Theorist *2.85 Q.E.D. (321)',
+            toast: `Logic Theorist in 321${who} proved Principia *2.85 in 3 steps — golden heuristic clarity warms the station…`,
+            by: game.travelerName || '',
+          });
+        }
+        return `THE LOGIC THEORIST (*2.85 · Q.E.D. IN 3 STEPS: 0 -> 2 -> 7 -> 12) — Chaining + Syllogism *2.06 + Axiom *1.3 (Addition) prunes 9 dead branches, bathing all 8 decks in warm golden clarity for 6.5 minutes AND${newlyUnlocked ? ' newly' : ''} unlocking the IPL-V Orbital Subgoal Trace [5]!`;
+      }
+
+      // Meaningful diagnostic wrong results (including Whitehead & Russell's historical 5-step proof!)
+      if (ltState.methodIdx === 2 && ltState.pivotIdx === 1 && ltState.axiomIdx === 0) {
+        ltState.lastVerdict = 'VALID IN 5 STEPS (1910) — CAN PRUNE TO 3!';
+        ltState.verdictColor = '#fbbf24';
+        drawLogicCrt(false);
+        return 'WHITEHEAD & RUSSELL’S 1910 PROOF (5 STEPS · PATH 0 -> 3 -> 9 -> 14) — Valid, but Detachment + Tautology *1.2 wastes two steps! Read Simon’s Dec. 1955 card on the desk: bridge via Chaining and ground [p ∨ (q ⊃ r)] in Addition *1.3.';
+      }
+      if (ltState.methodIdx !== 1) {
+        ltState.lastVerdict = `BRANCH PRUNED: ${METHODS[ltState.methodIdx].short} FAILS DEPTH 2`;
+        ltState.verdictColor = '#f87171';
+        drawLogicCrt(false);
+        return `SUBGOAL FAILURE AT NODE ${1 + ltState.methodIdx} (${METHODS[ltState.methodIdx].short}) — Cannot bridge (p ∨ q ⊃ p ∨ r) in 3 steps without Forward/Backward Chaining [1].`;
+      }
+      if (ltState.pivotIdx !== 1) {
+        ltState.lastVerdict = 'BRANCH PRUNED: DIRECT LEFT LEAVES (p∨q) UNSPLIT';
+        ltState.verdictColor = '#fb923c';
+        drawLogicCrt(false);
+        return 'DEAD SUBGOAL AT NODE 6 (Direct Left Subtree) — Chaining is right, but you must pivot [2] through Syllogism *2.06 on the Right Subtree!';
+      }
+      ltState.lastVerdict = `AXIOM MISMATCH: ${AXIOMS[ltState.axiomIdx].short} != [p∨(q⊃r)]`;
+      ltState.verdictColor = '#fbbf24';
+      drawLogicCrt(false);
+      return `LEAF UNIFICATION FAILED (${AXIOMS[ltState.axiomIdx].code}) — Chaining + *2.06 reached (q ⊃ r); switch [3] to Addition *1.3 (q ⊃ p ∨ q) to prepend “p ∨ …” in 3 steps!`;
+    };
+
+    const openIplTrace = (sound, game) => {
+      ltState.gameRef = game || ltState.gameRef;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      if (!isLtTraceUnlocked(game)) {
+        return 'IPL-V Subgoal Trace is still locked in list memory — derive Theorem *2.85 in 3 steps ([1] Chaining · [2] Syllogism *2.06 · [3] *1.3 Addition -> [4] Execute Proof) first!';
+      }
+      if (game?.inspectState?.active) game.closeObjectInspect?.();
+      game?.openLetterModal?.(iplSubgoalLetter);
+      return 'Opened JOHNNIAC IPL-V Orbital Subgoal Trace.';
+    };
 
     interactables.push({
       x,
@@ -11738,13 +12001,72 @@ export class SteampunkPropSystem {
       radius: 2.8,
       inspectObj: g,
       label: 'Step Logic Theorist Proof Search (*2.85)',
-      action: (sound) => {
-        proofIdx = (proofIdx + 1) % proofs.length;
-        tapeSpin = 1.6;
-        if (sound.playRelayProofStep) sound.playRelayProofStep();
-        else sound.playClockTick();
-        return proofs[proofIdx].msg;
+      customInspect: {
+        kicker: 'HEURISTIC PROOF MINIGAME · SKY-GALLERY 321',
+        title: 'Simon · Newell · Shaw “Logic Theorist” (1956 JOHNNIAC IPL-V)',
+        operateLabel: 'Execute Proof (*2.85) [Space]',
       },
+      minigame: {
+        id: 'lt_321',
+        fxId: 'lt_321_harmonic_gold',
+        getControls: (game) => {
+          ltState.gameRef = game || ltState.gameRef;
+          const fx = game?.collab?.getWorldEffect('lt_321_harmonic_gold');
+          const myTrace = isLtTraceUnlocked(game);
+          const score = calcHeuristicScore();
+          const ready = score >= 0.99;
+          let status = `${METHODS[ltState.methodIdx].short} -> ${PIVOTS[ltState.pivotIdx].short} -> ${AXIOMS[ltState.axiomIdx].short}`;
+          if (fx?.active && myTrace) {
+            status = `*2.85 PROVED IN 3 STEPS (${fx.remainSec}s) · Golden clarity active & IPL-V Trace unlocked [5]`;
+          } else if (fx?.active && !myTrace) {
+            status = `SHARED CLARITY ACTIVE (${fx.remainSec}s) · Your IPL-V Trace Still Locked — Derive 3-Step *2.85 & Press [4]!`;
+          } else {
+            status += ` · ${ltState.lastVerdict}`;
+          }
+          return {
+            status,
+            meter: {
+              value: fx?.active && myTrace ? 1.0 : (0.12 + score * 0.84),
+              zoneMin: 0.90,
+              zoneMax: 1.00,
+              color: ready
+                ? 'linear-gradient(90deg, #fbbf24, #4ade80)'
+                : 'linear-gradient(90deg, #3b82f6, #f59e0b)',
+              label: `PATH ${getActiveTreePath().join('→')}`,
+            },
+            buttons: [
+              {
+                key: '1',
+                label: `Method: ${METHODS[ltState.methodIdx].short}`,
+                onClick: stepMethod,
+              },
+              {
+                key: '2',
+                label: `Subgoal: ${PIVOTS[ltState.pivotIdx].short}`,
+                onClick: stepPivot,
+              },
+              {
+                key: '3',
+                label: `Axiom: ${AXIOMS[ltState.axiomIdx].short}`,
+                onClick: stepAxiom,
+              },
+              {
+                key: '4',
+                label: 'Execute *2.85 Proof',
+                active: ready,
+                onClick: executeProof,
+              },
+              {
+                key: '5',
+                label: myTrace ? '★ Read IPL-V Trace' : 'IPL-V Trace (Locked)',
+                active: myTrace,
+                onClick: openIplTrace,
+              },
+            ],
+          };
+        },
+      },
+      action: (sound, game) => executeProof(sound, game),
     });
 
     group.add(g);
