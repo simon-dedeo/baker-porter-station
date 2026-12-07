@@ -601,9 +601,6 @@ export class BuildingEngine {
         color: '#bdb5a3',
         roughness: 0.72,
         metalness: 0.04,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1,
       }),
       guastavinoDouble: new THREE.MeshStandardMaterial({
         map: tex.guastavinoMap,
@@ -1483,16 +1480,29 @@ export class BuildingEngine {
 
             // Outward-facing masonry facade (apron, window piers, top spandrel & stone belt-courses) so looking
             // across any courtyard at another wing of the active floor shows solid brick & stone from outside too!
-            if (!isBakerEntrancePortal) {
+            const isCentralDietrichPav =
+              (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
+              eMidX > 153.0 &&
+              eMidZ > -12.00 &&
+              eMidZ < 8.55;
+            const activeExtBrickMat =
+              (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
+              (x1 > 143.0 || x2 > 143.0) &&
+              eMidZ > -22.2 &&
+              eMidZ < 17.6
+                ? 'dietrichBuffBrick'
+                : 'exteriorBrickWall';
+            const activeMullionMat = activeExtBrickMat === 'dietrichBuffBrick' ? 'dietrichGreenMullion' : 'brassTrim';
+            if (!isBakerEntrancePortal && !isCentralDietrichPav) {
               const outX1 = x1 - inx * 0.03, outZ1 = z1 - inz * 0.03;
               const outX2 = x2 - inx * 0.03, outZ2 = z2 - inz * 0.03;
               const outTopH = roomH + 0.19;
               addGeo(
-                'exteriorBrickWall',
-                makeSlopedQuad(outX1, outZ1, yAt(0) - 0.18, yAt(0) + sillH, outX2, outZ2, yAt(1) - 0.18, yAt(1) + sillH, -inx, -inz, 0.35, 0.35)
+                activeExtBrickMat,
+                makeSlopedQuad(outX1, outZ1, yAt(0) - 0.005, yAt(0) + sillH, outX2, outZ2, yAt(1) - 0.005, yAt(1) + sillH, -inx, -inz, 0.35, 0.35)
               );
               addGeo(
-                'exteriorBrickWall',
+                activeExtBrickMat,
                 makeSlopedQuad(outX1, outZ1, yAt(0) + winTop, yAt(0) + outTopH, outX2, outZ2, yAt(1) + winTop, yAt(1) + outTopH, -inx, -inz, 0.35, 0.35)
               );
               emitActiveStoryBeltCourses(x1, z1, x2, z2, -inx, -inz, outTopH);
@@ -1527,9 +1537,9 @@ export class BuildingEngine {
                     inx, inz, 0.35, 0.35
                   )
                 );
-                if (!isBakerEntrancePortal) {
+                if (!isBakerEntrancePortal && !isCentralDietrichPav) {
                   addGeo(
-                    'exteriorBrickWall',
+                    activeExtBrickMat,
                     makeSlopedQuad(
                       x1 + dx * cursor - inx * 0.03, z1 + dz * cursor - inz * 0.03, yAt(t0) + sillH, yAt(t0) + winTop,
                       x1 + dx * winStart - inx * 0.03, z1 + dz * winStart - inz * 0.03, yAt(t1) + sillH, yAt(t1) + winTop,
@@ -1548,21 +1558,21 @@ export class BuildingEngine {
               const wz = z1 + dz * wMid - inz * 0.06;
 
               // Brass window sill, carved outer limestone sill ledge & header
-              addGeo('brassTrim', makeOrientedBox(wx, wyBase + sillH, wz, wWidth + 0.12, 0.09, 0.24, angleY));
-              if (!isBakerEntrancePortal) {
+              addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + sillH, wz, wWidth + 0.12, 0.09, 0.24, angleY));
+              if (!isBakerEntrancePortal && !isCentralDietrichPav) {
                 addGeo(
                   'corniceStone',
-                  makeOrientedBox(x1 + dx * wMid - inx * 0.16, wyBase + sillH - 0.045, z1 + dz * wMid - inz * 0.16, wWidth + 0.26, 0.10, 0.24, angleY)
+                  makeOrientedBox(x1 + dx * wMid - inx * 0.175, wyBase + sillH - 0.045, z1 + dz * wMid - inz * 0.175, wWidth + 0.26, 0.10, 0.21, angleY)
                 );
               }
-              addGeo('brassTrim', makeOrientedBox(wx, wyBase + winTop, wz, wWidth + 0.12, 0.10, 0.24, angleY));
+              addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + winTop, wz, wWidth + 0.12, 0.10, 0.24, angleY));
               // Center vertical brass mullion & horizontal transom bar (Victorian observatory style!)
-              addGeo('brassTrim', makeOrientedBox(wx, wyBase + (sillH + winTop) * 0.5, wz, 0.065, winTop - sillH, 0.16, angleY));
-              addGeo('brassTrim', makeOrientedBox(wx, wyBase + sillH + (winTop - sillH) * 0.68, wz, wWidth, 0.055, 0.14, angleY));
+              addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + (sillH + winTop) * 0.5, wz, 0.065, winTop - sillH, 0.16, angleY));
+              addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + sillH + (winTop - sillH) * 0.68, wz, wWidth, 0.055, 0.14, angleY));
               // Side brass jambs
               for (const s of [winStart, winEnd]) {
                 const ts = s / len;
-                addGeo('brassTrim', makeOrientedBox(x1 + dx * s - inx * 0.05, yAt(ts) + (sillH + winTop) * 0.5, z1 + dz * s - inz * 0.05, 0.07, winTop - sillH, 0.20, angleY));
+                addGeo(activeMullionMat, makeOrientedBox(x1 + dx * s - inx * 0.05, yAt(ts) + (sillH + winTop) * 0.5, z1 + dz * s - inz * 0.05, 0.07, winTop - sillH, 0.20, angleY));
               }
 
               // Authentic Baker-Porter cast-iron ribbed radiator tucked under perimeter windows!
@@ -1596,9 +1606,9 @@ export class BuildingEngine {
                   inx, inz, 0.35, 0.35
                 )
               );
-              if (!isBakerEntrancePortal) {
+              if (!isBakerEntrancePortal && !isCentralDietrichPav) {
                 addGeo(
-                  'exteriorBrickWall',
+                  activeExtBrickMat,
                   makeSlopedQuad(
                     x1 + dx * cursor - inx * 0.03, z1 + dz * cursor - inz * 0.03, yAt(tc) + sillH, yAt(tc) + winTop,
                     x2 - inx * 0.03, z2 - inz * 0.03, yAt(1) + sillH, yAt(1) + winTop,
@@ -1609,17 +1619,29 @@ export class BuildingEngine {
             }
           } else {
             // Solid exterior wall (short corner pier or windowless restroom / elevator hoistway!)
+            const isCentralDietrichPavSolid =
+              (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
+              eMidX > 153.0 &&
+              eMidZ > -12.00 &&
+              eMidZ < 8.55;
+            const activeSolidBrickMat =
+              (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
+              (x1 > 143.0 || x2 > 143.0) &&
+              eMidZ > -22.2 &&
+              eMidZ < 17.6
+                ? 'dietrichBuffBrick'
+                : 'exteriorBrickWall';
             const inMat = isWindowlessExtRoom ? baseWallMat : extWallMat;
             const vScale = isWindowlessExtRoom ? 0.32 : 0.35;
             addGeo(
               inMat,
               makeSlopedQuad(x1, z1, yAt(0), yAt(0) + roomH, x2, z2, yAt(1), yAt(1) + roomH, inx, inz, 0.32, vScale)
             );
-            if (!isBakerEntrancePortal) {
+            if (!isBakerEntrancePortal && !isCentralDietrichPavSolid) {
               const outTopH = roomH + 0.19;
               addGeo(
-                'exteriorBrickWall',
-                makeSlopedQuad(x1 - inx * 0.03, z1 - inz * 0.03, yAt(0) - 0.18, yAt(0) + outTopH, x2 - inx * 0.03, z2 - inz * 0.03, yAt(1) - 0.18, yAt(1) + outTopH, -inx, -inz, 0.35, 0.35)
+                activeSolidBrickMat,
+                makeSlopedQuad(x1 - inx * 0.03, z1 - inz * 0.03, yAt(0) - 0.005, yAt(0) + outTopH, x2 - inx * 0.03, z2 - inz * 0.03, yAt(1) - 0.005, yAt(1) + outTopH, -inx, -inz, 0.35, 0.35)
               );
               emitActiveStoryBeltCourses(x1, z1, x2, z2, -inx, -inz, outTopH);
               pushFacadeSeg(x1, z1, x2, z2, -inx, -inz, outTopH, true);
@@ -1753,13 +1775,30 @@ export class BuildingEngine {
                       isExt: Boolean(er.exposed),
                     });
                     if (!er.exposed) continue;
+                    const erMidX = (er.x1 + er.x2) * 0.5;
+                    const erMidZ = (er.z1 + er.z2) * 0.5;
+                    if (
+                      (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
+                      erMidX > 153.0 &&
+                      erMidZ > -12.00 &&
+                      erMidZ < 8.55
+                    ) {
+                      continue;
+                    }
                     const ey0 = baseY + this.getSlopeY(er.x1);
                     const ey1 = baseY + this.getSlopeY(er.x2);
+                    const expBrickMat =
+                      (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
+                      (er.x1 > 143.0 || er.x2 > 143.0) &&
+                      erMidZ > -22.2 &&
+                      erMidZ < 17.6
+                        ? 'dietrichBuffBrick'
+                        : 'exteriorBrickWall';
                     addGeo(
-                      'exteriorBrickWall',
+                      expBrickMat,
                       makeSlopedQuad(
-                        er.x1 + outNx * 0.03, er.z1 + outNz * 0.03, ey0 - 0.18, ey0 + outTopH,
-                        er.x2 + outNx * 0.03, er.z2 + outNz * 0.03, ey1 - 0.18, ey1 + outTopH,
+                        er.x1 + outNx * 0.03, er.z1 + outNz * 0.03, ey0 - 0.005, ey0 + outTopH,
+                        er.x2 + outNx * 0.03, er.z2 + outNz * 0.03, ey1 - 0.005, ey1 + outTopH,
                         outNx, outNz, 0.35, 0.35
                       )
                     );
@@ -2197,9 +2236,16 @@ export class BuildingEngine {
       const by0 = baseY + this.getSlopeY(br.ox1);
       const by1 = baseY + this.getSlopeY(br.ox2);
       const topH = Math.max(br.a.topH, br.b.topH);
+      const seamMat =
+        (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
+        br.ox1 > 143.0 &&
+        br.oz1 > -22.2 &&
+        br.oz1 < 17.6
+          ? 'dietrichBuffBrick'
+          : 'exteriorBrickWall';
       addGeo(
-        'exteriorBrickWall',
-        makeSlopedQuad(br.ox1, br.oz1, by0 - 0.18, by0 + topH, br.ox2, br.oz2, by1 - 0.18, by1 + topH, br.nx, br.nz, 0.35, 0.35)
+        seamMat,
+        makeSlopedQuad(br.ox1, br.oz1, by0 - 0.005, by0 + topH, br.ox2, br.oz2, by1 - 0.005, by1 + topH, br.nx, br.nz, 0.35, 0.35)
       );
       if (br.rawDist >= 0.03) {
         emitActiveStoryBeltCourses(br.a.ex, br.a.ez, br.b.sx, br.b.sz, br.nx, br.nz, topH);
@@ -2606,7 +2652,7 @@ export class BuildingEngine {
       }
     };
 
-    const emitShellCorniceParapetAndPlinth = (edgeBuckets, ax1, az1, ax2, az2, outNx, outNz, shellH) => {
+    const emitShellCorniceParapetAndPlinth = (edgeBuckets, ax1, az1, ax2, az2, outNx, outNz, shellH, skipParapet = false) => {
       const sLen = Math.hypot(ax2 - ax1, az2 - az1);
       if (sLen < 0.03) return;
       const sdx = (ax2 - ax1) / sLen;
@@ -2623,8 +2669,8 @@ export class BuildingEngine {
       // 1. Continuous sloped limestone story cornice along top of story
       const cx1 = ax1 + outNx * 0.15, cz1 = az1 + outNz * 0.15;
       const cx2 = ax2 + outNx * 0.15, cz2 = az2 + outNz * 0.15;
-      const cTop0 = y0 + shellH - 0.016;
-      const cTop1 = y1 + shellH - 0.016;
+      const cTop0 = y0 + shellH - 0.008;
+      const cTop1 = y1 + shellH - 0.008;
       pushBucket(
         edgeBuckets,
         'corniceStone',
@@ -2642,7 +2688,7 @@ export class BuildingEngine {
       pushBucket(edgeBuckets, 'corniceStone', gCap);
 
       // 2. Stepped terrace roof parapet coping ONLY on exposed sub-spans where no upper story covers this roof edge!
-      if (sLen >= 0.12) {
+      if (!skipParapet && sLen >= 0.12) {
         const pSteps = fIdx + 1 >= order.length ? 1 : Math.max(1, Math.ceil(sLen / 0.35));
         let runStart = -1;
         const emitParapetSpan = (u0, u1) => {
@@ -2722,17 +2768,17 @@ export class BuildingEngine {
         pushBucket(
           edgeBuckets,
           'radiatorIron',
-          makeOrientedBox(sMidX + outNx * 0.26, midY0 - fndH - 0.11, sMidZ + outNz * 0.26, sLen + 0.16, 0.22, 0.56, sAngleY)
+          makeOrientedBox(sMidX + outNx * 0.25, midY0 - fndH - 0.11, sMidZ + outNz * 0.25, sLen + 0.14, 0.22, 0.50, sAngleY)
         );
         pushBucket(
           edgeBuckets,
           'brassTrim',
-          makeOrientedBox(sMidX + outNx * 0.52, midY0 - fndH - 0.08, sMidZ + outNz * 0.52, sLen + 0.18, 0.08, 0.08, sAngleY)
+          makeOrientedBox(sMidX + outNx * 0.57, midY0 - fndH - 0.08, sMidZ + outNz * 0.57, sLen + 0.16, 0.08, 0.08, sAngleY)
         );
       }
     };
 
-    const emitHorizontalCavityStrip = (edgeBuckets, ax1, az1, ax2, az2, extNx, extNz, extDepth, shellH, includeSoffit, roofBiasY = -0.026) => {
+    const emitHorizontalCavityStrip = (edgeBuckets, ax1, az1, ax2, az2, extNx, extNz, extDepth, shellH, includeSoffit, roofBiasY = -0.075) => {
       const sLen = Math.hypot(ax2 - ax1, az2 - az1);
       if (sLen < 0.03) return;
       const y1R = baseY + this.getSlopeY(ax1) + shellH + roofBiasY;
@@ -2756,8 +2802,8 @@ export class BuildingEngine {
       pushBucket(edgeBuckets, 'exteriorRoofTile', gBr);
 
       if (includeSoffit) {
-        const y1S = baseY + this.getSlopeY(ax1) - 0.042;
-        const y2S = baseY + this.getSlopeY(ax2) - 0.042;
+        const y1S = baseY + this.getSlopeY(ax1) - 0.062;
+        const y2S = baseY + this.getSlopeY(ax2) - 0.062;
         const gSf = new THREE.BufferGeometry();
         const pSf = new Float32Array([
           ax1 - extNx * 0.05, y1S, az1 - extNz * 0.05,
@@ -2826,7 +2872,7 @@ export class BuildingEngine {
       // Skip roof caps on the open Porter West hoistway shaft (279, 175, A49) so looking down from Floor 3 (380)
       // sees straight down the lit 3-story shaft to wherever the elevator cab is parked!
       if (!isPorterWestShaft) {
-        const roofBias = room.spaceType === 'corridor' ? -0.030 : -0.022;
+        const roofBias = room.spaceType === 'corridor' ? -0.080 : -0.072;
         const roofGeo = new THREE.ShapeGeometry(shape);
         roofGeo.rotateX(-Math.PI / 2);
         const rPos = roofGeo.attributes.position;
@@ -2963,7 +3009,7 @@ export class BuildingEngine {
           const vx = sPos.getX(i);
           const vz = -sPos.getZ(i);
           sPos.setZ(i, vz);
-          sPos.setY(i, baseY + this.getSlopeY(vx) - 0.045);
+          sPos.setY(i, baseY + this.getSlopeY(vx) - 0.062);
           sUv.setXY(i, vx * 0.25, vz * 0.25);
           nArrS[i * 3 + 1] = -1;
         }
@@ -3161,22 +3207,37 @@ export class BuildingEngine {
           const expRuns = this._extractExposedRuns(flObj, room, x1, z1, x2, z2, outNx, outNz);
           for (const er of expRuns) {
             if (er.exposed) {
+              const erMidX = (er.x1 + er.x2) * 0.5;
+              const erMidZ = (er.z1 + er.z2) * 0.5;
+              if (
+                (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
+                erMidX > 153.0 &&
+                erMidZ > -12.00 &&
+                erMidZ < 8.55
+              ) {
+                continue;
+              }
               const ey0 = baseY + this.getSlopeY(er.x1);
               const ey1 = baseY + this.getSlopeY(er.x2);
+              const isExpDietrich =
+                (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
+                (er.x1 > 143.0 || er.x2 > 143.0) &&
+                erMidZ > -22.2 &&
+                erMidZ < 17.6;
               pushBucket(
                 targetBuckets,
-                'exteriorBrickWall',
+                isExpDietrich ? 'dietrichBuffBrick' : 'exteriorBrickWall',
                 makeSlopedQuad(
-                  er.x1 + outNx * 0.03, er.z1 + outNz * 0.03, ey0 - 0.02, ey0 + shellH,
-                  er.x2 + outNx * 0.03, er.z2 + outNz * 0.03, ey1 - 0.02, ey1 + shellH,
+                  er.x1 + outNx * 0.03, er.z1 + outNz * 0.03, ey0 - 0.005, ey0 + shellH,
+                  er.x2 + outNx * 0.03, er.z2 + outNz * 0.03, ey1 - 0.005, ey1 + shellH,
                   outNx, outNz, 0.35, 0.35
                 )
               );
-              emitShellCorniceParapetAndPlinth(targetBuckets, er.x1, er.z1, er.x2, er.z2, outNx, outNz, shellH);
+              emitShellCorniceParapetAndPlinth(targetBuckets, er.x1, er.z1, er.x2, er.z2, outNx, outNz, shellH, isExpDietrich && floorId === '3');
               pushShellFacadeSeg(er.x1, er.z1, er.x2, er.z2, outNx, outNz, shellH, false, targetBuckets);
             } else {
               const bridgeDepth = Math.min(1.15, er.cavityDist * 0.62 + 0.08);
-              emitHorizontalCavityStrip(targetBuckets, er.x1, er.z1, er.x2, er.z2, outNx, outNz, bridgeDepth, shellH, allowRoomSoffit, -0.012);
+              emitHorizontalCavityStrip(targetBuckets, er.x1, er.z1, er.x2, er.z2, outNx, outNz, bridgeDepth, shellH, allowRoomSoffit, -0.075);
             }
           }
           continue;
@@ -3207,10 +3268,10 @@ export class BuildingEngine {
           continue;
         }
 
-        // Skip raw central Dietrich East Pavilion edges (x > 153, z in [-12.00, +8.55]) on Floors 1-3:
-        // _buildDietrichEastPavilionGroup builds the full symmetrical Beaux-Arts pavilion, vaulted loggia & pediment!
+        // Skip raw central Dietrich East Pavilion edges (x > 153, z in [-12.00, +8.55]) on Floors A-3:
+        // _buildDietrichEastPavilionGroup builds the full foundation, symmetrical Beaux-Arts pavilion, vaulted loggia & pediment!
         if (
-          (floorId === '1' || floorId === '2' || floorId === '3') &&
+          (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
           eMidX > 153.0 &&
           eMidZ > -12.00 &&
           eMidZ < 8.55
@@ -3253,7 +3314,7 @@ export class BuildingEngine {
           pushBucket(
             edgeBuckets,
             shellBrickMat,
-            makeSlopedQuad(ox1, oz1, yAt(0) - 0.02, yAt(0) + sillH, ox2, oz2, yAt(1) - 0.02, yAt(1) + sillH, outNx, outNz, 0.35, 0.35)
+            makeSlopedQuad(ox1, oz1, yAt(0) - 0.005, yAt(0) + sillH, ox2, oz2, yAt(1) - 0.005, yAt(1) + sillH, outNx, outNz, 0.35, 0.35)
           );
           pushBucket(
             edgeBuckets,
@@ -3312,7 +3373,7 @@ export class BuildingEngine {
             pushBucket(
               edgeBuckets,
               'corniceStone',
-              makeOrientedBox(x1 + dx * wMid + outNx * 0.16, wyBase + sillH - 0.045, z1 + dz * wMid + outNz * 0.16, wWidth + 0.26, 0.10, 0.24, angleY)
+              makeOrientedBox(x1 + dx * wMid + outNx * 0.175, wyBase + sillH - 0.045, z1 + dz * wMid + outNz * 0.175, wWidth + 0.26, 0.10, 0.21, angleY)
             );
             pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(wxFrame, wyBase + winTop, wzFrame, wWidth + 0.12, 0.10, 0.24, angleY));
             pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(wxFrame, wyBase + (sillH + winTop) * 0.5, wzFrame, 0.065, winTop - sillH, 0.16, angleY));
@@ -3379,7 +3440,7 @@ export class BuildingEngine {
             pushBucket(
               edgeBuckets,
               shellBrickMat,
-              makeSlopedQuad(ox1, oz1, yAt(0) - 0.02, yAt(0) + shellH, ox2, oz2, yAt(1) - 0.02, yAt(1) + shellH, outNx, outNz, 0.35, 0.35)
+              makeSlopedQuad(ox1, oz1, yAt(0) - 0.005, yAt(0) + shellH, ox2, oz2, yAt(1) - 0.005, yAt(1) + shellH, outNx, outNz, 0.35, 0.35)
             );
           }
           if (hasShellWindows) {
@@ -3396,12 +3457,12 @@ export class BuildingEngine {
           const mxE = (x1 + x2) * 0.5 + outNx * 0.36;
           const mzE = (z1 + z2) * 0.5 + outNz * 0.36;
           const myE = yAt(0.5) + shellH - 0.06;
-          pushBucket(edgeBuckets, 'patinatedCopper', makeOrientedBox(mxE, myE + 0.14, mzE, len + 0.55, 0.18, 0.76, angleY));
-          pushBucket(edgeBuckets, 'corniceStone', makeOrientedBox(mxE - outNx * 0.12, myE - 0.04, mzE - outNz * 0.12, len + 0.42, 0.18, 0.52, angleY));
+          pushBucket(edgeBuckets, 'patinatedCopper', makeOrientedBox(mxE, myE + 0.21, mzE, len + 0.08, 0.16, 0.74, angleY));
+          pushBucket(edgeBuckets, 'corniceStone', makeOrientedBox(mxE - outNx * 0.12, myE - 0.03, mzE - outNz * 0.12, len + 0.04, 0.16, 0.50, angleY));
         }
 
         if (len >= 0.08) {
-          emitShellCorniceParapetAndPlinth(edgeBuckets, x1, z1, x2, z2, outNx, outNz, shellH);
+          emitShellCorniceParapetAndPlinth(edgeBuckets, x1, z1, x2, z2, outNx, outNz, shellH, isDietrichEastWing && floorId === '3');
           pushShellFacadeSeg(x1, z1, x2, z2, outNx, outNz, shellH, true, edgeBuckets);
         }
       }
@@ -3413,25 +3474,24 @@ export class BuildingEngine {
       const shellH = Math.max(br.a.topH, br.b.topH);
       const by0 = baseY + this.getSlopeY(br.ox1);
       const by1 = baseY + this.getSlopeY(br.ox2);
-      const seamBrickMat =
+      const isSeamDietrich =
         (floorId === 'A' || floorId === '1' || floorId === '2' || floorId === '3') &&
         br.ox1 > 143.0 &&
         br.oz1 > -22.2 &&
-        br.oz1 < 17.6
-          ? 'dietrichBuffBrick'
-          : 'exteriorBrickWall';
+        br.oz1 < 17.6;
+      const seamBrickMat = isSeamDietrich ? 'dietrichBuffBrick' : 'exteriorBrickWall';
       pushBucket(
         bMap,
         seamBrickMat,
-        makeSlopedQuad(br.ox1, br.oz1, by0 - 0.02, by0 + shellH, br.ox2, br.oz2, by1 - 0.02, by1 + shellH, br.nx, br.nz, 0.35, 0.35)
+        makeSlopedQuad(br.ox1, br.oz1, by0 - 0.005, by0 + shellH, br.ox2, br.oz2, by1 - 0.005, by1 + shellH, br.nx, br.nz, 0.35, 0.35)
       );
       if (br.rawDist >= 0.03) {
-        emitShellCorniceParapetAndPlinth(bMap, br.a.ex, br.a.ez, br.b.sx, br.b.sz, br.nx, br.nz, shellH);
+        emitShellCorniceParapetAndPlinth(bMap, br.a.ex, br.a.ez, br.b.sx, br.b.sz, br.nx, br.nz, shellH, isSeamDietrich && floorId === '3');
         const bmx = (br.a.ex + br.b.sx) * 0.5;
         const bmz = (br.a.ez + br.b.sz) * 0.5;
         const inDepth = Math.min(1.35, Math.max(0.55, br.rawDist * 0.85));
         const allowSof = (bMap !== rotBuckets) && !this._hasTallRoomBelowAt(fIdx, bmx - br.nx * 0.3, bmz - br.nz * 0.3);
-        emitHorizontalCavityStrip(bMap, br.a.ex, br.a.ez, br.b.sx, br.b.sz, -br.nx, -br.nz, inDepth, shellH, allowSof, -0.015);
+        emitHorizontalCavityStrip(bMap, br.a.ex, br.a.ez, br.b.sx, br.b.sz, -br.nx, -br.nz, inDepth, shellH, allowSof, -0.075);
       }
     }
 
@@ -3483,16 +3543,16 @@ export class BuildingEngine {
       pushBucket(
         atrBuckets,
         'windowGlass',
-        makeSlopedQuad(ax1 + 0.06, pZMidA + pHalfWA, yEA1, yEA1 + pSpringHA, ax1 + 0.06, pZMidA - pHalfWA, yEA1, yEA1 + pSpringHA, 1, 0, 1, 1)
+        makeSlopedQuad(ax1 - 0.015, pZMidA + pHalfWA, yEA1, yEA1 + pSpringHA, ax1 - 0.015, pZMidA - pHalfWA, yEA1, yEA1 + pSpringHA, 1, 0, 1, 1)
       );
       for (let a = 0; a < 24; a++) {
         const th0 = (a / 24) * Math.PI;
         const th1 = ((a + 1) / 24) * Math.PI;
         const gWin = new THREE.BufferGeometry();
         const pWin = new Float32Array([
-          ax1 + 0.06, yEA1 + pSpringHA - 0.04, pZMidA,
-          ax1 + 0.06, yEA1 + pSpringHA + Math.sin(th1) * (pHalfWA + 0.04), pZMidA - Math.cos(th1) * (pHalfWA + 0.04),
-          ax1 + 0.06, yEA1 + pSpringHA + Math.sin(th0) * (pHalfWA + 0.04), pZMidA - Math.cos(th0) * (pHalfWA + 0.04),
+          ax1 - 0.015, yEA1 + pSpringHA - 0.04, pZMidA,
+          ax1 - 0.015, yEA1 + pSpringHA + Math.sin(th1) * (pHalfWA + 0.04), pZMidA - Math.cos(th1) * (pHalfWA + 0.04),
+          ax1 - 0.015, yEA1 + pSpringHA + Math.sin(th0) * (pHalfWA + 0.04), pZMidA - Math.cos(th0) * (pHalfWA + 0.04),
         ]);
         const nWin = new Float32Array([1, 0, 0, 1, 0, 0, 1, 0, 0]);
         const uvWin = new Float32Array([0.5, 0, 1, 1, 0, 1]);
@@ -3906,6 +3966,9 @@ export class BuildingEngine {
       roughness: 0.62,
       metalness: 0.04,
       side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     this._dietrichBannerMats[kind] = mat;
     return mat;
@@ -3947,7 +4010,14 @@ export class BuildingEngine {
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    this._bakerHallSignMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42, metalness: 0.22 });
+    this._bakerHallSignMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.42,
+      metalness: 0.22,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
     return this._bakerHallSignMat;
   }
 
@@ -3998,27 +4068,27 @@ export class BuildingEngine {
     for (const [zWall, inNz] of [[zArchN, 1], [zArchS, -1]]) {
       // Side walls with recessed forest-green multi-pane window bay (x = 156.25 .. 157.95, y = 0.86 .. 3.38)
       const wX0 = 156.25, wX1 = 157.95, wSill = 0.86, wTop = 3.38;
-      addB('terracottaLoggiaBrick', makeSlopedQuad(xBack, zWall, yBase, yBase + archSpringH, wX0, zWall, yBase, yBase + archSpringH, 0, inNz, 0.35, 0.35));
-      addB('terracottaLoggiaBrick', makeSlopedQuad(wX1, zWall, yBase, yBase + archSpringH, xPav, zWall, yBase, yBase + archSpringH, 0, inNz, 0.35, 0.35));
-      addB('terracottaLoggiaBrick', makeSlopedQuad(wX0, zWall, yBase, yBase + wSill, wX1, zWall, yBase, yBase + wSill, 0, inNz, 0.35, 0.35));
+      addB('terracottaLoggiaBrick', makeSlopedQuad(xBack, zWall, yBase + 0.52, yBase + archSpringH, wX0, zWall, yBase + 0.52, yBase + archSpringH, 0, inNz, 0.35, 0.35));
+      addB('terracottaLoggiaBrick', makeSlopedQuad(wX1, zWall, yBase + 0.52, yBase + archSpringH, xPav, zWall, yBase + 0.52, yBase + archSpringH, 0, inNz, 0.35, 0.35));
+      addB('terracottaLoggiaBrick', makeSlopedQuad(wX0, zWall, yBase + 0.52, yBase + wSill, wX1, zWall, yBase + 0.52, yBase + wSill, 0, inNz, 0.35, 0.35));
       addB('terracottaLoggiaBrick', makeSlopedQuad(wX0, zWall, yBase + wTop, yBase + archSpringH, wX1, zWall, yBase + wTop, yBase + archSpringH, 0, inNz, 0.35, 0.35));
-      // Warm interior window backing + forest-green sash mullions + limestone sill + low radiator (Photo 4!)
+      // Warm interior window backing + forest-green sash mullions + limestone sill (Photo 4!)
       const wMidX = (wX0 + wX1) * 0.5;
       const wW = wX1 - wX0;
       const wH = wTop - wSill;
-      const wZ = zWall - inNz * 0.08;
-      addB('exteriorWindowGlow', makeSlopedQuad(wX0, wZ - inNz * 0.06, yBase + wSill, yBase + wTop, wX1, wZ - inNz * 0.06, yBase + wSill, yBase + wTop, 0, inNz, 1, 1));
+      const wZ = zWall - inNz * 0.10;
+      addB('exteriorWindowGlow', makeSlopedQuad(wX0, wZ - inNz * 0.08, yBase + wSill, yBase + wTop, wX1, wZ - inNz * 0.08, yBase + wSill, yBase + wTop, 0, inNz, 1, 1));
       addB('windowGlass', makeSlopedQuad(wX0, wZ, yBase + wSill, yBase + wTop, wX1, wZ, yBase + wSill, yBase + wTop, 0, inNz, 1, 1));
-      addB('corniceStone', makeOrientedBox(wMidX, yBase + wSill - 0.05, zWall + inNz * 0.06, wW + 0.22, 0.10, 0.22, 0));
-      addB('dietrichGreenMullion', makeOrientedBox(wMidX, yBase + wTop + 0.04, wZ, wW + 0.12, 0.08, 0.14, 0));
+      addB('corniceStone', makeOrientedBox(wMidX, yBase + wSill - 0.05, zWall + inNz * 0.08, wW + 0.22, 0.10, 0.12, 0));
+      addB('dietrichGreenMullion', makeOrientedBox(wMidX, yBase + wTop + 0.045, wZ + inNz * 0.045, wW + 0.12, 0.08, 0.05, 0));
       for (const fx of [-wW * 0.5, -wW * 0.165, wW * 0.165, wW * 0.5]) {
-        addB('dietrichGreenMullion', makeOrientedBox(wMidX + fx, yBase + wSill + wH * 0.5, wZ + inNz * 0.02, 0.045, wH, 0.09, 0));
+        addB('dietrichGreenMullion', makeOrientedBox(wMidX + fx, yBase + wSill + wH * 0.5, wZ + inNz * 0.045, 0.045, wH, 0.045, 0));
       }
       for (const fy of [0.25, 0.50, 0.75]) {
-        addB('dietrichGreenMullion', makeOrientedBox(wMidX, yBase + wSill + wH * fy, wZ + inNz * 0.02, wW, 0.038, 0.08, 0));
+        addB('dietrichGreenMullion', makeOrientedBox(wMidX, yBase + wSill + wH * fy, wZ + inNz * 0.045, wW, 0.038, 0.042, 0));
       }
-      // Pale limestone base dado inside the loggia (Photo 4!)
-      addB('corniceStone', makeOrientedBox(logMidX, yBase + 0.26, zWall + inNz * 0.035, logLen - 0.08, 0.52, 0.07, 0));
+      // Pale limestone base dado inside the loggia (y = 0 .. 0.52, zero overlap with brick starting at 0.52!)
+      addB('corniceStone', makeOrientedBox(logMidX, yBase + 0.26, zWall + inNz * 0.04, logLen - 0.08, 0.50, 0.06, 0));
     }
     // Semicircular coffered terracotta barrel vault overhead (24 segments) + transverse ribs
     for (let a = 0; a < 24; a++) {
@@ -4065,17 +4135,17 @@ export class BuildingEngine {
     // -----------------------------------------------------------------------
     // 2. Monumental Buff-Brick Pavilion Facade, Arch Surround & Side Returns
     // -----------------------------------------------------------------------
-    // Lower granite/limestone foundation skirt from Level A up to Floor 1 + water-table plinth
+    // Lower granite/limestone foundation skirt strictly from Level A up to Floor 1 (yBase), zero overlap with upper buff brick!
     addB('hullFoundationStone', makeSlopedQuad(xPav, zPavS, yFloorA - 0.25, yBase, xPav, zPavN, yFloorA - 0.25, yBase, 1, 0, 0.32, 0.32));
-    addB('hullFoundationStone', makeSlopedQuad(xWing, zPavN, yFloorA - 0.25, yBase + entabTopH, xPav, zPavN, yFloorA - 0.25, yBase + entabTopH, 0, -1, 0.32, 0.32));
-    addB('hullFoundationStone', makeSlopedQuad(xPav, zPavS, yFloorA - 0.25, yBase + entabTopH, xWing, zPavS, yFloorA - 0.25, yBase + entabTopH, 0, 1, 0.32, 0.32));
-    // Buff-brick upper side returns from yBase .. entabBotH (proud 18mm over foundation skirt)
-    addB('dietrichBuffBrick', makeSlopedQuad(xWing, zPavN - 0.02, yBase, yBase + entabBotH, xPav + 0.01, zPavN - 0.02, yBase, yBase + entabBotH, 0, -1, 0.35, 0.35));
-    addB('dietrichBuffBrick', makeSlopedQuad(xPav + 0.01, zPavS + 0.02, yBase, yBase + entabBotH, xWing, zPavS + 0.02, yBase, yBase + entabBotH, 0, 1, 0.35, 0.35));
+    addB('hullFoundationStone', makeSlopedQuad(xWing, zPavN, yFloorA - 0.25, yBase, xPav, zPavN, yFloorA - 0.25, yBase, 0, -1, 0.32, 0.32));
+    addB('hullFoundationStone', makeSlopedQuad(xPav, zPavS, yFloorA - 0.25, yBase, xWing, zPavS, yFloorA - 0.25, yBase, 0, 1, 0.32, 0.32));
+    // Buff-brick upper side returns strictly from yBase .. entabBotH
+    addB('dietrichBuffBrick', makeSlopedQuad(xWing, zPavN, yBase, yBase + entabBotH, xPav, zPavN, yBase, yBase + entabBotH, 0, -1, 0.35, 0.35));
+    addB('dietrichBuffBrick', makeSlopedQuad(xPav, zPavS, yBase, yBase + entabBotH, xWing, zPavS, yBase, yBase + entabBotH, 0, 1, 0.35, 0.35));
 
-    // Water-table limestone plinth blocks flanking the arch opening
+    // Water-table limestone plinth blocks flanking the arch opening (y = 0 .. 0.72, brick starts cleanly above at 0.72!)
     for (const [za, zb] of [[zPavN - 0.06, zArchN + 0.02], [zArchS - 0.02, zPavS + 0.06]]) {
-      addB('corniceStone', makeOrientedBox(xPav + 0.04, yBase + 0.36, (za + zb) * 0.5, 0.14, 0.72, zb - za, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.06, yBase + 0.36, (za + zb) * 0.5, 0.12, 0.71, zb - za, 0));
     }
 
     // Two flanking window bays at z = -8.52 (north) and z = +5.08 (south), with Floor 1 & Floor 2 forest-green windows!
@@ -4102,28 +4172,28 @@ export class BuildingEngine {
       emitEastBand(w0, w1, f1Top, f2Sill);
       emitEastBand(w0, w1, f2Top, entabBotH);
 
-      // Recessed rectangular stone/bronze spandrel relief tablet between Floor 1 & Floor 2 windows (Photos 2 & 3!)
-      addB('corniceStone', makeOrientedBox(xPav + 0.035, yBase + 4.32, bayMidZ, 0.08, 0.48, 1.18, 0));
-      addB('darkBronzeMullion', makeOrientedBox(xPav + 0.065, yBase + 4.32, bayMidZ, 0.04, 0.32, 0.96, 0));
+      // Recessed rectangular stone/bronze spandrel relief tablet between Floor 1 & Floor 2 windows (back face +40mm clear of xPav!)
+      addB('corniceStone', makeOrientedBox(xPav + 0.070, yBase + 4.32, bayMidZ, 0.06, 0.48, 1.18, 0));
+      addB('darkBronzeMullion', makeOrientedBox(xPav + 0.125, yBase + 4.32, bayMidZ, 0.03, 0.32, 0.96, 0));
 
       // Floor 1 & Floor 2 forest-green multi-pane windows (recessed 12cm into brick reveal!)
       for (const [sill, top, rows] of [[f1Sill, f1Top, 4], [f2Sill, f2Top, 3]]) {
         const wW = w1 - w0;
         const wH = top - sill;
-        const wx = xPav - 0.10;
+        const wx = xPav - 0.12;
         // Brick window jamb reveals (left, right, head)
         addB('dietrichBuffBrick', makeSlopedQuad(wx, w0, yBase + sill, yBase + top, xPav, w0, yBase + sill, yBase + top, 0, 1, 0.35, 0.35));
         addB('dietrichBuffBrick', makeSlopedQuad(xPav, w1, yBase + sill, yBase + top, wx, w1, yBase + sill, yBase + top, 0, -1, 0.35, 0.35));
-        addB('corniceStone', makeOrientedBox((wx + xPav) * 0.5 + 0.05, yBase + sill - 0.055, bayMidZ, 0.34, 0.11, wW + 0.24, 0));
+        addB('corniceStone', makeOrientedBox(xPav + 0.09, yBase + sill - 0.065, bayMidZ, 0.12, 0.11, wW + 0.24, 0));
         addB('windowGlass', makeSlopedQuad(wx, w1, yBase + sill, yBase + top, wx, w0, yBase + sill, yBase + top, 1, 0, 1, 1));
-        // Outer frame & multi-pane sash grid in dark forest green
-        addB('dietrichGreenMullion', makeOrientedBox(wx + 0.02, yBase + top - 0.03, bayMidZ, 0.08, 0.07, wW, 0));
-        addB('dietrichGreenMullion', makeOrientedBox(wx + 0.02, yBase + sill + 0.03, bayMidZ, 0.08, 0.07, wW, 0));
+        // Outer frame & multi-pane sash grid in dark forest green (+45mm clear of glass!)
+        addB('dietrichGreenMullion', makeOrientedBox(wx + 0.065, yBase + top - 0.035, bayMidZ, 0.045, 0.07, wW, 0));
+        addB('dietrichGreenMullion', makeOrientedBox(wx + 0.065, yBase + sill + 0.035, bayMidZ, 0.045, 0.07, wW, 0));
         for (const zf of [-0.5, -0.167, 0.167, 0.5]) {
-          addB('dietrichGreenMullion', makeOrientedBox(wx + 0.025, yBase + sill + wH * 0.5, bayMidZ + zf * wW, 0.06, wH, 0.048, 0));
+          addB('dietrichGreenMullion', makeOrientedBox(wx + 0.065, yBase + sill + wH * 0.5, bayMidZ + zf * wW, 0.042, wH, 0.048, 0));
         }
         for (let r = 1; r < rows; r++) {
-          addB('dietrichGreenMullion', makeOrientedBox(wx + 0.025, yBase + sill + (r / rows) * wH, bayMidZ, 0.055, 0.042, wW, 0));
+          addB('dietrichGreenMullion', makeOrientedBox(wx + 0.065, yBase + sill + (r / rows) * wH, bayMidZ, 0.040, 0.042, wW, 0));
         }
       }
     }
@@ -4141,19 +4211,19 @@ export class BuildingEngine {
         makeSlopedQuad(xPav, zb, yb, yBase + entabBotH, xPav, za, ya, yBase + entabBotH, 1, 0, 0.35, 0.35)
       );
     }
-    // Molded pale-limestone outer archivolt surround + impost blocks + crown keystone!
+    // Molded pale-limestone outer archivolt surround + impost blocks + crown keystone (back faces >= +40mm clear of xPav!)
     addB(
       'corniceStone',
-      makeArchRingYZ(xPav + 0.02, xPav + 0.11, yBase + archSpringH, zMid, archHalfZ - 0.02, archHalfZ + 0.36, 0, Math.PI, 28, 0.35, true)
+      makeArchRingYZ(xPav + 0.042, xPav + 0.125, yBase + archSpringH, zMid, archHalfZ - 0.02, archHalfZ + 0.36, 0, Math.PI, 28, 0.35, true)
     );
     addB(
       'corniceStone',
-      makeArchRingYZ(xPav + 0.11, xPav + 0.15, yBase + archSpringH, zMid, archHalfZ + 0.22, archHalfZ + 0.42, 0, Math.PI, 28, 0.35, true)
+      makeArchRingYZ(xPav + 0.130, xPav + 0.175, yBase + archSpringH, zMid, archHalfZ + 0.22, archHalfZ + 0.42, 0, Math.PI, 28, 0.35, true)
     );
-    addB('corniceStone', makeOrientedBox(xPav + 0.12, yBase + archSpringH + archHalfZ + 0.22, zMid, 0.20, 0.62, 0.46, 0));
+    addB('corniceStone', makeOrientedBox(xPav + 0.155, yBase + archSpringH + archHalfZ + 0.22, zMid, 0.18, 0.62, 0.46, 0));
     for (const zImp of [zArchN - 0.18, zArchS + 0.18]) {
-      addB('corniceStone', makeOrientedBox(xPav + 0.06, yBase + archSpringH * 0.5 + 0.36, zImp, 0.12, archSpringH - 0.72, 0.36, 0));
-      addB('corniceStone', makeOrientedBox(xPav + 0.10, yBase + archSpringH, zImp, 0.20, 0.18, 0.48, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.09, yBase + archSpringH * 0.5 + 0.36, zImp, 0.09, archSpringH - 0.72, 0.36, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.13, yBase + archSpringH, zImp, 0.16, 0.18, 0.48, 0));
     }
 
     // -----------------------------------------------------------------------
@@ -4161,12 +4231,12 @@ export class BuildingEngine {
     // -----------------------------------------------------------------------
     const pilasterZs = [zPavN + 0.66, zMid - 4.22, zMid + 4.22, zPavS - 0.66];
     for (const pz of pilasterZs) {
-      const pilH = entabBotH - 0.72 - 0.34;
-      addB('corniceStone', makeOrientedBox(xPav + 0.09, yBase + 0.84, pz, 0.22, 0.24, 1.32, 0));
-      addB('dietrichBuffBrick', makeOrientedBox(xPav + 0.075, yBase + 0.96 + pilH * 0.5, pz, 0.16, pilH, 1.18, 0));
+      const pilH = entabBotH - 0.72 - 0.38;
+      addB('corniceStone', makeOrientedBox(xPav + 0.12, yBase + 0.84, pz, 0.16, 0.22, 1.32, 0));
+      addB('dietrichBuffBrick', makeOrientedBox(xPav + 0.095, yBase + 0.96 + pilH * 0.5, pz, 0.11, pilH, 1.18, 0));
       // Tuscan limestone necking + echinus + abacus capital
-      addB('corniceStone', makeOrientedBox(xPav + 0.10, yBase + entabBotH - 0.30, pz, 0.22, 0.12, 1.28, 0));
-      addB('corniceStone', makeOrientedBox(xPav + 0.14, yBase + entabBotH - 0.12, pz, 0.30, 0.24, 1.42, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.13, yBase + entabBotH - 0.31, pz, 0.17, 0.11, 1.28, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.16, yBase + entabBotH - 0.12, pz, 0.22, 0.22, 1.42, 0));
     }
 
     // Crimson vertical banners on the two inner colossal pilasters (South/Left = CMU, North/Right = Dietrich!)
@@ -4174,7 +4244,7 @@ export class BuildingEngine {
       const banW = 0.70;
       const banH = 5.65;
       const banY = yBase + 4.58;
-      const banX = xPav + 0.195;
+      const banX = xPav + 0.235;
       const bannerMesh = new THREE.Mesh(new THREE.PlaneGeometry(banW, banH), this._getDietrichBannerMat(kind));
       bannerMesh.position.set(banX, banY, pz);
       bannerMesh.rotation.y = Math.PI * 0.5;
@@ -4186,18 +4256,18 @@ export class BuildingEngine {
     }
 
     // Dark-bronze rainwater downspouts in both re-entrant pavilion corners (Photos 2–4!)
-    for (const zPipe of [zPavN - 0.12, zPavS + 0.12]) {
-      addB('darkBronzeMullion', makeOrientedBox(xWing + 0.14, yBase + entabTopH * 0.5, zPipe, 0.11, entabTopH, 0.11, 0));
+    for (const zPipe of [zPavN - 0.14, zPavS + 0.14]) {
+      addB('darkBronzeMullion', makeOrientedBox(xWing + 0.19, yBase + entabTopH * 0.5, zPipe, 0.11, entabTopH, 0.11, 0));
     }
 
     // -----------------------------------------------------------------------
     // 4. Classical 3-Tier Limestone Entablature, 3-Panel Terracotta Pediment & Patinated Green-Copper Gable Roof
     // -----------------------------------------------------------------------
     const pavW = zPavS - zPavN;
-    // Architrave + Frieze + Projecting Horizontal Cornice (wrapping back along north & south returns!)
-    addB('corniceStone', makeOrientedBox((xWing + xPav + 0.22) * 0.5, yBase + entabBotH + 0.20, zMid, (xPav + 0.22) - xWing, 0.40, pavW + 0.26, 0));
-    addB('corniceStone', makeOrientedBox((xWing + xPav + 0.18) * 0.5, yBase + entabBotH + 0.56, zMid, (xPav + 0.18) - xWing, 0.34, pavW + 0.20, 0));
-    addB('corniceStone', makeOrientedBox((xWing + xPav + 0.56) * 0.5, yBase + entabTopH - 0.13, zMid, (xPav + 0.56) - xWing, 0.28, pavW + 0.88, 0));
+    // Classical 3-Tier Limestone Entablature (non-overlapping vertical bands: 8.55..8.91, 8.92..9.26, 9.27..9.56!)
+    addB('corniceStone', makeOrientedBox((xWing + xPav + 0.22) * 0.5, yBase + entabBotH + 0.18, zMid, (xPav + 0.22) - xWing, 0.35, pavW + 0.26, 0));
+    addB('corniceStone', makeOrientedBox((xWing + xPav + 0.18) * 0.5, yBase + entabBotH + 0.54, zMid, (xPav + 0.18) - xWing, 0.33, pavW + 0.20, 0));
+    addB('corniceStone', makeOrientedBox((xWing + xPav + 0.56) * 0.5, yBase + entabTopH - 0.14, zMid, (xPav + 0.56) - xWing, 0.27, pavW + 0.88, 0));
 
     // Buff-brick triangular pediment face at xPav + 0.02
     {
@@ -4216,12 +4286,12 @@ export class BuildingEngine {
       addB('dietrichBuffBrick', gPed);
     }
 
-    // Recessed warm-terracotta brick triangular tympanum panel + 2 vertical brick ribs + limestone frame (Photos 2–4!)
+    // Recessed warm-terracotta brick triangular tympanum panel + 2 vertical brick ribs + limestone frame (all >= 45mm proud!)
     {
       const tymHalfZ = 7.35;
       const tymBaseY = yBase + entabTopH + 0.44;
       const tymPeakY = yBase + pedPeakH - 0.66;
-      const xTym = xPav + 0.055; // proud 35mm with stepped limestone frame at +0.095 so zero Z-fighting!
+      const xTym = xPav + 0.070;
       const gTym = new THREE.BufferGeometry();
       const pos = new Float32Array([
         xTym, tymBaseY, zMid + tymHalfZ,
@@ -4237,55 +4307,58 @@ export class BuildingEngine {
       addB('terracottaLoggiaBrick', gTym);
 
       // Stepped limestone base sill & raking frame around the terracotta tympanum + 2 vertical brick dividers!
-      addB('corniceStone', makeOrientedBox(xPav + 0.095, tymBaseY - 0.07, zMid, 0.12, 0.14, tymHalfZ * 2 + 0.32, 0));
-      addB('corniceStone', makeOrientedBox(xPav + 0.125, tymBaseY - 0.16, zMid, 0.16, 0.18, 6.80, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.135, tymBaseY - 0.07, zMid, 0.09, 0.14, tymHalfZ * 2 + 0.32, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.175, tymBaseY - 0.22, zMid, 0.12, 0.14, 6.80, 0));
       for (const zDiv of [-2.45, 2.45]) {
-        const divTop = tymPeakY - (Math.abs(zDiv) / tymHalfZ) * (tymPeakY - tymBaseY) - 0.05;
+        const divTop = tymPeakY - (Math.abs(zDiv) / tymHalfZ) * (tymPeakY - tymBaseY) - 0.08;
         const divH = Math.max(0.2, divTop - tymBaseY);
-        addB('terracottaLoggiaBrick', makeOrientedBox(xTym + 0.03, tymBaseY + divH * 0.5, zMid + zDiv, 0.06, divH, 0.24, 0));
+        addB('terracottaLoggiaBrick', makeOrientedBox(xTym + 0.045, tymBaseY + divH * 0.5, zMid + zDiv, 0.05, divH, 0.24, 0));
       }
       for (const side of [-1, 1]) {
         const dz = side * tymHalfZ;
         const dy = tymBaseY - tymPeakY;
-        const rakeLen = Math.hypot(dz, dy) + 0.20;
+        const rakeLen = Math.hypot(dz, dy) + 0.16;
         const rakeAng = Math.atan2(dy, dz);
-        const bar = new THREE.BoxGeometry(0.11, 0.13, rakeLen);
+        const bar = new THREE.BoxGeometry(0.09, 0.13, rakeLen);
         bar.rotateX(rakeAng);
-        bar.translate(xPav + 0.095, (tymBaseY + tymPeakY) * 0.5 + 0.04, zMid + dz * 0.5);
+        bar.translate(xPav + 0.135, (tymBaseY + tymPeakY) * 0.5 + 0.04, zMid + dz * 0.5);
         addB('corniceStone', bar);
       }
     }
 
-    // Deeply overhanging patinated green-copper pitched gable roof & raking dentil eaves (x = 152.20 .. 160.15)
+    // Deeply overhanging patinated green-copper pitched gable roof & raking dentil eaves (x = 152.20 .. 160.14)
     {
       const xRoofW = 152.20;
       const xRoofE = xPav + 0.78;
       const rSpanX = xRoofE - xRoofW;
       const rMidX = (xRoofW + xRoofE) * 0.5;
       const eaveHalfZ = pavHalfZ + 0.62;
-      const eaveY = yBase + entabTopH - 0.02;
-      const ridgeY = yBase + pedPeakH + 0.34;
+      const eaveY = yBase + entabTopH + 0.02;
+      const ridgeY = yBase + pedPeakH + 0.36;
       const slopeLen = Math.hypot(eaveHalfZ, ridgeY - eaveY);
       const slopeAng = Math.atan2(ridgeY - eaveY, eaveHalfZ);
 
       for (const side of [-1, 1]) {
-        const slab = new THREE.BoxGeometry(rSpanX, 0.20, slopeLen + 0.16);
+        const slab = new THREE.BoxGeometry(rSpanX, 0.18, slopeLen + 0.06);
         slab.rotateX(side * slopeAng);
-        slab.translate(rMidX, (eaveY + ridgeY) * 0.5, zMid + side * eaveHalfZ * 0.5);
+        slab.translate(rMidX, (eaveY + ridgeY) * 0.5, zMid + side * (eaveHalfZ * 0.5 + 0.02));
         addB('patinatedCopper', slab);
 
-        // Limestone raking soffit / modillion molding tucked cleanly beneath the front copper overhang
-        const rakingStone = new THREE.BoxGeometry(0.86, 0.18, slopeLen + 0.08);
+        // Limestone raking soffit molding tucked >= 120mm behind front copper drip-edge & >= 80mm below copper underside!
+        const rakingStone = new THREE.BoxGeometry(0.68, 0.15, slopeLen - 0.10);
         rakingStone.rotateX(side * slopeAng);
-        rakingStone.translate(xPav + 0.36, (eaveY + ridgeY) * 0.5 - 0.17, zMid + side * eaveHalfZ * 0.5);
+        rakingStone.translate(xPav + 0.30, (eaveY + ridgeY) * 0.5 - 0.25, zMid + side * (eaveHalfZ * 0.5 + 0.02));
         addB('corniceStone', rakingStone);
       }
-      // West gable closure triangle at xRoofW so looking east over the Floor 3 roof sees solid buff brick!
+      // Patinated copper ridge cresting cap sealing the apex seam cleanly
+      addB('patinatedCopper', makeOrientedBox(rMidX, ridgeY + 0.11, zMid, rSpanX + 0.04, 0.12, 0.28, 0));
+
+      // West gable closure triangle inset +180mm east of xRoofW & tucked beneath the copper roof slopes (zero Z-fighting!)
       const gWest = new THREE.BufferGeometry();
       const pWest = new Float32Array([
-        xRoofW, eaveY - 0.35, zPavN - 0.10,
-        xRoofW, eaveY - 0.35, zPavS + 0.10,
-        xRoofW, ridgeY - 0.05, zMid,
+        xRoofW + 0.18, eaveY - 0.36, zPavN - 0.04,
+        xRoofW + 0.18, eaveY - 0.36, zPavS + 0.04,
+        xRoofW + 0.18, ridgeY - 0.22, zMid,
       ]);
       const nWest = new Float32Array([-1, 0, 0, -1, 0, 0, -1, 0, 0]);
       const uWest = new Float32Array([0, 0, 6, 0, 3, 1.5]);
@@ -4305,15 +4378,15 @@ export class BuildingEngine {
       const pMidX = (px0 + px1) * 0.5;
       const pSpanX = px1 - px0;
       const pSpanZ = pz1 - pz0;
-      // Pale limestone plaza deck + carved fascia & finished stone underside soffit
-      addB('corniceStone', makeOrientedBox(pMidX, yBase - 0.28, zMid, pSpanX, 0.52, pSpanZ, 0));
-      addB('hullFoundationStone', makeOrientedBox(pMidX + 0.06, yBase - 0.58, zMid, pSpanX - 0.24, 0.14, pSpanZ - 0.24, 0));
-      // Three inlaid herringbone warm-brick forecourt panels (proud +16mm over the limestone border bands!)
+      // Pale limestone plaza deck (top at yBase - 0.045) + finished stone underside soffit (separated cleanly)
+      addB('corniceStone', makeOrientedBox(pMidX, yBase - 0.295, zMid, pSpanX, 0.50, pSpanZ, 0));
+      addB('hullFoundationStone', makeOrientedBox(pMidX + 0.06, yBase - 0.625, zMid, pSpanX - 0.24, 0.14, pSpanZ - 0.24, 0));
+      // Three inlaid herringbone warm-brick forecourt panels (+55mm proud over limestone deck, bottom buried mid-slab!)
       for (const [zA, zB] of [[zMid - 7.8, zMid - 3.6], [zMid - 2.9, zMid + 2.9], [zMid + 3.6, zMid + 7.8]]) {
-        addB('terracottaLoggiaBrick', makeOrientedBox(161.15, yBase - 0.005, (zA + zB) * 0.5, 3.30, 0.03, zB - zA, 0));
+        addB('terracottaLoggiaBrick', makeOrientedBox(161.15, yBase - 0.015, (zA + zB) * 0.5, 3.30, 0.05, zB - zA, 0));
       }
-      // Loggia red-brick threshold floor inside x = 154.88 .. 159.38
-      addB('terracottaLoggiaBrick', makeOrientedBox((154.90 + 159.40) * 0.5, yBase - 0.004, zMid, 4.50, 0.03, archHalfZ * 2 - 0.06, 0));
+      // Loggia red-brick threshold floor inside x = 154.90 .. 159.34 (+57mm proud over limestone deck!)
+      addB('terracottaLoggiaBrick', makeOrientedBox((154.90 + 159.34) * 0.5, yBase - 0.013, zMid, 4.44, 0.05, archHalfZ * 2 - 0.14, 0));
 
       // Two tapered limestone planters + lush shrubs & crimson blossoms beneath the two banners!
       for (const pz of [zMid + 4.22, zMid - 4.22]) {
@@ -4343,7 +4416,7 @@ export class BuildingEngine {
         addB('darkBronzeMullion', makeOrientedBox(sx, yBase + 0.18, sz + dzP, 0.06, 0.36, 0.06, 0));
       }
       const signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.56), this._getBakerHallSignMat());
-      signFace.position.set(sx + 0.048, yBase + 0.56, sz);
+      signFace.position.set(sx + 0.068, yBase + 0.56, sz);
       signFace.rotation.y = Math.PI * 0.5;
       grp.add(signFace);
     }

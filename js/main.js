@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=139';
+import { BuildingEngine } from './building.js?v=140';
 import { SteampunkPropSystem } from './steampunk.js?v=139';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
@@ -886,11 +886,18 @@ class BakerPorterGame {
   }
 
   _syncExteriorHull() {
-    if (!this._allFloorsLoadedForHull || !this.activeFloorId) return;
-    const visFloor = (!this.started || this.podFlight.active) ? '__EXTERIOR__' : this.activeFloorId;
+    const isExtView = !this.started || this.podFlight.active;
+    if (!this._allFloorsLoadedForHull || !this.activeFloorId) {
+      if (this.activeBuilding) this.activeBuilding.group.visible = !this.podFlight.active;
+      return;
+    }
+    const visFloor = isExtView ? '__EXTERIOR__' : this.activeFloorId;
     const hull = this.building.getExteriorHullGroupForFloor(visFloor);
     if (hull && !hull.parent) {
       this.scene.add(hull);
+    }
+    if (this.activeBuilding) {
+      this.activeBuilding.group.visible = !isExtView;
     }
   }
 
