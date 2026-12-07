@@ -1215,14 +1215,7 @@ class BakerPorterGame {
     });
 
     const emitPageExit = () => {
-      // Allow Esc on title screen when Station Directory modal is open
-      if (!this.started) {
-        if (e.code === 'Escape' && !document.getElementById('guide-modal').classList.contains('hidden')) {
-          e.preventDefault();
-          this._closeModals();
-        }
-        return;
-      }
+      if (!this.started) return;
       this._saveTravelerCookie();
       const now = performance.now();
       if (now - this._lastExitBeaconAt < 5000) return;

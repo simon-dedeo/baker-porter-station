@@ -285,10 +285,15 @@ for (const fid of ALL_FLOORS) {
   }
 }
 
-// 6. Verify null-guarded WebGL getProgramInfoLog in vendored Three.js
+// 6. Verify null-guarded WebGL getProgramInfoLog in vendored Three.js & clean emitPageExit in main.js
 const threeSrc = fs.readFileSync('./vendor/three.module.min.js', 'utf8');
 if (threeSrc.includes('getProgramInfoLog(f).trim()')) {
   throw new Error('Unguarded getProgramInfoLog(f).trim() still present in vendor/three.module.min.js!');
+}
+const mainSrc = fs.readFileSync('./js/main.js', 'utf8');
+const exitMatch = mainSrc.match(/const emitPageExit = \(\) => \{[\s\S]*?window\.addEventListener\('pagehide'/);
+if (!exitMatch || exitMatch[0].includes('e.code')) {
+  throw new Error('emitPageExit in js/main.js contains unbound event variable e!');
 }
 
 // 7. Verify Floor 2 ExteriorShell never protrudes above Floor 3 slab across Suite 319 windows
