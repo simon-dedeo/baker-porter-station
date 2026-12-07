@@ -4,8 +4,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=140';
-import { SteampunkPropSystem } from './steampunk.js?v=139';
+import { BuildingEngine } from './building.js?v=141';
+import { SteampunkPropSystem } from './steampunk.js?v=141';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -4528,7 +4528,10 @@ class BakerPorterGame {
       if (this.activeBuilding?.doors && !(this.currentRoom && this.currentRoom.spaceType === 'elevator')) {
         let extra = null;
         for (const d of this.activeBuilding.doors) {
-          if (d.isElevator && d.liftId && this.getLiftFloor(d.liftId) !== this.activeFloorId && d.openAmount < 0.35) {
+          if (
+            d.isSealed ||
+            (d.isElevator && d.liftId && this.getLiftFloor(d.liftId) !== this.activeFloorId && d.openAmount < 0.35)
+          ) {
             if (!extra) extra = [];
             const hw = (d.halfW || 0.65) + 0.12;
             const ddx = d.dx ?? 1;
@@ -4773,7 +4776,7 @@ class BakerPorterGame {
         if (liftAway && d < 2.15 && !forceShut && !this._liftSummons.has(door.liftId)) {
           this.callLift(door.liftId, this.activeFloorId, door, false);
         }
-        door.targetOpen = (!forceShut && !liftAway && d < (door.isElevator ? 2.15 : 2.25)) ? 1 : 0;
+        door.targetOpen = (!door.isSealed && !forceShut && !liftAway && d < (door.isElevator ? 2.15 : 2.25)) ? 1 : 0;
         if (door.targetOpen === 1 && !door.slid && door.openAmount < 0.1) {
           door.slid = true;
           this.sound.playDoorSlide();

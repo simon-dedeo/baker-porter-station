@@ -1566,9 +1566,46 @@ export class BuildingEngine {
                 );
               }
               addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + winTop, wz, wWidth + 0.12, 0.10, 0.24, angleY));
-              // Center vertical brass mullion & horizontal transom bar (Victorian observatory style!)
-              addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + (sillH + winTop) * 0.5, wz, 0.065, winTop - sillH, 0.16, angleY));
-              addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + sillH + (winTop - sillH) * 0.68, wz, wWidth, 0.055, 0.14, angleY));
+              const isAsteroidBreachBay = floorId === '1' && room.id === '161F' && b === 1;
+              if (isAsteroidBreachBay) {
+                // Bent inward-splayed green window mullion stubs snapped by bolide impact!
+                for (const [sy, stubH, tiltZ] of [[sillH + 0.24, 0.42, 0.38], [winTop - 0.26, 0.44, -0.44]]) {
+                  const stub = makeOrientedBox(wx + inx * 0.14, wyBase + sy, wz + inz * 0.14, 0.055, stubH, 0.14, angleY);
+                  stub.rotateZ(tiltZ);
+                  addGeo(activeMullionMat, stub);
+                }
+                // Jagged shattered glass teeth clinging to frame perimeter around open hard-vacuum breach!
+                const gx0 = x1 + dx * winStart - inx * 0.06, gz0 = z1 + dz * winStart - inz * 0.06;
+                const gx1 = x1 + dx * winEnd - inx * 0.06, gz1 = z1 + dz * winEnd - inz * 0.06;
+                const yBot = wyBase + sillH, yTopB = wyBase + winTop;
+                const shardSpecs = [
+                  [0.00, 0.00, 0.32, 0.00, 0.14, 0.42],
+                  [0.64, 0.00, 1.00, 0.00, 0.84, 0.38],
+                  [0.00, 1.00, 0.20, 0.58, 0.36, 1.00],
+                  [0.62, 1.00, 0.80, 0.54, 1.00, 1.00],
+                  [0.00, 0.22, 0.22, 0.48, 0.00, 0.72],
+                  [1.00, 0.24, 1.00, 0.74, 0.78, 0.50],
+                ];
+                for (const [u0, v0, u1, v1, u2, v2] of shardSpecs) {
+                  const gSh = new THREE.BufferGeometry();
+                  const pSh = new Float32Array([
+                    gx0 + (gx1 - gx0) * u0, yBot + (yTopB - yBot) * v0, gz0 + (gz1 - gz0) * u0,
+                    gx0 + (gx1 - gx0) * u1, yBot + (yTopB - yBot) * v1, gz0 + (gz1 - gz0) * u1,
+                    gx0 + (gx1 - gx0) * u2 + inx * 0.08, yBot + (yTopB - yBot) * v2, gz0 + (gz1 - gz0) * u2 + inz * 0.08,
+                  ]);
+                  const nSh = new Float32Array([inx, 0, inz, inx, 0, inz, inx, 0, inz]);
+                  const uvSh = new Float32Array([u0, v0, u1, v1, u2, v2]);
+                  gSh.setAttribute('position', new THREE.BufferAttribute(pSh, 3));
+                  gSh.setAttribute('normal', new THREE.BufferAttribute(nSh, 3));
+                  gSh.setAttribute('uv', new THREE.BufferAttribute(uvSh, 2));
+                  gSh.setIndex([0, 1, 2]);
+                  addGeo('windowGlass', gSh);
+                }
+              } else {
+                // Center vertical brass mullion & horizontal transom bar (Victorian observatory style!)
+                addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + (sillH + winTop) * 0.5, wz, 0.065, winTop - sillH, 0.16, angleY));
+                addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + sillH + (winTop - sillH) * 0.68, wz, wWidth, 0.055, 0.14, angleY));
+              }
               // Side brass jambs
               for (const s of [winStart, winEnd]) {
                 const ts = s / len;
@@ -1583,15 +1620,17 @@ export class BuildingEngine {
                 addGeo('brassTrim', makeOrientedBox(radX, wyBase + 0.63, radZ, Math.min(1.10, wWidth * 0.68), 0.04, 0.18, angleY));
               }
 
-              // Translucent viewport glass pane
-              addGeo(
-                'windowGlass',
-                makeSlopedQuad(
-                  x1 + dx * winStart - inx * 0.06, z1 + dz * winStart - inz * 0.06, yAt(t1) + sillH, yAt(t1) + winTop,
-                  x1 + dx * winEnd - inx * 0.06, z1 + dz * winEnd - inz * 0.06, yAt(t2) + sillH, yAt(t2) + winTop,
-                  inx, inz, 1, 1
-                )
-              );
+              // Translucent viewport glass pane (omitted on shattered 161F bolide breach bay!)
+              if (!isAsteroidBreachBay) {
+                addGeo(
+                  'windowGlass',
+                  makeSlopedQuad(
+                    x1 + dx * winStart - inx * 0.06, z1 + dz * winStart - inz * 0.06, yAt(t1) + sillH, yAt(t1) + winTop,
+                    x1 + dx * winEnd - inx * 0.06, z1 + dz * winEnd - inz * 0.06, yAt(t2) + sillH, yAt(t2) + winTop,
+                    inx, inz, 1, 1
+                  )
+                );
+              }
 
               cursor = winEnd;
             }
@@ -2142,10 +2181,14 @@ export class BuildingEngine {
 
                   // Occasionally mount an engraved brass-framed department transom plaque ABOVE the door lintel
                   // so it remains clearly legible down the hallway even when the glass doors slide open!
+                  const isSealedVacuumDoor =
+                    floorId === '1' && (room.id === '161F' || Boolean(openPartner && openPartner.id === '161F'));
                   const partnerRoom = openPartner;
                   const signSpec = isShaftDoor
                     ? { header: '⚠ DANGER · ROOM 380', dept: 'Warning: Open Elevator Shaft', subtitle: 'NO 3RD FLOOR STOP · STEP CLEAR OF LEDGE' }
-                    : (isElevatorDoor ? null : this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW));
+                    : isSealedVacuumDoor
+                      ? { header: '⚠ HARD VACUUM · BH 161F', dept: 'Philosophy · Causal Inference', subtitle: 'BOLIDE HULL BREACH · 0.00 kPa · SEALED' }
+                      : (isElevatorDoor ? null : this._pickDoorSignSpec(floorId, dKey, room, partnerRoom, halfW));
                   if (signSpec && capH - (openH + 0.14) >= 0.34) {
                     const plaqueW = Math.min(0.86, Math.max(0.44, Math.min(ow - 0.16, ow * 0.62)));
                     const plaqueH = Math.min(capH - openH - 0.18, plaqueW * (224 / 512));
@@ -2186,6 +2229,7 @@ export class BuildingEngine {
                     dx,
                     dz,
                     isElevator: isElevatorDoor,
+                    isSealed: isSealedVacuumDoor,
                     liftId: null,
                     forceClosedUntil: 0,
                     openAmount: 0,
@@ -2967,6 +3011,7 @@ export class BuildingEngine {
         // Lightweight merged interior desk + warm banker's lamp / classroom slate visible through courtyard windows!
         if (
           room.areaSqFt >= 115 &&
+          room.id !== '161F' &&
           room.spaceType !== 'corridor' &&
           room.spaceType !== 'stairway' &&
           room.spaceType !== 'restroom' &&
@@ -3369,6 +3414,7 @@ export class BuildingEngine {
             const wzFrame = z1 + dz * wMid + outNz * 0.06;
 
             // Real transparent glass pane + sill/header/mullions/jambs + carved outer stone sill + cast-iron radiator!
+            const isShellAsteroidBreach = floorId === '1' && room.id === '161F' && b === 1;
             pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(wxFrame, wyBase + sillH, wzFrame, wWidth + 0.12, 0.09, 0.24, angleY));
             pushBucket(
               edgeBuckets,
@@ -3376,8 +3422,40 @@ export class BuildingEngine {
               makeOrientedBox(x1 + dx * wMid + outNx * 0.175, wyBase + sillH - 0.045, z1 + dz * wMid + outNz * 0.175, wWidth + 0.26, 0.10, 0.21, angleY)
             );
             pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(wxFrame, wyBase + winTop, wzFrame, wWidth + 0.12, 0.10, 0.24, angleY));
-            pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(wxFrame, wyBase + (sillH + winTop) * 0.5, wzFrame, 0.065, winTop - sillH, 0.16, angleY));
-            pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(wxFrame, wyBase + sillH + (winTop - sillH) * 0.68, wzFrame, wWidth, 0.055, 0.14, angleY));
+            if (!isShellAsteroidBreach) {
+              pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(wxFrame, wyBase + (sillH + winTop) * 0.5, wzFrame, 0.065, winTop - sillH, 0.16, angleY));
+              pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(wxFrame, wyBase + sillH + (winTop - sillH) * 0.68, wzFrame, wWidth, 0.055, 0.14, angleY));
+            } else {
+              // Snapped mullions & jagged outward-blown glass shards visible from EVA Pod 4!
+              for (const [sy, stubH, tiltZ] of [[sillH + 0.24, 0.42, 0.38], [winTop - 0.26, 0.44, -0.44]]) {
+                const stub = makeOrientedBox(wxFrame, wyBase + sy, wzFrame, 0.055, stubH, 0.14, angleY);
+                stub.rotateZ(tiltZ);
+                pushBucket(edgeBuckets, shellMullionMat, stub);
+              }
+              const gx0 = x1 + dx * winStart + outNx * 0.06, gz0 = z1 + dz * winStart + outNz * 0.06;
+              const gx1 = x1 + dx * winEnd + outNx * 0.06, gz1 = z1 + dz * winEnd + outNz * 0.06;
+              const yBot = wyBase + sillH, yTopB = wyBase + winTop;
+              for (const [u0, v0, u1, v1, u2, v2] of [
+                [0.00, 0.00, 0.32, 0.00, 0.14, 0.42],
+                [0.64, 0.00, 1.00, 0.00, 0.84, 0.38],
+                [0.00, 1.00, 0.20, 0.58, 0.36, 1.00],
+                [0.62, 1.00, 0.80, 0.54, 1.00, 1.00],
+              ]) {
+                const gSh = new THREE.BufferGeometry();
+                const pSh = new Float32Array([
+                  gx0 + (gx1 - gx0) * u0, yBot + (yTopB - yBot) * v0, gz0 + (gz1 - gz0) * u0,
+                  gx0 + (gx1 - gx0) * u1, yBot + (yTopB - yBot) * v1, gz0 + (gz1 - gz0) * u1,
+                  gx0 + (gx1 - gx0) * u2 + outNx * 0.10, yBot + (yTopB - yBot) * v2, gz0 + (gz1 - gz0) * u2 + outNz * 0.10,
+                ]);
+                const nSh = new Float32Array([outNx, 0, outNz, outNx, 0, outNz, outNx, 0, outNz]);
+                const uvSh = new Float32Array([u0, v0, u1, v1, u2, v2]);
+                gSh.setAttribute('position', new THREE.BufferAttribute(pSh, 3));
+                gSh.setAttribute('normal', new THREE.BufferAttribute(nSh, 3));
+                gSh.setAttribute('uv', new THREE.BufferAttribute(uvSh, 2));
+                gSh.setIndex([0, 1, 2]);
+                pushBucket(edgeBuckets, 'windowGlass', gSh);
+              }
+            }
             for (const s of [winStart, winEnd]) {
               const ts = s / len;
               pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(x1 + dx * s + outNx * 0.05, yAt(ts) + (sillH + winTop) * 0.5, z1 + dz * s + outNz * 0.05, 0.07, winTop - sillH, 0.20, angleY));
@@ -3402,15 +3480,17 @@ export class BuildingEngine {
               pushBucket(edgeBuckets, 'radiatorIron', makeOrientedBox(radX, wyBase + 0.34, radZ, Math.min(1.05, wWidth * 0.65), 0.56, 0.16, angleY));
               pushBucket(edgeBuckets, 'brassTrim', makeOrientedBox(radX, wyBase + 0.63, radZ, Math.min(1.10, wWidth * 0.68), 0.04, 0.18, angleY));
             }
-            pushBucket(
-              edgeBuckets,
-              'windowGlass',
-              makeSlopedQuad(
-                x1 + dx * winStart + outNx * 0.06, z1 + dz * winStart + outNz * 0.06, yAt(t1) + sillH, yAt(t1) + winTop,
-                x1 + dx * winEnd + outNx * 0.06, z1 + dz * winEnd + outNz * 0.06, yAt(t2) + sillH, yAt(t2) + winTop,
-                outNx, outNz, 1, 1
-              )
-            );
+            if (!isShellAsteroidBreach) {
+              pushBucket(
+                edgeBuckets,
+                'windowGlass',
+                makeSlopedQuad(
+                  x1 + dx * winStart + outNx * 0.06, z1 + dz * winStart + outNz * 0.06, yAt(t1) + sillH, yAt(t1) + winTop,
+                  x1 + dx * winEnd + outNx * 0.06, z1 + dz * winEnd + outNz * 0.06, yAt(t2) + sillH, yAt(t2) + winTop,
+                  outNx, outNz, 1, 1
+                )
+              );
+            }
 
             cursor = winEnd;
           }

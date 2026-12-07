@@ -745,6 +745,21 @@ props.setLiftFloor('porter_west', '1');
       throw new Error(`Expected persistent decoded 04:00 Severance Transcript after timer expiry, got ${lastLetterOpened?.id}!`);
     }
   }
+  // Verify Sealed Hard-Vacuum Philosophy Office BH 161F, Asteroid Breach Diorama & Clark Glymour Causal Notice!
+  {
+    const f1BuiltChk = building.builtFloors.get('1');
+    const door161F = f1BuiltChk.doors.find((d) => Math.abs(d.x - 152.395) < 0.25 && Math.abs(d.z + 13.252) < 0.25);
+    if (!door161F || !door161F.isSealed) {
+      throw new Error('Expected Floor 1 Room 161F door to be hermetically sealed (isSealed === true)!');
+    }
+    const breachGrp = f1Props.group.getObjectByName('philosophy161FAsteroidBreach');
+    const glymourNote = f1Props.interactables.find(
+      (it) => it.label && it.label.includes('Clark Glymour Causal Advisory')
+    );
+    if (!breachGrp || breachGrp.children.length < 25 || !glymourNote) {
+      throw new Error(`Missing Philosophy 161F asteroid breach vignette (${breachGrp?.children?.length || 0} objs) or Clark Glymour notice!`);
+    }
+  }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [
     [spawnX, spawnZ],

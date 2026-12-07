@@ -623,13 +623,15 @@ export class SteampunkPropSystem {
     };
 
     if (floorId === '1') {
-      // Reserve BH 161D (Dietrich Graduate Lounge) & BH 161 (Philosophy Anteroom to East Atrium)
+      // Reserve BH 161D (Dietrich Graduate Lounge), BH 161 (Philosophy Anteroom), & BH 161F (Sealed Asteroid Breach!)
       landmarkRoomIds.add('161D');
       landmarkRoomIds.add('161');
+      landmarkRoomIds.add('161F');
 
       // Grad-Lounge Wake-Up Ensemble in BH 161D (panoramic North windows facing Saturn!) +
       // East Entrance Foyer (176) Visitor Logbook Lectern, Brass Station Directory Board & Shared Chalkboard (1:176)!
       this._buildEastFoyerWelcomeEnsemble(yAt, group, animators, interactables);
+      this._buildPhilosophy161FAsteroidBreach(yAt, group, animators, interactables);
       // Linking Book I — Pittsburgh Miracle (Philosophy room on Floor 1)
       const philBook = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('philosophy'), null, 1.20, 1.50);
       if (philBook) {
@@ -9340,6 +9342,7 @@ export class SteampunkPropSystem {
 
     const specs = byFloor[floorId] || [];
     const usedRooms = new Set();
+    if (floorId === '1') usedRooms.add('161F'); // Sealed hard-vacuum asteroid room!
     for (const sp of specs) {
       const letter = DROPPED_LETTERS.find((l) => l.id === sp.id);
       if (!letter) continue;
@@ -13922,6 +13925,415 @@ export class SteampunkPropSystem {
       }
       noteHalo.scale.setScalar(0.92 + 0.12 * Math.sin(t * 2.8));
       lecGlow.scale.setScalar(0.88 + 0.16 * Math.sin(t * 2.2 + 0.8));
+    });
+  }
+
+  /**
+   * Floor 1 · Room 161F (Philosophy Suite) — Sealed Asteroid-Breached & Vented Office Vignette:
+   * - Bolted brass/oxide emergency bulkhead lock-bars, frost-rimmed door gasket, 0.00 kPa Bourdon gauge,
+   *   and Clark Glymour causal-discovery quarantine notice on the Suite 161 corridor side (x = 152.395, z = -13.252).
+   * - Inside 161F (viewed through the sealed glass door & from EVA Pod 4): a fusion-crusted carbonaceous chondrite
+   *   asteroid lodged in a splintered oak desk, scorched floor gouge, chairs/curtains/papers violently sucked
+   *   eastward out the shattered exterior window (x = 157.94, z = -13.76) into hard vacuum!
+   */
+  _buildPhilosophy161FAsteroidBreach(yAt, group, animators, interactables) {
+    const vigGrp = new THREE.Group();
+    vigGrp.name = 'philosophy161FAsteroidBreach';
+    const doorX = 152.395;
+    const doorZ = -13.252;
+    const doorY = yAt(doorX);
+    const winX = 157.939;
+    const winZ = -13.763;
+    const roomY = yAt(155.0);
+
+    const frostMat = new THREE.MeshStandardMaterial({
+      color: '#e8f4fc',
+      emissive: '#bae6fd',
+      emissiveIntensity: 0.18,
+      roughness: 0.42,
+      metalness: 0.08,
+    });
+    const hazardRedMat = new THREE.MeshStandardMaterial({
+      color: '#991b1b',
+      roughness: 0.46,
+      metalness: 0.35,
+    });
+    const hazardGoldMat = new THREE.MeshStandardMaterial({
+      color: '#eab308',
+      roughness: 0.42,
+      metalness: 0.28,
+    });
+    const scorchMat = new THREE.MeshStandardMaterial({
+      color: '#1b1613',
+      roughness: 0.94,
+      metalness: 0.04,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const chondriteMat = new THREE.MeshStandardMaterial({
+      color: '#2a2523',
+      roughness: 0.86,
+      metalness: 0.34,
+    });
+    const olivineVeinMat = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
+    const curtainMat = new THREE.MeshStandardMaterial({
+      color: '#6e2620',
+      roughness: 0.85,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+    });
+
+    // -----------------------------------------------------------------------
+    // 1. CORRIDOR BULKHEAD CLAMPS, FROST GASKET, 0.00 kPa GAUGE & GLYMOUR NOTICE
+    // -----------------------------------------------------------------------
+    const clampX = doorX - 0.135; // Proud on Suite 161 corridor (-X) side of door casing
+    for (const barH of [0.68, 2.02]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.085, 1.48), hazardRedMat);
+      bar.position.set(clampX, doorY + barH, doorZ);
+      vigGrp.add(bar);
+      // Diagonal hazard stripes & heavy brass dogging bolts at both jambs
+      for (const sgn of [-1, 1]) {
+        const dog = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.13, 0.14), this.mats.brass);
+        dog.position.set(clampX - 0.01, doorY + barH, doorZ + sgn * 0.66);
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.09, 6), this.mats.darkIron);
+        bolt.rotation.z = Math.PI * 0.5;
+        bolt.position.set(clampX - 0.03, doorY + barH, doorZ + sgn * 0.66);
+        vigGrp.add(dog, bolt);
+      }
+      for (let k = -2; k <= 2; k++) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.078, 0.09), hazardGoldMat);
+        stripe.position.set(clampX - 0.004, doorY + barH, doorZ + k * 0.24);
+        vigGrp.add(stripe);
+      }
+    }
+
+    // Flash-frozen hoarfrost rime crystals condensed along the cold vacuum door seam & threshold
+    for (let f = 0; f < 9; f++) {
+      const fz = doorZ - 0.56 + f * 0.14;
+      const rimeBot = new THREE.Mesh(new THREE.DodecahedronGeometry(0.026 + (f % 3) * 0.008, 0), frostMat);
+      rimeBot.position.set(doorX - 0.055, doorY + 0.03, fz);
+      rimeBot.scale.set(0.6, 0.5, 1.3);
+      vigGrp.add(rimeBot);
+    }
+
+    // Bourdon Differential Vacuum Gauge ("0.00 kPa · HARD VACUUM") + Crimson Strobe on North Jamb (z = -12.42)
+    const gaugeZ = doorZ + 0.83;
+    const gaugeCase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.048, 20), this.mats.brass);
+    gaugeCase.rotation.z = Math.PI * 0.5;
+    gaugeCase.position.set(doorX - 0.10, doorY + 1.62, gaugeZ);
+    const gaugeCanv = document.createElement('canvas');
+    gaugeCanv.width = 192;
+    gaugeCanv.height = 192;
+    const gCtx = gaugeCanv.getContext('2d');
+    if (gCtx) {
+      gCtx.fillStyle = '#f8f1dc';
+      gCtx.beginPath();
+      gCtx.arc(96, 96, 90, 0, Math.PI * 2);
+      gCtx.fill();
+      gCtx.strokeStyle = '#7f1d1d';
+      gCtx.lineWidth = 8;
+      gCtx.beginPath();
+      gCtx.arc(96, 96, 76, Math.PI * 0.75, Math.PI * 1.15);
+      gCtx.stroke();
+      gCtx.fillStyle = '#1f2937';
+      gCtx.font = 'bold 18px "Courier New", monospace';
+      gCtx.textAlign = 'center';
+      gCtx.fillText('0.00 kPa', 96, 126, 140);
+      gCtx.fillStyle = '#991b1b';
+      gCtx.font = 'bold 14px sans-serif';
+      gCtx.fillText('HARD VACUUM', 96, 148, 136);
+      // Needle pinned hard against 0.00 kPa stop!
+      gCtx.strokeStyle = '#dc2626';
+      gCtx.lineWidth = 5;
+      gCtx.beginPath();
+      gCtx.moveTo(96, 96);
+      gCtx.lineTo(38, 128);
+      gCtx.stroke();
+    }
+    const gaugeTex = new THREE.CanvasTexture(gaugeCanv);
+    gaugeTex.colorSpace = THREE.SRGBColorSpace;
+    const gaugeFace = new THREE.Mesh(
+      new THREE.CircleGeometry(0.092, 20),
+      new THREE.MeshBasicMaterial({ map: gaugeTex })
+    );
+    gaugeFace.rotation.y = -Math.PI * 0.5;
+    gaugeFace.position.set(doorX - 0.128, doorY + 1.62, gaugeZ);
+    const gaugePipe = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.24, 8), this.mats.copper);
+    gaugePipe.rotation.x = Math.PI * 0.5;
+    gaugePipe.position.set(doorX - 0.07, doorY + 1.50, gaugeZ - 0.12);
+    const vacBeaconMat = new THREE.MeshBasicMaterial({ color: '#ef4444' });
+    const vacBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), vacBeaconMat);
+    vacBeacon.position.set(doorX - 0.11, doorY + 1.82, gaugeZ);
+    vigGrp.add(gaugeCase, gaugeFace, gaugePipe, vacBeacon);
+
+    // Clark Glymour Causal Quarantine Clipboard & DAG Sheet on South Jamb (z = -14.12, eye height y + 1.46)
+    const noteZ = doorZ - 0.86;
+    const boardBack = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.48, 0.36), this.mats.woodDark);
+    boardBack.position.set(doorX - 0.065, doorY + 1.46, noteZ);
+    const boardClip = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.045, 0.14), this.mats.brass);
+    boardClip.position.set(doorX - 0.078, doorY + 1.68, noteZ);
+
+    const nCanv = document.createElement('canvas');
+    nCanv.width = 384;
+    nCanv.height = 512;
+    const nCtx = nCanv.getContext('2d');
+    if (nCtx) {
+      nCtx.fillStyle = '#f5ecd5';
+      nCtx.fillRect(0, 0, 384, 512);
+      nCtx.fillStyle = '#991b1b';
+      nCtx.fillRect(18, 18, 348, 44);
+      nCtx.fillStyle = '#fef3c7';
+      nCtx.font = 'bold 17px "Courier New", monospace';
+      nCtx.textAlign = 'center';
+      nCtx.fillText('SEALED · BH 161F · 0.00 kPa', 192, 46, 332);
+
+      nCtx.fillStyle = '#1e293b';
+      nCtx.font = 'bold 14px Georgia, serif';
+      nCtx.fillText('EMPIRICAL INTERVENTION NOTICE', 192, 86, 336);
+      nCtx.font = 'italic 13px Georgia, serif';
+      nCtx.fillText('do(East_Window = SHATTERED)', 192, 108, 336);
+
+      // Causal DAG 1: Bolide -> Window -> Pressure
+      nCtx.strokeStyle = '#1e3a8a';
+      nCtx.lineWidth = 2.5;
+      for (const [bx, lbl] of [[24, 'Bolide'], [148, 'Window'], [272, '0 kPa']]) {
+        nCtx.strokeRect(bx, 128, 88, 34);
+        nCtx.fillStyle = '#0f172a';
+        nCtx.font = 'bold 13px "Courier New", monospace';
+        nCtx.fillText(lbl, bx + 44, 150, 80);
+      }
+      nCtx.beginPath();
+      nCtx.moveTo(112, 145); nCtx.lineTo(146, 145);
+      nCtx.moveTo(236, 145); nCtx.lineTo(270, 145);
+      nCtx.stroke();
+
+      // Causal DAG 2: Collider warning! Vacuum -> Clamps <- Sane_Warden
+      nCtx.fillStyle = '#7f1d1d';
+      nCtx.font = 'bold 12px "Courier New", monospace';
+      nCtx.fillText('COLLIDER WARNING (TETRAD VII):', 192, 198, 336);
+      nCtx.strokeStyle = '#7f1d1d';
+      for (const [bx, lbl] of [[20, 'Vacuum'], [144, 'Clamps'], [268, 'Sane']]) {
+        nCtx.strokeRect(bx, 212, 94, 34);
+        nCtx.fillStyle = '#1e293b';
+        nCtx.fillText(lbl, bx + 47, 234, 86);
+      }
+      nCtx.beginPath();
+      nCtx.moveTo(114, 229); nCtx.lineTo(142, 229);
+      nCtx.moveTo(268, 229); nCtx.lineTo(240, 229);
+      nCtx.stroke();
+
+      nCtx.textAlign = 'left';
+      nCtx.fillStyle = '#334155';
+      nCtx.font = '13px Georgia, serif';
+      const blurb = [
+        'No “closest possible world” needed:',
+        'look through the glass. Unbolting',
+        'clamps will NOT restore pressure.',
+        '— Prof. C. Glymour-IV (BH 161)',
+      ];
+      blurb.forEach((ln, idx) => nCtx.fillText(ln, 26, 286 + idx * 24, 332));
+
+      nCtx.fillStyle = '#991b1b';
+      nCtx.font = 'bold 13px "Courier New", monospace';
+      nCtx.fillText('PRESS [E] TO READ FULL NOTICE', 26, 476, 332);
+    }
+    const nTex = new THREE.CanvasTexture(nCanv);
+    nTex.colorSpace = THREE.SRGBColorSpace;
+    const boardSheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.33, 0.44),
+      new THREE.MeshStandardMaterial({
+        map: nTex,
+        emissive: '#ffffff',
+        emissiveMap: nTex,
+        emissiveIntensity: 0.24,
+        roughness: 0.72,
+      })
+    );
+    boardSheet.rotation.y = -Math.PI * 0.5;
+    boardSheet.position.set(doorX - 0.082, doorY + 1.45, noteZ);
+    vigGrp.add(boardBack, boardClip, boardSheet);
+
+    // -----------------------------------------------------------------------
+    // 2. INSIDE DEPRESSURIZED ROOM 161F — ASTEROID, SPLINTERED DESK & VENTING TO SPACE!
+    // -----------------------------------------------------------------------
+    // Cold blue-white deep-space starlight pouring inward through the smashed east window
+    const breachLight = new THREE.PointLight('#a5d8ff', 1.45, 9.5);
+    breachLight.position.set(winX - 0.55, roomY + 2.05, winZ);
+    vigGrp.add(breachLight);
+
+    // Scorched bolide skid trench across the parquet floor from window (157.4, -13.72) -> desk impact (154.55, -13.48)
+    const skidMark = new THREE.Mesh(new THREE.PlaneGeometry(2.95, 0.52), scorchMat);
+    skidMark.rotation.x = -Math.PI * 0.5;
+    skidMark.rotation.z = -0.085;
+    skidMark.position.set(155.95, roomY + 0.018, -13.60);
+    vigGrp.add(skidMark);
+
+    // Splintered, overturned Philosophy Professor's oak desk & scattered drawer at (154.68, -13.48)
+    const deskWreck = new THREE.Group();
+    deskWreck.position.set(154.68, roomY, -13.48);
+    deskWreck.rotation.set(0.34, -0.22, 0.42); // Canted violently up & back from bolide strike!
+    const dSlabL = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.055, 0.74), this.mats.oak);
+    dSlabL.position.set(-0.36, 0.52, -0.24);
+    dSlabL.rotation.z = 0.26;
+    const dSlabR = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.055, 0.74), this.mats.oak);
+    dSlabR.position.set(0.34, 0.48, 0.28);
+    dSlabR.rotation.z = -0.32;
+    const dPed = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.68, 0.46), this.mats.woodDark);
+    dPed.position.set(0.05, 0.34, 0.42);
+    deskWreck.add(dSlabL, dSlabR, dPed);
+    vigGrp.add(deskWreck);
+
+    // Pitted Carbonaceous Chondrite Asteroid (0.76m x 0.60m) embedded right in the smashed desk!
+    const astGrp = new THREE.Group();
+    astGrp.position.set(154.48, roomY + 0.54, -13.46);
+    const astGeo = new THREE.IcosahedronGeometry(0.39, 1);
+    const aPos = astGeo.attributes.position;
+    for (let i = 0; i < aPos.count; i++) {
+      const vx = aPos.getX(i), vy = aPos.getY(i), vz = aPos.getZ(i);
+      const crag = 0.82 + 0.28 * Math.sin(vx * 9.1 + vy * 5.7) * Math.cos(vz * 8.3 - vx * 4.2);
+      aPos.setXYZ(i, vx * crag * 1.18, vy * crag * 0.86, vz * crag * 1.02);
+    }
+    astGeo.computeVertexNormals();
+    const astRock = new THREE.Mesh(astGeo, chondriteMat);
+    astGrp.add(astRock);
+    // Glowing shock-heated amber olivine/troilite veins & impact fragments around the desk
+    for (const [vx, vy, vz, r] of [[0.22, 0.10, 0.18, 0.065], [-0.18, 0.16, -0.14, 0.052], [0.06, -0.15, -0.24, 0.048]]) {
+      const vein = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), olivineVeinMat);
+      vein.position.set(vx, vy, vz);
+      astGrp.add(vein);
+    }
+    for (const [fx, fz, fr] of [[154.05, -13.12, 0.09], [154.92, -14.08, 0.11], [155.35, -13.18, 0.08], [153.78, -13.75, 0.07]]) {
+      const frag = new THREE.Mesh(new THREE.DodecahedronGeometry(fr, 0), chondriteMat);
+      frag.position.set(fx, roomY + fr * 0.72, fz);
+      frag.rotation.set(fx, fz, fx + fz);
+      vigGrp.add(frag);
+    }
+    vigGrp.add(astGrp);
+
+    // Evidence of Explosive Venting Outward to Space (+X toward x = 157.94, z = -13.76):
+    // a) Swivel chair & brass wastebasket sucked eastward and jammed crookedly into the shattered window breach!
+    const wedgedChair = new THREE.Group();
+    wedgedChair.position.set(winX - 0.34, roomY + 1.18, winZ + 0.42);
+    wedgedChair.rotation.set(0.68, 0.52, -0.95);
+    const chSeat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.46), this.mats.woodDark);
+    const chBack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.48, 0.05), this.mats.oak);
+    chBack.position.set(0, 0.26, -0.21);
+    const chStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8), this.mats.brass);
+    chStem.position.set(0, -0.22, 0);
+    wedgedChair.add(chSeat, chBack, chStem);
+    vigGrp.add(wedgedChair);
+
+    // b) Torn crimson drapery / window blind strips whipped OUTWARD through the smashed window into vacuum!
+    const tornCurtains = [];
+    for (const [cz, cy, lenC, pitchC] of [
+      [winZ - 1.18, 2.35, 1.35, -0.18],
+      [winZ - 1.10, 1.55, 1.12, 0.24],
+      [winZ + 1.16, 2.15, 1.28, 0.14],
+    ]) {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(lenC, 0.28), curtainMat);
+      strip.position.set(winX + lenC * 0.42, roomY + cy, cz);
+      strip.rotation.set(pitchC, 0.08, 0.12);
+      vigGrp.add(strip);
+      tornCurtains.push({ mesh: strip, baseRotY: 0.08, baseRotZ: 0.12 });
+    }
+
+    // c) Toppled bookcase along south wall (155.3, -12.32) with books spilled eastward toward the hull breach
+    const bookcase = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.95, 0.34), this.mats.oak);
+    bookcase.position.set(155.35, roomY + 0.96, -12.30);
+    bookcase.rotation.z = -0.16; // Leaning eastward toward the decompression suction!
+    vigGrp.add(bookcase);
+
+    // d) Zero-G Floating Plume of TETRAD Seminar Papers, Books, Mug & Flash-Frozen Ice Crystals
+    //    spanning from inside 161F (x = 153.6) straight out through the smashed window into space (x = 160.4)!
+    const paperGeo = new THREE.PlaneGeometry(0.23, 0.30);
+    const paperMat = new THREE.MeshStandardMaterial({
+      color: '#f4ebd4',
+      roughness: 0.80,
+      side: THREE.DoubleSide,
+    });
+    const bookGeo = new THREE.BoxGeometry(0.24, 0.045, 0.17);
+    const floaters = [];
+    const floaterSpecs = [
+      // Inside 161F (clearly visible through the sealed glass door!)
+      { x: 153.55, y: 1.58, z: -13.15, kind: 'paper' },
+      { x: 153.92, y: 1.92, z: -13.68, kind: 'book' },
+      { x: 154.35, y: 1.74, z: -12.88, kind: 'paper' },
+      { x: 155.10, y: 1.44, z: -13.95, kind: 'ice' },
+      { x: 155.65, y: 2.12, z: -13.42, kind: 'paper' },
+      { x: 156.25, y: 1.66, z: -13.65, kind: 'book' },
+      { x: 156.85, y: 1.95, z: -13.88, kind: 'paper' },
+      { x: 157.35, y: 1.52, z: -13.52, kind: 'ice' },
+      // Ejected right through the smashed window (x = 157.94) out into open space!
+      { x: 158.35, y: 1.84, z: -13.72, kind: 'paper' },
+      { x: 158.85, y: 2.18, z: -14.05, kind: 'ice' },
+      { x: 159.35, y: 1.62, z: -13.40, kind: 'book' },
+      { x: 159.95, y: 2.34, z: -13.85, kind: 'paper' },
+      { x: 160.55, y: 1.90, z: -13.55, kind: 'ice' },
+    ];
+    floaterSpecs.forEach((sp, idx) => {
+      let m;
+      if (sp.kind === 'book') {
+        m = new THREE.Mesh(bookGeo, idx % 2 === 0 ? this.mats.suitAccent : this.mats.bookOchre);
+      } else if (sp.kind === 'ice') {
+        m = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), frostMat);
+      } else {
+        m = new THREE.Mesh(paperGeo, paperMat);
+      }
+      m.position.set(sp.x, roomY + sp.y, sp.z);
+      m.rotation.set(idx * 0.7, idx * 1.1, idx * 0.5);
+      vigGrp.add(m);
+      floaters.push({ mesh: m, baseY: roomY + sp.y, phase: idx * 0.85 });
+    });
+
+    group.add(vigGrp);
+
+    animators.push((t) => {
+      const pulse = 0.45 + 0.55 * Math.max(0, Math.sin(t * 3.4));
+      vacBeaconMat.color.setRGB(0.35 + 0.65 * pulse, 0.06 * pulse, 0.06 * pulse);
+      for (let i = 0; i < floaters.length; i++) {
+        const fl = floaters[i];
+        fl.mesh.position.y = fl.baseY + Math.sin(t * 0.65 + fl.phase) * 0.045;
+        fl.mesh.rotation.x += 0.0025 * ((i % 3) - 1 || 1);
+        fl.mesh.rotation.y += 0.0032;
+      }
+      for (let c = 0; c < tornCurtains.length; c++) {
+        const tc = tornCurtains[c];
+        tc.mesh.rotation.z = tc.baseRotZ + Math.sin(t * 0.5 + c * 1.7) * 0.025;
+      }
+    });
+
+    const glymourVacuumLetter = {
+      id: 'glymour_161f_asteroid_causal_notice',
+      from: 'Prof. C. Glymour-IV & Facilities Pressure Watch (Dept. of Philosophy, BH 161)',
+      to: 'All Faculty, Graduate Fellows & Counterfactual Metaphysicians',
+      date: 'Orbit 41,207 · 19h Prior to Station Abandonment',
+      subject: 'SEALED OFFICE BH 161F — HARD VACUUM (0.00 kPa) · DO NOT PRY CLAMPS',
+      salutation: 'NOTICE OF UNSCHEDULED EMPIRICAL INTERVENTION:',
+      body: [
+        'At 14:12 yesterday, a 410-kilogram carbonaceous chondrite executed an exogenous surgical intervention do(East_Window = SHATTERED) on Office 161F, followed within 0.4 seconds by P(Cabin_Pressure = 0 | do(East_Window = SHATTERED)) = 1 and the rapid relocation of three seminar chairs, one drapery rod, and the draft galleys of Causation, Prediction, and Search into Saturn’s ring plane.',
+        'Before another visiting metaphysician raises their hand at colloquium: NO, we do not need to intuit the “closest possible world” in which the rock missed Baker Hall by four inches in order to know what broke the desk. Look through the door glass. The directed acyclic graph has three vertices—\n\n      Bolide_Momentum  ──►  Window_Integrity  ──►  Cabin_Pressure\n\n—it satisfies the Causal Markov and Faithfulness conditions without heroic assumptions, and TETRAD VII recovered the unique equivalence class from the hallway barometer trace in four milliseconds.',
+        'Please also respect the collider wired into this bulkhead:\n\n      Interior_Vacuum  ──►  Clamps_Bolted_Shut  ◄──  Warden_Still_Sane\n\nConditioning on the brass lock-bars being bolted does NOT mean unbolting them will restore atmosphere; mistaking an observation for an intervention here will merely add your lungs to the exterior debris plume as a downstream descendant.',
+      ],
+      signoff: '— C. Glymour-IV\nAlumni Chair of Causal Discovery & Methodology, BH 161\n(Countersigned: H. V. Hornbostel-IX, Emergency Bulkhead Watch)',
+      postscript: 'Penciled across bottom corner at 03:42: “Hull patch crew evacuated aboard Miami Gaiasphere Tug #3. By departmental seniority rules, the chondrite now holds Acting Chair of 161F.”',
+      sourceTitle: 'Clipped to the bolted vacuum bulkhead of Office BH 161F (Floor 1 · Philosophy Suite).',
+    };
+
+    interactables.push({
+      x: doorX - 0.14,
+      y: doorY + 1.46,
+      z: doorZ - 0.25,
+      radius: 2.55,
+      noInspect: true,
+      label: 'Read Sealed Bulkhead Notice — BH 161F (Clark Glymour Causal Advisory)',
+      action: (sound, game) => {
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        if (game && game.openLetterModal) {
+          game.openLetterModal(glymourVacuumLetter);
+        }
+        return '';
+      },
     });
   }
 
