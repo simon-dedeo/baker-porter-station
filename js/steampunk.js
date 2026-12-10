@@ -819,7 +819,7 @@ export class SteampunkPropSystem {
         this._buildStationAttitudeGyrostat(gx, yAt(gx), gz, 0.0, group, animators, interactables);
         soundBeacons.push({ x: gx, z: gz, kind: 'hydraulic', radius: 18, active: true });
       }
-      // 2) Room B48 (178 sf Chief Watch-Engineer's Office) — Pneumatic Speaking-Tube & 2.65° Hornbostel Trim Desk
+      // 2) Room B48 (178 sf Chief Watch-Engineer's Office) — Pneumatic Speaking-Tube, 2.65° Hornbostel Trim Desk & Inclined-Axis Blueprint
       const roomB48 = flObj.rooms.find((r) => r.id === 'B48');
       if (roomB48) {
         landmarkRoomIds.add('B48');
@@ -827,6 +827,7 @@ export class SteampunkPropSystem {
         const dz = -17.20;
         reservedPts.push([dx, dz]);
         this._buildChiefEngineerTrimDesk(dx, yAt(dx), dz, -1.25, group, animators, interactables);
+        this._buildHornbostelInclinedAxisBlueprint(-98.155, yAt(-98.155), -17.20, -Math.PI * 0.5, group, interactables);
       }
     } else if (floorId === '3') {
     // 1.15m -> 0.85m), while Floor 3's 319 Gallery sits cleanly open above!
@@ -10315,13 +10316,13 @@ export class SteampunkPropSystem {
     pCtx.fillStyle = '#f2d488';
     pCtx.font = 'bold 20px "Courier New", monospace';
     pCtx.textAlign = 'center';
-    pCtx.fillText('STEAM TUNNEL C-4 · TO HAMERSCHLAG HALL', 256, 44);
+    pCtx.fillText('STEAM TUNNEL C-4 · TO HAMERSCHLAG HALL', 256, 44, 488);
     pCtx.fillStyle = '#e5e7eb';
     pCtx.font = 'bold 15px "Courier New", monospace';
-    pCtx.fillText('SEVERED AT ORBITAL LIFT · BULKHEAD SEALED', 256, 76);
+    pCtx.fillText('SEVERED AT ORBITAL LIFT · BULKHEAD SEALED', 256, 76, 488);
     pCtx.fillStyle = '#f87171';
     pCtx.font = 'bold 14px "Courier New", monospace';
-    pCtx.fillText('EXTERIOR PRESSURE: 0.000 PSIA (HARD VACUUM)', 256, 104);
+    pCtx.fillText('EXTERIOR PRESSURE: 0.000 PSIA (HARD VACUUM)', 256, 104, 488);
     const plaqueTex = new THREE.CanvasTexture(pCanvas);
     plaqueTex.colorSpace = THREE.SRGBColorSpace;
     const plaqueMat = new THREE.MeshStandardMaterial({
@@ -10330,31 +10331,73 @@ export class SteampunkPropSystem {
       metalness: 0.35,
     });
 
-    // Recessed starfield & severed-pipe void behind the quartz porthole
+    // Recessed starfield, guillotined brick tunnel arch, STA. 3+80 N flange & Saturn L4 sightline behind the quartz porthole
     const vCanvas = document.createElement('canvas');
-    vCanvas.width = 256;
-    vCanvas.height = 256;
+    vCanvas.width = 384;
+    vCanvas.height = 384;
     const vCtx = vCanvas.getContext('2d');
-    const vGrd = vCtx.createRadialGradient(128, 128, 12, 128, 128, 124);
-    vGrd.addColorStop(0, '#090d1a');
-    vGrd.addColorStop(0.7, '#04060d');
+    const vGrd = vCtx.createRadialGradient(192, 192, 16, 192, 192, 186);
+    vGrd.addColorStop(0, '#0b1222');
+    vGrd.addColorStop(0.72, '#050811');
     vGrd.addColorStop(1, '#010205');
     vCtx.fillStyle = vGrd;
-    vCtx.fillRect(0, 0, 256, 256);
-    for (let s = 0; s < 52; s++) {
-      const sx = (s * 73 + 19) % 240 + 8;
-      const sy = (s * 137 + 31) % 240 + 8;
+    vCtx.fillRect(0, 0, 384, 384);
+    for (let s = 0; s < 58; s++) {
+      const sx = (s * 97 + 29) % 352 + 16;
+      const sy = (s * 151 + 43) % 352 + 16;
       vCtx.fillStyle = s % 7 === 0 ? '#fde68a' : (s % 5 === 0 ? '#bae6fd' : '#f8fafc');
       vCtx.beginPath();
-      vCtx.arc(sx, sy, s % 6 === 0 ? 1.9 : 1.1, 0, Math.PI * 2);
+      vCtx.arc(sx, sy, s % 6 === 0 ? 2.1 : 1.2, 0, Math.PI * 2);
       vCtx.fill();
     }
-    // Distant sheared brick tunnel collar silhouette & Saturnian amber rim glow
-    vCtx.strokeStyle = 'rgba(217, 155, 78, 0.32)';
-    vCtx.lineWidth = 6;
+    // Distant Saturn ring plane & tiny L4 (+60°) Trojan star beyond the severed steam-tunnel vault
+    vCtx.save();
+    vCtx.translate(152, 146);
+    vCtx.rotate(-0.24);
+    vCtx.strokeStyle = 'rgba(245, 217, 142, 0.68)';
+    vCtx.lineWidth = 3;
+    vCtx.beginPath(); vCtx.ellipse(0, 0, 34, 10, 0, 0, Math.PI * 2); vCtx.stroke();
+    vCtx.fillStyle = '#e8cb84';
+    vCtx.beginPath(); vCtx.arc(0, 0, 12, 0, Math.PI * 2); vCtx.fill();
+    vCtx.restore();
+    vCtx.strokeStyle = 'rgba(103, 232, 249, 0.72)';
+    vCtx.lineWidth = 1.4;
+    vCtx.beginPath(); vCtx.arc(248, 132, 6, 0, Math.PI * 2); vCtx.stroke();
+    vCtx.fillStyle = '#67e8f9';
+    vCtx.font = 'bold 10.5px "Courier New", monospace';
+    vCtx.fillText('L4 (+60°)', 222, 152, 68);
+
+    // Guillotined 1912 red-brick steam-tunnel masonry arch ring framing the vacuum void
+    vCtx.strokeStyle = '#6b291a';
+    vCtx.lineWidth = 26;
     vCtx.beginPath();
-    vCtx.arc(128, 128, 86, -Math.PI * 0.85, -Math.PI * 0.15);
+    vCtx.arc(192, 196, 156, -Math.PI * 0.92, -Math.PI * 0.08);
     vCtx.stroke();
+    vCtx.strokeStyle = 'rgba(217, 155, 78, 0.36)';
+    vCtx.lineWidth = 3;
+    vCtx.beginPath();
+    vCtx.arc(192, 196, 142, -Math.PI * 0.90, -Math.PI * 0.10);
+    vCtx.stroke();
+
+    // Twin sheared 12-inch cast-iron campus steam mains + riveted STA. 3+80 N survey plate
+    vCtx.fillStyle = '#272b33';
+    vCtx.strokeStyle = '#94a3b8';
+    vCtx.lineWidth = 2;
+    vCtx.fillRect(72, 232, 92, 26);
+    vCtx.strokeRect(72, 232, 92, 26);
+    vCtx.fillRect(220, 238, 92, 26);
+    vCtx.strokeRect(220, 238, 92, 26);
+
+    vCtx.fillStyle = '#241a0d';
+    vCtx.strokeStyle = '#d4a64a';
+    vCtx.lineWidth = 2;
+    vCtx.fillRect(96, 276, 192, 34);
+    vCtx.strokeRect(96, 276, 192, 34);
+    vCtx.fillStyle = '#fde68a';
+    vCtx.font = 'bold 11px "Courier New", monospace';
+    vCtx.textAlign = 'center';
+    vCtx.fillText('STA. 3+80 N · TO STATION B', 192, 297, 180);
+    vCtx.textAlign = 'left';
     const voidTex = new THREE.CanvasTexture(vCanvas);
     voidTex.colorSpace = THREE.SRGBColorSpace;
     const voidMat = new THREE.MeshBasicMaterial({ map: voidTex });
@@ -10456,17 +10499,25 @@ export class SteampunkPropSystem {
 
     const logs = [
       'TUNNEL PORTAL C-4 — Heavy submarine bulkhead dogged shut across the old brick steam tunnel that once ran 380 feet north beneath Frew & Scaife to the Hamerschlag Hall boiler house.',
-      'THROUGH THE QUARTZ VIEWPORT — Beyond the thick pressure glass, the sheared cast-iron 12-inch campus steam mains hang straight out into starlit vacuum.',
+      'THROUGH THE QUARTZ VIEWPORT — Beyond the pressure glass, twin sheared 12-inch steam mains jut into starlit vacuum beside a riveted survey tag stamped “STA. 3+80 N · TO STATION B”, framing Saturn and an L4 (+60°) sky bearing.',
       'PRESSURE INTERLOCK ENGAGED — Differential: 14.7 PSIA cabin / 0.000 PSIA exterior. The brass dogging wheel turns a quarter-stop against the vacuum safety pawl and clunks fast.',
     ];
 
     interactables.push({
       x,
-      y: y + 1.35,
+      y: y + 1.56,
       z: z + 0.28,
       radius: 2.35,
       inspectObj: g,
       label: 'Test Hamerschlag Steam-Tunnel Bulkhead',
+      customInspect: {
+        kicker: 'SUB-BASEMENT PORTAL C-4 · STA. 3+80 NORTH',
+        title: 'Severed Hamerschlag Steam-Tunnel Pressure Bulkhead',
+        fyOffset: 1.58,
+        pitch: -0.04,
+        dist: 1.05,
+        operateLabel: 'Turn Dogging Wheel [Space]',
+      },
       action: (sound) => {
         targetWheelAng += Math.PI * 0.35;
         sound.playLeverClunk();
@@ -14008,24 +14059,92 @@ export class SteampunkPropSystem {
       horns.push(bell);
     }
 
-    // Twin-Column Glass & Mercury Hornbostel Slope Clinometer
+    // Twin-Column Glass & Mercury Hornbostel 2.65° Slope Clinometer (equalizes live when all 4 departmental relays lock!)
     const board = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.44, 0.03), this.mats.mahogany);
     board.position.set(0.44, 1.02, -0.18);
     g.add(board);
-    for (const [cx, hgH] of [[0.37, 0.19], [0.51, 0.27]]) {
+    // Brass 2.65° L4 datum crossbar (+18 mm proud of clinometer backing board)
+    const datumBar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.012, 0.012), this.mats.brass);
+    datumBar.position.set(0.44, 1.08, -0.156);
+    const datumJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+    const datumJewel = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), datumJewelMat);
+    datumJewel.position.set(0.44, 1.15, -0.154);
+    g.add(datumBar, datumJewel);
+
+    const hgColumns = [];
+    for (const [cx, initH] of [[0.37, 0.19], [0.51, 0.27]]) {
       const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 10), this.mats.glassTube);
       glass.position.set(cx, 1.02, -0.142);
-      const hg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, hgH, 8), this.mats.mercury);
-      hg.position.set(cx, 0.85 + hgH * 0.5, -0.142);
+      const hg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 8), this.mats.mercury);
+      hg.scale.y = initH;
+      hg.position.set(cx, 0.85 + initH * 0.5, -0.142);
       g.add(glass, hg);
+      hgColumns.push({ mesh: hg, baseH: initH });
     }
 
-    // Open Chief Watch-Engineer's Ledger (+24 mm above desktop)
-    const ledger = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.028, 0.30), this.mats.parchment);
+    // Open Chief Watch-Engineer's Ledger (+24 mm above desktop, with legible 2-page 03:51 handwritten spread)
+    const ledger = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.028, 0.31), this.mats.parchment);
     ledger.position.set(0.0, 0.804, 0.08);
     ledger.rotation.y = 0.08;
     g.add(ledger);
 
+    const lCanv = document.createElement('canvas');
+    lCanv.width = 512;
+    lCanv.height = 320;
+    const lCtx = lCanv.getContext('2d');
+    if (lCtx) {
+      lCtx.fillStyle = '#f3e8cf';
+      lCtx.fillRect(0, 0, 512, 320);
+      lCtx.strokeStyle = '#78350f';
+      lCtx.lineWidth = 3;
+      lCtx.strokeRect(4, 4, 504, 312);
+      lCtx.beginPath(); lCtx.moveTo(256, 8); lCtx.lineTo(256, 312); lCtx.stroke();
+
+      lCtx.fillStyle = '#7c2d12';
+      lCtx.font = 'bold 13px "Courier New", monospace';
+      lCtx.fillText('WATCH FOLIO · ROOM B48', 18, 30, 220);
+      lCtx.fillText('03:51 CLINOMETER LOG', 272, 30, 220);
+
+      lCtx.fillStyle = '#1e293b';
+      lCtx.font = '13px Georgia, serif';
+      lCtx.fillText('03:30 Quarterly maintenance:', 18, 64, 222);
+      lCtx.fillText('• A4 (Level A) & D5 (Fl. 2)', 18, 90, 222);
+      lCtx.fillText('  forks unlatched for polish.', 18, 114, 222);
+      lCtx.fillText('03:32 Outbound 2·3·5·7·11', 18, 146, 222);
+      lCtx.fillText('  comb dropped; Station B', 18, 170, 222);
+      lCtx.fillText('  13-pulse reply went dark.', 18, 194, 222);
+      lCtx.fillText('03:49 Bridge misread loss of', 18, 226, 222);
+      lCtx.fillText('  13-reply as tether break!', 18, 250, 222);
+
+      lCtx.fillText('2.65° Baker grade aims', 272, 64, 222);
+      lCtx.fillText('219 -> B50 -> 161D straight', 272, 90, 222);
+      lCtx.fillText('at Station B (L4 +60.00°).', 272, 114, 222);
+      lCtx.fillText('If all 4 forks (D4·F#4·A4·D5)', 272, 150, 222);
+      lCtx.fillText('are struck back in phase,', 272, 174, 222);
+      lCtx.fillText('both Hg columns should', 272, 198, 222);
+      lCtx.fillText('level on 2.65° & restore 13.', 272, 222, 222);
+      lCtx.fillStyle = '#475569';
+      lCtx.font = 'italic 12px Georgia, serif';
+      lCtx.fillText('— M. K. Scaife-VII, B48', 272, 278, 222);
+    }
+    const lTex = new THREE.CanvasTexture(lCanv);
+    lTex.colorSpace = THREE.SRGBColorSpace;
+    const ledgerPages = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.43, 0.28),
+      new THREE.MeshStandardMaterial({
+        map: lTex,
+        roughness: 0.78,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    ledgerPages.rotation.x = -Math.PI * 0.5;
+    ledgerPages.rotation.z = -0.08;
+    ledgerPages.position.set(0.0, 0.822, 0.08);
+    g.add(ledgerPages);
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
     let whistlePulse = 0;
     let callIdx = 0;
     animators.push((t, dt) => {
@@ -14034,13 +14153,16 @@ export class SteampunkPropSystem {
         const s = i === callIdx % 3 ? 1.0 + whistlePulse * 0.24 * Math.sin(t * 28.0) : 1.0;
         horns[i].scale.setScalar(s);
       }
+      const activeSet = this.setpieces?.activeRelayIds;
+      const allFour = RELAY_IDS.every((id) => Boolean(activeSet?.has?.(id)));
+      datumJewelMat.color.set(allFour ? '#34d399' : '#d97706');
+      for (const col of hgColumns) {
+        const goalH = allFour ? 0.23 : col.baseH;
+        const curH = col.mesh.scale.y + (goalH - col.mesh.scale.y) * Math.min(1, dt * 4.5);
+        col.mesh.scale.y = curH;
+        col.mesh.position.y = 0.85 + curH * 0.5;
+      }
     });
-
-    const replies = [
-      'SPEAKING TUBE #1 (TO ATTIC PAVILION 434) — Brass whistle pops; ten seconds later a faint rush of cold air returns down four decks: “Brashear clock-drive holding Saturn A-ring; no hull roll.”',
-      'SPEAKING TUBE #2 (TO SUB-BASEMENT C1) — Deep reverberation from 4.4 m below: only the rhythmic 1.2 Hz throb of the steam-tunnel pressure bulkhead and bedrock seismograph drum.',
-      'SPEAKING TUBE #3 (TO SUITE 219 ROTUNDA) — Warm harmonic hum answers at 432 Hz through the polished copper riser, smelling faintly of ozone and old library bindings.',
-    ];
 
     interactables.push({
       x,
@@ -14049,13 +14171,241 @@ export class SteampunkPropSystem {
       radius: 2.5,
       inspectObj: g,
       label: 'Blow Pneumatic Speaking-Tube Whistle',
-      action: (sound) => {
-        const msg = replies[callIdx % replies.length];
+      action: (sound, game) => {
+        const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
+        let lockedCount = 0;
+        for (const id of RELAY_IDS) {
+          if (activeSet?.has?.(id)) lockedCount++;
+        }
+        const allFour = lockedCount === 4;
+        const idx = callIdx % 3;
         callIdx++;
         whistlePulse = 1.0;
         if (sound.playSpeakingTubeWhistle) sound.playSpeakingTubeWhistle();
         else sound.playClockTick();
-        return msg;
+
+        if (!allFour) {
+          const unalignedReplies = [
+            `SPEAKING TUBE #1 (TO ATTIC PAVILION 434) — Brass whistle pops; cold air whispers down four decks: “Target 5 clamped on Saturn L4 (+60.00°); Station B silhouette remains dark (${lockedCount}/4 relays active).”`,
+            'SPEAKING TUBE #2 (TO SUB-BASEMENT C1 / C4) — Deep reverberation from 4.4 m below: the rhythmic 1.2 Hz throb of the STA. 3+80 N steam-tunnel bulkhead and Pier C-1 seismograph drum.',
+            `SPEAKING TUBE #3 (TO SUITE 219 ROTUNDA) — Partial harmonic hum (${lockedCount}/4 departmental relays) drifts down the copper riser; on the B48 clinometer, the twin mercury columns still sag unequal off the 2.65° datum.`,
+          ];
+          return unalignedReplies[idx];
+        }
+
+        const fresh = Boolean(game?.recordDiscovery?.('b48_clinometer_equalized'));
+        const alignedReplies = [
+          `SPEAKING TUBE #1 (FROM ATTIC PAVILION 434 · 4/4 LOCK)${fresh ? ' [Discovery Logged]' : ''} — Clear metallic click ticks down four decks in steady groups of thirteen (••••• · ••••• · •••): Station B’s cupola shutter answering Baker–Porter along the 2.65° L4 sightline!`,
+          `SPEAKING TUBE #2 (FROM SUB-BASEMENT C1 / C4 · 4/4 LOCK)${fresh ? ' [Discovery Logged]' : ''} — Quiet steady resonance from the STA. 3+80 N bulkhead below; zero differential shear across the foundation pier.`,
+          `SPEAKING TUBE #3 (FROM SUITE 219 ROTUNDA · 4/4 LOCK)${fresh ? ' [Discovery Logged]' : ''} — Full D-major four-relay chord (D4 · F#4 · A4 · D5) sings through the copper horn; across the desk, both mercury columns stand dead equal on Hornbostel’s 2.65° L4 chord mark!`,
+        ];
+        return alignedReplies[idx];
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Mezzanine B.5 Room B48 East Wall — 1914 Henry Hornbostel Cyanotype Elevation Plate
+   * ("DRAWING NO. 14-B · TWIN-ANCHOR 2.65° INCLINED-CHORD INTERFEROMETER") + Chief Watch-Engineer's Folio.
+   */
+  _buildHornbostelInclinedAxisBlueprint(x, y, z, yaw, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Mahogany & brass architectural blueprint frame (+30 mm proud of east wall x = -98.125)
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.94, 0.032), this.mats.mahogany);
+    backing.position.y = 1.54;
+    const brassBorder = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.98, 0.022), this.mats.brass);
+    brassBorder.position.set(0, 1.54, -0.006);
+    g.add(brassBorder, backing);
+
+    const bCanv = document.createElement('canvas');
+    bCanv.width = 768;
+    bCanv.height = 448;
+    const ctx = bCanv.getContext('2d');
+    if (ctx) {
+      // Classic 1914 Prussian-blue cyanotype field & white drafting border
+      ctx.fillStyle = '#0b2c4d';
+      ctx.fillRect(0, 0, 768, 448);
+      ctx.strokeStyle = '#e2f1ff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(14, 14, 740, 420);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(22, 22, 724, 404);
+
+      // Fine cyanotype drafting grid
+      ctx.strokeStyle = 'rgba(226, 241, 255, 0.12)';
+      for (let gx = 64; gx < 740; gx += 48) {
+        ctx.beginPath(); ctx.moveTo(gx, 24); ctx.lineTo(gx, 424); ctx.stroke();
+      }
+      for (let gy = 64; gy < 420; gy += 48) {
+        ctx.beginPath(); ctx.moveTo(24, gy); ctx.lineTo(744, gy); ctx.stroke();
+      }
+
+      // Title block
+      ctx.fillStyle = '#f0f9ff';
+      ctx.font = 'bold 17px "Courier New", monospace';
+      ctx.fillText('H. HORNBOSTEL, ARCH. (1914) · DWG NO. 14-B: 2.65° INCLINED-CHORD AXIS', 36, 48, 696);
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '13px "Courier New", monospace';
+      ctx.fillText('STATION A (BAKER–PORTER 1.00 M₀)  ⇄  STATION B (HAMERSCHLAG REFLECTOR 0.31 M₀ @ L4)', 36, 70, 696);
+
+      // Horizontal 0.00° reference datum (misses L4!)
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(56, 278); ctx.lineTo(698, 278); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+      ctx.font = '11.5px "Courier New", monospace';
+      ctx.fillText('0.00° LEVEL DATUM (MISSES L4 INTO E-RING SCATTER)', 308, 296, 368);
+
+      // Baker-Porter Hall inclined +2.65° masonry ramp (x = 64..420, rising from y=274 to y=214)
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(64, 274);
+      ctx.lineTo(420, 214);
+      ctx.stroke();
+      // Building roof & sub-basement C-1 / C-4 footing profile
+      ctx.strokeRect(64, 188, 76, 86); // West Rotunda 219
+      ctx.strokeRect(140, 182, 168, 72); // Porter/Baker Spine + B50/B48
+      ctx.strokeRect(308, 162, 112, 62); // East Dietrich Wing 161D
+
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 11.5px "Courier New", monospace';
+      ctx.fillText('SUITE 219', 70, 208, 66);
+      ctx.fillText('B50 / B48 (+2.65°)', 162, 208, 128);
+      ctx.fillText('BH 161D GLASS', 316, 184, 98);
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillText('C-4 SHEAR (380 FT)', 152, 322, 142);
+
+      // Collimated +2.65° standing-wave sightline continuing from BH 161D (420, 214) straight into Station B cupola (646, 176)!
+      ctx.save();
+      ctx.setLineDash([8, 4]);
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(86, 270); ctx.lineTo(632, 178); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 12px "Courier New", monospace';
+      ctx.fillText('+2.65° COLLIMATED CHORD -> L4 (+60.00°)', 428, 162, 266);
+
+      // Station B at far right (x = 632..704): Octagonal 1912 Hamerschlag brick drum & louvered cupola!
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(638, 248);
+      ctx.lineTo(638, 196);
+      ctx.lineTo(650, 178);
+      ctx.lineTo(658, 156);
+      ctx.lineTo(682, 156);
+      ctx.lineTo(690, 178);
+      ctx.lineTo(702, 196);
+      ctx.lineTo(702, 248);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11.5px "Courier New", monospace';
+      ctx.fillText('STATION B (0.31 M₀)', 600, 268, 134);
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillText('COUNTER-REFLECTOR', 600, 285, 134);
+
+      // Lower-left Acoustic Relay Handshake Box
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(36, 344, 384, 66);
+      ctx.fillStyle = '#f0f9ff';
+      ctx.font = 'bold 12px "Courier New", monospace';
+      ctx.fillText('TETHER HANDSHAKE (D4 · F#4 · A4 · D5 LOCKED):', 48, 366, 360);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText('OUTBOUND: 2 · 3 · 5 · 7 · 11   ⇄   REPLY: 13', 48, 392, 360);
+
+      // Lower-right Red Evacuation Watch Stamp (03:49)
+      ctx.save();
+      ctx.translate(582, 376);
+      ctx.rotate(-0.05);
+      ctx.strokeStyle = '#fca5a5';
+      ctx.fillStyle = 'rgba(153, 27, 27, 0.34)';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(-144, -28, 288, 56);
+      ctx.strokeRect(-144, -28, 288, 56);
+      ctx.fillStyle = '#fecaca';
+      ctx.font = 'bold 12.5px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('03:49 WATCH STAMP: NO “13” REPLY', 0, -4, 270);
+      ctx.fillText('TETHER LOST? — EVACUATE TO MIAMI', 0, 16, 270);
+      ctx.restore();
+    }
+    const bTex = new THREE.CanvasTexture(bCanv);
+    bTex.colorSpace = THREE.SRGBColorSpace;
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.48, 0.86),
+      new THREE.MeshStandardMaterial({
+        map: bTex,
+        emissive: '#dbeafe',
+        emissiveMap: bTex,
+        emissiveIntensity: 0.28,
+        roughness: 0.52,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    plate.position.set(0, 1.54, 0.022);
+    g.add(plate);
+
+    const sconce = new THREE.PointLight('#ffdca8', 0.52, 5.2);
+    sconce.position.set(0, 2.16, 0.42);
+    g.add(sconce);
+
+    const b48WatchEngineerFolio = {
+      id: 'b48_watch_engineer_inclined_chord_folio',
+      from: 'Chief Watch-Engineer M. K. Scaife-VII · Trim Office B48 (Mezzanine B.5)',
+      to: 'Hull Attitude & Tether Watch Log (Open Desk Spread)',
+      date: 'Orbit 41,208 · 03:51 Station Time (Nine Minutes Before Severance)',
+      subject: 'DRAWING 14-B & THE 03:32 FALSE ALARM — Why Station B Went Silent',
+      salutation: 'Entry Written Beside the U-Tube Mercury Clinometer in Room B48:',
+      body: [
+        '1. WHY BAKER HALL SLOPES 2.65°: Hornbostel’s 1914 inclined corridor grade is not merely an Oakland hillside relic. Tilting the Suite 219 -> B50 -> BH 161D masonry spine by +2.65° aims our East–West standing-wave optical bench clear of E-ring scatter directly onto Station B—the 1912 Hamerschlag cupola drum (0.31 M₀) winched off the north steam-tunnel cliff four seconds behind us to anchor our L4 Trojan counter-phase tether.',
+        '2. WHAT ACTUALLY HAPPENED AT 03:32: Check the maintenance docket on my left page—at 03:30, two junior technicians unlatched the Level A Engineering (A4) and Floor 2 Archive (D5) tuning-fork relays for quarterly polishing. Dropping below four active relays cut our outbound 2 · 3 · 5 · 7 · 11 standing-wave comb, so Station B stopped returning its 13-pulse cupola confirmation and switched to passive 1420.405 MHz acquisition pings.',
+        '3. TESTABLE PREDICTION: Bridge wardens saw “NO 13-PULSE REPLY” alongside 1420.405 MHz hull resonance, assumed the Trojan tether had sheared, and ordered Directive 219-Omega evacuation. Tug #3 will not wait for me to run four decks—but if anyone ever strikes all four departmental forks (D4 · F#4 · A4 · D5) back into phase, both mercury columns on this desk should level onto the 2.65° mark and Station B’s 13-pulse reply should return immediately in Attic 434.',
+      ],
+      signoff: '— M. K. SCAIFE-VII, CHIEF WATCH-ENGINEER (ROOM B48, DEPARTING FOR EAST PAVILION) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Recorded in Chief Watch-Engineer M. K. Scaife-VII’s open desk folio beside Hornbostel Blueprint 14-B (Mezzanine B.5 · Room B48).',
+    };
+
+    interactables.push({
+      x,
+      y: y + 1.54,
+      z,
+      radius: 2.6,
+      isB48Blueprint: true,
+      inspectObj: g,
+      label: 'Inspect Hornbostel 2.65° Inclined-Axis Blueprint (B48)',
+      customInspect: {
+        kicker: 'CYANOTYPE ELEVATION 14-B · TRIM OFFICE B48',
+        title: 'Hornbostel 2.65° Inclined-Chord & Station B Tether Blueprint (1914)',
+        fyOffset: 1.54,
+        pitch: -0.02,
+        dist: 1.18,
+        operateLabel: 'Read Watch-Engineer Folio [Space]',
+      },
+      action: (sound, game) => {
+        const fresh = Boolean(game?.recordDiscovery?.('b48_hornbostel_blueprint'));
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playClockTick?.();
+          return `OBSERVED ON 1914 CYANOTYPE (DRAWING NO. 14-B)${fresh ? ' [Discovery Logged]' : ''} — White drafting lines trace Baker–Porter’s +2.65° sloped corridor rising from Suite 219 through B50/B48 to BH 161D, projecting a dashed chord straight onto an octagonal cupola tower at L4 (+60.00°) labeled “STATION B · COUNTER-PHASE REFLECTOR (0.31 M₀)”. Below sit a handshake key (“OUTBOUND: 2 · 3 · 5 · 7 · 11 ⇄ REPLY: 13”) and a red 03:49 watch stamp (“NO 13 REPLY — EVACUATE”). Press [Space] to read Watch-Engineer Scaife-VII’s open desk folio.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(b48WatchEngineerFolio);
+        return `HORNBOSTEL BLUEPRINT 14-B (ROOM B48)${fresh ? ' [Discovery Logged]' : ''} — Opened Chief Watch-Engineer Scaife-VII’s 03:51 Desk Folio.`;
       },
     });
 

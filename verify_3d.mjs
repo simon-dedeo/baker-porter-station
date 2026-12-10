@@ -1093,6 +1093,45 @@ props.setLiftFloor('porter_west', '1');
     if (!seismoStrip || seismoStrip.id !== 'seismo_c1_guillotine_recoil_record') {
       throw new Error('Seismograph C-1 failed to open persistent T=0 Guillotine & Recoil Strip!');
     }
+
+    // Verify Mezzanine B.5 Room B48 Hornbostel 2.65° Blueprint & Speaking-Tube Clinometer Lock (?v=148)
+    const fB5Props48 = props.builtFloors.get('B.5');
+    const bp48Item = fB5Props48.interactables.find((it) => it.isB48Blueprint);
+    const tube48Item = fB5Props48.interactables.find((it) => it.label === 'Blow Pneumatic Speaking-Tube Whistle');
+    if (!bp48Item || !tube48Item) {
+      throw new Error('Missing Room B48 Hornbostel 2.65° Blueprint or Pneumatic Speaking-Tube interactable!');
+    }
+    const b48Disc = new Set();
+    let b48Folio = null;
+    const b48Game = {
+      activeRelays: new Set(['relay_phil', 'relay_stat']),
+      inspectState: { active: false },
+      recordDiscovery: (id) => {
+        const fresh = !b48Disc.has(id);
+        b48Disc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => b48Disc.has(id),
+      openLetterModal: (lt) => { b48Folio = lt; },
+    };
+    const bpObsMsg = bp48Item.action(sound, b48Game);
+    if (!bpObsMsg.includes('OBSERVED ON 1914 CYANOTYPE') || !b48Disc.has('b48_hornbostel_blueprint') || b48Folio !== null) {
+      throw new Error(`Room B48 Blueprint failed observation-first flow: ${bpObsMsg}`);
+    }
+    b48Game.inspectState.active = true;
+    bp48Item.action(sound, b48Game);
+    if (!b48Folio || b48Folio.id !== 'b48_watch_engineer_inclined_chord_folio') {
+      throw new Error('Room B48 Blueprint failed to open Watch-Engineer Scaife-VII Folio on second press!');
+    }
+    const unalignedTube = tube48Item.action(sound, b48Game);
+    if (b48Disc.has('b48_clinometer_equalized') || unalignedTube.includes('4/4 LOCK')) {
+      throw new Error(`Room B48 Speaking Tube locked prematurely on 2/4 relays: ${unalignedTube}`);
+    }
+    b48Game.activeRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+    const alignedTube = tube48Item.action(sound, b48Game);
+    if (!alignedTube.includes('4/4 LOCK') || !b48Disc.has('b48_clinometer_equalized')) {
+      throw new Error(`Room B48 Speaking Tube failed to report 4/4 lock: ${alignedTube}`);
+    }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [
