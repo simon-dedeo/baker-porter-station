@@ -1132,6 +1132,78 @@ props.setLiftFloor('porter_west', '1');
     if (!alignedTube.includes('4/4 LOCK') || !b48Disc.has('b48_clinometer_equalized')) {
       throw new Error(`Room B48 Speaking Tube failed to report 4/4 lock: ${alignedTube}`);
     }
+
+    // Verify Floor 1 Room 140F Registrar Lamson Pneumatic-Tube Vault Minigame (?v=149)
+    const f1PropsReg = props.builtFloors.get('1');
+    const regItem = f1PropsReg.interactables.find((it) => it.minigame && it.minigame.id === 'registrar_140f');
+    if (!regItem) {
+      throw new Error('Missing registrar_140f Lamson Pneumatic Vault minigame in Floor 1 Room 140F!');
+    }
+    const regDisc = new Set();
+    let regSlip = null;
+    const regGame = {
+      collab,
+      travelerName: 'Verifier',
+      recordDiscovery: (id) => {
+        const fresh = !regDisc.has(id);
+        regDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => regDisc.has(id),
+      openLetterModal: (lt) => { regSlip = lt; },
+    };
+    // 1) Initial T2 (21.4 PSI) rebounds off evacuation-capped basket
+    const capRebound = regItem.minigame.getControls(regGame).buttons[2].onClick(sound, regGame);
+    if (!capRebound.includes('DEAD-HEAD GATE REBOUND')) {
+      throw new Error(`Expected DEAD-HEAD GATE REBOUND on capped T2 trunk, got: ${capRebound}`);
+    }
+    // 2) Select T1 (BH 161F · 0.0 PSI) -> Vacuum Safety Pawl Interlock
+    for (let k = 0; k < 5; k++) {
+      const c = regItem.minigame.getControls(regGame);
+      if (c.buttons[0].label.includes('T1')) break;
+      c.buttons[0].onClick(sound, regGame);
+    }
+    const vacLock = regItem.minigame.getControls(regGame).buttons[2].onClick(sound, regGame);
+    if (!vacLock.includes('VACUUM SAFETY PAWL')) {
+      throw new Error(`Expected VACUUM SAFETY PAWL on vented T1 (161F), got: ${vacLock}`);
+    }
+    // 3) Select T4 (PH 321 · 11.5 PSI draw, +2 floors), verify 11.5 PSI regulator bounces off arrestor (anti-matching check!)
+    for (let k = 0; k < 5; k++) {
+      const c = regItem.minigame.getControls(regGame);
+      if (c.buttons[0].label.includes('T4')) break;
+      c.buttons[0].onClick(sound, regGame);
+    }
+    for (let k = 0; k < 5; k++) {
+      const c = regItem.minigame.getControls(regGame);
+      if (c.buttons[1].label.includes('11.5 PSI')) break;
+      c.buttons[1].onClick(sound, regGame);
+    }
+    const overBounce = regItem.minigame.getControls(regGame).buttons[2].onClick(sound, regGame);
+    if (!overBounce.includes('FELT ARRESTOR REBOUND')) {
+      throw new Error(`Expected FELT ARRESTOR REBOUND on 11.5 PSI over-pressure decoy, got: ${overBounce}`);
+    }
+    // 4) Set Boyle launch head 4.0 + 2.5*2 = 9.0 PSI, verify meter < 0.90 prior to shot, then Fire!
+    for (let k = 0; k < 5; k++) {
+      const c = regItem.minigame.getControls(regGame);
+      if (c.buttons[1].label.includes('9.0 PSI')) break;
+      c.buttons[1].onClick(sound, regGame);
+    }
+    if (regItem.minigame.getControls(regGame).meter.value >= 0.90) {
+      throw new Error('Registrar 140F leaked winning meter score prior to [3] Fire Pneumatic Capsule!');
+    }
+    const regWin = regItem.minigame.getControls(regGame).buttons[2].onClick(sound, regGame);
+    if (
+      !regWin.includes('9.0 PSI BOYLE HEAD') ||
+      !regDisc.has('registrar_140f_charter_slip') ||
+      !collab.getWorldEffect('registrar_140f_parchment')?.active
+    ) {
+      throw new Error(`Registrar 140F failed to trigger registrar_140f_parchment or unlock registrar_140f_charter_slip: ${regWin}`);
+    }
+    collab.effects?.clear?.();
+    regItem.minigame.getControls(regGame).buttons[3].onClick(sound, regGame);
+    if (!regSlip || regSlip.id !== 'registrar_140f_twin_campus_custody_slip') {
+      throw new Error('Registrar 140F failed to open persistent Form 140-R Twin-Campus Custody Slip!');
+    }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [

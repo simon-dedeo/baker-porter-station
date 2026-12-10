@@ -14997,26 +14997,28 @@ export class SteampunkPropSystem {
     brassTrim.position.y = 0.805;
     g.add(base, counterTop, brassTrim);
 
-    // Engraved brass dedication plaque (+20 mm proud of mahogany front face)
+    // Engraved brass dedication plaque (+20 mm proud of mahogany front face, all fillText maxWidth-guarded)
     const pCanvas = document.createElement('canvas');
     pCanvas.width = 640;
     pCanvas.height = 112;
     const pCtx = pCanvas.getContext('2d');
-    pCtx.fillStyle = '#211810';
-    pCtx.fillRect(0, 0, 640, 112);
-    pCtx.strokeStyle = '#d4a64a';
-    pCtx.lineWidth = 5;
-    pCtx.strokeRect(4, 4, 632, 104);
-    pCtx.fillStyle = '#f5d98e';
-    pCtx.font = 'bold 18px Georgia, serif';
-    pCtx.textAlign = 'center';
-    pCtx.fillText('OFFICE OF THE REGISTRAR · LAMSON PNEUMATIC VAULT (1908)', 320, 38);
-    pCtx.fillStyle = '#e5e7eb';
-    pCtx.font = 'italic 15px Georgia, serif';
-    pCtx.fillText('“My heart is in the work.” — Charter Matriculation & Transcript Dispatch', 320, 68);
-    pCtx.fillStyle = '#c8a048';
-    pCtx.font = 'bold 12px "Courier New", monospace';
-    pCtx.fillText('CARNEGIE TECHNICAL SCHOOLS · ROOM 140F SOUTH PAVILION', 320, 95);
+    if (pCtx) {
+      pCtx.fillStyle = '#211810';
+      pCtx.fillRect(0, 0, 640, 112);
+      pCtx.strokeStyle = '#d4a64a';
+      pCtx.lineWidth = 5;
+      pCtx.strokeRect(4, 4, 632, 104);
+      pCtx.fillStyle = '#f5d98e';
+      pCtx.font = 'bold 18px Georgia, serif';
+      pCtx.textAlign = 'center';
+      pCtx.fillText('OFFICE OF THE REGISTRAR · LAMSON PNEUMATIC VAULT (1908)', 320, 38, 608);
+      pCtx.fillStyle = '#e5e7eb';
+      pCtx.font = 'italic 15px Georgia, serif';
+      pCtx.fillText('“My heart is in the work.” — Charter Matriculation & Transcript Dispatch', 320, 68, 608);
+      pCtx.fillStyle = '#c8a048';
+      pCtx.font = 'bold 12px "Courier New", monospace';
+      pCtx.fillText('CARNEGIE TECHNICAL SCHOOLS · ROOM 140F SOUTH PAVILION', 320, 95, 608);
+    }
     const pTex = new THREE.CanvasTexture(pCanvas);
     pTex.colorSpace = THREE.SRGBColorSpace;
     const plaque = new THREE.Mesh(
@@ -15026,7 +15028,7 @@ export class SteampunkPropSystem {
     plaque.position.set(0, 0.50, 0.422);
     g.add(plaque);
 
-    // 2. Left Wing (x = -0.62): Twin Brass & Glass Pneumatic Carrier Riser Tubes + Flying Canister
+    // 2. Left Wing (x = -0.62): Twin Brass & Glass Pneumatic Carrier Riser Tubes + Flying Canister + Y-Diverter & Regulator
     for (const [tx, isSight] of [[-0.78, true], [-0.46, false]]) {
       const breech = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.095, 0.22, 14), this.mats.brass);
       breech.position.set(tx, 0.98, -0.10);
@@ -15042,9 +15044,31 @@ export class SteampunkPropSystem {
       g.add(breech, lowerTube, collar, upperRiser);
     }
 
+    // Physical brass Y-diverter throw lever & spoked Boyle launch-pressure throttle handwheel on left counter
+    const diverterPivot = new THREE.Group();
+    diverterPivot.position.set(-0.62, 0.90, 0.18);
+    const divBase = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.03, 12), this.mats.darkIron);
+    const divArm = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.012, 0.18, 8), this.mats.brass);
+    divArm.position.y = 0.09;
+    const divKnob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), this.mats.copper);
+    divKnob.position.y = 0.18;
+    diverterPivot.add(divBase, divArm, divKnob);
+    g.add(diverterPivot);
+
+    const throttleWheel = new THREE.Group();
+    throttleWheel.position.set(-0.88, 0.92, 0.22);
+    const thStem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.020, 0.09, 10), this.mats.brass);
+    const thRim = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 8, 18), this.mats.copper);
+    thRim.rotation.x = Math.PI * 0.5;
+    thRim.position.y = 0.045;
+    const thSpoke = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.010, 0.014), this.mats.brass);
+    thSpoke.position.y = 0.045;
+    throttleWheel.add(thStem, thRim, thSpoke);
+    g.add(throttleWheel);
+
     // Brass-and-leather transcript carrier capsule visible inside left glass sight-tube
     const capsule = new THREE.Group();
-    capsule.position.set(-0.78, 1.24, -0.10);
+    capsule.position.set(-0.78, 1.20, -0.10);
     const capBody = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.18, 12), this.mats.brass);
     const capFeltT = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.022, 12), this.mats.suitAccent);
     capFeltT.position.y = 0.085;
@@ -15053,9 +15077,9 @@ export class SteampunkPropSystem {
     capsule.add(capBody, capFeltT, capFeltB);
     g.add(capsule);
 
-    // 3. Center-Right (x = +0.16): Revolving 6-Sided Kardex Matriculation Card Drum
+    // 3. Center (x = +0.10): Revolving 6-Sided Kardex Matriculation Card Drum + 1908 Lamson Brass Rule Plate
     const kardexWheel = new THREE.Group();
-    kardexWheel.position.set(0.14, 1.18, 0.02);
+    kardexWheel.position.set(0.08, 1.20, -0.04);
     const drumHub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.36, 6), this.mats.mahogany);
     drumHub.rotation.z = Math.PI * 0.5;
     kardexWheel.add(drumHub);
@@ -15068,71 +15092,342 @@ export class SteampunkPropSystem {
     }
     for (const sx of [-0.22, 0.22]) {
       const stanchion = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.36, 0.08), this.mats.darkIron);
-      stanchion.position.set(0.14 + sx, 1.05, 0.02);
+      stanchion.position.set(0.08 + sx, 1.07, -0.04);
       g.add(stanchion);
     }
     g.add(kardexWheel);
 
-    // 4. Right Wing (x = +0.74): Backlit Matriculation & Ghost-Census Readout (+18 mm proud)
+    // 1908 Lamson Pneumatic Boyle-Head & Seal Rule Plate mounted proud (+20 mm) on front-center oak counter
+    const ruleCanv = document.createElement('canvas');
+    ruleCanv.width = 448;
+    ruleCanv.height = 192;
+    const uCtx = ruleCanv.getContext('2d');
+    if (uCtx) {
+      uCtx.fillStyle = '#20180e';
+      uCtx.fillRect(0, 0, 448, 192);
+      uCtx.strokeStyle = '#d4a64a';
+      uCtx.lineWidth = 4;
+      uCtx.strokeRect(4, 4, 440, 184);
+      uCtx.fillStyle = '#f5d98e';
+      uCtx.font = 'bold 14px "Courier New", monospace';
+      uCtx.fillText('LAMSON PNEUMATIC DISPATCH RULES (1908)', 16, 28, 416);
+      uCtx.fillStyle = '#e2e8f0';
+      uCtx.font = '13.5px Georgia, serif';
+      uCtx.fillText('1. Active Riser Seal: Static line draw must', 16, 58, 416);
+      uCtx.fillText('   lie in 6.0 – 15.0 PSI (0 = vented; >18 = capped).', 16, 82, 416);
+      uCtx.fillText('2. Boyle Lift Head from Floor 1 Vault:', 16, 114, 416);
+      uCtx.fillStyle = '#fde68a';
+      uCtx.font = 'bold 13px "Courier New", monospace';
+      uCtx.fillText('   P_launch = 4.0 + (2.5 × Floors Climbed) PSI', 16, 140, 416);
+      uCtx.fillStyle = '#cbd5e1';
+      uCtx.font = 'italic 12px Georgia, serif';
+      uCtx.fillText('   (Floor 1 = +0 · Floor 2 = +1 · Floor 3 = +2)', 16, 168, 416);
+    }
+    const ruleTex = new THREE.CanvasTexture(ruleCanv);
+    ruleTex.colorSpace = THREE.SRGBColorSpace;
+    const rulePlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.52, 0.22),
+      new THREE.MeshStandardMaterial({
+        map: ruleTex,
+        roughness: 0.42,
+        metalness: 0.46,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    rulePlate.position.set(0.08, 0.896, 0.26);
+    rulePlate.rotation.x = -Math.PI * 0.5 + 0.14;
+    g.add(rulePlate);
+
+    const regLight = new THREE.PointLight('#ffe9ba', 0.30, 8.0);
+    regLight.position.set(0.10, 1.96, 0.30);
+    g.add(regLight);
+
+    const TRUNKS = [
+      { id: 'T1', short: 'T1 · PHIL 161F (FL 1)', dest: 'BH 161F · PHILOSOPHY EAST', floorNum: 1, climb: 0, drawPsi: 0.0 },
+      { id: 'T2', short: 'T2 · DEAN 160 (FL 1)', dest: 'BH 160 · DEAN ARCHIVE DROP', floorNum: 1, climb: 0, drawPsi: 21.4 },
+      { id: 'T3', short: 'T3 · HIST 236 (FL 2)', dest: 'BH 236 · UPPER ARCHIVE VAULT', floorNum: 2, climb: 1, drawPsi: 19.8 },
+      { id: 'T4', short: 'T4 · SDS 321 (FL 3)', dest: 'PH 321 · SKY-GALLERY BASKET', floorNum: 3, climb: 2, drawPsi: 11.5 },
+    ];
+    const PRESSURES = [4.0, 6.5, 9.0, 11.5];
+
+    // Start on T2 (capped 21.4 PSI) and 6.5 PSI regulator so neither control starts on the solution!
+    const rState = {
+      trunkIdx: 1,
+      pressIdx: 1,
+      inspectedTrunks: [false, true, false, false],
+      solved: false,
+      testedProgress: 0.20,
+      verdict: 'INDEX KARDEX TRUNKS [1] & SET LAUNCH REGULATOR [2]',
+      verdictCol: '#fde68a',
+      shotTimer: 0,
+      shotMode: 'idle', // 'rebound' | 'stall' | 'bounce' | 'deliver'
+      gameRef: null,
+    };
+
+    const isRegSlipUnlocked = (game) => Boolean(game?.hasDiscovery?.('registrar_140f_charter_slip'));
+
+    // 4. Right Wing (x = +0.74): Dynamic Backlit Matriculation & Trunk Manometer Readout (+18 mm proud)
     const rCanvas = document.createElement('canvas');
     rCanvas.width = 512;
-    rCanvas.height = 256;
-    const rCtx = rCanvas.getContext('2d');
-    rCtx.fillStyle = '#0c1618';
-    rCtx.fillRect(0, 0, 512, 256);
-    rCtx.strokeStyle = '#d4a64a';
-    rCtx.lineWidth = 4;
-    rCtx.strokeRect(4, 4, 504, 248);
-    rCtx.fillStyle = '#f5d98e';
-    rCtx.font = 'bold 17px "Courier New", monospace';
-    rCtx.fillText('REGISTRAR MATRICULATION ROLL · 140F', 18, 34);
-    rCtx.fillStyle = '#4ade80';
-    rCtx.font = '14px "Courier New", monospace';
-    rCtx.fillText('1908 CHARTER COHORT ...... 58 DIPLOMAS', 18, 72);
-    rCtx.fillText('1923 MARGARET MORRISON ... SEALED OK', 18, 102);
-    rCtx.fillText('1967 COMP. SCI. DEPT ..... ARCHIVED', 18, 132);
-    rCtx.fillStyle = '#67e8f9';
-    rCtx.fillText('11,984 AD ACTIVE GHOSTS .. INCOMPLETE', 18, 170);
-    rCtx.fillStyle = '#fde68a';
-    rCtx.fillText('LINE PRESSURE: 14.2 PSI · TUBE CLEAR', 18, 224);
+    rCanvas.height = 288;
     const rTex = new THREE.CanvasTexture(rCanvas);
     rTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawRegistrarScreen = () => {
+      const rCtx = rCanvas.getContext('2d');
+      if (!rCtx) return;
+      // Strict C09: physical 3D screen displays solved custody stamp ONLY for this traveler's personal evidence!
+      const verified = isRegSlipUnlocked(rState.gameRef) || rState.solved;
+      const tr = TRUNKS[rState.trunkIdx];
+      const pSet = PRESSURES[rState.pressIdx];
+
+      rCtx.fillStyle = '#0c1618';
+      rCtx.fillRect(0, 0, 512, 288);
+      rCtx.strokeStyle = verified ? '#4ade80' : '#d4a64a';
+      rCtx.lineWidth = 4;
+      rCtx.strokeRect(4, 4, 504, 280);
+
+      rCtx.fillStyle = '#f5d98e';
+      rCtx.font = 'bold 16px "Courier New", monospace';
+      rCtx.fillText('LAMSON TRUNK MANOMETER · VAULT 140F', 18, 32, 476);
+
+      rCtx.strokeStyle = 'rgba(212, 166, 74, 0.30)';
+      rCtx.beginPath(); rCtx.moveTo(18, 46); rCtx.lineTo(494, 46); rCtx.stroke();
+
+      // Raw physical instrument measurements ONLY (zero OPEN/BLOCKED or right-pressure spoilers!)
+      rCtx.fillStyle = '#e2e8f0';
+      rCtx.font = 'bold 14px "Courier New", monospace';
+      rCtx.fillText(`TRUNK [1]     : ${tr.id} -> ${tr.dest}`, 18, 76, 476);
+      rCtx.fillStyle = '#bae6fd';
+      rCtx.fillText(`DESTINATION   : FLOOR ${tr.floorNum} (+${tr.climb} FLOORS ABOVE 140F)`, 18, 106, 476);
+      rCtx.fillStyle = '#fef08a';
+      rCtx.fillText(`STATIC DRAW   : ${tr.drawPsi.toFixed(1)} PSI (MANOMETER READOUT)`, 18, 136, 476);
+      rCtx.fillStyle = '#cbd5e1';
+      rCtx.fillText(`REGULATOR [2] : ${pSet.toFixed(1)} PSI LAUNCH HEAD ARMED`, 18, 166, 476);
+
+      rCtx.strokeStyle = 'rgba(212, 166, 74, 0.30)';
+      rCtx.beginPath(); rCtx.moveTo(18, 186); rCtx.lineTo(494, 186); rCtx.stroke();
+
+      rCtx.fillStyle = verified ? '#4ade80' : rState.verdictCol;
+      rCtx.font = 'bold 12.5px "Courier New", monospace';
+      rCtx.fillText(
+        verified ? '★ CAPSULE #19 RECEIVED IN PH 321 · RETURN RECEIPT IN BASKET' : rState.verdict,
+        18,
+        214,
+        476
+      );
+
+      rCtx.fillStyle = '#94a3b8';
+      rCtx.font = 'italic 13px Georgia, serif';
+      if (verified) {
+        rCtx.fillText('Twin-Campus Asset Roll certified; press [4] for return slip.', 18, 252, 476);
+      } else {
+        rCtx.fillText('Check 1908 brass rule plate on counter for seal & lift formula.', 18, 252, 476);
+      }
+      rTex.needsUpdate = true;
+    };
+    drawRegistrarScreen();
+
     const rMat = new THREE.MeshStandardMaterial({
       map: rTex,
       emissive: '#ffffff',
       emissiveMap: rTex,
-      emissiveIntensity: 0.50,
+      emissiveIntensity: 0.52,
       roughness: 0.34,
     });
-    const rBox = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 0.18), this.mats.darkIron);
-    rBox.position.set(0.74, 1.06, 0.02);
-    const rFace = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.26), rMat);
-    rFace.position.set(0.74, 1.06, 0.128);
+    const rBox = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.34, 0.18), this.mats.darkIron);
+    rBox.position.set(0.74, 1.07, 0.02);
+    const rFace = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.28), rMat);
+    rFace.position.set(0.74, 1.07, 0.128);
     g.add(rBox, rFace);
 
-    const dispatches = [
-      'LAMSON PNEUMATIC CARRIER #14 DISPATCHED — Brass-and-felt canister rockets up the glass riser toward Dietrich Dean’s Suite 160 carrying Arthur Hamerschlag’s June 1908 inaugural commencement roll.',
-      'KARDEX DRUM INDEXED (1923 CROSS-REGISTRATION) — Hand-inked card notes Margaret Morrison Carnegie College students crossing Schenley Bridge for afternoon logic lectures in Porter Hall.',
-      'PNEUMATIC RETURN CAPSULE ARRIVED — A tarnished canister drops from Floor 2 carrying an unsigned Grade-Change Slip dated Semester ∞: “Course 80-210 Logic — Incomplete extended pending return to Earth.”',
-    ];
-    let dispIdx = 0;
-    let shotTimer = 0;
-    let curDrum = 0;
+    const registrarReturnSlip = {
+      id: 'registrar_140f_twin_campus_custody_slip',
+      from: 'Mechanical Time-Stamp Basket · Sky-Gallery 321 -> Vault 140F Return',
+      to: 'Office of the University Registrar (Charter Property & Enrolment Roll)',
+      date: 'Orbit 41,208 · Auto-Stamped Return Capsule #19 (9.0 PSI Boyle Lock)',
+      subject: 'FORM 140-R — Twin-Campus Orbital Property Roll & Enrolment Extension',
+      salutation: 'Carbon-Ribbon Receipt Ejected into Felt Basket 140F:',
+      body: [
+        '1. ACTIVE REAL-PROPERTY CUSTODY (SATURN L4 SECTOR): Per Charter Statute 1912-B, two original Hornbostel masonry structures remain carried on the active Carnegie Mellon Federation endowment roll—Building 01: Baker–Porter Hall (1.00 M₀ Primary), and Building 02: Hamerschlag Rotunda Cupola & Boiler Drum (0.31 M₀ Counter-Phase Anchor, carried as “Extended Field Apparatus at λ + 60.00°”).',
+        '2. ADMINISTRATIVE HOLD ON SCRAP WRITE-OFF: Evacuation Directive 219-Omega does NOT terminate custody of Building 02 so long as at least one matriculated graduate fellow remains physically resident on campus.',
+        '3. MATRICULATION FOOTNOTE (COURSE 80-599 · DISSERTATION): “Resident Fellow detected in BH 161D / Vault 140F. Leave-of-absence cancelled; library & four-deck laboratory keys remain valid pending return to Oakland.”',
+      ],
+      signoff: '— STAMPED BY LAMSON TIME-CLOCK #4 (PH 321 / VAULT 140F) —',
+      postscript: 'Permanently logged in your personal investigation record — readable anytime via [4] at the Registrar Pneumatic Vault.',
+      sourceTitle: 'Returned via pneumatic carrier from Floor 3 after routing Capsule #19 at 9.0 PSI Boyle lift head (Floor 1 · Room 140F).',
+    };
 
+    let curDrum = rState.trunkIdx * (Math.PI / 3);
+    let prevParchVis = false;
     animators.push((t, dt) => {
-      if (shotTimer > 0) {
-        shotTimer = Math.max(0, shotTimer - dt * 1.35);
-        // Shoot rapidly up (shotTimer 1.0 -> 0.45), then settle smoothly back into breech
-        const phase = 1.0 - shotTimer;
-        const lift = phase < 0.45 ? (phase / 0.45) * 0.92 : (1.0 - (phase - 0.45) / 0.55) * 0.92;
+      const fx = rState.gameRef?.collab?.getWorldEffect('registrar_140f_parchment');
+      const fxStr = fx?.active ? fx.strength : 0;
+      const isParch = fxStr > 0.02;
+      if (isParch !== prevParchVis) {
+        prevParchVis = isParch;
+        if (!isParch && rState.solved) {
+          rState.solved = false;
+        }
+        drawRegistrarScreen();
+      }
+
+      if (rState.shotTimer > 0) {
+        rState.shotTimer = Math.max(0, rState.shotTimer - dt * 1.25);
+        const phase = 1.0 - rState.shotTimer;
+        let lift = 0;
+        if (rState.shotMode === 'deliver') {
+          // Rockets cleanly all the way up the glass sight-tube into the upper brass trunk, then return capsule drops in!
+          lift = phase < 0.62 ? (phase / 0.62) * 1.02 : (1.0 - (phase - 0.62) / 0.38) * 1.02;
+        } else if (rState.shotMode === 'rebound') {
+          // Clangs sharply off dead-headed gate at +0.34 m and drops back
+          lift = phase < 0.25 ? (phase / 0.25) * 0.34 : Math.max(0, (1.0 - (phase - 0.25) / 0.45) * 0.34);
+        } else if (rState.shotMode === 'stall') {
+          // Climbs sluggishly to +0.52 m, stalls, and sighs back down
+          lift = Math.sin(phase * Math.PI) * 0.52;
+        } else if (rState.shotMode === 'bounce') {
+          // Over-velocity bounce off upper arrestor spring!
+          lift = phase < 0.35 ? (phase / 0.35) * 0.96 : Math.abs(Math.cos((phase - 0.35) * 7.0)) * (1.0 - phase) * 0.96;
+        }
         capsule.position.y = 1.18 + Math.max(0, lift);
       } else {
         capsule.position.y = 1.18 + 0.012 * Math.sin(t * 2.4);
       }
-      const goalDrum = dispIdx * (Math.PI / 3);
-      curDrum += (goalDrum - curDrum) * Math.min(1, dt * 4.5);
+
+      const goalDrum = rState.trunkIdx * (Math.PI / 3);
+      curDrum += (goalDrum - curDrum) * Math.min(1, dt * 5.5);
       kardexWheel.rotation.x = curDrum;
+
+      const goalDiv = (rState.trunkIdx - 1.5) * 0.26;
+      diverterPivot.rotation.z += (goalDiv - diverterPivot.rotation.z) * Math.min(1, dt * 9.0);
+      const goalWheel = rState.pressIdx * (Math.PI * 0.45);
+      throttleWheel.rotation.y += (goalWheel - throttleWheel.rotation.y) * Math.min(1, dt * 9.0);
+      regLight.intensity = 0.28 + fxStr * 1.40;
     });
+
+    const cycleTrunk = (sound, game) => {
+      rState.gameRef = game || rState.gameRef;
+      rState.trunkIdx = (rState.trunkIdx + 1) % TRUNKS.length;
+      rState.inspectedTrunks[rState.trunkIdx] = true;
+      rState.solved = false;
+      if (!rState.solved) {
+        rState.testedProgress = 0.16 + rState.inspectedTrunks.filter(Boolean).length * 0.08;
+      }
+      const tr = TRUNKS[rState.trunkIdx];
+      rState.verdict = `${tr.id} SELECTED: DRAW ${tr.drawPsi.toFixed(1)} PSI · DEST FLOOR ${tr.floorNum}`;
+      rState.verdictCol = '#bae6fd';
+      drawRegistrarScreen();
+      sound?.playClockTick?.();
+      return `KARDEX TRUNK [1]: ${tr.short} — Manometer reads ${tr.drawPsi.toFixed(1)} PSI static draw; destination is Floor ${tr.floorNum} (+${tr.climb} floors above Floor 1).`;
+    };
+
+    const cyclePressure = (sound, game) => {
+      rState.gameRef = game || rState.gameRef;
+      rState.pressIdx = (rState.pressIdx + 1) % PRESSURES.length;
+      rState.solved = false;
+      const pSet = PRESSURES[rState.pressIdx];
+      rState.verdict = `LAUNCH REGULATOR ARMED AT ${pSet.toFixed(1)} PSI (PRESS [3] TO FIRE)`;
+      rState.verdictCol = '#fde68a';
+      drawRegistrarScreen();
+      sound?.playClockTick?.();
+      return `BOYLE LAUNCH REGULATOR [2]: ${pSet.toFixed(1)} PSI armed on breech throttle. Press [3] Fire Capsule to test dispatch.`;
+    };
+
+    const fireCapsule = (sound, game) => {
+      rState.gameRef = game || rState.gameRef;
+      const tr = TRUNKS[rState.trunkIdx];
+      const pSet = PRESSURES[rState.pressIdx];
+
+      if (tr.drawPsi <= 0.5) {
+        rState.shotTimer = 0.35;
+        rState.shotMode = 'rebound';
+        rState.testedProgress = 0.32;
+        rState.verdict = 'VACUUM INTERLOCK: TRUNK 1 VENTED (0.0 PSI AT BH 161F)!';
+        rState.verdictCol = '#f87171';
+        drawRegistrarScreen();
+        sound?.playLeverClunk?.();
+        return 'VACUUM SAFETY PAWL LOCKED (TRUNK 1 · BH 161F = 0.0 PSI) — Riser #1 is vented to hard vacuum (the asteroid-breached Philosophy office down the hall)! Check Rule 1 on the counter plate: select a trunk holding 6.0–15.0 PSI steady draw.';
+      }
+
+      if (sound?.playPneumaticDispatch) sound.playPneumaticDispatch();
+      else sound?.playLeverClunk?.();
+
+      if (tr.drawPsi > 18.0) {
+        rState.shotTimer = 1.0;
+        rState.shotMode = 'rebound';
+        rState.testedProgress = 0.44;
+        rState.verdict = `DEAD-HEAD REBOUND: ${tr.id} CAPPED AT ${tr.drawPsi.toFixed(1)} PSI (>18)!`;
+        rState.verdictCol = '#fb923c';
+        drawRegistrarScreen();
+        return `DEAD-HEAD GATE REBOUND (${tr.short} · ${tr.drawPsi.toFixed(1)} PSI) — Capsule clanged off an evacuation-capped basket (> 18.0 PSI)! Index [1] Kardex Drum to find an uncapped trunk drawing 6.0–15.0 PSI.`;
+      }
+
+      const reqPsi = 4.0 + 2.5 * tr.climb;
+      if (pSet < reqPsi - 0.1) {
+        rState.shotTimer = 1.0;
+        rState.shotMode = 'stall';
+        rState.testedProgress = 0.68;
+        rState.verdict = `STALLED MID-RISER: ${pSet.toFixed(1)} PSI INSUFFICIENT FOR +${tr.climb} FL!`;
+        rState.verdictCol = '#fbbf24';
+        drawRegistrarScreen();
+        return `CAPSULE STALLED IN GLASS RISER (${pSet.toFixed(1)} PSI ON +${tr.climb}-FLOOR CLIMB) — Uncapped trunk found, but lift head dropped short of Floor ${tr.floorNum}! Compute P_launch = 4.0 + (2.5 × ${tr.climb}) PSI from Rule 2.`;
+      }
+
+      if (pSet > reqPsi + 0.1) {
+        rState.shotTimer = 1.0;
+        rState.shotMode = 'bounce';
+        rState.testedProgress = 0.74;
+        rState.verdict = `ARRESTOR BOUNCE: ${pSet.toFixed(1)} PSI EXCEEDS BOYLE HEAD!`;
+        rState.verdictCol = '#fbbf24';
+        drawRegistrarScreen();
+        return `FELT ARRESTOR REBOUND (${pSet.toFixed(1)} PSI OVER-PRESSURE) — ${tr.drawPsi.toFixed(1)} PSI is the line’s static flow draw, not its Boyle lift head! Compute P_launch = 4.0 + (2.5 × ${tr.climb} floors) from Rule 2 on the counter plate.`;
+      }
+
+      // Solved! Trunk 4 (11.5 PSI steady draw, +2 floors) + 9.0 PSI Boyle Lift Head
+      rState.solved = true;
+      rState.shotTimer = 1.0;
+      rState.shotMode = 'deliver';
+      rState.testedProgress = 1.0;
+      rState.verdict = '★ DELIVERED TO PH 321 AT 9.0 PSI · RETURN CAPSULE ARRIVED!';
+      rState.verdictCol = '#4ade80';
+      const newlyUnlocked = Boolean(game?.recordDiscovery?.('registrar_140f_charter_slip'));
+      drawRegistrarScreen();
+      sound?.playDiscoveryMotif?.() || sound?.playLiftBell?.();
+      if (game?.collab) {
+        const who = game.travelerName ? ` (${game.travelerName})` : '';
+        game.collab.triggerWorldEffect('registrar_140f_parchment', {
+          preset: 'archival_parchment',
+          level: 0.94,
+          durSec: 420,
+          mode: 1,
+          floor: '1',
+          room: '140F',
+          label: 'Lamson Pneumatic Dispatch (140F)',
+          toast: `Registrar Vault 140F${who} routed Capsule #19 up the 9.0 PSI riser — warm archival lamp-glow fills the halls…`,
+          by: game.travelerName || '',
+        });
+      }
+      return `LAMSON PNEUMATIC VAULT (TRUNK 4 · PH 321 · 9.0 PSI BOYLE HEAD) — Capsule #19 shoots cleanly two decks up to Sky-Gallery 321, bathing all 8 decks in warm archival parchment glow for 7 minutes AND${newlyUnlocked ? ' newly' : ''} returning Form 140-R into the counter basket [4]!`;
+    };
+
+    const openReturnSlip = (sound, game) => {
+      rState.gameRef = game || rState.gameRef;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      if (!isRegSlipUnlocked(game)) {
+        return 'Felt return basket is empty — inspect the Kardex trunks [1] against the 1908 Lamson brass rule plate, set Boyle launch head [2], and fire Capsule #19 [3]!';
+      }
+      if (game?.inspectState?.active) game.closeObjectInspect?.();
+      game?.openLetterModal?.(registrarReturnSlip);
+      return 'Opened Registrar Return Capsule Receipt (Form 140-R).';
+    };
+
+    const inspectRegistrarIntro = (sound, game) => {
+      rState.gameRef = game || rState.gameRef;
+      sound?.playClockTick?.();
+      return 'LAMSON PNEUMATIC VAULT (ROOM 140F · 1908) — Read the brass Lamson Dispatch Rules on the oak counter: index [1] Kardex Drum to find an uncapped trunk (6.0–15.0 PSI draw), set [2] Boyle Launch Head for its floor climb, and fire [3]!';
+    };
 
     interactables.push({
       x,
@@ -15141,14 +15436,71 @@ export class SteampunkPropSystem {
       radius: 2.9,
       inspectObj: g,
       label: 'Dispatch Registrar Pneumatic Carrier Capsule',
-      action: (sound) => {
-        const msg = dispatches[dispIdx % dispatches.length];
-        dispIdx++;
-        shotTimer = 1.0;
-        if (sound.playPneumaticDispatch) sound.playPneumaticDispatch();
-        else sound.playLeverClunk();
-        return msg;
+      customInspect: {
+        kicker: 'PNEUMATIC ROUTING MINIGAME · REGISTRAR VAULT 140F',
+        title: '1908 Lamson Brass Pneumatic-Tube & Kardex Vault',
+        fyOffset: 1.10,
+        pitch: -0.18,
+        dist: 1.18,
+        operateLabel: 'Fire Pneumatic Capsule [Space]',
       },
+      minigame: {
+        id: 'registrar_140f',
+        fxId: 'registrar_140f_parchment',
+        getControls: (game) => {
+          rState.gameRef = game || rState.gameRef;
+          const fx = game?.collab?.getWorldEffect('registrar_140f_parchment');
+          const mySlip = isRegSlipUnlocked(game);
+          const verifiedNow = (fx?.active && mySlip) || rState.solved;
+          const tr = TRUNKS[rState.trunkIdx];
+          const pSet = PRESSURES[rState.pressIdx];
+          let status = `${tr.short} (Draw ${tr.drawPsi.toFixed(1)} PSI) · Reg ${pSet.toFixed(1)} PSI`;
+          if (fx?.active && mySlip) {
+            status = `CAPSULE #19 DELIVERED (${fx.remainSec}s) · Archival glow active & Form 140-R unlocked [4]`;
+          } else if (fx?.active && !mySlip) {
+            status = `SHARED ARCHIVAL GLOW (${fx.remainSec}s) · Your Return Basket Empty — Route Capsule #19 & Press [3]!`;
+          } else {
+            status += ` · ${rState.verdict}`;
+          }
+          return {
+            status,
+            meter: {
+              value: verifiedNow ? 1.0 : rState.testedProgress,
+              zoneMin: 0.90,
+              zoneMax: 1.00,
+              color: verifiedNow
+                ? 'linear-gradient(90deg, #fbbf24, #4ade80)'
+                : 'linear-gradient(90deg, #b45309, #fde68a)',
+              label: `${tr.id} · ${pSet.toFixed(1)} PSI`,
+            },
+            buttons: [
+              {
+                key: '1',
+                label: `Trunk: ${tr.short}`,
+                onClick: cycleTrunk,
+              },
+              {
+                key: '2',
+                label: `Regulator: ${pSet.toFixed(1)} PSI`,
+                onClick: cyclePressure,
+              },
+              {
+                key: '3',
+                label: 'Fire Pneumatic Capsule',
+                active: !rState.solved,
+                onClick: fireCapsule,
+              },
+              {
+                key: '4',
+                label: mySlip ? '★ Read Form 140-R Slip' : 'Return Basket (Empty)',
+                active: mySlip,
+                onClick: openReturnSlip,
+              },
+            ],
+          };
+        },
+      },
+      action: (sound, game) => (game?.inspectState?.active ? fireCapsule(sound, game) : inspectRegistrarIntro(sound, game)),
     });
 
     group.add(g);
