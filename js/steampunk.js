@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=134';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=110';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=150';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -706,7 +706,7 @@ export class SteampunkPropSystem {
         const my = yAt(mx);
         const dYaw = this._findFacingDoorInfo(floorId, room208D, flObj, mx, mz)?.yaw ?? -2.35;
         this.setpieces.decorateRoomEnsemble(room208D, mx, my, mz, dYaw, group, rand);
-        this.antiquities.buildJohnMiller208D(mx, my, mz, dYaw, group, animators, interactables);
+        this.antiquities.buildJohnMiller208D(mx, my, mz, dYaw, group, animators, interactables, this.setpieces);
       }
 
       // Room 222D Landmark — Giant Water-Powered Computer (MONIAC-IX Hydraulic Integrator)!

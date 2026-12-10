@@ -10238,7 +10238,7 @@ export class AntiquitySystem {
   // -------------------------------------------------------------------------
   // ROOM 208D LANDMARK: SCIENTIST JOHN MILLER & ADAPTIVE AGENT APPARATUS
   // -------------------------------------------------------------------------
-  buildJohnMiller208D(x, y, z, yaw, group, animators, interactables) {
+  buildJohnMiller208D(x, y, z, yaw, group, animators, interactables, setpieces = null) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
@@ -10294,17 +10294,153 @@ export class AntiquitySystem {
       jewels.push(jwl);
     }
 
-    // Oscillating analog mutation-rate needle turret & Santa Fe terracotta coffee mug!
+    // Oscillating analog mutation-rate needle turret, Santa Fe terracotta coffee mug & Two-Automaton Yellow Legal Pad!
     const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.10, 12), this.crimsonSeal);
-    mug.position.set(0.66, 0.838, 0.24);
+    mug.position.set(0.68, 0.838, -0.02);
     g.add(mug);
     const mugBand = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.041, 0.026, 12), this.mats.brass);
-    mugBand.position.set(0.66, 0.842, 0.24);
+    mugBand.position.set(0.68, 0.842, -0.02);
     g.add(mugBand);
-    const legalPad = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.014, 0.29), this.manilaMat);
-    legalPad.position.set(-0.02, 0.795, 0.25);
-    legalPad.rotation.y = 0.16;
-    g.add(legalPad);
+
+    const padLocalX = 0.48;
+    const padLocalZ = 0.24;
+    const padGroup = new THREE.Group();
+    padGroup.position.set(padLocalX, 0.796, padLocalZ);
+    padGroup.rotation.y = -0.10;
+    const legalPad = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.016, 0.34), this.manilaMat);
+    const padClip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.022, 0.026), this.mats.brass);
+    padClip.position.set(0, 0.012, -0.155);
+    padGroup.add(legalPad, padClip);
+
+    // Canary-yellow ruled legal sheet (+10 mm proud of legalPad top, polygonOffsetFactor: -2, all fillText maxWidth-guarded)
+    const pCanv = makeCanvas(512, 384);
+    const pCtx = pCanv.getContext('2d');
+    if (pCtx) {
+      pCtx.fillStyle = '#fef3c7';
+      pCtx.fillRect(0, 0, 512, 384);
+      // Red left margin double rule & blue horizontal legal-pad rules
+      pCtx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
+      pCtx.lineWidth = 1.5;
+      pCtx.beginPath();
+      pCtx.moveTo(46, 0); pCtx.lineTo(46, 384);
+      pCtx.moveTo(51, 0); pCtx.lineTo(51, 384);
+      pCtx.stroke();
+      pCtx.strokeStyle = 'rgba(59, 130, 246, 0.28)';
+      pCtx.lineWidth = 1;
+      for (let ry = 46; ry < 376; ry += 26) {
+        pCtx.beginPath(); pCtx.moveTo(0, ry); pCtx.lineTo(512, ry); pCtx.stroke();
+      }
+      // Faint terracotta coffee-mug ring in upper-right corner!
+      pCtx.strokeStyle = 'rgba(146, 64, 14, 0.26)';
+      pCtx.lineWidth = 4;
+      pCtx.beginPath(); pCtx.arc(452, 58, 34, 0, Math.PI * 2); pCtx.stroke();
+
+      pCtx.fillStyle = '#1e293b';
+      pCtx.font = 'bold 14.5px "Courier New", monospace';
+      pCtx.fillText('J. H. MILLER · 208D · 03:56 [MOORE AUTOMATA]', 58, 30, 438);
+
+      // Two Coupled 2-State Finite-State Machine Diagrams (Agent A ⇄ Agent B)
+      pCtx.strokeStyle = '#0f172a';
+      pCtx.lineWidth = 2.2;
+      // Agent A box & state circles
+      pCtx.strokeRect(62, 54, 182, 134);
+      pCtx.fillStyle = '#0f172a';
+      pCtx.font = 'bold 12px "Courier New", monospace';
+      pCtx.fillText('AGENT A: BAKER-PORTER', 72, 74, 164);
+      pCtx.beginPath(); pCtx.arc(108, 124, 24, 0, Math.PI * 2); pCtx.stroke();
+      pCtx.beginPath(); pCtx.arc(198, 124, 24, 0, Math.PI * 2); pCtx.stroke();
+      pCtx.fillText('C:4/4', 89, 128, 38);
+      pCtx.fillText('D:<4', 182, 128, 34);
+      pCtx.font = '10.5px "Courier New", monospace';
+      pCtx.fillText('out: 2·3·5·7·11', 68, 174, 110);
+      pCtx.fillText('out: nil', 182, 174, 56);
+
+      // Agent B box & state circles
+      pCtx.strokeRect(296, 54, 188, 134);
+      pCtx.font = 'bold 12px "Courier New", monospace';
+      pCtx.fillText('AGENT B: L4 REFLECTOR', 306, 74, 168);
+      pCtx.beginPath(); pCtx.arc(342, 124, 24, 0, Math.PI * 2); pCtx.stroke();
+      pCtx.beginPath(); pCtx.arc(436, 124, 24, 0, Math.PI * 2); pCtx.stroke();
+      pCtx.fillText('L:13', 326, 128, 34);
+      pCtx.fillText('P:RF', 420, 128, 34);
+      pCtx.font = '10.5px "Courier New", monospace';
+      pCtx.fillText('out: 13-reply', 304, 174, 96);
+      pCtx.fillText('out: 1420MHz', 404, 174, 76);
+
+      // Coupling arrows between Agent A and Agent B
+      pCtx.strokeStyle = '#1d4ed8';
+      pCtx.lineWidth = 2;
+      pCtx.beginPath();
+      pCtx.moveTo(246, 108); pCtx.lineTo(294, 108);
+      pCtx.moveTo(294, 140); pCtx.lineTo(246, 140);
+      pCtx.stroke();
+
+      // Empirical transition log (03:30 -> 03:49)
+      pCtx.fillStyle = '#1e293b';
+      pCtx.font = '13.5px Georgia, serif';
+      pCtx.fillText('03:30  A: C -> D (2 forks pulled for polish)', 60, 222, 434);
+      pCtx.fillText('03:32  B: L -> P (1420 MHz resync search!)', 60, 248, 434);
+      pCtx.fillText('03:49  Committees read B=P as “attack” & flee.', 60, 274, 434);
+
+      pCtx.fillStyle = '#991b1b';
+      pCtx.font = 'bold 13px "Courier New", monospace';
+      pCtx.fillText('IT’S NOT AN ATTACK — IT’S GENEROUS TIT-FOR-TAT!', 60, 316, 436);
+      pCtx.fillText('PUT AGENT A BACK IN STATE C (4/4 FORKS) -> B=L!', 60, 342, 436);
+      pCtx.fillStyle = '#475569';
+      pCtx.font = 'italic 12px Georgia, serif';
+      pCtx.fillText('— J. H. Miller, SFI / SDS Working Note #11,984-04', 60, 368, 436);
+    }
+    const padTex = new THREE.CanvasTexture(pCanv);
+    padTex.colorSpace = THREE.SRGBColorSpace;
+    const padSheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.24, 0.31),
+      new THREE.MeshStandardMaterial({
+        map: padTex,
+        roughness: 0.78,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    padSheet.rotation.x = -Math.PI * 0.5;
+    padSheet.position.y = 0.011;
+    padGroup.add(padSheet);
+    g.add(padGroup);
+
+    // Special Golden-Cyan Cooperative Phase-Lock CRT screen when all 4 departmental relays hum in phase!
+    const coopCanv = makeCanvas(512, 360);
+    const cCtx = coopCanv.getContext('2d');
+    if (cCtx) {
+      cCtx.fillStyle = '#071520';
+      cCtx.fillRect(0, 0, 512, 360);
+      cCtx.strokeStyle = '#38bdf8';
+      cCtx.lineWidth = 4;
+      cCtx.strokeRect(6, 6, 500, 348);
+      cCtx.fillStyle = '#fde68a';
+      cCtx.font = 'bold 16px "Courier New", monospace';
+      cCtx.fillText('COUPLED MOORE LATTICE · GEN 4,213 [SYNC LOCK]', 18, 34, 476);
+      for (let gy = 0; gy < 9; gy++) {
+        for (let gx = 0; gx < 16; gx++) {
+          const border = ((gx + gy) % 4 === 0);
+          cCtx.fillStyle = border ? '#fde047' : '#22d3ee';
+          cCtx.fillRect(22 + gx * 29.5, 54 + gy * 24, 24, 18);
+        }
+      }
+      cCtx.fillStyle = '#4ade80';
+      cCtx.font = 'bold 13.5px "Courier New", monospace';
+      cCtx.fillText('AGENT A (4/4 FORKS: 2·3·5·7·11) ⇄ AGENT B (REPLY: 13)', 18, 304, 476);
+      cCtx.fillStyle = '#bae6fd';
+      cCtx.fillText('1420.405 MHz SEARCH NOISE: 0.00% · COOP EQUILIBRIUM', 18, 332, 476);
+    }
+    const coopTex = new THREE.CanvasTexture(coopCanv);
+    coopTex.colorSpace = THREE.SRGBColorSpace;
+    const coopLockScreenMat = new THREE.MeshStandardMaterial({
+      map: coopTex,
+      emissive: '#ffffff',
+      emissiveMap: coopTex,
+      emissiveIntensity: 0.58,
+      roughness: 0.30,
+    });
 
     // 2. Articulated 3D Scientist Figure — JOHN MILLER (packed for Santa Fe, fiddling with the dials!)
     const skinMat = new THREE.MeshStandardMaterial({ color: '#dfb18b', roughness: 0.68 });
@@ -10441,9 +10577,17 @@ export class AntiquitySystem {
     let talkTimer = 0;
     let turnIdx = 0;
 
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    let prevCoopScreen = false;
     animators.push((t, dt = 0.016) => {
       if (talkTimer > 0) talkTimer = Math.max(0, talkTimer - dt);
       const talking = talkTimer > 0;
+      const activeSet = setpieces?.activeRelayIds;
+      const allFour = RELAY_IDS.every((id) => Boolean(activeSet?.has?.(id)));
+      if (allFour !== prevCoopScreen) {
+        prevCoopScreen = allFour;
+        latticeScreen.material = allFour ? coopLockScreenMat : this.abmLatticeMats[turnIdx % this.abmLatticeMats.length];
+      }
       if (talking) {
         // Looks up warmly toward the visitor & gestures toward the agent lattice and ceiling!
         torsoPivot.rotation.x = 0.04 + Math.sin(t * 2.4) * 0.02;
@@ -10469,7 +10613,7 @@ export class AntiquitySystem {
       }
       for (let k = 0; k < knobs.length; k++) {
         knobs[k].rotation.y = Math.sin(t * (1.2 + k * 0.4)) * 0.9;
-        jewels[k].scale.setScalar(0.82 + 0.28 * Math.sin(t * (3.2 + k * 1.1) + k));
+        jewels[k].scale.setScalar(allFour ? (1.02 + 0.18 * Math.sin(t * 4.0)) : (0.82 + 0.28 * Math.sin(t * (3.2 + k * 1.1) + k)));
       }
     });
 
@@ -10484,8 +10628,37 @@ export class AntiquitySystem {
       '“Anyway, if you get all four harmonic relays humming and flag down a passing skiff, ask if anybody’s heading toward Santa Fe—or at least an asteroid with decent green chile and a clean whiteboard. Meanwhile, watch what happens when I cut the agent interaction radius in half…”',
     ];
 
+    const millerWorkingPaper = {
+      id: 'miller_208d_coupled_automata_working_paper',
+      from: 'John H. Miller · Room 208D (Social & Decision Sciences / Santa Fe Institute)',
+      to: 'SFI / Carnegie Mellon Working Paper Draft #11,984-04 (Yellow Legal Pad)',
+      date: 'Orbit 41,208 · 03:58 Station Time (Written Over Cold Santa Fe Coffee)',
+      subject: 'EMERGENT EVACUATION PANIC IN COUPLED MASONRY AUTOMATA',
+      salutation: 'Abstract Penciled Across Sheets 1–2 of Canary Legal Pad:',
+      body: [
+        '1. TWO FINITE-STATE MACHINES IN ORBIT: Why did I wave off Tug #3? Because at 03:34 I patched our hull pickup into my bench counter and recognized a two-state Moore automaton (cf. Miller 1996, JEBO) within ninety seconds. Station A (this building) and its counter-anchor out at Saturn L4 are coupled by a tiny Generous Tit-for-Tat handshake: when A hums on all four departmental forks (State C: 2 · 3 · 5 · 7 · 11), B stays quiet in State L and returns 13.',
+        '2. BOUNDED RATIONALITY & THE 03:49 STAMPEDE: When two forks went offline at 03:30, A slipped into State D (silent). B dutifully transitioned to State P—broadcasting a 1420.405 MHz acquisition comb to ask “Are you still there?” Every department held one shard of the transition table, yet under a twenty-minute clock, specialized committees aggregated private uncertainty into a textbook El Farol coordination failure and evacuated to Miami!',
+        '3. EMPIRICAL TEST: No heroic shutdown is needed—and certainly no panic. Simply return Agent A to State C by striking all four departmental tuning-fork relays (D4 · F#4 · A4 · D5). If the automaton sketch on my pad is right, the 1420.405 MHz search hash will drop to zero and B will lock straight back onto 13.',
+      ],
+      signoff: '— JOHN H. MILLER, PORTER 208D (STILL WAITING FOR THE SANTA FE CONNECTING SHUTTLE) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Handwritten on the canary-yellow legal pad on John H. Miller’s workbench (Floor 2 · Room 208D).',
+    };
+
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    const millerWorldX = x + (-0.22) * cosY + (-0.08) * sinY;
+    const millerWorldZ = z - (-0.22) * sinY + (-0.08) * cosY;
+    const padWorldX = x + padLocalX * cosY + padLocalZ * sinY;
+    const padWorldZ = z - padLocalX * sinY + padLocalZ * cosY;
+
+    let coopTurnIdx = 0;
     interactables.push({
-      x, y: y + 1.32, z, radius: 2.75,
+      x: millerWorldX,
+      y: y + 1.32,
+      z: millerWorldZ,
+      radius: 2.65,
+      inspectObj: g,
       label: 'Talk to John Miller',
       customInspect: {
         fyOffset: 1.24,
@@ -10495,13 +10668,66 @@ export class AntiquitySystem {
         title: 'John Miller & Adaptive Agent Lattice',
         operateLabel: 'Keep Talking [Space]',
       },
-      action: (sound) => {
+      action: (sound, game) => {
+        const activeSet = game?.activeRelays || setpieces?.activeRelayIds;
+        const allFour = RELAY_IDS.every((id) => Boolean(activeSet?.has?.(id)));
+        talkTimer = 6.5;
+        sound.playClockTick();
+
+        if (allFour) {
+          const fresh = Boolean(game?.recordDiscovery?.('miller_208d_coop_verified'));
+          latticeScreen.material = coopLockScreenMat;
+          const coopLines = [
+            `“Hold everything—hear that D-major chord humming through the oak floorboards?!${fresh ? ' [Discovery Logged]' : ''} You actually put all four departmental forks back in phase! Look at my CRT: the second Agent A started singing 2-3-5-7-11 again, the 1420 MHz search noise dropped to zero and our partner at L4 snapped straight back into cooperative State L—returning thirteen clean pulses every cycle. An entire planetary evacuation over a two-state Moore machine waiting for one cooperative move!”`,
+          ];
+          if (game?.hasDiscovery?.('brashear_434_l4_silhouette')) {
+            coopLines.push('“And you spotted our ‘alien aggressor’ in the Brashear projection glass upstairs in 434, didn’t you? Hornbostel’s old 1912 Hamerschlag machinery cupola parked at L4 like a patient sheepdog! Herb Simon would have laughed for a week: complex behavior on the outside, two-state brick-and-brass rule on the inside.”');
+          }
+          if (game?.hasDiscovery?.('b48_hornbostel_blueprint')) {
+            coopLines.push('“Scaife’s 1914 blueprint down in B48 clinches it too—this whole 2.65-degree Baker Hall corridor slope is literally the optical bench aiming our cooperative move out through the Grad Lounge glass!”');
+          }
+          if (game?.hasDiscovery?.('registrar_140f_charter_slip')) {
+            coopLines.push('“Plus I heard the Lamson pneumatic clock chime downstairs in 140F! As long as you and I remain on the Registrar’s active campus roll, neither building gets written off as scrap. That’s what I call a self-enforcing institutional equilibrium.”');
+          }
+          const allPool = [...coopLines, ...lines];
+          const chosen = allPool[coopTurnIdx % allPool.length];
+          coopTurnIdx++;
+          return chosen;
+        }
+
         const line = lines[turnIdx % lines.length];
         turnIdx++;
         latticeScreen.material = this.abmLatticeMats[turnIdx % this.abmLatticeMats.length];
-        talkTimer = 6.5;
-        sound.playClockTick();
         return line;
+      },
+    });
+
+    interactables.push({
+      x: padWorldX,
+      y: y + 0.84,
+      z: padWorldZ,
+      radius: 2.15,
+      isMiller208DPad: true,
+      inspectObj: padGroup,
+      label: 'Inspect John Miller’s Finite-State Legal Pad (208D)',
+      customInspect: {
+        kicker: 'COUPLED AUTOMATA SKETCH · ROOM 208D',
+        title: 'John Miller’s Canary Legal Pad (Two-Automaton Handshake)',
+        fyOffset: 0.84,
+        pitch: -0.48,
+        dist: 0.66,
+        operateLabel: 'Read Working Paper Draft [Space]',
+      },
+      action: (sound, game) => {
+        const fresh = Boolean(game?.recordDiscovery?.('miller_208d_automaton_pad'));
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playClockTick?.();
+          return `OBSERVED ON CANARY LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Beside a terracotta coffee-mug ring, black marker circles map two coupled 2-state Moore automata: “AGENT A: BAKER-PORTER” (State C: 4/4 forks -> 2·3·5·7·11; State D: <4 forks -> nil) and “AGENT B: L4 REFLECTOR” (State L -> 13-reply; State P -> 1420 MHz). Below a 03:30 -> 03:49 transition trace, red ink underlines: “IT’S NOT AN ATTACK — IT’S GENEROUS TIT-FOR-TAT! PUT AGENT A BACK IN STATE C!” Press [Space] to read Miller’s working paper draft.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(millerWorkingPaper);
+        return `JOHN MILLER LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Opened SFI / CMU Working Paper Draft #11,984-04.`;
       },
     });
     group.add(g);

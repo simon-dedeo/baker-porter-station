@@ -1204,6 +1204,57 @@ props.setLiftFloor('porter_west', '1');
     if (!regSlip || regSlip.id !== 'registrar_140f_twin_campus_custody_slip') {
       throw new Error('Registrar 140F failed to open persistent Form 140-R Twin-Campus Custody Slip!');
     }
+
+    // Verify Floor 2 Room 208D John Miller Two-Automaton Legal Pad & Non-Spoiling Discovery-Reactive Dialogue (?v=150)
+    const f2Props208 = props.builtFloors.get('2');
+    const millerPadItem = f2Props208.interactables.find((it) => it.isMiller208DPad);
+    const millerTalkItem = f2Props208.interactables.find((it) => it.label === 'Talk to John Miller');
+    if (!millerPadItem || !millerTalkItem) {
+      throw new Error('Missing Room 208D John Miller Legal Pad or Talk to John Miller interactable!');
+    }
+    const mDisc = new Set();
+    let mPaper = null;
+    const mGame = {
+      activeRelays: new Set(['relay_phil', 'relay_stat']),
+      inspectState: { active: false },
+      recordDiscovery: (id) => {
+        const fresh = !mDisc.has(id);
+        mDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => mDisc.has(id),
+      openLetterModal: (lt) => { mPaper = lt; },
+    };
+    const padObs = millerPadItem.action(sound, mGame);
+    if (!padObs.includes('OBSERVED ON CANARY LEGAL PAD') || !mDisc.has('miller_208d_automaton_pad') || mPaper !== null) {
+      throw new Error(`Room 208D Legal Pad failed observation-first flow: ${padObs}`);
+    }
+    mGame.inspectState.active = true;
+    millerPadItem.action(sound, mGame);
+    if (!mPaper || mPaper.id !== 'miller_208d_coupled_automata_working_paper') {
+      throw new Error('Room 208D Legal Pad failed to open Miller Working Paper Draft on second press!');
+    }
+    const preTalk = millerTalkItem.action(sound, mGame);
+    if (mDisc.has('miller_208d_coop_verified') || preTalk.includes('D-major chord')) {
+      throw new Error(`John Miller reacted prematurely to 4/4 relays when only 2/4 were active: ${preTalk}`);
+    }
+    mGame.activeRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+    const coopTalk1 = millerTalkItem.action(sound, mGame);
+    const coopTalk2 = millerTalkItem.action(sound, mGame);
+    if (!coopTalk1.includes('D-major chord') || !mDisc.has('miller_208d_coop_verified') || coopTalk2.includes('Brashear projection glass')) {
+      throw new Error(`John Miller failed 4/4 reaction or leaked unvisited Room 434 discovery: ${coopTalk1} / ${coopTalk2}`);
+    }
+    mDisc.add('brashear_434_l4_silhouette');
+    let saw434Line = false;
+    for (let k = 0; k < 12; k++) {
+      if (millerTalkItem.action(sound, mGame).includes('Brashear projection glass')) {
+        saw434Line = true;
+        break;
+      }
+    }
+    if (!saw434Line) {
+      throw new Error('John Miller failed to acknowledge discovered brashear_434_l4_silhouette!');
+    }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [
