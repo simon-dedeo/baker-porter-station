@@ -17344,7 +17344,7 @@ export class SteampunkPropSystem {
     acornFinial.position.set(0, 1.98, -0.08);
     g.add(crossHead, acornFinial);
 
-    // Sliding Rounce rails + iron coffin bed + descending cast-iron platen
+    // Sliding Rounce rails + movable carriage + iron coffin bed + descending cast-iron platen
     for (const rx of [-0.26, 0.26]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 1.48), this.mats.darkIron);
       rail.position.set(rx, 0.80, 0.22);
@@ -17352,9 +17352,39 @@ export class SteampunkPropSystem {
       leg.position.set(rx, 0.38, 0.84);
       g.add(rail, leg);
     }
+
+    const carriageGroup = new THREE.Group();
+    g.add(carriageGroup);
     const coffinBed = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.84), this.mats.mercury);
     coffinBed.position.set(0, 0.86, 0.18);
-    g.add(coffinBed);
+    carriageGroup.add(coffinBed);
+
+    // Locked cast-iron type chase & inked lead-type columns inside the coffin bed (+16 mm proud of bed top y=0.89)
+    const chaseRim = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.024, 0.62), this.mats.darkIron);
+    chaseRim.position.set(0, 0.902, 0.18);
+    const leadTypeBlock = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.030, 0.48),
+      new THREE.MeshStandardMaterial({ color: '#2b2d34', roughness: 0.36, metalness: 0.78 })
+    );
+    leadTypeBlock.position.set(0, 0.906, 0.18);
+    carriageGroup.add(chaseRim, leadTypeBlock);
+
+    // Sliding Brass Type-High Bridge Micrometer & Rag Hygrometer Arch across the coffin bed
+    const gaugeBridge = new THREE.Group();
+    gaugeBridge.position.set(0, 0.92, 0.36);
+    for (const sx of [-0.28, 0.28]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.11, 0.036), this.mats.brass);
+      post.position.set(sx, 0.045, 0);
+      gaugeBridge.add(post);
+    }
+    const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.024, 0.032), this.mats.brass);
+    crossBeam.position.set(0, 0.095, 0);
+    const microSpindle = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.008, 0.11, 10), this.mats.mercury);
+    microSpindle.position.set(0, 0.068, 0);
+    const microThimble = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.036, 12), this.mats.copper);
+    microThimble.position.set(0, 0.128, 0);
+    gaugeBridge.add(crossBeam, microSpindle, microThimble);
+    carriageGroup.add(gaugeBridge);
 
     const platenGroup = new THREE.Group();
     platenGroup.position.set(0, 1.18, -0.08);
@@ -17378,45 +17408,106 @@ export class SteampunkPropSystem {
     barPivot.add(leverArm, woodGrip);
     g.add(barPivot);
 
-    // Hinged Parchment Tympan Frame + Freshly Pulled 1923 Laboratory Press Broadside (+18 mm proud)
+    // Hinged Parchment Tympan Frame + Dynamic Proof Broadside (+18 mm proud, polygonOffset -2)
     const tympanPivot = new THREE.Group();
     tympanPivot.position.set(0, 0.90, 0.58);
     const tympanFrame = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.56, 0.022), this.mats.oak);
     tympanFrame.position.y = 0.28;
     tympanPivot.add(tympanFrame);
 
+    const FORME_SPECS = [
+      { id: '14-pt Caslon',  short: 'FORME I · 14-PT CASLON',   hMm: 23.22, ragMm: 0.38, rhPct: 38 },
+      { id: '18-pt Goudy',   short: 'FORME II · 18-PT GOUDY',   hMm: 23.32, ragMm: 0.44, rhPct: 56 },
+      { id: '24-pt Lutetia', short: 'FORME III · 24-PT LUTETIA', hMm: 23.46, ragMm: 0.50, rhPct: 68 },
+    ];
+    const PACKING_SPECS = [
+      { id: '0.24 mm (2-ply)', mm: 0.24, desc: '2-ply Tissue' },
+      { id: '0.40 mm (3-ply)', mm: 0.40, desc: '3-ply Newsprint' },
+      { id: '0.56 mm (4-ply)', mm: 0.56, desc: '4-ply Silk & Bristol' },
+      { id: '0.72 mm (6-ply)', mm: 0.72, desc: '6-ply Cambric' },
+    ];
+    const THROAT_MM = 24.20;
+    const TARGET_TOTAL_MM = 24.32; // +0.12 mm crisp cotton-rag serif kiss-bite
+
+    const aState = {
+      formeIdx: 0,
+      packIdx: 1,
+      gauged: [false, false, false],
+      solved: false,
+      verdict: 'DROP [2] TYPE-HIGH MICROMETER BEFORE PULLING BAR',
+      verdictCol: '#fde68a',
+      pullAnim: 0,
+      gaugeAnim: 0,
+      gameRef: null,
+    };
+
+    const isAlbionColophonUnlocked = (game) => Boolean(game?.hasDiscovery?.('albion_233a_garnett_colophon'));
+
     const bCanvas = document.createElement('canvas');
     bCanvas.width = 384;
     bCanvas.height = 512;
     const bCtx = bCanvas.getContext('2d');
-    bCtx.fillStyle = '#f6efe0';
-    bCtx.fillRect(0, 0, 384, 512);
-    bCtx.strokeStyle = '#8b261d';
-    bCtx.lineWidth = 6;
-    bCtx.strokeRect(18, 18, 348, 476);
-    bCtx.fillStyle = '#8b261d';
-    bCtx.font = 'bold 22px Georgia, serif';
-    bCtx.textAlign = 'center';
-    bCtx.fillText('THE LABORATORY PRESS', 192, 68, 324);
-    bCtx.fillStyle = '#181410';
-    bCtx.font = 'italic 15.5px Georgia, serif';
-    bCtx.fillText('Carnegie Institute of Technology · MCMXXIII', 192, 102, 324);
-    bCtx.font = '15px Georgia, serif';
-    bCtx.fillText('“That fine printing is an art disciplined', 192, 168, 324);
-    bCtx.fillText('by proportion, sharp impression, and', 192, 196, 324);
-    bCtx.fillText('the patience of the hand press.”', 192, 224, 324);
-    bCtx.fillStyle = '#8b261d';
-    bCtx.font = 'bold 13.5px Georgia, serif';
-    bCtx.fillText('PORTER GARNETT, MASTER OF THE PRESS', 192, 286, 324);
-    bCtx.fillStyle = '#292524';
-    bCtx.font = '12px "Courier New", monospace';
-    bCtx.fillText('SET IN 18-PT GOUDY GARAMOND ON DAMP RAG', 192, 368, 324);
-    bCtx.fillText('EDITION OF 10,000 YEARS · ROOM 233A', 192, 396, 324);
     const bTex = new THREE.CanvasTexture(bCanvas);
     bTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawBroadsideProof = (crispLocked) => {
+      if (!bCtx) return;
+      bCtx.fillStyle = crispLocked ? '#f7f0e2' : '#ece3d0';
+      bCtx.fillRect(0, 0, 384, 512);
+      bCtx.strokeStyle = crispLocked ? '#8b261d' : 'rgba(139, 38, 29, 0.42)';
+      bCtx.lineWidth = crispLocked ? 6 : 3;
+      bCtx.strokeRect(18, 18, 348, 476);
+      bCtx.textAlign = 'center';
+
+      if (crispLocked) {
+        bCtx.fillStyle = '#8b261d';
+        bCtx.font = 'bold 22px Georgia, serif';
+        bCtx.fillText('THE LABORATORY PRESS', 192, 68, 324);
+        bCtx.fillStyle = '#181410';
+        bCtx.font = 'italic 15.5px Georgia, serif';
+        bCtx.fillText('Carnegie Institute of Technology · MCMXXIII', 192, 102, 324);
+        bCtx.font = '15px Georgia, serif';
+        bCtx.fillText('“That fine printing is an art disciplined', 192, 166, 324);
+        bCtx.fillText('by proportion, sharp impression, and', 192, 194, 324);
+        bCtx.fillText('the patience of the hand press.”', 192, 222, 324);
+        bCtx.fillStyle = '#8b261d';
+        bCtx.font = 'bold 13.5px Georgia, serif';
+        bCtx.fillText('PORTER GARNETT, MASTER OF THE PRESS', 192, 282, 324);
+        bCtx.fillStyle = '#1e293b';
+        bCtx.font = 'bold 12px "Courier New", monospace';
+        bCtx.fillText('SPECIMEN NO. 219 · +0.12 mm KISS-BITE', 192, 344, 324);
+        bCtx.fillText('18-PT GOUDY GARAMOND · 56% RH WHATMAN RAG', 192, 372, 324);
+        bCtx.fillStyle = '#8b261d';
+        bCtx.fillText('WATERMARK: 2 · 3 · 5 · 7 · 11  :  13', 192, 404, 324);
+      } else {
+        bCtx.fillStyle = 'rgba(40, 36, 32, 0.48)';
+        bCtx.font = 'bold 21px Georgia, serif';
+        bCtx.fillText('THE LABORATORY PRESS', 192, 68, 324);
+        bCtx.font = 'italic 14.5px Georgia, serif';
+        bCtx.fillText('TRIAL PROOF — UNCALIBRATED TYMPAN', 192, 104, 324);
+        bCtx.fillStyle = 'rgba(60, 54, 48, 0.44)';
+        bCtx.font = '14.5px Georgia, serif';
+        bCtx.fillText('“Serifs salted or bruised until forme', 192, 174, 324);
+        bCtx.fillText('height, Whatman dampness, and silk', 192, 202, 324);
+        bCtx.fillText('tympan packing match the chill stop.”', 192, 230, 324);
+        bCtx.fillStyle = '#7f1d1d';
+        bCtx.font = 'bold 12px "Courier New", monospace';
+        bCtx.fillText('GAUGE FORME [2] & PACK TYMPAN [3]', 192, 336, 324);
+        bCtx.fillText('SEE GARNETT RULE PLATE ON TYPE STAND ->', 192, 366, 324);
+      }
+      bTex.needsUpdate = true;
+    };
+    drawBroadsideProof(false);
+
     const broadside = new THREE.Mesh(
       new THREE.PlaneGeometry(0.46, 0.44),
-      new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.78 })
+      new THREE.MeshStandardMaterial({
+        map: bTex,
+        roughness: 0.78,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
     );
     broadside.position.set(0, 0.28, -0.029);
     broadside.rotation.y = Math.PI;
@@ -17424,47 +17515,394 @@ export class SteampunkPropSystem {
     tympanPivot.rotation.x = -0.36;
     g.add(tympanPivot);
 
-    // 2. Adjacent Slanted California Lead-Type Job Case Stand (x = +0.92)
-    const caseStand = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.88, 0.52), this.mats.mahogany);
+    // 2. Adjacent Slanted California Lead-Type Job Case Stand (x = +0.94) + Rule Plate & Live Micrometer Slate
+    const caseStand = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.88, 0.54), this.mats.mahogany);
     caseStand.position.set(0.94, 0.44, 0.12);
-    const typeCase = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.05, 0.56), this.mats.oak);
+    const typeCase = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.05, 0.58), this.mats.oak);
     typeCase.position.set(0.94, 0.94, 0.12);
     typeCase.rotation.x = 0.28;
     const brayer = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.24, 12), this.mats.copper);
     brayer.rotation.z = Math.PI * 0.5;
-    brayer.position.set(0.94, 1.02, 0.22);
+    brayer.position.set(0.94, 0.96, 0.34);
     g.add(caseStand, typeCase, brayer);
 
-    const pulls = [
-      'ALBION HAND PRESS PULLED (SPECIMEN NO. 1 · MCMXXIII) — Devil’s-tail bar locks over center; dampened rag sheet peels cleanly off inked 18-pt Goudy Garamond lead type in crimson and lampblack.',
-      'PORTER GARNETT COMPOSING STICK NOTE — “Never rush the dwell of the platen: three heartbeats under iron pressure bites the serif cleanly into cotton fiber.”',
-      'CMU PRESS ARCHIVAL COLOPHON (11,984 AD) — Stacked beside the California job case: 400 uncut folios of contemporary poetry printed the afternoon before orbital separation, ink still fragrant with linseed oil.',
-    ];
-    let pullIdx = 0;
-    let dwell = 0;
+    // Upper Easel on Job Case: Engraved 1923 Porter Garnett Impression Rule Plate (+22 mm proud, polygonOffset -2)
+    const rCanv = document.createElement('canvas');
+    rCanv.width = 512;
+    rCanv.height = 288;
+    const rCtx = rCanv.getContext('2d');
+    if (rCtx) {
+      rCtx.fillStyle = '#201812';
+      rCtx.fillRect(0, 0, 512, 288);
+      rCtx.strokeStyle = '#d4a64a';
+      rCtx.lineWidth = 4;
+      rCtx.strokeRect(8, 8, 496, 272);
+      rCtx.fillStyle = '#f5d98e';
+      rCtx.font = 'bold 16px Georgia, serif';
+      rCtx.textAlign = 'center';
+      rCtx.fillText('THE LABORATORY PRESS · IMPRESSION RULES (1923)', 256, 36, 472);
+      rCtx.textAlign = 'left';
+      rCtx.fillStyle = '#fef3c7';
+      rCtx.font = 'bold 13.5px "Courier New", monospace';
+      rCtx.fillText('RULE 1 — ALBION CHILL-TOGGLE KISS-BITE:', 24, 74, 464);
+      rCtx.fillStyle = '#e2e8f0';
+      rCtx.font = '13px "Courier New", monospace';
+      rCtx.fillText('• Platen dead-center throat = 24.20 mm', 28, 98, 456);
+      rCtx.fillText('• Target serif bite = +0.12 mm -> Total 24.32 mm:', 28, 120, 456);
+      rCtx.fillStyle = '#7dd3fc';
+      rCtx.font = 'bold 13.5px "Courier New", monospace';
+      rCtx.fillText('  H_forme + T_rag + T_packing = 24.32 mm', 28, 144, 456);
+      rCtx.fillStyle = '#fef3c7';
+      rCtx.fillText('RULE 2 — DAMPED WHATMAN COTTON RAG:', 24, 184, 464);
+      rCtx.fillStyle = '#e2e8f0';
+      rCtx.font = '13px "Courier New", monospace';
+      rCtx.fillText('• Sheet humidity must lie in 52% – 60% RH', 28, 208, 456);
+      rCtx.fillText('• < 50% RH: stiff dry fiber rejects vermilion ink', 28, 230, 456);
+      rCtx.fillText('• > 64% RH: over-soaked rag feathers & squashes', 28, 252, 456);
+    }
+    const rTex = new THREE.CanvasTexture(rCanv);
+    rTex.colorSpace = THREE.SRGBColorSpace;
+    const ruleBack = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.38, 0.022), this.mats.brass);
+    ruleBack.position.set(0.94, 1.38, -0.06);
+    const ruleFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.64, 0.35),
+      new THREE.MeshStandardMaterial({
+        map: rTex,
+        roughness: 0.42,
+        metalness: 0.36,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    ruleFace.position.set(0.94, 1.38, -0.042);
+    g.add(ruleBack, ruleFace);
 
+    // Lower Sloped Gauge Slate on Job Case: Live Raw Micrometer & Rag Hygrometer Readout (strict C05 & C09)
+    const gCanv = document.createElement('canvas');
+    gCanv.width = 512;
+    gCanv.height = 288;
+    const gCtx = gCanv.getContext('2d');
+    const gTex = new THREE.CanvasTexture(gCanv);
+    gTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawGaugeSlate = () => {
+      if (!gCtx) return;
+      const personalDone = isAlbionColophonUnlocked(aState.gameRef) || aState.solved;
+      const fm = FORME_SPECS[aState.formeIdx];
+      const pk = PACKING_SPECS[aState.packIdx];
+      const isProbed = aState.gauged[aState.formeIdx];
+
+      gCtx.fillStyle = '#0c1518';
+      gCtx.fillRect(0, 0, 512, 288);
+      gCtx.strokeStyle = personalDone ? '#ef4444' : '#c89e4c';
+      gCtx.lineWidth = 4;
+      gCtx.strokeRect(8, 8, 496, 272);
+
+      gCtx.fillStyle = '#fde68a';
+      gCtx.font = 'bold 15px "Courier New", monospace';
+      gCtx.textAlign = 'left';
+      gCtx.fillText(`BED CHASE: ${fm.short}`, 22, 38, 468);
+
+      gCtx.fillStyle = isProbed ? '#a7f3d0' : '#94a3b8';
+      gCtx.font = 'bold 14.5px "Courier New", monospace';
+      if (isProbed) {
+        gCtx.fillText(`• Forme Height H_forme : ${fm.hMm.toFixed(2)} mm`, 24, 78, 464);
+        gCtx.fillText(`• Whatman Rag  T_rag   : ${fm.ragMm.toFixed(2)} mm`, 24, 108, 464);
+        gCtx.fillText(`• Sheet Hygrometer     : ${fm.rhPct}% RH`, 24, 138, 464);
+      } else {
+        gCtx.fillText('• Forme Height H_forme : [UNGAUGED — DROP [2]]', 24, 78, 464);
+        gCtx.fillText('• Whatman Rag  T_rag   : [UNGAUGED — DROP [2]]', 24, 108, 464);
+        gCtx.fillText('• Sheet Hygrometer     : [UNGAUGED — DROP [2]]', 24, 138, 464);
+      }
+
+      gCtx.fillStyle = '#7dd3fc';
+      gCtx.fillText(`• Armed Tympan Packing : ${pk.mm.toFixed(2)} mm (${pk.desc})`, 24, 176, 464);
+
+      gCtx.strokeStyle = 'rgba(200, 158, 76, 0.35)';
+      gCtx.lineWidth = 1.5;
+      gCtx.beginPath(); gCtx.moveTo(20, 198); gCtx.lineTo(492, 198); gCtx.stroke();
+
+      gCtx.fillStyle = personalDone ? '#fca5a5' : aState.verdictCol;
+      gCtx.font = 'bold 13px "Courier New", monospace';
+      gCtx.fillText(
+        personalDone ? '★ SPECIMEN NO. 219 PULLED (+0.12 mm · 56% RH) ★' : aState.verdict,
+        22,
+        232,
+        468
+      );
+      gCtx.fillStyle = '#cbd5e1';
+      gCtx.font = '12px "Courier New", monospace';
+      gCtx.fillText('THROAT: 24.20 mm · TARGET STACK: 24.32 mm · 52–60% RH', 22, 260, 468);
+      gTex.needsUpdate = true;
+    };
+    drawGaugeSlate();
+
+    const gaugeSlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.68, 0.38),
+      new THREE.MeshStandardMaterial({
+        map: gTex,
+        emissive: '#ffffff',
+        emissiveMap: gTex,
+        emissiveIntensity: 0.24,
+        roughness: 0.55,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    gaugeSlate.rotation.x = -Math.PI * 0.5 + 0.28;
+    gaugeSlate.position.set(0.94, 0.985, 0.10);
+    g.add(gaugeSlate);
+
+    const garnettColophonDoc = {
+      id: 'albion_233a_porter_garnett_colophon',
+      from: 'Porter Garnett, Master of The Laboratory Press · Room 233A (CMU Press)',
+      to: 'Colophon Proof No. 219 — Twin-Campus Cotton-Rag Indenture Archive',
+      date: 'MCMXXIII / Orbit 41,208 · Hand-Pulled on Cast-Iron Albion Press',
+      subject: 'SPECIMEN NO. 219 — On the Printing of the L4 Twin-Anchor Charter & Prime Watermark',
+      salutation: 'Pressman’s Colophon Note (Clipped Under the Tympan Frisket):',
+      body: [
+        '1. WHY DAMP RAG & +0.12 MM KISS-BITE MATTER: Lead foundry type cast to 0.918 inch (23.32 mm) cannot be bullied into dry paper. Only Whatman rag conditioned to 56% relative humidity softens its cotton sizing enough for four plies of silk-and-bristol packing (0.56 mm) to bite the 18-pt Goudy Garamond serifs cleanly over the Albion’s 24.20 mm chill toggle without bruising the counterforms.',
+        '2. THE TWIN-CAMPUS INDENTURE (233A <-> 140F): Before Baker–Porter and the 1912 Hamerschlag Cupola lifted out of Schenley Park, this press pulled the two-part rag indenture deposited in the Registrar’s Lamson vault downstairs in 140F. Look through our mould-made sheet against the lamp: woven into the wire dandy-roll is the prime harmonic watermark 2 · 3 · 5 · 7 · 11 : 13—five outbound intervals on the Baker–Porter half, answered by thirteen on the cupola half.',
+        '3. COLOPHON FOR LATECOMERS: Whoever pulls a clean proof on this bed after the tugs depart has steadied hand and eye enough to keep the halls. Leave the tympan latched open so the linseed and Venetian vermilion cure evenly in the corridor draft.',
+      ],
+      signoff: '— FINIS · IMPRESSUM IN OFFICINA LABORATORII · ROOM 233A —',
+      postscript: 'Permanently logged in your personal station record — readable anytime via [5] without re-packing the tympan.',
+      sourceTitle: 'Hand-pulled on Porter Garnett’s 1923 Albion Hand Press in The Laboratory Press (Floor 2 · Room 233A).',
+    };
+
+    const cycleForme = (sound, game) => {
+      aState.gameRef = game || aState.gameRef;
+      aState.formeIdx = (aState.formeIdx + 1) % FORME_SPECS.length;
+      const fm = FORME_SPECS[aState.formeIdx];
+      aState.verdict = aState.gauged[aState.formeIdx]
+        ? `LOADED ${fm.id.toUpperCase()} (H=${fm.hMm.toFixed(2)} mm · ${fm.rhPct}% RH)`
+        : `LOADED ${fm.id.toUpperCase()} — DROP [2] MICROMETER TO GAUGE`;
+      aState.verdictCol = '#fde68a';
+      drawGaugeSlate();
+      sound?.playClockTick?.();
+      return `LOCKED CHASE IN COFFIN BED: ${fm.short} — ${aState.gauged[aState.formeIdx] ? `Previously gauged at H_forme = ${fm.hMm.toFixed(2)} mm, T_rag = ${fm.ragMm.toFixed(2)} mm, ${fm.rhPct}% RH.` : 'Ungauged; slide [2] Type-High Micrometer across the bed before pulling the bar.'}`;
+    };
+
+    const gaugeForme = (sound, game) => {
+      aState.gameRef = game || aState.gameRef;
+      aState.gauged[aState.formeIdx] = true;
+      aState.gaugeAnim = 1.0;
+      const fm = FORME_SPECS[aState.formeIdx];
+      aState.verdict = `GAUGED: H=${fm.hMm.toFixed(2)} mm · T_rag=${fm.ragMm.toFixed(2)} mm · ${fm.rhPct}% RH`;
+      aState.verdictCol = '#6ee7b7';
+      drawGaugeSlate();
+      sound?.playClockTick?.();
+      return `MICROMETER & HYGROMETER READING (${fm.short}) — Forme Height H_forme = ${fm.hMm.toFixed(2)} mm · Whatman Rag T_rag = ${fm.ragMm.toFixed(2)} mm · Sheet Humidity = ${fm.rhPct}% RH.`;
+    };
+
+    const cyclePacking = (sound, game) => {
+      aState.gameRef = game || aState.gameRef;
+      aState.packIdx = (aState.packIdx + 1) % PACKING_SPECS.length;
+      const pk = PACKING_SPECS[aState.packIdx];
+      aState.verdict = `ARMED TYMPAN PACKING: ${pk.mm.toFixed(2)} mm (${pk.desc.toUpperCase()})`;
+      aState.verdictCol = '#7dd3fc';
+      drawGaugeSlate();
+      sound?.playClockTick?.();
+      return `INSERTED TYMPAN PACKING: ${pk.mm.toFixed(2)} mm (${pk.desc}).`;
+    };
+
+    const pullAlbionBar = (sound, game) => {
+      aState.gameRef = game || aState.gameRef;
+      const fm = FORME_SPECS[aState.formeIdx];
+      const pk = PACKING_SPECS[aState.packIdx];
+
+      if (!aState.gauged[aState.formeIdx]) {
+        aState.verdict = 'PLATEN INTERLOCK: GAUGE FORME [2] BEFORE PULLING!';
+        aState.verdictCol = '#fca5a5';
+        drawGaugeSlate();
+        sound?.playClockTick?.();
+        return `ALBION PLATEN STOP INTERLOCK — ${fm.short} has not been gauged yet! Drop [2] Type-High Micrometer first so an unknown chase height cannot crack the chill toggle.`;
+      }
+
+      aState.pullAnim = 1.0;
+      if (sound?.playLetterpressPull) sound.playLetterpressPull();
+      else sound?.playLeverClunk?.();
+
+      const totalMm = +(fm.hMm + fm.ragMm + pk.mm).toFixed(2);
+      const biteMm = +(totalMm - THROAT_MM).toFixed(2);
+
+      // Check Rule 1 first so under/over-packed pulls report physical impression mechanics,
+      // while Forme I + 0.72 mm (+0.12 mm bite!) springs the Rule 2 dry-rag (38% RH) ink-rejection trap!
+      if (totalMm < TARGET_TOTAL_MM - 0.03) {
+        aState.solved = false;
+        aState.verdict = `SALTED GRAY PROOF: STACK ${totalMm.toFixed(2)} mm < 24.32 mm!`;
+        aState.verdictCol = '#fbbf24';
+        drawGaugeSlate();
+        drawBroadsideProof(false);
+        return `FAINT SALTED IMPRESSION (Total stack ${totalMm.toFixed(2)} mm, bite ${biteMm >= 0 ? '+' : ''}${biteMm.toFixed(2)} mm vs +0.12 mm target) — Platen stopped at 24.20 mm before the serifs bit cleanly into the rag! Compute T_packing = 24.32 − (${fm.hMm.toFixed(2)} + ${fm.ragMm.toFixed(2)}).`;
+      }
+
+      if (totalMm > TARGET_TOTAL_MM + 0.03) {
+        aState.solved = false;
+        aState.verdict = `BRUISED SERIFS: STACK ${totalMm.toFixed(2)} mm > 24.32 mm!`;
+        aState.verdictCol = '#fbbf24';
+        drawGaugeSlate();
+        drawBroadsideProof(false);
+        return `PUNCH-THROUGH OVER-IMPRESSION (Total stack ${totalMm.toFixed(2)} mm, bite +${biteMm.toFixed(2)} mm > +0.12 mm target) — Excess tympan packing bruised the lead hairlines! Reduce [3] Tympan Packing to hit 24.32 mm.`;
+      }
+
+      // Stack height hit 24.32 mm (+0.12 mm bite)! Now check Rule 2 (52% - 60% RH Whatman rag moisture)!
+      if (fm.rhPct < 52 || fm.rhPct > 60) {
+        aState.solved = false;
+        aState.verdict = fm.rhPct < 52
+          ? `DRY-RAG INK REJECTION (${fm.rhPct}% RH < 52% RULE 2)!`
+          : `OVER-SOAKED INK SQUASH (${fm.rhPct}% RH > 60% RULE 2)!`;
+        aState.verdictCol = '#fca5a5';
+        drawGaugeSlate();
+        drawBroadsideProof(false);
+        return fm.rhPct < 52
+          ? `DRY-FIBER INK REJECTION (${fm.short} at ${fm.rhPct}% RH < 52%–60% RH window) — Although ${pk.mm.toFixed(2)} mm packing hit exact +0.12 mm bite (24.32 mm), bone-dry cotton sizing repelled the vermilion linseed ink! Gauge another [1] Chase Forme whose Whatman sheet satisfies Rule 2.`
+          : `OVER-DAMPED INK FEATHERING (${fm.short} at ${fm.rhPct}% RH > 52%–60% RH window) — Excess moisture squashed the serifs under toggle load! Select a properly damped [1] Chase Forme.`;
+      }
+
+      // Unique dual-rule lock: Forme II (18-pt Goudy, 23.32 + 0.44 mm, 56% RH) + 0.56 mm (4-ply Silk & Bristol) = 24.32 mm!
+      aState.solved = true;
+      aState.verdict = '★ SPECIMEN NO. 219 PULLED (+0.12 mm · 56% RH)!';
+      aState.verdictCol = '#fca5a5';
+      const newlyUnlocked = Boolean(game?.recordDiscovery?.('albion_233a_garnett_colophon'));
+      drawGaugeSlate();
+      drawBroadsideProof(true);
+      sound?.playDiscoveryMotif?.();
+
+      if (game?.collab) {
+        const who = game.travelerName ? ` (${game.travelerName})` : '';
+        game.collab.triggerWorldEffect('albion_233a_vermilion', {
+          preset: 'vermilion_broadside',
+          level: 0.92,
+          durSec: 420,
+          mode: 1,
+          floor: '2',
+          room: '233A',
+          label: 'Laboratory Press Broadside Pull (233A)',
+          toast: `The Laboratory Press in 233A${who} pulled Specimen No. 219 in 18-pt Goudy Garamond — warm Venetian vermilion & rag-ivory light settles across all 8 decks…`,
+          by: game.travelerName || '',
+        });
+      }
+      return `SPECIMEN NO. 219 PULLED CLEANLY (18-pt Goudy Garamond · 23.32 + 0.44 + 0.56 = 24.32 mm [+0.12 mm bite] · 56% RH Whatman Rag) — Crisp crimson-and-lampblack serifs peel off the lead forme, bathing all 8 decks in warm Venetian vermilion & ivory library light for 7 minutes AND${newlyUnlocked ? ' newly' : ''} unclipping Porter Garnett’s 1923 Colophon [5]!`;
+    };
+
+    const openGarnettColophon = (sound, game) => {
+      aState.gameRef = game || aState.gameRef;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      if (!isAlbionColophonUnlocked(game)) {
+        return 'Colophon proof is still locked under the frisket — gauge [1] Chase Formes with [2] Micrometer for 52%–60% RH rag, pack [3] Tympan to 24.32 mm total stack, and pull [4]!';
+      }
+      if (game?.inspectState?.active) game.closeObjectInspect?.();
+      game?.openLetterModal?.(garnettColophonDoc);
+      return 'Opened Porter Garnett’s 1923 Laboratory Press Twin-Campus Colophon.';
+    };
+
+    const inspectAlbionIntro = (sound, game) => {
+      aState.gameRef = game || aState.gameRef;
+      sound?.playClockTick?.();
+      return 'PORTER GARNETT’S LABORATORY PRESS (ROOM 233A · 1923 ALBION) — Select [1] Chase Forme, drop [2] Type-High Micrometer & Rag Hygrometer, and match [3] Tympan Packing to the 1923 brass rule plate (Total Stack = 24.32 mm AND 52%–60% RH) before pulling [4] Devil’s-Tail Bar!';
+    };
+
+    let prevPersonalProof = false;
     animators.push((t, dt) => {
-      dwell = Math.max(0, dwell - dt * 1.4);
-      barPivot.rotation.y = dwell * 0.62;
-      platenGroup.position.y = 1.18 - dwell * 0.12;
-      tympanPivot.rotation.x = -0.36 - 0.06 * Math.sin(t * 1.2) + dwell * 0.28;
+      aState.pullAnim = Math.max(0, aState.pullAnim - dt * 1.25);
+      aState.gaugeAnim = Math.max(0, aState.gaugeAnim - dt * 1.8);
+      const pSin = Math.sin(aState.pullAnim * Math.PI);
+      carriageGroup.position.z = -pSin * 0.26;
+      barPivot.rotation.y = pSin * 0.68;
+      platenGroup.position.y = 1.18 - pSin * 0.13;
+      tympanPivot.rotation.x = -0.36 - 0.04 * Math.sin(t * 1.1) + pSin * 0.34;
+      gaugeBridge.position.z = 0.36 - Math.sin(aState.gaugeAnim * Math.PI) * 0.18;
+      microSpindle.position.y = 0.068 - Math.sin(aState.gaugeAnim * Math.PI) * 0.018;
+
+      const personalNow = isAlbionColophonUnlocked(aState.gameRef) || aState.solved;
+      if (personalNow !== prevPersonalProof) {
+        prevPersonalProof = personalNow;
+        drawBroadsideProof(personalNow);
+        drawGaugeSlate();
+      }
     });
 
     interactables.push({
       x,
       y: y + 1.18,
       z,
-      radius: 2.7,
+      radius: 2.75,
       inspectObj: g,
       label: 'Pull Broadside on Laboratory Hand Press (1923)',
-      action: (sound) => {
-        const msg = pulls[pullIdx % pulls.length];
-        pullIdx++;
-        dwell = 1.0;
-        if (sound.playLetterpressPull) sound.playLetterpressPull();
-        else sound.playLeverClunk();
-        return msg;
+      customInspect: {
+        kicker: 'FINE-PRESS TYPOGRAPHY MINIGAME · ROOM 233A (CMU PRESS)',
+        title: 'Porter Garnett’s 1923 “Laboratory Press” Cast-Iron Albion Hand Press',
+        fyOffset: 1.08,
+        pitch: -0.14,
+        dist: 1.82,
+        operateLabel: 'Pull Devil’s-Tail Bar [Space]',
       },
+      minigame: {
+        id: 'albion_233a',
+        fxId: 'albion_233a_vermilion',
+        getControls: (game) => {
+          aState.gameRef = game || aState.gameRef;
+          const fx = game?.collab?.getWorldEffect('albion_233a_vermilion');
+          const myColophon = isAlbionColophonUnlocked(game);
+          const verifiedNow = (fx?.active && myColophon) || aState.solved;
+          const fm = FORME_SPECS[aState.formeIdx];
+          const pk = PACKING_SPECS[aState.packIdx];
+          const gaugedCnt = aState.gauged.filter(Boolean).length;
+
+          // Strict C05: pre-execution meter reflects ONLY forme survey progress (max 0.70 before pull, never >= 0.90!)
+          const meterVal = verifiedNow ? 1.0 : (0.22 + gaugedCnt * 0.16);
+          const btns = [
+            {
+              label: `[1] Forme: ${fm.id}`,
+              active: false,
+              onClick: (s, gm) => cycleForme(s, gm),
+            },
+            {
+              label: '[2] Gauge Forme & Rag',
+              active: false,
+              onClick: (s, gm) => gaugeForme(s, gm),
+            },
+            {
+              label: `[3] Pack: ${pk.mm.toFixed(2)} mm`,
+              active: false,
+              onClick: (s, gm) => cyclePacking(s, gm),
+            },
+            {
+              label: verifiedNow ? '[4] Specimen Pulled' : '[4] Pull Devil’s-Tail Bar',
+              active: !verifiedNow,
+              onClick: (s, gm) => pullAlbionBar(s, gm),
+            },
+          ];
+          if (myColophon) {
+            btns.push({
+              label: '[5] Read 1923 Colophon',
+              active: true,
+              onClick: (s, gm) => openGarnettColophon(s, gm),
+            });
+          }
+          return {
+            kicker: '1923 CARNEGIE TECH LABORATORY PRESS · +0.12 MM SERIF KISS-BITE',
+            status: verifiedNow
+              ? `SPECIMEN NO. 219 LOCKED${fx?.by ? ` (by ${fx.by})` : ''} — 18-pt Goudy Garamond, 24.32 mm Stack, 56% RH Rag`
+              : `${fm.id} (${aState.gauged[aState.formeIdx] ? `H=${fm.hMm.toFixed(2)} mm, T_rag=${fm.ragMm.toFixed(2)} mm, ${fm.rhPct}% RH` : 'ungauged'}) · Pack=${pk.mm.toFixed(2)} mm`,
+            hint: '1: Select Forme · 2: Gauge Forme & Rag · 3: Tympan Packing · 4 / Space: Pull Bar' + (myColophon ? ' · 5: Read Colophon' : ''),
+            meter: {
+              label: 'Kiss-Bite',
+              value: meterVal,
+              minTarget: 0.90,
+              maxTarget: 1.0,
+              text: verifiedNow ? '+0.12 mm LOCK' : `${gaugedCnt}/3 GAUGED`,
+              good: verifiedNow,
+            },
+            buttons: btns,
+          };
+        },
+      },
+      action: (sound, game) =>
+        game?.inspectState?.active ? pullAlbionBar(sound, game) : inspectAlbionIntro(sound, game),
     });
 
     group.add(g);

@@ -1820,7 +1820,80 @@ props.setLiftFloor('porter_west', '1');
       throw new Error(`Expected chronograph_319_l4_reply_ledger on second press, got ${ch8Modal?.id}`);
     }
 
-    // 4) Akdeniz GPU Cluster & Tok/s Monitor live 4-cluster refresh + station-wide 0 canvas text overflows!
+    // 4) Verify Mode B Minigame #12 (?v=158): Floor 2 Room 233A Porter Garnett Laboratory Hand Press (C05 & C09)!
+    const f2PropsAlb = props.builtFloors.get('2');
+    const albItem = f2PropsAlb.interactables.find(
+      (it) => it.minigame && it.minigame.id === 'albion_233a' && it.label === 'Pull Broadside on Laboratory Hand Press (1923)'
+    );
+    if (!albItem) {
+      throw new Error('Missing albion_233a Close-Up Inspection minigame in Floor 2 Room 233A!');
+    }
+    const albDisc = new Set();
+    let albModal = null;
+    const albGame = {
+      collab,
+      travelerName: 'Verifier',
+      inspectState: { active: false },
+      recordDiscovery: (id) => {
+        const fresh = !albDisc.has(id);
+        albDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => albDisc.has(id),
+      openLetterModal: (lt) => { albModal = lt; },
+    };
+    const albIntro = albItem.action(sound, albGame);
+    if (!albIntro.includes('PORTER GARNETT’S LABORATORY PRESS') || albIntro.includes('INTERLOCK')) {
+      throw new Error(`Unexpected initial E intro on Room 233A Albion Hand Press: ${albIntro}`);
+    }
+    albGame.inspectState.active = true;
+    const albUngauged = albItem.minigame.getControls(albGame).buttons[3].onClick(sound, albGame);
+    if (!albUngauged.includes('ALBION PLATEN STOP INTERLOCK')) {
+      throw new Error(`Expected ungauged platen interlock on Albion press, got: ${albUngauged}`);
+    }
+    // Gauge Forme I (23.22 + 0.38 = 23.60 mm, 38% RH) — verify zero spoiler verdicts & test 0.72 mm dry-rag trap!
+    const gForme1 = albItem.minigame.getControls(albGame).buttons[1].onClick(sound, albGame);
+    if (!gForme1.includes('23.22 mm') || !gForme1.includes('38% RH') || /VALID|INVALID|CORRECT|SOLVED|DRY|WET/i.test(gForme1)) {
+      throw new Error(`Albion micrometer leaked spoiler or wrong measurement: ${gForme1}`);
+    }
+    while (!albItem.minigame.getControls(albGame).buttons[2].label.includes('0.72 mm')) {
+      albItem.minigame.getControls(albGame).buttons[2].onClick(sound, albGame);
+    }
+    const dryTrap = albItem.minigame.getControls(albGame).buttons[3].onClick(sound, albGame);
+    if (!dryTrap.includes('DRY-FIBER INK REJECTION') || albDisc.has('albion_233a_garnett_colophon')) {
+      throw new Error(`Expected dry-rag Rule 2 trap on Forme I + 0.72 mm, got: ${dryTrap}`);
+    }
+    // Step to Forme II (18-pt Goudy: 23.32 + 0.44 = 23.76 mm, 56% RH), gauge, test over-packed 0.72 mm, then lock 0.56 mm!
+    albItem.minigame.getControls(albGame).buttons[0].onClick(sound, albGame);
+    albItem.minigame.getControls(albGame).buttons[1].onClick(sound, albGame);
+    const bruisedRes = albItem.minigame.getControls(albGame).buttons[3].onClick(sound, albGame);
+    if (!bruisedRes.includes('PUNCH-THROUGH OVER-IMPRESSION')) {
+      throw new Error(`Expected punch-through over-impression at 0.72 mm on Forme II, got: ${bruisedRes}`);
+    }
+    while (!albItem.minigame.getControls(albGame).buttons[2].label.includes('0.56 mm')) {
+      albItem.minigame.getControls(albGame).buttons[2].onClick(sound, albGame);
+    }
+    const preAlbCtrls = albItem.minigame.getControls(albGame);
+    if (preAlbCtrls.meter.value >= 0.90 || preAlbCtrls.meter.good) {
+      throw new Error(`Albion Hand Press leaked solution via pre-execution meter (${preAlbCtrls.meter.value})!`);
+    }
+    const albSolveRes = preAlbCtrls.buttons[3].onClick(sound, albGame);
+    const fxVerm = collab.getWorldEffect('albion_233a_vermilion');
+    if (!albSolveRes.includes('SPECIMEN NO. 219 PULLED CLEANLY') || !fxVerm?.active || !albDisc.has('albion_233a_garnett_colophon')) {
+      throw new Error(`Albion Hand Press failed to trigger albion_233a_vermilion or record discovery: ${albSolveRes}`);
+    }
+    collab.effects?.clear?.();
+    const postAlbBtns = albItem.minigame.getControls(albGame).buttons;
+    const colBtn = postAlbBtns.find((b) => b.label.includes('1923 Colophon'));
+    if (!colBtn) {
+      throw new Error('Personal 1923 Colophon button [5] vanished when shared collab timer expired!');
+    }
+    colBtn.onClick(sound, albGame);
+    if (!albModal || albModal.id !== 'albion_233a_porter_garnett_colophon') {
+      throw new Error(`Expected albion_233a_porter_garnett_colophon modal, got ${albModal?.id}`);
+    }
+
+    // 5) Akdeniz GPU Cluster & Tok/s Monitor live 4-cluster refresh + station-wide 0 canvas text overflows!
     globalThis.fetch = async (url) => {
       if (String(url).includes('akdeniz')) {
         return {
