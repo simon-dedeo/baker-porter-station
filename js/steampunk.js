@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=159';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=160';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -670,6 +670,17 @@ export class SteampunkPropSystem {
         this.setpieces.decorateRoomEnsemble(room140F, 49.30, yAt(49.30), 34.40, Math.PI, group, rand);
         this.setpieces.decorateRoomEnsemble(room140F, 54.40, yAt(54.40), 34.40, Math.PI, group, rand);
         this._buildRegistrarPneumaticVault(vx, yAt(vx), vz, Math.PI, group, animators, interactables);
+      }
+      // Room 107H (829 sf Porter Hall West Mechanics & Vibrations Lab) — Clarence Zener & Ernst Chladni Nodal-Plate Minigame
+      const room107H = flObj.rooms.find((r) => r.id === '107H');
+      if (room107H) {
+        landmarkRoomIds.add('107H');
+        const cx = -117.76;
+        const cz = 27.08;
+        reservedPts.push([cx, cz]);
+        this.setpieces.decorateRoomEnsemble(room107H, -111.40, yAt(-111.40), 26.40, -Math.PI * 0.5, group, rand);
+        this.setpieces.decorateRoomEnsemble(room107H, -123.60, yAt(-123.60), 24.40, Math.PI * 0.5, group, rand);
+        this.antiquities.buildChladniPlateBench(cx, yAt(cx), cz, 0.0, group, animators, interactables, { isLandmark107H: true });
       }
     } else if (floorId === 'A') {
       // Level A Subterranean Spine — Linking Book III & Harmonic Relay #3 (CEE / Engineering)

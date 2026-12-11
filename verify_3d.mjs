@@ -1969,6 +1969,86 @@ props.setLiftFloor('porter_west', '1');
       throw new Error(`Expected w3vc_446g_tug3_all_clear_ack on [Space], got ${c9Modal?.id}`);
     }
 
+    // 4h) Mode B Minigame #13: Floor 1 Room PH 107H Zener & Chladni Nodal-Plate Calibration Bench (chladni_107h)
+    const chladniItem = props.builtFloors.get('1').interactables.find((it) => it.minigame?.id === 'chladni_107h');
+    if (!chladniItem) {
+      throw new Error('Missing Floor 1 Room 107H Zener & Chladni Nodal-Plate Minigame (chladni_107h)!');
+    }
+    const chDisc = new Set();
+    let chModal = null;
+    const chGame = {
+      collab,
+      travelerName: 'ZenerVerifier',
+      inspectState: { active: false },
+      hasDiscovery: (id) => chDisc.has(id),
+      recordDiscovery: (id) => { const n = !chDisc.has(id); chDisc.add(id); return n; },
+      closeObjectInspect: () => {},
+      openLetterModal: (doc) => { chModal = doc; },
+    };
+    const chIntro = chladniItem.action(sound, chGame);
+    if (!chIntro.includes('CHLADNI & ZENER ANELASTICITY BENCH') || chIntro.includes('UNBOWED')) {
+      throw new Error(`Unexpected chladni_107h intro text on [E]: ${chIntro}`);
+    }
+    chGame.inspectState.active = true;
+    // Unbowed interlock on [4] / [Space] before drawing [2] Bow Test Stroke:
+    const chUnbowed = chladniItem.action(sound, chGame);
+    if (!chUnbowed.includes('UNBOWED NODAL STATION')) {
+      throw new Error(`Expected UNBOWED NODAL STATION interlock before bowing [2], got: ${chUnbowed}`);
+    }
+    // Bow Pin A (0.25 L): raw m = 3, n = 2, Q⁻¹ = 2.85 × 10⁻⁴ with zero verdict spoilers:
+    let chUi = chladniItem.minigame.getControls(chGame);
+    const chBowA = chUi.buttons[1].onClick(sound, chGame);
+    if (!chBowA.includes('m = 3, n = 2') || !chBowA.includes('2.85') || /VALID|INVALID|CORRECT|SOLVED|QUENCH/i.test(chBowA)) {
+      throw new Error(`Pin A bow stroke missing raw data or leaked verdict spoiler: ${chBowA}`);
+    }
+    // Trap check: Pin A @ 260 Hz matches f = 20*(3²+2²) = 260 Hz, but fails Zener thermoelastic damping (Q⁻¹ = 2.85 > 0.40):
+    const chTrapA = chUi.buttons[3].onClick(sound, chGame);
+    if (!chTrapA.includes('ZENER THERMOELASTIC DAMPING')) {
+      throw new Error(`Expected ZENER THERMOELASTIC DAMPING trap on Pin A @ 260 Hz, got: ${chTrapA}`);
+    }
+    // Step [1] twice -> Pin C (0.10 L), draw [2] Bow Test Stroke (m = 5, n = 2, Q⁻¹ = 0.22 × 10⁻⁴):
+    chUi.buttons[0].onClick(sound, chGame); // Pin B
+    chUi.buttons[0].onClick(sound, chGame); // Pin C
+    chUi = chladniItem.minigame.getControls(chGame);
+    const chBowC = chUi.buttons[1].onClick(sound, chGame);
+    if (!chBowC.includes('m = 5, n = 2') || !chBowC.includes('0.22') || /VALID|INVALID|CORRECT|SOLVED|QUENCH/i.test(chBowC)) {
+      throw new Error(`Pin C bow stroke missing raw data or leaked verdict spoiler: ${chBowC}`);
+    }
+    // Step [3] twice (260 -> 340 -> 500 Hz Pythagorean decoy) and verify beat chatter:
+    chUi.buttons[2].onClick(sound, chGame); // 340 Hz
+    chUi.buttons[2].onClick(sound, chGame); // 500 Hz
+    const chDecoy500 = chUi.buttons[3].onClick(sound, chGame);
+    if (!chDecoy500.includes('OFF-RESONANCE BEAT CHATTER')) {
+      throw new Error(`Expected OFF-RESONANCE BEAT CHATTER at 500 Hz decoy on Pin C, got: ${chDecoy500}`);
+    }
+    // Step [3] once more -> 580 Hz = 20*(5²+2²); pre-execution meter must NOT spoiler-peak!
+    chUi.buttons[2].onClick(sound, chGame); // 580 Hz
+    chUi = chladniItem.minigame.getControls(chGame);
+    if (chUi.meter.good || chUi.meter.value >= 0.90) {
+      throw new Error(`Pre-execution meter spoiler detected on chladni_107h: ${JSON.stringify(chUi.meter)}`);
+    }
+    // Commit [4] Lock HP 200CD Transducer:
+    const chSolved = chUi.buttons[3].onClick(sound, chGame);
+    if (!chSolved.includes('ADIABATIC CYMATIC RESONANCE LOCKED') || !chDisc.has('chladni_107h_zener_note')) {
+      throw new Error(`Failed to lock chladni_107h adiabatic resonance at Pin C @ 580 Hz: ${chSolved}`);
+    }
+    const chFx = collab.getWorldEffect('chladni_107h_cymatic');
+    if (!chFx?.active || chFx.preset !== 'chladni_gold') {
+      throw new Error(`chladni_107h_cymatic world effect not triggered with preset chladni_gold: ${JSON.stringify(chFx)}`);
+    }
+    for (const fn of props.builtFloors.get('1').animators) fn(2.20, 0.016);
+    // Strict C09: clearing shared collab timers must NOT revoke personal Zener assay note [5]!
+    collab.effects?.clear?.();
+    chUi = chladniItem.minigame.getControls(chGame);
+    const zenerBtn = chUi.buttons.find((b) => b.key === '5');
+    if (!zenerBtn) {
+      throw new Error('Expected [5] Read 1948 Zener Note button after personal chladni_107h completion!');
+    }
+    zenerBtn.onClick(sound, chGame);
+    if (!chModal || chModal.id !== 'chladni_107h_clarence_zener_assay') {
+      throw new Error(`Expected chladni_107h_clarence_zener_assay modal on [5], got: ${chModal?.id}`);
+    }
+
     // 5) Akdeniz GPU Cluster & Tok/s Monitor live 4-cluster refresh + station-wide 0 canvas text overflows!
     globalThis.fetch = async (url) => {
       if (String(url).includes('akdeniz')) {

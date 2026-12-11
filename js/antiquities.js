@@ -7706,13 +7706,16 @@ export class AntiquitySystem {
   // -------------------------------------------------------------------------
   // S. CHLADNI ACOUSTIC NODAL RESONANCE PLATE BENCH
   // -------------------------------------------------------------------------
-  buildChladniPlateBench(x, y, z, yaw, group, animators, interactables) {
+  buildChladniPlateBench(x, y, z, yaw, group, animators, interactables, opts = null) {
+    const isLandmark107H = Boolean(opts && opts.isLandmark107H);
     const g = new THREE.Group();
+    if (isLandmark107H) g.name = 'chladniZenerBench107H';
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // 1. Mahogany Acoustics Bench + Brass-Rimmed Quartz Sand Catch Tray!
-    const bench = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.80, 0.78), this.mats.mahogany);
+    // 1. Mahogany Acoustics Bench (widened to 1.88m in PH 107H to hold Zener Stroboscope & Assay Rule Plates!)
+    const benchW = isLandmark107H ? 1.88 : 1.22;
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(benchW, 0.80, 0.78), this.mats.mahogany);
     bench.position.y = 0.40;
     g.add(bench);
 
@@ -7732,7 +7735,10 @@ export class AntiquitySystem {
     g.add(post);
 
     let mode = 0;
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.010, 0.50), this.chladniMats[0]);
+    const plate = new THREE.Mesh(
+      new THREE.BoxGeometry(0.50, 0.010, 0.50),
+      isLandmark107H ? this.chladniMats[4] : this.chladniMats[0]
+    );
     plate.position.set(-0.18, 1.055, 0);
     g.add(plate);
 
@@ -7740,9 +7746,9 @@ export class AntiquitySystem {
     centerNut.position.set(-0.18, 1.066, 0);
     g.add(centerNut);
 
-    // Sliding Brass Edge Nodal-Finger Damper (`nodalClamp`) along North edge to select eigenmode (n, m)!
+    // Sliding Brass Edge Nodal-Finger Damper (`nodalClamp`) along North edge to select eigenmode (m, n)!
     const nodalClamp = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.028, 0.032), this.mats.copper);
-    nodalClamp.position.set(-0.10, 1.058, -0.252);
+    nodalClamp.position.set(-0.055, 1.058, -0.252);
     g.add(nodalClamp);
 
     // 20 3D Leaping Golden Quartz Sand Motes that dance above antinodes during bow excitation!
@@ -7797,62 +7803,342 @@ export class AntiquitySystem {
     rosin.position.set(0.31, 0.812, 0.22);
     g.add(rosin);
 
-    const eigenmodes = [
-      {
-        clampX: -0.10,
-        dialRot: -0.75,
-        msg: 'Chladni Resonance Plate [Eigenmode `(3, 2)` · `587.33 Hz` (D5)]: Rosined horsehair bow excites the plate edge — leaping quartz sand settles into crisp hyperbolic nodal curves!',
-      },
-      {
-        clampX: -0.26,
-        dialRot: -0.20,
-        msg: 'Chladni Resonance Plate [Eigenmode `(4, 1)+` · `783.99 Hz` (G5)]: Nodal clamp shifts — quartz grains dance out of the antinodes into a four-petal star rosette!',
-      },
-      {
-        clampX: -0.05,
-        dialRot: 0.35,
-        msg: 'Chladni Resonance Plate [Eigenmode `(5, 2)` · `1,046.5 Hz` (C6)]: Higher Kirchhoff overtone carves an octagonal cathedral lattice across the bronze plate!',
-      },
-      {
-        clampX: -0.31,
-        dialRot: 0.95,
-        msg: 'Chladni Resonance Plate [Eigenmode `(6, 3)+` · `1,396.9 Hz` (F6)]: Ernst Chladni’s 1787 filigree mandala locks across 18 nodal compartments!',
-      },
+    if (!isLandmark107H) {
+      const eigenmodes = [
+        {
+          clampX: -0.10,
+          dialRot: -0.75,
+          msg: 'Chladni Resonance Plate [Eigenmode `(3, 2)` · `587.33 Hz` (D5)]: Rosined horsehair bow excites the plate edge — leaping quartz sand settles into crisp hyperbolic nodal curves!',
+        },
+        {
+          clampX: -0.26,
+          dialRot: -0.20,
+          msg: 'Chladni Resonance Plate [Eigenmode `(4, 1)+` · `783.99 Hz` (G5)]: Nodal clamp shifts — quartz grains dance out of the antinodes into a four-petal star rosette!',
+        },
+        {
+          clampX: -0.05,
+          dialRot: 0.35,
+          msg: 'Chladni Resonance Plate [Eigenmode `(5, 2)` · `1,046.5 Hz` (C6)]: Higher Kirchhoff overtone carves an octagonal cathedral lattice across the bronze plate!',
+        },
+        {
+          clampX: -0.31,
+          dialRot: 0.95,
+          msg: 'Chladni Resonance Plate [Eigenmode `(6, 3)+` · `1,396.9 Hz` (F6)]: Ernst Chladni’s 1787 filigree mandala locks across 18 nodal compartments!',
+        },
+      ];
+
+      let bowTimer = 0;
+      const BOW_DUR = 1.55;
+      let targetClampX = -0.10;
+      let targetDialRot = -0.75;
+
+      animators.push((t, dt = 0.016) => {
+        nodalClamp.position.x += (targetClampX - nodalClamp.position.x) * Math.min(1, dt * 8.5);
+        freqDial.rotation.z += (targetDialRot - freqDial.rotation.z) * Math.min(1, dt * 8.5);
+
+        if (bowTimer > 0) {
+          bowTimer = Math.max(0, bowTimer - dt);
+          const elapsed = BOW_DUR - bowTimer;
+          plate.material = elapsed < 0.26 ? this.chladniMats[4] : this.chladniMats[mode];
+          plate.position.y = 1.055 + Math.sin(t * 62.0) * 0.0024 * (bowTimer / BOW_DUR);
+
+          if (elapsed < 0.72) {
+            const stroke = elapsed / 0.72;
+            bowGrp.position.set(0.075, 1.16 - stroke * 0.22, 0.06);
+            bowGrp.rotation.set(0.06, 0, 0.08);
+          } else {
+            bowGrp.position.x += (0.16 - bowGrp.position.x) * Math.min(1, dt * 7.0);
+            bowGrp.position.y += (0.84 - bowGrp.position.y) * Math.min(1, dt * 7.0);
+            bowGrp.position.z += (0.22 - bowGrp.position.z) * Math.min(1, dt * 7.0);
+            bowGrp.rotation.z += (Math.PI * 0.5 - bowGrp.rotation.z) * Math.min(1, dt * 7.0);
+          }
+
+          const sandActive = elapsed < 0.65;
+          const amp = sandActive ? (1.0 - elapsed / 0.65) : 0;
+          for (const sm of sandMotes) {
+            sm.mesh.visible = sandActive;
+            if (sandActive) {
+              sm.mesh.position.y = 1.063 + Math.abs(Math.sin(t * 28.0 + sm.phase)) * 0.042 * amp;
+            }
+          }
+        } else {
+          plate.material = this.chladniMats[mode];
+          plate.position.y = 1.055;
+          bowGrp.position.set(0.16, 0.84, 0.22);
+          bowGrp.rotation.set(0, 0.25, Math.PI * 0.5);
+          for (const sm of sandMotes) sm.mesh.visible = false;
+        }
+      });
+
+      interactables.push({
+        x, y: y + 1.05, z, radius: 2.5,
+        inspectObj: g,
+        label: 'Bow Chladni Acoustic Resonance Plate',
+        customInspect: {
+          fyOffset: 1.00,
+          pitch: -0.32,
+          dist: 0.90,
+          kicker: 'ERNST CHLADNI · BIHARMONIC SQUARE-PLATE NODAL EIGENMODES (1787)',
+          title: 'Chladni Acoustic Resonance Plate & Violin Bow',
+          operateLabel: 'Draw Rosined Bow Stroke [Space]',
+        },
+        action: (sound) => {
+          mode = (mode + 1) % eigenmodes.length;
+          const em = eigenmodes[mode];
+          targetClampX = em.clampX;
+          targetDialRot = em.dialRot;
+          plate.material = this.chladniMats[4];
+          bowTimer = BOW_DUR;
+
+          if (sound && typeof sound.playChladniPlateAction === 'function') {
+            sound.playChladniPlateAction(mode);
+          } else if (sound) {
+            sound.playTuningFork(587.33);
+          }
+          return em.msg;
+        },
+      });
+      group.add(g);
+      return;
+    }
+
+    // =========================================================================
+    // FLOOR 1 · ROOM PH 107H LANDMARK MINIGAME (?v=160):
+    // Clarence Zener (1948 Elasticity & Anelasticity of Metals) + Ernst Chladni (1787)
+    // Nodal-Plate Eigenfrequency & Thermoelastic Internal-Friction Calibration Bench!
+    // =========================================================================
+    const PIN_SPECS = [
+      { id: 'Pin A (0.25 L)', short: 'PIN A (0.25 L)', clampX: -0.055, matIdx: 0, m: 3, n: 2, qInv: 2.85 },
+      { id: 'Pin B (0.17 L)', short: 'PIN B (0.17 L)', clampX: -0.265, matIdx: 1, m: 4, n: 1, qInv: 1.15 },
+      { id: 'Pin C (0.10 L)', short: 'PIN C (0.10 L)', clampX: -0.380, matIdx: 2, m: 5, n: 2, qInv: 0.22 },
+    ];
+    const DRIVE_FREQS = [
+      { hz: 260, dialRot: -0.82 },
+      { hz: 340, dialRot: -0.26 },
+      { hz: 500, dialRot: 0.34 },
+      { hz: 580, dialRot: 0.88 },
     ];
 
-    let bowTimer = 0;
-    const BOW_DUR = 1.55;
-    let targetClampX = -0.10;
-    let targetDialRot = -0.75;
+    const cState = {
+      pinIdx: 0,
+      freqIdx: 0,
+      bowed: [false, false, false],
+      solved: false,
+      bowTimer: 0,
+      transducerActive: false,
+      statusMsg: 'SELECT [1] NODAL PIN & DRAW [2] BOW TEST STROKE',
+      statusCol: '#fde68a',
+      gameRef: null,
+    };
 
+    const isZenerNoteUnlocked = (game) => Boolean(game?.hasDiscovery?.('chladni_107h_zener_note'));
+    const isPersonallyCertified = () => Boolean(cState.solved || isZenerNoteUnlocked(cState.gameRef));
+
+    // Left Sloped Easel: Backlit Stroboscope & Zener Decrement Slate (+22 mm proud of brass easel, polygonOffset -2)
+    const leftEasel = new THREE.Group();
+    leftEasel.position.set(-0.70, 0.82, 0.08);
+    leftEasel.rotation.y = 0.24;
+    leftEasel.rotation.x = -0.34;
+    const leftBack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.27, 0.022), this.mats.darkIron);
+    leftBack.position.y = 0.135;
+    leftEasel.add(leftBack);
+    g.add(leftEasel);
+
+    const sCanv = makeCanvas(512, 360);
+    const sCtx = sCanv.getContext('2d');
+    const sTex = new THREE.CanvasTexture(sCanv);
+    sTex.colorSpace = THREE.SRGBColorSpace;
+    const sFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.35, 0.245),
+      new THREE.MeshStandardMaterial({
+        map: sTex,
+        emissive: '#ffffff',
+        emissiveMap: sTex,
+        emissiveIntensity: 0.28,
+        roughness: 0.42,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    sFace.position.set(0, 0.135, 0.024);
+    leftEasel.add(sFace);
+
+    const drawStrobeSlate = () => {
+      if (!sCtx) return;
+      const pin = PIN_SPECS[cState.pinIdx];
+      const drv = DRIVE_FREQS[cState.freqIdx];
+      const bowedHere = cState.bowed[cState.pinIdx];
+      const cert = isPersonallyCertified();
+
+      sCtx.fillStyle = '#0c1318';
+      sCtx.fillRect(0, 0, 512, 360);
+      sCtx.strokeStyle = cert ? '#facc15' : '#38bdf8';
+      sCtx.lineWidth = 4;
+      sCtx.strokeRect(8, 8, 496, 344);
+
+      sCtx.fillStyle = '#fde68a';
+      sCtx.font = 'bold 16px "Courier New", monospace';
+      sCtx.textAlign = 'left';
+      sCtx.fillText('ZENER DECREMENT & STROBE PICKUP · 107H', 24, 38, 464);
+
+      sCtx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      sCtx.lineWidth = 1.5;
+      sCtx.beginPath(); sCtx.moveTo(22, 50); sCtx.lineTo(490, 50); sCtx.stroke();
+
+      sCtx.fillStyle = '#e2e8f0';
+      sCtx.font = 'bold 15px "Courier New", monospace';
+      sCtx.fillText(`CLAMP STATION : ${pin.short}`, 24, 82, 464);
+      sCtx.fillText(`HP 200CD DIAL : ${drv.hz} Hz`, 24, 112, 464);
+
+      sCtx.fillStyle = '#111c24';
+      sCtx.fillRect(22, 132, 468, 134);
+      sCtx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      sCtx.strokeRect(22, 132, 468, 134);
+
+      if (bowedHere || cert) {
+        const showPin = (cert && !bowedHere) ? PIN_SPECS[2] : pin;
+        sCtx.fillStyle = '#67e8f9';
+        sCtx.font = 'bold 16px "Courier New", monospace';
+        sCtx.fillText(`NODAL LINES   : m = ${showPin.m}  ·  n = ${showPin.n}`, 36, 168, 440);
+        sCtx.fillStyle = '#fef08a';
+        sCtx.fillText(`INTERNAL LOSS : Q⁻¹ = ${showPin.qInv.toFixed(2)} × 10⁻⁴`, 36, 206, 440);
+        sCtx.fillStyle = '#cbd5e1';
+        sCtx.font = '13.5px "Courier New", monospace';
+        const surveyed = cState.bowed.filter(Boolean).length;
+        sCtx.fillText(`SURVEYED PINS : ${cert ? 3 : surveyed}/3 BOWED`, 36, 244, 440);
+      } else {
+        sCtx.fillStyle = '#94a3b8';
+        sCtx.font = 'bold 15.5px "Courier New", monospace';
+        sCtx.fillText('NODAL LINES   : — (DRAW [2] BOW)', 36, 174, 440);
+        sCtx.fillText('INTERNAL LOSS : Q⁻¹ = — × 10⁻⁴', 36, 214, 440);
+      }
+
+      sCtx.fillStyle = cert ? '#4ade80' : cState.statusCol;
+      sCtx.font = 'bold 13.5px "Courier New", monospace';
+      sCtx.fillText(
+        cert ? '★ CERTIFIED: PIN C (5, 2) @ 580 Hz · Q = 45,450 ★' : cState.statusMsg,
+        24,
+        304,
+        464
+      );
+      sCtx.fillStyle = '#94a3b8';
+      sCtx.font = '12px "Courier New", monospace';
+      sCtx.fillText('PHOSPHOR-BRONZE RELAY ALLOY · h = 2.50 mm', 24, 332, 464);
+      sTex.needsUpdate = true;
+    };
+
+    // Right Sloped Brass Rule Plate: 1948 Zener Anelasticity & Chladni Biharmonic Law (+22 mm proud, polygonOffset -2)
+    const rightEasel = new THREE.Group();
+    rightEasel.position.set(0.68, 0.82, 0.12);
+    rightEasel.rotation.y = -0.22;
+    rightEasel.rotation.x = -0.36;
+    const rightBack = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.27, 0.020), this.mats.brass);
+    rightBack.position.y = 0.135;
+    rightEasel.add(rightBack);
+    g.add(rightEasel);
+
+    const rCanv = makeCanvas(512, 360);
+    const rCtx = rCanv.getContext('2d');
+    if (rCtx) {
+      rCtx.fillStyle = '#1f1710';
+      rCtx.fillRect(0, 0, 512, 360);
+      rCtx.strokeStyle = '#d4a64a';
+      rCtx.lineWidth = 4;
+      rCtx.strokeRect(8, 8, 496, 344);
+
+      rCtx.fillStyle = '#f5d98e';
+      rCtx.font = 'bold 16px Georgia, serif';
+      rCtx.textAlign = 'left';
+      rCtx.fillText('CARNEGIE TECH · ZENER & CHLADNI ASSAY (1948)', 22, 38, 468);
+
+      rCtx.strokeStyle = 'rgba(212, 166, 74, 0.35)';
+      rCtx.lineWidth = 1.5;
+      rCtx.beginPath(); rCtx.moveTo(20, 50); rCtx.lineTo(492, 50); rCtx.stroke();
+
+      rCtx.fillStyle = '#fef08a';
+      rCtx.font = 'bold 14.5px "Courier New", monospace';
+      rCtx.fillText('RULE 1 — ZENER THERMOELASTIC LIMIT:', 22, 82, 468);
+      rCtx.fillStyle = '#e2e8f0';
+      rCtx.font = '13.5px "Courier New", monospace';
+      rCtx.fillText('Avoid transverse heat-flux peak (f_Z ~ 255 Hz):', 22, 108, 468);
+      rCtx.fillStyle = '#86efac';
+      rCtx.font = 'bold 15px "Courier New", monospace';
+      rCtx.fillText('Require internal loss  Q⁻¹ <= 0.40 × 10⁻⁴', 22, 136, 468);
+
+      rCtx.fillStyle = '#fef08a';
+      rCtx.font = 'bold 14.5px "Courier New", monospace';
+      rCtx.fillText('RULE 2 — CHLADNI BIHARMONIC DRIVE:', 22, 184, 468);
+      rCtx.fillStyle = '#e2e8f0';
+      rCtx.font = '13.5px "Courier New", monospace';
+      rCtx.fillText('Match HP 200CD transducer to nodal (m, n):', 22, 210, 468);
+      rCtx.fillStyle = '#67e8f9';
+      rCtx.font = 'bold 16px "Courier New", monospace';
+      rCtx.fillText('f_(m,n) = 20 · (m² + n²)  Hz', 22, 242, 468);
+
+      rCtx.fillStyle = '#d8b46c';
+      rCtx.font = 'italic 13px Georgia, serif';
+      rCtx.fillText('Bow [2] to measure (m, n) & Q⁻¹ before locking [4].', 22, 294, 468);
+      rCtx.fillText('— C. Zener, Elasticity & Anelasticity of Metals', 22, 324, 468);
+    }
+    const rTex = new THREE.CanvasTexture(rCanv);
+    rTex.colorSpace = THREE.SRGBColorSpace;
+    const rFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.37, 0.245),
+      new THREE.MeshStandardMaterial({
+        map: rTex,
+        roughness: 0.40,
+        metalness: 0.35,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    rFace.position.set(0, 0.135, 0.022);
+    rightEasel.add(rFace);
+
+    // Electromagnetic Transducer Lock Jewel on Oscillator Front Panel
+    const lockLampMat = new THREE.MeshBasicMaterial({ color: '#78350f' });
+    const lockLamp = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), lockLampMat);
+    lockLamp.position.set(0.47, 0.99, 0.012);
+    g.add(lockLamp);
+
+    drawStrobeSlate();
+
+    const BOW_DUR = 1.45;
+    let prevCertVis = false;
     animators.push((t, dt = 0.016) => {
+      const cert = isPersonallyCertified();
+      if (cert !== prevCertVis) {
+        prevCertVis = cert;
+        drawStrobeSlate();
+      }
+      const targetClampX = PIN_SPECS[cState.pinIdx].clampX;
+      const targetDialRot = DRIVE_FREQS[cState.freqIdx].dialRot;
       nodalClamp.position.x += (targetClampX - nodalClamp.position.x) * Math.min(1, dt * 8.5);
       freqDial.rotation.z += (targetDialRot - freqDial.rotation.z) * Math.min(1, dt * 8.5);
+      lockLampMat.color.set(cert ? '#4ade80' : '#78350f');
 
-      if (bowTimer > 0) {
-        bowTimer = Math.max(0, bowTimer - dt);
-        const elapsed = BOW_DUR - bowTimer;
+      if (cState.bowTimer > 0) {
+        cState.bowTimer = Math.max(0, cState.bowTimer - dt);
+        const elapsed = BOW_DUR - cState.bowTimer;
+        const pinMat = this.chladniMats[PIN_SPECS[cState.pinIdx].matIdx];
+        plate.material = elapsed < 0.24 ? this.chladniMats[4] : pinMat;
+        plate.position.y = 1.055 + Math.sin(t * 62.0) * 0.0024 * (cState.bowTimer / BOW_DUR);
 
-        // First 0.26s: show scattered airborne sand cloud (`chladniMats[4]`), then snap into crisp eigenmode!
-        plate.material = elapsed < 0.26 ? this.chladniMats[4] : this.chladniMats[mode];
-        plate.position.y = 1.055 + Math.sin(t * 62.0) * 0.0024 * (bowTimer / BOW_DUR);
-
-        // Lift violin bow vertically against right plate rim (x = +0.072) and draw rosined down-bow stroke!
-        if (elapsed < 0.72) {
-          const stroke = elapsed / 0.72;
+        if (elapsed < 0.70) {
+          const stroke = elapsed / 0.70;
           bowGrp.position.set(0.075, 1.16 - stroke * 0.22, 0.06);
           bowGrp.rotation.set(0.06, 0, 0.08);
         } else {
-          // Return bow smoothly to bench rest
           bowGrp.position.x += (0.16 - bowGrp.position.x) * Math.min(1, dt * 7.0);
           bowGrp.position.y += (0.84 - bowGrp.position.y) * Math.min(1, dt * 7.0);
           bowGrp.position.z += (0.22 - bowGrp.position.z) * Math.min(1, dt * 7.0);
           bowGrp.rotation.z += (Math.PI * 0.5 - bowGrp.rotation.z) * Math.min(1, dt * 7.0);
         }
 
-        // Bounce 20 3D quartz sand motes above the vibrating plate during first 0.65s!
-        const sandActive = elapsed < 0.65;
-        const amp = sandActive ? (1.0 - elapsed / 0.65) : 0;
+        const sandActive = elapsed < 0.62;
+        const amp = sandActive ? (1.0 - elapsed / 0.62) : 0;
         for (const sm of sandMotes) {
           sm.mesh.visible = sandActive;
           if (sandActive) {
@@ -7860,41 +8146,231 @@ export class AntiquitySystem {
           }
         }
       } else {
-        plate.material = this.chladniMats[mode];
-        plate.position.y = 1.055;
+        if (cState.transducerActive || cert) {
+          plate.material = this.chladniMats[2]; // crisp (5, 2) octagonal cathedral mandala!
+          plate.position.y = 1.055 + Math.sin(t * 48.0) * 0.0008;
+        } else if (cState.bowed[cState.pinIdx]) {
+          plate.material = this.chladniMats[PIN_SPECS[cState.pinIdx].matIdx];
+          plate.position.y = 1.055;
+        } else {
+          plate.material = this.chladniMats[4]; // unbowed loose scattered sand
+          plate.position.y = 1.055;
+        }
         bowGrp.position.set(0.16, 0.84, 0.22);
         bowGrp.rotation.set(0, 0.25, Math.PI * 0.5);
         for (const sm of sandMotes) sm.mesh.visible = false;
       }
     });
 
-    interactables.push({
-      x, y: y + 1.05, z, radius: 2.5,
-      inspectObj: g,
-      label: 'Bow Chladni Acoustic Resonance Plate',
-      customInspect: {
-        fyOffset: 1.00,
-        pitch: -0.32,
-        dist: 0.90,
-        kicker: 'ERNST CHLADNI · BIHARMONIC SQUARE-PLATE NODAL EIGENMODES (1787)',
-        title: 'Chladni Acoustic Resonance Plate & Violin Bow',
-        operateLabel: 'Draw Rosined Bow Stroke [Space]',
-      },
-      action: (sound) => {
-        mode = (mode + 1) % eigenmodes.length;
-        const em = eigenmodes[mode];
-        targetClampX = em.clampX;
-        targetDialRot = em.dialRot;
-        plate.material = this.chladniMats[4]; // scatter sand immediately on bow strike!
-        bowTimer = BOW_DUR;
+    const zenerAssayDoc = {
+      id: 'chladni_107h_clarence_zener_assay',
+      from: 'Prof. Clarence Zener · Porter Hall 107H Mechanics & Anelasticity Lab',
+      to: 'Departmental Acoustic Relay & L4 Cupola Metallurgy File (1948 / Orbit 41,208)',
+      date: '1948 Metallurgical Specification · Verified Orbit 41,208',
+      subject: 'ASSAY PH 107H-48 — Why the Four Bronze Relays & L4 Bell-Jar Plates Never Creep',
+      salutation: 'Foundry & Nodal-Plate Certification Note (Clipped Under Oscillator Chassis):',
+      body: [
+        '1. AVOIDING THE THERMOELASTIC PEAK: Whenever a bronze plate or tuning-fork tine flexes, its compressed face warms slightly while its stretched face cools. Near the transverse thermal diffusion rate (f_Z ≈ 255 Hz for a 2.50 mm sheet—Pin A’s 260 Hz (3, 2) mode), irreversible heat flow across the thickness converts acoustic energy straight into entropy (Q⁻¹ = 2.85 × 10⁻⁴), quenching the wave in fractions of a second.',
+        '2. ADIABATIC HIGH-Q LOCK (580 Hz · MODE 5, 2): Pinning the 0.10 L nodal line drives the (5, 2) octagonal mode at f = 20(5² + 2²) = 580 Hz—fast enough that flexing becomes nearly adiabatic (Q⁻¹ = 0.22 × 10⁻⁴, Q ≈ 45,450). Every phosphor-bronze fork installed in BH 145C, PH 132, PH A27B, BH 254, and the unmanned L4 Hamerschlag cupola resonator (see Vault C2) was thickness-ground here in PH 107H to sit cleanly in that adiabatic low-loss window.',
+        '3. IMPLICATION FOR THE 03:30 ALARM: A Zener-certified adiabatic bronze resonator cannot lose amplitude abruptly on the minute by metal fatigue or thermal drift. Only a physical rubber-jawed service clamp pressed onto the tines can step a Q = 45,000 relay dead flat in under a second.',
+      ],
+      signoff: '— CLARENCE ZENER, CARNEGIE INSTITUTE OF TECHNOLOGY (PORTER HALL 107H) —',
+      postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] without re-tuning.',
+      sourceTitle: 'Unclipped from beneath the HP 200CD audio oscillator on the PH 107H Chladni & Zener Anelasticity Bench (Floor 1).',
+    };
 
-        if (sound && typeof sound.playChladniPlateAction === 'function') {
-          sound.playChladniPlateAction(mode);
-        } else if (sound) {
-          sound.playTuningFork(587.33);
-        }
-        return em.msg;
+    const stepPin = (sound, game) => {
+      cState.gameRef = game || cState.gameRef;
+      cState.pinIdx = (cState.pinIdx + 1) % PIN_SPECS.length;
+      cState.transducerActive = false;
+      const pin = PIN_SPECS[cState.pinIdx];
+      cState.statusMsg = cState.bowed[cState.pinIdx]
+        ? `SELECTED ${pin.short}: m=${pin.m}, n=${pin.n}, Q⁻¹=${pin.qInv.toFixed(2)}×10⁻⁴`
+        : `MOVED DAMPER TO ${pin.short} — DRAW [2] BOW TO MEASURE`;
+      cState.statusCol = '#fde68a';
+      drawStrobeSlate();
+      sound?.playClockTick?.();
+      return `SLIDING COPPER EDGE DAMPER -> ${pin.short}. ${cState.bowed[cState.pinIdx] ? `Recorded on slate: m = ${pin.m}, n = ${pin.n}, Q⁻¹ = ${pin.qInv.toFixed(2)} × 10⁻⁴.` : 'Draw [2] Bow Test Stroke to observe nodal lines (m, n) and ring-down Q⁻¹.'}`;
+    };
+
+    const bowTestStroke = (sound, game) => {
+      cState.gameRef = game || cState.gameRef;
+      const pin = PIN_SPECS[cState.pinIdx];
+      cState.bowed[cState.pinIdx] = true;
+      cState.transducerActive = false;
+      cState.bowTimer = BOW_DUR;
+      cState.statusMsg = `MEASURED ${pin.short}: (m=${pin.m}, n=${pin.n}) · Q⁻¹=${pin.qInv.toFixed(2)}×10⁻⁴`;
+      cState.statusCol = '#67e8f9';
+      drawStrobeSlate();
+      if (sound && typeof sound.playChladniPlateAction === 'function') {
+        sound.playChladniPlateAction(pin.matIdx);
+      } else {
+        sound?.playTuningFork?.(440);
+      }
+      return `BOW TEST STROKE (${pin.short}) — Stroboscope observes m = ${pin.m}, n = ${pin.n} quartz nodal lines; Zener ring-down pickup measures internal friction Q⁻¹ = ${pin.qInv.toFixed(2)} × 10⁻⁴.`;
+    };
+
+    const stepFreq = (sound, game) => {
+      cState.gameRef = game || cState.gameRef;
+      cState.freqIdx = (cState.freqIdx + 1) % DRIVE_FREQS.length;
+      cState.transducerActive = false;
+      const drv = DRIVE_FREQS[cState.freqIdx];
+      cState.statusMsg = `HP 200CD ARMED AT ${drv.hz} Hz — PRESS [4] TO TEST LOCK`;
+      cState.statusCol = '#fde68a';
+      drawStrobeSlate();
+      sound?.playClockTick?.();
+      return `HP 200CD AUDIO OSCILLATOR -> ${drv.hz} Hz.`;
+    };
+
+    const commitResonanceLock = (sound, game) => {
+      cState.gameRef = game || cState.gameRef;
+      const pin = PIN_SPECS[cState.pinIdx];
+      const drv = DRIVE_FREQS[cState.freqIdx];
+      if (!cState.bowed[cState.pinIdx]) {
+        cState.statusMsg = `INTERLOCK: DRAW [2] BOW ON ${pin.short} FIRST!`;
+        cState.statusCol = '#fca5a5';
+        drawStrobeSlate();
+        sound?.playClockTick?.();
+        return `UNBOWED NODAL STATION — Draw [2] Bow Test Stroke on ${pin.short} first to measure (m, n) and internal friction Q⁻¹ before driving the HP 200CD transducer!`;
+      }
+
+      const expectedHz = 20 * (pin.m * pin.m + pin.n * pin.n);
+      if (drv.hz !== expectedHz) {
+        cState.transducerActive = false;
+        cState.bowTimer = 0.22; // brief sand scatter!
+        cState.statusMsg = `BEAT CHATTER: ${drv.hz} Hz != 20*(${pin.m}²+${pin.n}²) Hz`;
+        cState.statusCol = '#fca5a5';
+        drawStrobeSlate();
+        sound?.playClockTick?.();
+        return `OFF-RESONANCE BEAT CHATTER (${drv.hz} Hz vs. f_(${pin.m},${pin.n}) = ${expectedHz} Hz) — Flexural beats scatter the quartz sand across the antinodes.`;
+      }
+
+      if (pin.qInv > 0.40) {
+        cState.transducerActive = false;
+        cState.statusMsg = `THERMOELASTIC QUENCH: Q⁻¹=${pin.qInv.toFixed(2)} > 0.40 (×10⁻⁴)`;
+        cState.statusCol = '#fb923c';
+        drawStrobeSlate();
+        sound?.playClockTick?.();
+        return `ZENER THERMOELASTIC DAMPING (${pin.short} @ ${drv.hz} Hz · Q⁻¹ = ${pin.qInv.toFixed(2)} × 10⁻⁴ > 0.40 × 10⁻⁴) — Transverse heat flow across the 2.50 mm bronze plate quenches the (${pin.m}, ${pin.n}) standing wave within 0.4 s!`;
+      }
+
+      cState.solved = true;
+      cState.transducerActive = true;
+      cState.bowTimer = BOW_DUR;
+      cState.statusMsg = '★ CERTIFIED: PIN C (5, 2) @ 580 Hz · Q = 45,450 ★';
+      cState.statusCol = '#4ade80';
+      const newlyUnlocked = Boolean(game?.recordDiscovery?.('chladni_107h_zener_note'));
+      drawStrobeSlate();
+      if (sound?.playDiscoveryMotif) sound.playDiscoveryMotif();
+      else if (sound?.playChladniPlateAction) sound.playChladniPlateAction(2);
+      if (game?.collab) {
+        const who = game.travelerName ? ` (${game.travelerName})` : '';
+        game.collab.triggerWorldEffect('chladni_107h_cymatic', {
+          preset: 'chladni_gold',
+          level: 0.94,
+          durSec: 420,
+          mode: 1,
+          floor: '1',
+          room: '107H',
+          label: 'Chladni–Zener Adiabatic Lock (107H)',
+          toast: `Porter 107H Chladni Plate${who} locked onto 580 Hz adiabatic mode (5, 2) — warm quartz-gold cymatic clarity resonates across all 8 decks…`,
+          by: game.travelerName || '',
+        });
+      }
+      return `ADIABATIC CYMATIC RESONANCE LOCKED (PIN C · MODE (5, 2) @ 580 Hz · Q⁻¹ = 0.22 × 10⁻⁴) — Golden quartz sand snaps into an 18-compartment octagonal lattice with zero thermoelastic quench, bathing all 8 decks in warm quartz-gold light for 7 minutes AND${newlyUnlocked ? ' newly' : ''} unclipping Clarence Zener’s 1948 Metallurgical Assay [5]!`;
+    };
+
+    const openZenerAssay = (sound, game) => {
+      cState.gameRef = game || cState.gameRef;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      if (!isZenerNoteUnlocked(game) && !cState.solved) {
+        return 'Clarence Zener’s 1948 Assay Note is clipped under the locked transducer — bow the nodal pins [2] and lock an adiabatic low-loss Chladni eigenmode [4] first!';
+      }
+      if (game?.inspectState?.active) game.closeObjectInspect?.();
+      game?.openLetterModal?.(zenerAssayDoc);
+      return 'Opened Clarence Zener’s 1948 Anelasticity & Relay Metallurgy Assay (PH 107H-48).';
+    };
+
+    const inspectChladniIntro = (sound, game) => {
+      cState.gameRef = game || cState.gameRef;
+      sound?.playClockTick?.();
+      return 'CHLADNI & ZENER ANELASTICITY BENCH (PORTER 107H) — Read the 1948 Carnegie Tech Assay Plate on the right easel: survey [1] Nodal Pins with [2] Bow Test Stroke to measure raw (m, n) and Q⁻¹, tune [3] HP 200CD Drive to f_(m,n) = 20·(m² + n²) Hz inside the Q⁻¹ <= 0.40×10⁻⁴ adiabatic window, then [4] Lock Transducer!';
+    };
+
+    interactables.push({
+      x,
+      y: y + 1.05,
+      z,
+      radius: 2.75,
+      inspectObj: g,
+      label: 'Calibrate Chladni & Zener Anelasticity Plate (107H)',
+      customInspect: {
+        fyOffset: 0.98,
+        pitch: -0.34,
+        dist: 1.06,
+        kicker: 'ACOUSTIC ANELASTICITY MINIGAME · PORTER 107H',
+        title: 'Zener & Chladni Nodal-Plate Calibration Bench (1948)',
+        operateLabel: 'Lock HP 200CD Transducer [Space]',
       },
+      minigame: {
+        id: 'chladni_107h',
+        fxId: 'chladni_107h_cymatic',
+        getControls: (game) => {
+          cState.gameRef = game || cState.gameRef;
+          const pin = PIN_SPECS[cState.pinIdx];
+          const drv = DRIVE_FREQS[cState.freqIdx];
+          const fx = game?.collab?.getWorldEffect?.('chladni_107h_cymatic');
+          const fxActive = Boolean(fx?.active);
+          const noteReady = Boolean(cState.solved || isZenerNoteUnlocked(game));
+          const bowedCount = cState.bowed.filter(Boolean).length;
+          const buttons = [
+            {
+              key: '1',
+              label: `Nodal Pin: ${pin.short}`,
+              onClick: (s, gm) => stepPin(s, gm),
+            },
+            {
+              key: '2',
+              label: cState.bowed[cState.pinIdx] ? `Re-Bow ${pin.short} (Measured)` : 'Draw Bow Test Stroke',
+              onClick: (s, gm) => bowTestStroke(s, gm),
+            },
+            {
+              key: '3',
+              label: `HP 200CD: ${drv.hz} Hz`,
+              onClick: (s, gm) => stepFreq(s, gm),
+            },
+            {
+              key: '4',
+              primary: true,
+              label: fxActive ? 'Re-Lock Adiabatic Mode' : 'Lock HP 200CD Transducer',
+              onClick: (s, gm) => commitResonanceLock(s, gm),
+            },
+          ];
+          if (noteReady) {
+            buttons.push({
+              key: '5',
+              label: 'Read 1948 Zener Note',
+              onClick: (s, gm) => openZenerAssay(s, gm),
+            });
+          }
+          const rawLine = cState.bowed[cState.pinIdx]
+            ? `${pin.short}: m=${pin.m}, n=${pin.n}, Q⁻¹=${pin.qInv.toFixed(2)}×10⁻⁴`
+            : `${pin.short}: unbowed (press [2])`;
+          return {
+            status: fxActive
+              ? `CYMATIC GOLD ACTIVE (${Math.ceil(fx.remainingSec)}s) · PIN C (5, 2) @ 580 Hz`
+              : `${rawLine} · Dial ${drv.hz} Hz (${bowedCount}/3 pins bowed)`,
+            meter: {
+              label: fxActive ? 'ADIABATIC Q' : 'PIN SURVEY',
+              value: fxActive ? 1.0 : Number((0.14 + 0.18 * bowedCount).toFixed(2)),
+              text: fxActive ? 'Q = 45,450 LOCKED' : `${bowedCount} / 3 BOWED`,
+              good: fxActive,
+            },
+            buttons,
+          };
+        },
+      },
+      action: (sound, game) => (game?.inspectState?.active ? commitResonanceLock(sound, game) : inspectChladniIntro(sound, game)),
     });
     group.add(g);
   }
