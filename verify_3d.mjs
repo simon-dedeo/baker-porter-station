@@ -1505,6 +1505,79 @@ props.setLiftFloor('porter_west', '1');
     if (!fullReed.includes('4/4 REEDS IN D-MAJOR PHASE') || !a27Disc.has('a27b_reed_board_complete')) {
       throw new Error(`Frahm Reed Board failed 4/4 phase completion: ${fullReed}`);
     }
+
+    // Verify Mode B Minigame #11: Basement B Room B7 Harold A. Thomas Hydraulic Flume Belanger Jump (C05 & C09)!
+    const fbPropsFlume = props.builtFloors.get('B');
+    const flumeItem = fbPropsFlume.interactables.find(
+      (it) => it.minigame && it.minigame.id === 'flume_b7' && it.label === 'Release Hydraulic Flood-Wave Gate'
+    );
+    if (!flumeItem) {
+      throw new Error('Missing flume_b7 Close-Up Inspection minigame in Basement B Room B7!');
+    }
+    const flumeDisc = new Set();
+    let flumeNoteOpened = null;
+    const flumeGame = {
+      collab,
+      travelerName: 'Verifier',
+      inspectState: { active: false },
+      recordDiscovery: (id) => {
+        const fresh = !flumeDisc.has(id);
+        flumeDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => flumeDisc.has(id),
+      openLetterModal: (lt) => { flumeNoteOpened = lt; },
+    };
+    const flumeIntro = flumeItem.action(sound, flumeGame);
+    if (!flumeIntro.includes('HAROLD A. THOMAS HYDRAULICS FLUME') || flumeIntro.includes('UNMEASURED')) {
+      throw new Error(`Unexpected initial E intro on Room B7 Thomas Flume: ${flumeIntro}`);
+    }
+    flumeGame.inspectState.active = true;
+    // Blind flood-gate release before dropping hook-gauge must trigger interlock
+    const unmeasRes = flumeItem.minigame.getControls(flumeGame).buttons[3].onClick(sound, flumeGame);
+    if (!unmeasRes.includes('UNMEASURED CHUTE TOE')) {
+      throw new Error(`Expected unmeasured chute toe interlock on Thomas Flume, got: ${unmeasRes}`);
+    }
+    // Step to 2.4% (y1 = 3.0 cm, Fr1 = 2.5 oscillating jump trap even at conjugate y2 = 9.2 cm!)
+    flumeItem.minigame.getControls(flumeGame).buttons[0].onClick(sound, flumeGame);
+    const probe24 = flumeItem.minigame.getControls(flumeGame).buttons[1].onClick(sound, flumeGame);
+    if (!probe24.includes('y_1 = 3.0 cm') || !probe24.includes('Fr_1 = 2.5') || /VALID|INVALID|CORRECT|SOLVED|WEAK/i.test(probe24)) {
+      throw new Error(`Thomas Flume hook-gauge leaked spoiler or wrong measurement: ${probe24}`);
+    }
+    const oscTrapRes = flumeItem.minigame.getControls(flumeGame).buttons[3].onClick(sound, flumeGame);
+    if (!oscTrapRes.includes('UNSTEADY FROUDE REGIME') || flumeDisc.has('flume_b7_flood_commission_memo')) {
+      throw new Error(`Expected oscillating Froude trap at 2.4% / 9.2 cm, got: ${oscTrapRes}`);
+    }
+    // Step to 5.2% (y1 = 2.0 cm, Fr1 = 6.0 -> 1 + 8*36 = 289 -> sqrt = 17 -> y2 = 16.0 cm), test swept-out at 9.2 cm, then lock 16.0 cm!
+    flumeItem.minigame.getControls(flumeGame).buttons[0].onClick(sound, flumeGame);
+    flumeItem.minigame.getControls(flumeGame).buttons[1].onClick(sound, flumeGame);
+    const sweptRes = flumeItem.minigame.getControls(flumeGame).buttons[3].onClick(sound, flumeGame);
+    if (!sweptRes.includes('SWEPT OFF APRON')) {
+      throw new Error(`Expected swept-out jump at 9.2 cm on Fr_1 = 6.0 chute, got: ${sweptRes}`);
+    }
+    while (!flumeItem.minigame.getControls(flumeGame).buttons[2].label.includes('16.0 cm')) {
+      flumeItem.minigame.getControls(flumeGame).buttons[2].onClick(sound, flumeGame);
+    }
+    const preFlumeCtrls = flumeItem.minigame.getControls(flumeGame);
+    if (preFlumeCtrls.meter.value >= 0.90 || preFlumeCtrls.meter.good) {
+      throw new Error(`Thomas Flume leaked solution via pre-execution meter (${preFlumeCtrls.meter.value})!`);
+    }
+    const flumeSolveRes = preFlumeCtrls.buttons[3].onClick(sound, flumeGame);
+    const fxRiver = collab.getWorldEffect('flume_b7_riverglass');
+    if (!flumeSolveRes.includes('STATIONARY HYDRAULIC JUMP LOCKED') || !fxRiver?.active || !flumeDisc.has('flume_b7_flood_commission_memo')) {
+      throw new Error(`Thomas Flume failed to trigger flume_b7_riverglass or record discovery: ${flumeSolveRes}`);
+    }
+    // Clear shared collab effects to verify personal 1936 Thomas Note [5] remains readable (strict C09)
+    collab.effects?.clear?.();
+    const postFlumeBtns = flumeItem.minigame.getControls(flumeGame).buttons;
+    const fNoteBtn = postFlumeBtns.find((b) => b.label.includes('1936 Thomas Note'));
+    if (!fNoteBtn) {
+      throw new Error('Personal 1936 Thomas Note button [5] vanished when shared collab timer expired!');
+    }
+    fNoteBtn.onClick(sound, flumeGame);
+    if (!flumeNoteOpened || flumeNoteOpened.id !== 'flume_b7_harold_thomas_flood_memo') {
+      throw new Error(`Expected flume_b7_harold_thomas_flood_memo modal, got ${flumeNoteOpened?.id}`);
+    }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [

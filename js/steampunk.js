@@ -13385,13 +13385,13 @@ export class SteampunkPropSystem {
     pCtx.fillStyle = '#f5d98e';
     pCtx.font = 'bold 19px Georgia, serif';
     pCtx.textAlign = 'center';
-    pCtx.fillText('HAROLD A. THOMAS HYDRAULICS FLUME · PORTER B7', 320, 42);
+    pCtx.fillText('HAROLD A. THOMAS HYDRAULICS FLUME · PORTER B7', 320, 42, 608);
     pCtx.fillStyle = '#e5e7eb';
     pCtx.font = 'italic 15px Georgia, serif';
-    pCtx.fillText('Stationary-Wave Flood Routing & Monongahela Spillway Model (1924)', 320, 76);
+    pCtx.fillText('Stationary-Wave Flood Routing & Monongahela Spillway Model (1924)', 320, 76, 608);
     pCtx.fillStyle = '#c8a048';
     pCtx.font = 'bold 12px "Courier New", monospace';
-    pCtx.fillText('DEPT. OF CIVIL ENGINEERING · CLOSED-LOOP BALLAST RECIRCULATION', 320, 106);
+    pCtx.fillText('DEPT. OF CIVIL ENGINEERING · CLOSED-LOOP BALLAST RECIRCULATION', 320, 106, 608);
     const pTex = new THREE.CanvasTexture(pCanvas);
     pTex.colorSpace = THREE.SRGBColorSpace;
     const plaque = new THREE.Mesh(
@@ -13456,45 +13456,436 @@ export class SteampunkPropSystem {
       waterBars.push({ bar, crest, idx: i, wx });
     }
 
-    const modes = [
-      {
-        slope: -0.022,
-        msg: 'THOMAS HYDRAULICS FLUME (FROUDE JUMP · Fr = 2.4) — Headgate opens: supercritical sheet over the miniature Monongahela ogee crest erupts into a foaming standing hydraulic jump at x = +0.18 m.',
-      },
-      {
-        slope: -0.042,
-        msg: 'STEEP CHUTE REGIME (PITTSBURGH FLOOD COMMISSION MODEL, 1936) — Jackscrew tilts the 3-meter channel to 4.2% grade, reproducing Prof. Harold A. Thomas’s stationary-wave pulse train down the Allegheny–Monongahela confluence.',
-      },
-      {
-        slope: -0.008,
-        msg: 'SUBCRITICAL BALLAST TRIM (Fr = 0.48) — Gentle backwater pools behind the sharp-crested brass weir; vernier hook-gauges confirm Baker–Porter Station’s lower ballast header holds steady head.',
-      },
+    // Brass Stilling-Apron Jump-Toe Datum Flag clamped on front glass rail (x = +0.08 m)
+    const apronDatum = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.044, 0.016), this.mats.brass);
+    apronDatum.position.set(0.08, 0.495, 0.278);
+    flumePivot.add(apronDatum);
+    const adCanv = document.createElement('canvas');
+    adCanv.width = 192;
+    adCanv.height = 64;
+    const adCtx = adCanv.getContext('2d');
+    if (adCtx) {
+      adCtx.fillStyle = '#1f170d';
+      adCtx.fillRect(0, 0, 192, 64);
+      adCtx.strokeStyle = '#f4c85a';
+      adCtx.lineWidth = 4;
+      adCtx.strokeRect(3, 3, 186, 58);
+      adCtx.fillStyle = '#ffe596';
+      adCtx.font = 'bold 20px "Courier New", monospace';
+      adCtx.textAlign = 'center';
+      adCtx.fillText('APRON TOE', 96, 40, 168);
+    }
+    const adTex = new THREE.CanvasTexture(adCanv);
+    adTex.colorSpace = THREE.SRGBColorSpace;
+    const apronFlagFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.148, 0.036),
+      new THREE.MeshBasicMaterial({
+        map: adTex,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    apronFlagFace.position.set(0.08, 0.495, 0.290);
+    flumePivot.add(apronFlagFace);
+
+    const flumeLight = new THREE.PointLight('#38bdf8', 0.30, 8.0);
+    flumeLight.position.set(0.10, 1.65, 0.35);
+    g.add(flumeLight);
+
+    // 3. 1936 Prof. Harold A. Thomas Stilling-Basin & Bélanger Sequent-Depth Minigame
+    // Pell identity on Slope 3: Fr1 = 6.0 -> 1 + 8*(6^2) = 289 -> sqrt(289) = 17 exact -> y2 = 0.5*2.0*(17-1) = 16.0 cm!
+    const CHUTE_GRADES = [
+      { id: '0.8%', tilt: -0.010, y1Cm: 6.0, fr1: 1.0 },
+      { id: '2.4%', tilt: -0.025, y1Cm: 3.0, fr1: 2.5 },
+      { id: '5.2%', tilt: -0.048, y1Cm: 2.0, fr1: 6.0 },
     ];
-    let modeIdx = 0;
+    const WEIR_SILLS = [6.0, 9.2, 16.0, 20.0];
+
+    const fState = {
+      gameRef: null,
+      slopeIdx: 0,
+      weirIdx: 1, // starts at 9.2 cm
+      probed: [false, false, false],
+      solved: false,
+      flowRegime: 'idle', // 'idle' | 'undular' | 'oscillating' | 'swept_out' | 'drowned' | 'locked'
+      verdict: 'SET GRADE [1], DROP HOOK-GAUGE [2], SET WEIR [3], RELEASE [4]',
+      verdictCol: '#fde68a',
+    };
+
+    const isFlumeNoteUnlocked = (game) => Boolean(game?.hasDiscovery?.('flume_b7_flood_commission_memo'));
+
+    // Engraved 1936 Pittsburgh Flood Commission Brass Rule Plate (front-right pedestal x = +0.84)
+    const ruleCanv = document.createElement('canvas');
+    ruleCanv.width = 480;
+    ruleCanv.height = 248;
+    const rCtx = ruleCanv.getContext('2d');
+    if (rCtx) {
+      rCtx.fillStyle = '#1b150e';
+      rCtx.fillRect(0, 0, 480, 248);
+      rCtx.strokeStyle = '#d4a64a';
+      rCtx.lineWidth = 4;
+      rCtx.strokeRect(5, 5, 470, 238);
+      rCtx.fillStyle = '#f8df95';
+      rCtx.font = 'bold 14.5px "Courier New", monospace';
+      rCtx.fillText('1936 THOMAS STILLING-BASIN DESIGN RULES', 16, 28, 448);
+      rCtx.strokeStyle = 'rgba(212, 166, 74, 0.35)';
+      rCtx.beginPath(); rCtx.moveTo(16, 40); rCtx.lineTo(464, 40); rCtx.stroke();
+
+      rCtx.fillStyle = '#fef3c7';
+      rCtx.font = 'bold 13px "Courier New", monospace';
+      rCtx.fillText('1. STEADY ENERGY-DISSIPATING JUMP REGIME:', 16, 66, 448);
+      rCtx.fillStyle = '#7dd3fc';
+      rCtx.font = 'bold 14px "Courier New", monospace';
+      rCtx.fillText('   Requires Supercritical Toe Fr_1 >= 4.5', 16, 90, 448);
+      rCtx.fillStyle = '#cbd5e1';
+      rCtx.font = '12px "Courier New", monospace';
+      rCtx.fillText('   (Fr_1 < 4.5 produces undular or oscillating waves)', 16, 112, 448);
+
+      rCtx.fillStyle = '#fef3c7';
+      rCtx.font = 'bold 13px "Courier New", monospace';
+      rCtx.fillText('2. BELANGER SEQUENT TAILWATER WEIR [3]:', 16, 146, 448);
+      rCtx.fillStyle = '#fde68a';
+      rCtx.font = 'bold 14px "Courier New", monospace';
+      rCtx.fillText('   y_2 = 0.5 * y_1 * (sqrt(1 + 8*Fr_1^2) - 1)', 16, 172, 448);
+      rCtx.fillStyle = '#cbd5e1';
+      rCtx.font = '12px "Courier New", monospace';
+      rCtx.fillText('   (y_weir < y_2 sweeps out; y_weir > y_2 drowns ogee)', 16, 196, 448);
+      rCtx.fillStyle = '#94a3b8';
+      rCtx.fillText('   Drop [2] Hook-Gauges to measure y_1 & Fr_1 at grade.', 16, 220, 448);
+    }
+    const ruleTex = new THREE.CanvasTexture(ruleCanv);
+    ruleTex.colorSpace = THREE.SRGBColorSpace;
+    const ruleStand = new THREE.Group();
+    ruleStand.position.set(0.84, 0.56, 0.38);
+    ruleStand.rotation.x = -0.32;
+    const rPost = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.026, 0.54, 10), this.mats.darkIron);
+    rPost.position.set(0, -0.28, -0.08);
+    rPost.rotation.x = 0.32;
+    const rBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.27, 0.022), this.mats.brass);
+    const rFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.49, 0.245),
+      new THREE.MeshStandardMaterial({
+        map: ruleTex,
+        roughness: 0.42,
+        metalness: 0.18,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    rFace.position.z = 0.015;
+    ruleStand.add(rPost, rBack, rFace);
+    g.add(ruleStand);
+
+    // Backlit Vernier Hook-Gauge & Pitot Manometer Slate (front-left pedestal x = -0.68)
+    const hCanv = document.createElement('canvas');
+    hCanv.width = 512;
+    hCanv.height = 288;
+    const hTex = new THREE.CanvasTexture(hCanv);
+    hTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawHookGaugeSlate = () => {
+      const hc = hCanv.getContext('2d');
+      if (!hc) return;
+      // Strict C09: physical 3D slate derives verified state ONLY from this traveler's personal record!
+      const verified = isFlumeNoteUnlocked(fState.gameRef) || fState.solved;
+      const gr = CHUTE_GRADES[fState.slopeIdx];
+      const isProbed = fState.probed[fState.slopeIdx];
+      const weirCm = WEIR_SILLS[fState.weirIdx];
+
+      hc.fillStyle = '#07151c';
+      hc.fillRect(0, 0, 512, 288);
+      hc.strokeStyle = verified ? '#38bdf8' : '#d4a64a';
+      hc.lineWidth = 4;
+      hc.strokeRect(4, 4, 504, 280);
+
+      hc.fillStyle = '#bae6fd';
+      hc.font = 'bold 15.5px "Courier New", monospace';
+      hc.fillText('VERNIER HOOK-GAUGE & PITOT LOG · PORTER B7', 18, 30, 476);
+      hc.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+      hc.beginPath(); hc.moveTo(18, 42); hc.lineTo(494, 42); hc.stroke();
+
+      // Raw physical hook-gauge & Pitot measurements ONLY (zero right/wrong spoilers!)
+      hc.font = 'bold 13.5px "Courier New", monospace';
+      hc.fillStyle = '#e2e8f0';
+      hc.fillText(`JACKSCREW GRADE [1] : S = ${gr.id} BED SLOPE`, 18, 72, 476);
+      hc.fillStyle = isProbed ? '#86efac' : '#94a3b8';
+      hc.fillText(
+        `CHUTE TOE DEPTH y_1 : ${isProbed ? `${gr.y1Cm.toFixed(1)} cm (VERNIER HOOK #1)` : '—.- cm (DROP [2] HOOK-GAUGE)'}`,
+        18,
+        102,
+        476
+      );
+      hc.fillStyle = isProbed ? '#7dd3fc' : '#94a3b8';
+      hc.fillText(
+        `TOE FROUDE NUMBER   : ${isProbed ? `Fr_1 = ${gr.fr1.toFixed(1)} (PITOT HEAD)` : 'Fr_1 = —.- (DROP [2] HOOK-GAUGE)'}`,
+        18,
+        132,
+        476
+      );
+      hc.fillStyle = '#fde68a';
+      hc.fillText(`TAILWATER WEIR [3]  : y_weir = ${weirCm.toFixed(1)} cm ARMED`, 18, 162, 476);
+
+      hc.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+      hc.beginPath(); hc.moveTo(18, 184); hc.lineTo(494, 184); hc.stroke();
+
+      hc.fillStyle = verified ? '#7dd3fc' : fState.verdictCol;
+      hc.font = 'bold 12.5px "Courier New", monospace';
+      hc.fillText(
+        verified ? '★ STATIONARY JUMP PINNED ON APRON (Fr_1=6.0 · y_2=16.0 cm)' : fState.verdict,
+        18,
+        212,
+        476
+      );
+
+      hc.fillStyle = '#94a3b8';
+      hc.font = 'italic 13px Georgia, serif';
+      if (verified) {
+        hc.fillText('1936 Prof. Thomas Flood-Commission memo ready [5].', 18, 250, 476);
+      } else {
+        hc.fillText('Measure y_1 & Fr_1 via [2]; apply 1936 rules on right plate.', 18, 250, 476);
+      }
+      hTex.needsUpdate = true;
+    };
+    drawHookGaugeSlate();
+
+    const hookStand = new THREE.Group();
+    hookStand.position.set(-0.68, 0.56, 0.38);
+    hookStand.rotation.x = -0.32;
+    const hPost = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.026, 0.54, 10), this.mats.darkIron);
+    hPost.position.set(0, -0.28, -0.08);
+    hPost.rotation.x = 0.32;
+    const hBack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.31, 0.026), this.mats.darkIron);
+    const hFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.52, 0.275),
+      new THREE.MeshStandardMaterial({
+        map: hTex,
+        emissive: '#ffffff',
+        emissiveMap: hTex,
+        emissiveIntensity: 0.54,
+        roughness: 0.32,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    hFace.position.z = 0.017;
+    hookStand.add(hPost, hBack, hFace);
+    g.add(hookStand);
+
+    const thomasFloodMemo = {
+      id: 'flume_b7_harold_thomas_flood_memo',
+      from: 'Prof. Harold A. Thomas Sr. · Hydraulics Laboratory (Porter B7 · Civil Engineering)',
+      to: 'Pittsburgh Flood Commission & Station Lower-Hull Ballast Watch',
+      date: '1936 St. Patrick’s Day Model Calibration · Re-Certified Orbit 41,208',
+      subject: 'REPORT B7-36 — Stationary-Wave Energy Dissipation & Stern Vault Vibration Isolation',
+      salutation: 'Waterproof Field Card Unclipped from Downstream Sump Bracket:',
+      body: [
+        '1. PELL-EXACT BELANGER JUMP (Fr_1 = 6.0): Tilting the 3.08-meter glass channel to 5.2% accelerates the Monongahela ogee nappe to y_1 = 2.0 cm at Fr_1 = 6.0. Because 1 + 8(6.0)^2 = 289 = 17^2, the Belanger conjugate tailwater sill is exactly y_2 = 0.5 × 2.0 × (17 − 1) = 16.0 cm—pinning a steady roller dead on the brass apron datum and dissipating 58% of kinetic head into harmless eddy warmth.',
+        '2. PROTECTING OTTO STERN’S SLAB NEXT DOOR (ROOM B6): Why keep a 1924 open-channel flume running in orbit? Porter B7’s tailwater sump is cross-connected as the free-surface surge suppressor between Floor 2’s MONIAC-IX return line and the Sub-Basement C-4 steam-condensate header. An oscillating jump (Fr_1 = 2.5) or swept-out jet hammers the bedrock wall we share with Room B6; pinning the 16.0 cm jump keeps Otto Stern’s molecular-beam interferometry quiet to sub-micron tolerances.',
+      ],
+      signoff: '— H. A. THOMAS SR. · CARNEGIE TECH HYDRAULICS LAB B7 —',
+      postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] at the Thomas Hydraulic Flume.',
+      sourceTitle: 'Unclipped from the tailwater sump after pinning the Fr_1 = 6.0 hydraulic jump at 16.0 cm weir head (Basement B · Room B7).',
+    };
+
     let surgeWave = 0;
-    let curSlope = modes[0].slope;
+    let gaugeDipTimer = 0;
+    let curSlope = CHUTE_GRADES[0].tilt;
+    let curWeirY = 0.095;
+    let prevRiverVis = false;
 
     animators.push((t, dt) => {
+      const fx = fState.gameRef?.collab?.getWorldEffect('flume_b7_riverglass');
+      const fxStr = fx?.active ? fx.strength : 0;
+      const isRiver = fxStr > 0.02;
+      if (isRiver !== prevRiverVis) {
+        prevRiverVis = isRiver;
+        if (!isRiver && fState.solved) {
+          fState.solved = false;
+        }
+        drawHookGaugeSlate();
+      }
+      flumeLight.intensity = 0.30 + fxStr * 1.45;
+
       surgeWave = Math.max(0, surgeWave - dt * 0.55);
-      const goalSlope = modes[modeIdx % modes.length].slope;
-      curSlope += (goalSlope - curSlope) * Math.min(1, dt * 3.0);
+      gaugeDipTimer = Math.max(0, gaugeDipTimer - dt * 1.4);
+
+      const goalSlope = CHUTE_GRADES[fState.slopeIdx].tilt;
+      curSlope += (goalSlope - curSlope) * Math.min(1, dt * 3.5);
       flumePivot.rotation.z = curSlope;
       handwheel.rotation.z += dt * (surgeWave > 0 ? 4.2 : 0.25);
 
+      const weirCm = WEIR_SILLS[fState.weirIdx];
+      const goalWeirY = 0.068 + (weirCm / 20.0) * 0.078;
+      curWeirY += (goalWeirY - curWeirY) * Math.min(1, dt * 6.0);
+      weirPlate.position.y = curWeirY;
+
+      const lockedJump = fState.solved || isFlumeNoteUnlocked(fState.gameRef) || fState.flowRegime === 'locked';
+
       for (const wb of waterBars) {
-        // Upstream reservoir high -> supercritical dip after ogee (-0.42) -> hydraulic jump (+0.05..+0.66) -> tailwater nappe
-        let baseH = wb.wx < -0.42 ? 0.22 : wb.wx < 0.08 ? 0.09 : wb.wx < 0.68 ? 0.18 : 0.11;
-        const ripple = 0.014 * Math.sin(t * 5.6 - wb.idx * 0.75);
-        const floodPulse = surgeWave * 0.085 * Math.exp(-Math.pow(wb.idx - (1.0 - surgeWave * 0.5) * 11, 2) / 6.5);
-        const h = Math.max(0.06, baseH + ripple + floodPulse);
+        let baseH = 0.14;
+        if (wb.wx < -0.42) {
+          baseH = fState.flowRegime === 'drowned' ? 0.26 : 0.22;
+        } else if (lockedJump) {
+          // Crisp supercritical sheet (0.065) snapping into stationary 16.0 cm subcritical pool right at x = +0.08!
+          baseH = wb.wx < 0.06 ? 0.065 : (wb.wx < 0.68 ? 0.205 : 0.115);
+        } else if (fState.flowRegime === 'swept_out') {
+          baseH = wb.wx < 0.68 ? 0.068 : 0.14;
+        } else if (fState.flowRegime === 'drowned') {
+          baseH = wb.wx < 0.68 ? 0.245 : 0.13;
+        } else if (fState.flowRegime === 'oscillating') {
+          const oscX = 0.06 + 0.24 * Math.sin(t * 3.8);
+          baseH = wb.wx < oscX ? 0.085 : (wb.wx < 0.68 ? 0.175 + 0.025 * Math.sin(t * 6.5 - wb.idx) : 0.11);
+        } else {
+          baseH = wb.wx < 0.08 ? 0.12 : (wb.wx < 0.68 ? 0.15 : 0.10);
+        }
+        const rippleAmp = lockedJump && wb.wx >= 0.08 && wb.wx < 0.68 ? 0.006 : 0.014;
+        const ripple = rippleAmp * Math.sin(t * 5.6 - wb.idx * 0.75);
+        const floodPulse = surgeWave * 0.075 * Math.exp(-Math.pow(wb.idx - (1.0 - surgeWave * 0.5) * 11, 2) / 6.5);
+        const h = Math.max(0.055, baseH + ripple + floodPulse);
         wb.bar.scale.y = h / 0.16;
-        // Keep bottom strictly >= +0.032m above iron channel bed top (+0.025m) so zero Z-fighting
         wb.bar.position.y = 0.032 + h * 0.5;
         wb.crest.position.y = 0.032 + h + 0.012;
       }
-      gauges[0].position.y = 0.42 + 0.02 * Math.sin(t * 2.2);
-      gauges[1].position.y = 0.39 + surgeWave * 0.05;
+
+      const dipOffset = Math.sin(gaugeDipTimer * Math.PI) * 0.075;
+      gauges[0].position.y = 0.42 - dipOffset;
+      gauges[1].position.y = 0.40 - dipOffset * 0.7;
     });
+
+    const cycleChuteGrade = (sound, game) => {
+      fState.gameRef = game || fState.gameRef;
+      fState.slopeIdx = (fState.slopeIdx + 1) % CHUTE_GRADES.length;
+      fState.solved = false;
+      fState.flowRegime = 'idle';
+      const gr = CHUTE_GRADES[fState.slopeIdx];
+      const known = fState.probed[fState.slopeIdx];
+      fState.verdict = known
+        ? `GRADE ${gr.id}: y_1=${gr.y1Cm.toFixed(1)} cm · Fr_1=${gr.fr1.toFixed(1)} (SET WEIR [3])`
+        : `JACKSCREW TILTED TO S = ${gr.id} — DROP [2] HOOK-GAUGE TO MEASURE!`;
+      fState.verdictCol = '#bae6fd';
+      drawHookGaugeSlate();
+      sound?.playClockTick?.();
+      return `JACKSCREW BED GRADE [1]: Tilted 3.08 m glass flume to S = ${gr.id}.${known ? ` Recorded toe: y_1 = ${gr.y1Cm.toFixed(1)} cm, Fr_1 = ${gr.fr1.toFixed(1)}.` : ' Drop [2] Vernier Hook-Gauge to measure chute toe y_1 and Fr_1.'}`;
+    };
+
+    const dropHookGauges = (sound, game) => {
+      fState.gameRef = game || fState.gameRef;
+      fState.probed[fState.slopeIdx] = true;
+      gaugeDipTimer = 1.0;
+      const gr = CHUTE_GRADES[fState.slopeIdx];
+      fState.verdict = `MEASURED AT ${gr.id}: y_1 = ${gr.y1Cm.toFixed(1)} cm · Fr_1 = ${gr.fr1.toFixed(1)}`;
+      fState.verdictCol = '#86efac';
+      drawHookGaugeSlate();
+      sound?.playClockTick?.();
+      return `VERNIER POINT-GAUGES & PITOT TUBE [2] (S = ${gr.id}): Measured supercritical chute toe depth y_1 = ${gr.y1Cm.toFixed(1)} cm and Froude number Fr_1 = ${gr.fr1.toFixed(1)}.`;
+    };
+
+    const cycleTailwaterWeir = (sound, game) => {
+      fState.gameRef = game || fState.gameRef;
+      fState.weirIdx = (fState.weirIdx + 1) % WEIR_SILLS.length;
+      fState.solved = false;
+      fState.flowRegime = 'idle';
+      const weirCm = WEIR_SILLS[fState.weirIdx];
+      fState.verdict = `TAILWATER WEIR ARMED AT y_weir = ${weirCm.toFixed(1)} cm (PRESS [4])`;
+      fState.verdictCol = '#fde68a';
+      drawHookGaugeSlate();
+      sound?.playClockTick?.();
+      return `DOWNSTREAM BRASS WEIR [3]: Tailwater sill set to y_weir = ${weirCm.toFixed(1)} cm. Press [4] Release Flood Gate to test hydraulic jump.`;
+    };
+
+    const releaseFloodGate = (sound, game) => {
+      fState.gameRef = game || fState.gameRef;
+      const gr = CHUTE_GRADES[fState.slopeIdx];
+      if (!fState.probed[fState.slopeIdx]) {
+        fState.verdict = `INTERLOCK: DROP [2] HOOK-GAUGE AT S = ${gr.id} FIRST!`;
+        fState.verdictCol = '#fb923c';
+        drawHookGaugeSlate();
+        sound?.playLeverClunk?.();
+        return `UNMEASURED CHUTE TOE (S = ${gr.id}) — Drop [2] Vernier Point-Gauges at this bed grade to measure y_1 and Fr_1 before releasing the headbox flood gate!`;
+      }
+
+      surgeWave = 1.8;
+      sound?.playLeverClunk?.();
+      if (sound?.playHydraulicSurge) sound.playHydraulicSurge();
+
+      const weirCm = WEIR_SILLS[fState.weirIdx];
+      const reqY2 = 0.5 * gr.y1Cm * (Math.sqrt(1 + 8 * gr.fr1 * gr.fr1) - 1);
+
+      if (gr.fr1 < 4.5) {
+        fState.solved = false;
+        const nearSeq = Math.abs(weirCm - reqY2) < 0.35;
+        fState.flowRegime = gr.fr1 < 1.5 ? 'undular' : 'oscillating';
+        fState.verdict = gr.fr1 < 1.5
+          ? `CRITICAL UNDULAR SWELL (Fr_1 = ${gr.fr1.toFixed(1)} < 4.5) — NO ROLLER!`
+          : `OSCILLATING JUMP (Fr_1 = ${gr.fr1.toFixed(1)} < 4.5) — SURGE WAVES LEAK!`;
+        fState.verdictCol = '#f87171';
+        drawHookGaugeSlate();
+        return `UNSTEADY FROUDE REGIME (S = ${gr.id}, Fr_1 = ${gr.fr1.toFixed(1)} < 4.5${nearSeq ? `, even at conjugate y_2 = ${weirCm.toFixed(1)} cm` : ''}) — ${gr.fr1 < 1.5 ? 'Flow is critical (Fr_1 = 1.0), forming only gentle undular swells' : 'Fr_1 = 2.5 sits in the destructive oscillating-jet band that sends surge waves hammering into the B6/B7 wall'}! Check Rule 1: tilt [1] Chute Grade for Fr_1 >= 4.5.`;
+      }
+
+      if (weirCm < reqY2 - 0.3) {
+        fState.solved = false;
+        fState.flowRegime = 'swept_out';
+        fState.verdict = `JUMP SWEPT OUT: y_weir=${weirCm.toFixed(1)} cm < BELANGER y_2!`;
+        fState.verdictCol = '#fbbf24';
+        drawHookGaugeSlate();
+        return `HYDRAULIC JUMP SWEPT OFF APRON (y_weir = ${weirCm.toFixed(1)} cm < Belanger sequent depth) — Tailwater is too shallow to hold the Fr_1 = ${gr.fr1.toFixed(1)} jet! Compute y_2 = 0.5 × ${gr.y1Cm.toFixed(1)} × (sqrt(1 + 8×${gr.fr1.toFixed(0)}^2) − 1) from Rule 2.`;
+      }
+
+      if (weirCm > reqY2 + 0.3) {
+        fState.solved = false;
+        fState.flowRegime = 'drowned';
+        fState.verdict = `DROWNED OGEE: y_weir=${weirCm.toFixed(1)} cm > BELANGER y_2!`;
+        fState.verdictCol = '#fbbf24';
+        drawHookGaugeSlate();
+        return `SUBMERGED OGEE SPILLWAY (y_weir = ${weirCm.toFixed(1)} cm > Belanger sequent depth) — Excess tailwater backed the roller upstream over the limestone Monongahela crest! Compute exact y_2 from Rule 2.`;
+      }
+
+      // Unique dual-rule solution: S = 5.2% (y1 = 2.0 cm, Fr1 = 6.0) + y_weir = 16.0 cm!
+      fState.solved = true;
+      fState.flowRegime = 'locked';
+      fState.verdict = '★ STATIONARY JUMP PINNED ON APRON (Fr_1=6.0 · y_2=16.0 cm)!';
+      fState.verdictCol = '#7dd3fc';
+      const newlyUnlocked = Boolean(game?.recordDiscovery?.('flume_b7_flood_commission_memo'));
+      drawHookGaugeSlate();
+      sound?.playDiscoveryMotif?.() || sound?.playLiftBell?.();
+
+      if (game?.collab) {
+        const who = game.travelerName ? ` (${game.travelerName})` : '';
+        game.collab.triggerWorldEffect('flume_b7_riverglass', {
+          preset: 'monongahela_riverglass',
+          level: 0.92,
+          durSec: 420,
+          mode: 1,
+          floor: 'B',
+          room: 'B7',
+          label: 'Thomas Flume Stationary Jump (B7)',
+          toast: `Hydraulics Lab B7${who} pinned a Fr = 6.0 Belanger jump on the apron — cool Monongahela river-glass light shimmers across the station…`,
+          by: game.travelerName || '',
+        });
+      }
+      return `STATIONARY HYDRAULIC JUMP LOCKED (S = 5.2% · y_1 = 2.0 cm · Fr_1 = 6.0 · y_2 = 16.0 cm) — Foaming standing roller locks dead on the brass apron datum, bathing all 8 decks in cool Monongahela river-glass light for 7 minutes AND${newlyUnlocked ? ' newly' : ''} unclipping Prof. Harold A. Thomas’s 1936 note [5]!`;
+    };
+
+    const openFlumeMemo = (sound, game) => {
+      fState.gameRef = game || fState.gameRef;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      if (!isFlumeNoteUnlocked(game)) {
+        return 'Sump field card is still clipped shut — survey [1] Chute Grades with [2] Hook-Gauges for Fr_1 >= 4.5, set [3] Tailwater Weir to Belanger sequent depth y_2, and release [4]!';
+      }
+      if (game?.inspectState?.active) game.closeObjectInspect?.();
+      game?.openLetterModal?.(thomasFloodMemo);
+      return 'Opened Prof. Harold A. Thomas Sr.’s 1936 Stilling-Basin & Ballast Surge Note.';
+    };
+
+    const inspectFlumeIntro = (sound, game) => {
+      fState.gameRef = game || fState.gameRef;
+      sound?.playClockTick?.();
+      return 'HAROLD A. THOMAS HYDRAULICS FLUME (PORTER B7 · 1924/1936) — Tilt [1] Jackscrew Chute Grade, drop [2] Vernier Point-Gauges to measure supercritical toe depth y_1 and Froude number Fr_1, then set [3] Tailwater Weir y_2 using the 1936 brass rule plate before releasing [4]!';
+    };
 
     interactables.push({
       x,
@@ -13503,13 +13894,77 @@ export class SteampunkPropSystem {
       radius: 2.9,
       inspectObj: g,
       label: 'Release Hydraulic Flood-Wave Gate',
-      action: (sound) => {
-        modeIdx = (modeIdx + 1) % modes.length;
-        surgeWave = 1.8;
-        sound.playLeverClunk();
-        if (sound.playHydraulicSurge) sound.playHydraulicSurge();
-        return modes[modeIdx].msg;
+      customInspect: {
+        kicker: 'OPEN-CHANNEL STILLING-BASIN MINIGAME · PORTER B7 (CEE)',
+        title: 'Harold A. Thomas Glass-Walled Tilting Flume & Monongahela Weir (1924)',
+        fyOffset: 0.90,
+        pitch: -0.14,
+        dist: 1.96,
+        operateLabel: 'Release Flood-Wave Gate [Space]',
       },
+      minigame: {
+        id: 'flume_b7',
+        fxId: 'flume_b7_riverglass',
+        getControls: (game) => {
+          fState.gameRef = game || fState.gameRef;
+          const fx = game?.collab?.getWorldEffect('flume_b7_riverglass');
+          const myMemo = isFlumeNoteUnlocked(game);
+          const verifiedNow = (fx?.active && myMemo) || fState.solved;
+          const gr = CHUTE_GRADES[fState.slopeIdx];
+          const weirCm = WEIR_SILLS[fState.weirIdx];
+          const probedCnt = fState.probed.filter(Boolean).length;
+
+          // Strict C05: pre-execution meter tracks ONLY hook-gauge survey count (max 0.70 before release, never >= 0.90!)
+          const meterVal = verifiedNow ? 1.0 : (0.22 + probedCnt * 0.16);
+          const btns = [
+            {
+              label: `[1] Grade: ${gr.id}`,
+              active: false,
+              onClick: (s, gm) => cycleChuteGrade(s, gm),
+            },
+            {
+              label: `[2] Drop Hook-Gauge`,
+              active: false,
+              onClick: (s, gm) => dropHookGauges(s, gm),
+            },
+            {
+              label: `[3] Weir: ${weirCm.toFixed(1)} cm`,
+              active: false,
+              onClick: (s, gm) => cycleTailwaterWeir(s, gm),
+            },
+            {
+              label: verifiedNow ? '[4] Jump Locked' : '[4] Release Flood Gate',
+              active: !verifiedNow,
+              onClick: (s, gm) => releaseFloodGate(s, gm),
+            },
+          ];
+          if (myMemo) {
+            btns.push({
+              label: '[5] Read 1936 Thomas Note',
+              active: true,
+              onClick: (s, gm) => openFlumeMemo(s, gm),
+            });
+          }
+          return {
+            kicker: '1936 CARNEGIE TECH OPEN-CHANNEL STILLING BASIN · BELANGER JUMP',
+            status: verifiedNow
+              ? `STATIONARY HYDRAULIC JUMP LOCKED${fx?.by ? ` (by ${fx.by})` : ''} — Fr_1 = 6.0, Sequent Sill y_2 = 16.0 cm`
+              : `Grade S=${gr.id} (${fState.probed[fState.slopeIdx] ? `y_1=${gr.y1Cm.toFixed(1)} cm, Fr_1=${gr.fr1.toFixed(1)}` : 'unprobed'}) · Weir=${weirCm.toFixed(1)} cm`,
+            hint: '1: Tilt Grade · 2: Drop Hook-Gauge · 3: Set Tailwater Weir · 4 / Space: Release Gate' + (myMemo ? ' · 5: Read Note' : ''),
+            meter: {
+              label: 'Apron Lock',
+              value: meterVal,
+              minTarget: 0.90,
+              maxTarget: 1.0,
+              text: verifiedNow ? '16.0 cm LOCK' : `${probedCnt}/3 SURVEYED`,
+              good: verifiedNow,
+            },
+            buttons: btns,
+          };
+        },
+      },
+      action: (sound, game) =>
+        game?.inspectState?.active ? releaseFloodGate(sound, game) : inspectFlumeIntro(sound, game),
     });
 
     group.add(g);
