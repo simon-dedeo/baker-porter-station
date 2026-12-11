@@ -1389,6 +1389,77 @@ props.setLiftFloor('porter_west', '1');
     if (!post161D.includes('MATCHED TO PORTER B6 LOG') || !b6Disc.has('b6_161d_clock_reconciled')) {
       throw new Error(`BH 161D Slave Clock failed to reconcile after B6 discovery: ${post161D}`);
     }
+
+    // Verify Mode B Minigame #10: Floor 3 Room 332P Dodge Mirror Tachistoscope & Just-Carpenter Chronometry (C05 & C09)!
+    const f3PropsTach = props.builtFloors.get('3');
+    const tachItem = f3PropsTach.interactables.find(
+      (it) => it.minigame && it.minigame.id === 'tachisto_332p' && it.label === 'Flash Tachistoscope & Log Saccade'
+    );
+    if (!tachItem) {
+      throw new Error('Missing tachisto_332p Close-Up Inspection minigame in Floor 3 Room 332P!');
+    }
+    const tachDisc = new Set();
+    let tachSlipOpened = null;
+    const tachGame = {
+      collab,
+      travelerName: 'Verifier',
+      inspectState: { active: false },
+      recordDiscovery: (id) => {
+        const fresh = !tachDisc.has(id);
+        tachDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => tachDisc.has(id),
+      openLetterModal: (lt) => { tachSlipOpened = lt; },
+    };
+    const tachIntro = tachItem.action(sound, tachGame);
+    if (!tachIntro.includes('DODGE MIRROR TACHISTOSCOPE') || tachIntro.includes('CHIRAL ENANTIOMORPH')) {
+      throw new Error(`Unexpected initial E intro on Room 332P Tachistoscope: ${tachIntro}`);
+    }
+    tachGame.inspectState.active = true;
+    // Card A (60 deg, RT = 840 ms) is an 840 ms anti-decoy chiral mirror pair (expected 630 ms, +210 ms parity penalty)
+    const cardARes = tachItem.minigame.getControls(tachGame).buttons[2].onClick(sound, tachGame);
+    if (!cardARes.includes('CHIRAL ENANTIOMORPH REJECTION') || tachDisc.has('tachisto_332p_chunking_slip')) {
+      throw new Error(`Expected chiral mirror rejection on Card A (60 deg, 840 ms), got: ${cardARes}`);
+    }
+    // Step to Card B (140 deg, RT = 610 ms << 910 ms anticipatory guess) and verify raw C05 drum readout has zero spoilers
+    const stepB = tachItem.minigame.getControls(tachGame).buttons[0].onClick(sound, tachGame);
+    if (/MIRROR|SAME|VALID|CORRECT|OPEN|BLOCKED/i.test(stepB)) {
+      throw new Error(`Tachistoscope drum readout leaked spoiler label: ${stepB}`);
+    }
+    const cardBRes = tachItem.minigame.getControls(tachGame).buttons[2].onClick(sound, tachGame);
+    if (!cardBRes.includes('ANTICIPATORY MOTOR GUESS')) {
+      throw new Error(`Expected anticipatory guess rejection on Card B, got: ${cardBRes}`);
+    }
+    // Step to Card C (120 deg, RT = 840 ms = 420 + 3.5*120), test wrong shutter 160 ms, then arm 100 ms (= 40 + 0.5*120)
+    tachItem.minigame.getControls(tachGame).buttons[0].onClick(sound, tachGame);
+    const badGateRes = tachItem.minigame.getControls(tachGame).buttons[2].onClick(sound, tachGame);
+    if (!badGateRes.includes('SHUTTER GATE MISMATCH')) {
+      throw new Error(`Expected shutter gate mismatch at 160 ms on Card C, got: ${badGateRes}`);
+    }
+    while (!tachItem.minigame.getControls(tachGame).buttons[1].label.includes('100 ms')) {
+      tachItem.minigame.getControls(tachGame).buttons[1].onClick(sound, tachGame);
+    }
+    const preTachCtrls = tachItem.minigame.getControls(tachGame);
+    if (preTachCtrls.meter.value >= 0.90 || preTachCtrls.meter.good) {
+      throw new Error(`Tachistoscope leaked solution via pre-execution meter (${preTachCtrls.meter.value})!`);
+    }
+    const tachSolveRes = preTachCtrls.buttons[2].onClick(sound, tachGame);
+    const fxIndigo = collab.getWorldEffect('tachisto_332p_indigo');
+    if (!tachSolveRes.includes('TACHISTOSCOPE CERTIFIED') || !fxIndigo?.active || !tachDisc.has('tachisto_332p_chunking_slip')) {
+      throw new Error(`Tachistoscope failed to trigger tachisto_332p_indigo or record discovery: ${tachSolveRes}`);
+    }
+    // Clear shared collab effects to verify personal 1973 protocol slip [4] remains readable (strict C09)
+    collab.effects?.clear?.();
+    const postTachBtns = tachItem.minigame.getControls(tachGame).buttons;
+    const pSlipBtn = postTachBtns.find((b) => b.label.includes('1973 Slip'));
+    if (!pSlipBtn) {
+      throw new Error('Personal 1973 Slip button [4] vanished when shared collab timer expired!');
+    }
+    pSlipBtn.onClick(sound, tachGame);
+    if (!tachSlipOpened || tachSlipOpened.id !== 'tachisto_332p_perceptual_chunking_slip') {
+      throw new Error(`Expected tachisto_332p_perceptual_chunking_slip modal, got ${tachSlipOpened?.id}`);
+    }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [

@@ -14115,13 +14115,13 @@ export class SteampunkPropSystem {
     pCtx.fillStyle = '#f5d98e';
     pCtx.font = 'bold 18px Georgia, serif';
     pCtx.textAlign = 'center';
-    pCtx.fillText('DODGE MIRROR TACHISTOSCOPE & EYE-FIXATION BENCH · 332P', 320, 38);
+    pCtx.fillText('DODGE MIRROR TACHISTOSCOPE & EYE-FIXATION BENCH · 332P', 320, 38, 608);
     pCtx.fillStyle = '#e5e7eb';
     pCtx.font = 'italic 15px Georgia, serif';
-    pCtx.fillText('Bingham (1915) · EPAM Memory Drum · Just & Carpenter Reading Lab (1980)', 320, 68);
+    pCtx.fillText('Bingham (1915) · EPAM Memory Drum · Just & Carpenter Reading Lab (1980)', 320, 68, 608);
     pCtx.fillStyle = '#c8a048';
     pCtx.font = 'bold 12px "Courier New", monospace';
-    pCtx.fillText('DEPT. OF PSYCHOLOGY · 15-MS FOCAL SHUTTER & CORNEAL REFLECTION', 320, 95);
+    pCtx.fillText('DEPT. OF PSYCHOLOGY · 15-MS FOCAL SHUTTER & CORNEAL REFLECTION', 320, 95, 608);
     const pTex = new THREE.CanvasTexture(pCanvas);
     pTex.colorSpace = THREE.SRGBColorSpace;
     const plaque = new THREE.Mesh(
@@ -14186,102 +14186,371 @@ export class SteampunkPropSystem {
     drumShield.position.set(-0.78, 1.10, 0.238);
     g.add(drumStand, drumGroup, drumShield);
 
-    // 4. Right Wing (x = +0.68): Backlit Corneal-Reflection Saccade & Mental-Rotation Scanpath Scope
+    // 4. Right Wing (x = +0.66): Live Corneal-Reflection Mental-Rotation CRT,
+    //    1976 Just–Carpenter Brass Rule Plate & Dodge Sector-Shutter Vernier Wheel
+    const STIM_CARDS = [
+      // Notice anti-decoy design: Card A (60° chiral mirror) & Card C (120° true isometric) BOTH have RT = 840 ms!
+      { id: 'CARD A', theta: 60,  rtMs: 840, mirror: true,  drumAng: 0.00 },
+      { id: 'CARD B', theta: 140, rtMs: 610, mirror: false, drumAng: Math.PI * 0.50 },
+      { id: 'CARD C', theta: 120, rtMs: 840, mirror: false, drumAng: Math.PI * 1.00 },
+      { id: 'CARD D', theta: 80,  rtMs: 910, mirror: true,  drumAng: Math.PI * 1.50 },
+    ];
+    const SHUTTER_GATES = [60, 80, 100, 160];
+
+    const tState = {
+      gameRef: null,
+      cardIdx: 0,
+      gateIdx: 3, // starts at 160 ms (multi-saccade smear!)
+      seenCards: [true, false, false, false],
+      solved: false,
+      verdict: 'STEP DRUM [1], SET SHUTTER GATE [2], FLASH & CERTIFY [3]',
+      verdictCol: '#fde68a',
+    };
+
+    const isPsychSlipUnlocked = (game) => Boolean(game?.hasDiscovery?.('tachisto_332p_chunking_slip'));
+
+    // Turned-brass Dodge rotary sector-shutter wheel on front-left bench (x = -0.38, y = 0.86, z = 0.26)
+    const shutterBase = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.028, 16), this.mats.darkIron);
+    shutterBase.position.set(-0.38, 0.824, 0.26);
+    const shutterWheel = new THREE.Group();
+    shutterWheel.position.set(-0.38, 0.852, 0.26);
+    const wheelDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.014, 24), this.mats.brass);
+    const sectorBlade = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.018, 0.022), this.mats.copper);
+    const wheelKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.028, 12), this.mats.darkIron);
+    wheelKnob.position.y = 0.014;
+    shutterWheel.add(wheelDisc, sectorBlade, wheelKnob);
+    g.add(shutterBase, shutterWheel);
+
+    const psychLight = new THREE.PointLight('#818cf8', 0.30, 7.5);
+    psychLight.position.set(0, 1.55, 0.35);
+    g.add(psychLight);
+
+    // 1976 Just–Carpenter & Dodge Chronometric Protocol Plate on front-right bench easel
+    const rCanv = document.createElement('canvas');
+    rCanv.width = 480;
+    rCanv.height = 240;
+    const rCtx = rCanv.getContext('2d');
+    if (rCtx) {
+      rCtx.fillStyle = '#1d1610';
+      rCtx.fillRect(0, 0, 480, 240);
+      rCtx.strokeStyle = '#d4a64a';
+      rCtx.lineWidth = 4;
+      rCtx.strokeRect(5, 5, 470, 230);
+      rCtx.fillStyle = '#f8df95';
+      rCtx.font = 'bold 14.5px "Courier New", monospace';
+      rCtx.fillText('1976 CMU MENTAL-ROTATION & SHUTTER PROTOCOL', 16, 28, 448);
+      rCtx.strokeStyle = 'rgba(212, 166, 74, 0.35)';
+      rCtx.beginPath(); rCtx.moveTo(16, 40); rCtx.lineTo(464, 40); rCtx.stroke();
+
+      rCtx.fillStyle = '#fef3c7';
+      rCtx.font = 'bold 13px "Courier New", monospace';
+      rCtx.fillText('1. TRUE ISOMETRIC ROTATION LATENCY (SAME PAIR):', 16, 66, 448);
+      rCtx.fillStyle = '#7dd3fc';
+      rCtx.font = 'bold 14.5px "Courier New", monospace';
+      rCtx.fillText('   RT_iso = 420 ms + (3.5 ms/deg * theta)', 16, 90, 448);
+      rCtx.fillStyle = '#cbd5e1';
+      rCtx.font = '12px "Courier New", monospace';
+      rCtx.fillText('   (Mirror chiral pairs add +210 ms; RT << RT_iso = guess)', 16, 112, 448);
+
+      rCtx.fillStyle = '#fef3c7';
+      rCtx.font = 'bold 13px "Courier New", monospace';
+      rCtx.fillText('2. DODGE SINGLE-FIXATION SHUTTER GATE [2]:', 16, 146, 448);
+      rCtx.fillStyle = '#fde68a';
+      rCtx.font = 'bold 14.5px "Courier New", monospace';
+      rCtx.fillText('   tau_gate = 40 ms + (0.5 ms/deg * theta)', 16, 170, 448);
+      rCtx.fillStyle = '#cbd5e1';
+      rCtx.font = '12px "Courier New", monospace';
+      rCtx.fillText('   (Locks crisp foveal afterimage prior to 150 ms saccade)', 16, 194, 448);
+    }
+    const rTex = new THREE.CanvasTexture(rCanv);
+    rTex.colorSpace = THREE.SRGBColorSpace;
+    const easelGrp = new THREE.Group();
+    easelGrp.position.set(0.66, 0.875, 0.31);
+    easelGrp.rotation.x = -0.58;
+    const easelBack = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.24, 0.020), this.mats.brass);
+    const easelFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.46, 0.215),
+      new THREE.MeshStandardMaterial({
+        map: rTex,
+        roughness: 0.42,
+        metalness: 0.18,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    easelFace.position.z = 0.014;
+    easelGrp.add(easelBack, easelFace);
+    g.add(easelGrp);
+
     const eCanvas = document.createElement('canvas');
     eCanvas.width = 512;
     eCanvas.height = 288;
-    const eCtx = eCanvas.getContext('2d');
-    eCtx.fillStyle = '#0a131c';
-    eCtx.fillRect(0, 0, 512, 288);
-    eCtx.strokeStyle = '#c89e46';
-    eCtx.lineWidth = 4;
-    eCtx.strokeRect(4, 4, 504, 280);
-    eCtx.fillStyle = '#67e8f9';
-    eCtx.font = 'bold 18px "Courier New", monospace';
-    eCtx.fillText('CORNEAL EYE-TRACKER · SCANPATH LOG', 18, 34);
-    eCtx.fillStyle = '#f8fafc';
-    eCtx.font = 'italic 17px Georgia, serif';
-    eCtx.fillText('“The horse raced past the barn fell.”', 28, 92);
-    // Saccade arcs + fixation circles showing regression from "fell" back to "raced"!
-    const fixPts = [
-      [52, 92, 11, '180ms'],
-      [132, 92, 14, '240ms'],
-      [226, 92, 13, '210ms'],
-      [328, 92, 12, '195ms'],
-      [414, 92, 22, '540ms!'],
-      [182, 92, 18, '390ms'],
-    ];
-    eCtx.strokeStyle = '#38bdf8';
-    eCtx.lineWidth = 2.5;
-    for (let i = 0; i < fixPts.length - 1; i++) {
-      const [x1] = fixPts[i];
-      const [x2] = fixPts[i + 1];
-      const reg = x2 < x1;
-      eCtx.strokeStyle = reg ? '#fbbf24' : '#38bdf8';
-      eCtx.beginPath();
-      eCtx.moveTo(x1, 96);
-      eCtx.quadraticCurveTo((x1 + x2) * 0.5, reg ? 168 : 48, x2, 96);
-      eCtx.stroke();
-    }
-    for (const [fx, fy, rad, dur] of fixPts) {
-      eCtx.strokeStyle = rad > 16 ? '#fbbf24' : '#4ade80';
-      eCtx.lineWidth = 2;
-      eCtx.beginPath(); eCtx.arc(fx, fy - 5, rad, 0, Math.PI * 2); eCtx.stroke();
-      eCtx.fillStyle = '#cbd5e1';
-      eCtx.font = '11px "Courier New", monospace';
-      eCtx.fillText(dur, fx - 16, fy + 38);
-    }
-    eCtx.fillStyle = '#fde68a';
-    eCtx.font = 'bold 13px "Courier New", monospace';
-    eCtx.fillText('REGRESSION DETECTED AT “FELL” (+345 ms PARSE)', 20, 214);
-    eCtx.fillStyle = '#94a3b8';
-    eCtx.fillText('MENTAL ROTATION SLOPE: 3.4 ms / DEGREE · 332P', 20, 250);
-
     const eyeTex = new THREE.CanvasTexture(eCanvas);
     eyeTex.colorSpace = THREE.SRGBColorSpace;
+
+    // Helper to draw an isometric L-block stimulus figure rotated by angDeg (and optionally mirror-reflected)
+    const drawLBlockStimulus = (ctx, cx, cy, angDeg, isMirrored, strokeHex) => {
+      const pts = [
+        [-22, -26], [-8, -26], [-8, 12], [22, 12], [22, 26], [-22, 26],
+      ];
+      const rad = (angDeg * Math.PI) / 180;
+      const cosA = Math.cos(rad);
+      const sinA = Math.sin(rad);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = strokeHex;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      pts.forEach(([px, py], idx) => {
+        const mx = isMirrored ? -px : px;
+        const rx = mx * cosA - py * sinA;
+        const ry = mx * sinA + py * cosA;
+        if (idx === 0) ctx.moveTo(rx, ry);
+        else ctx.lineTo(rx, ry);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawTachistoScope = () => {
+      const eCtx = eCanvas.getContext('2d');
+      if (!eCtx) return;
+      // Strict C09: physical 3D CRT reflects THIS traveler's personal discovery/solve state only!
+      const verified = isPsychSlipUnlocked(tState.gameRef) || tState.solved;
+      const card = STIM_CARDS[tState.cardIdx];
+      const gateMs = SHUTTER_GATES[tState.gateIdx];
+
+      eCtx.fillStyle = '#09111b';
+      eCtx.fillRect(0, 0, 512, 288);
+      eCtx.strokeStyle = verified ? '#818cf8' : '#c89e46';
+      eCtx.lineWidth = 4;
+      eCtx.strokeRect(4, 4, 504, 280);
+
+      eCtx.fillStyle = '#a5b4fc';
+      eCtx.font = 'bold 16px "Courier New", monospace';
+      eCtx.fillText('JUST–CARPENTER CORNEAL TRACKER · 332P', 18, 30, 476);
+      eCtx.strokeStyle = 'rgba(165, 180, 252, 0.25)';
+      eCtx.beginPath(); eCtx.moveTo(18, 42); eCtx.lineTo(494, 42); eCtx.stroke();
+
+      // Visual stimulus viewport on left half of CRT (x = 18..210, y = 52..176)
+      eCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      eCtx.lineWidth = 1.5;
+      eCtx.strokeRect(18, 54, 188, 122);
+      drawLBlockStimulus(eCtx, 66, 114, 0, false, '#38bdf8');
+      drawLBlockStimulus(eCtx, 154, 114, card.theta, card.mirror, '#fbbf24');
+      // Corneal saccade comparison arc between standard & rotated block
+      eCtx.strokeStyle = 'rgba(74, 222, 128, 0.65)';
+      eCtx.lineWidth = 1.8;
+      eCtx.beginPath();
+      eCtx.moveTo(66, 94);
+      eCtx.quadraticCurveTo(110, 62, 154, 94);
+      eCtx.stroke();
+      eCtx.fillStyle = '#94a3b8';
+      eCtx.font = '11px "Courier New", monospace';
+      eCtx.fillText('STD 0°', 44, 168, 56);
+      eCtx.fillText(`TEST ${card.theta}°`, 124, 168, 72);
+
+      // Raw physical chronoscope & shutter measurements on right half (ZERO SAME/MIRROR/CORRECT spoilers!)
+      eCtx.fillStyle = '#e2e8f0';
+      eCtx.font = 'bold 13.5px "Courier New", monospace';
+      eCtx.fillText(`DRUM SLOT [1] : ${card.id}`, 222, 74, 272);
+      eCtx.fillStyle = '#7dd3fc';
+      eCtx.fillText(`DISPARITY     : theta = ${card.theta} deg`, 222, 104, 272);
+      eCtx.fillStyle = '#fef08a';
+      eCtx.fillText(`CHRONOSCOPE   : RT = ${card.rtMs} ms`, 222, 134, 272);
+      eCtx.fillStyle = '#c4b5fd';
+      eCtx.fillText(`SHUTTER [2]   : tau = ${gateMs} ms`, 222, 164, 272);
+
+      eCtx.strokeStyle = 'rgba(165, 180, 252, 0.25)';
+      eCtx.beginPath(); eCtx.moveTo(18, 192); eCtx.lineTo(494, 192); eCtx.stroke();
+
+      eCtx.fillStyle = verified ? '#a5b4fc' : tState.verdictCol;
+      eCtx.font = 'bold 12.5px "Courier New", monospace';
+      eCtx.fillText(
+        verified ? '★ ISOMETRIC 120° TRIAL CERTIFIED (RT=840 ms · GATE=100 ms)' : tState.verdict,
+        18,
+        218,
+        476
+      );
+
+      eCtx.fillStyle = '#94a3b8';
+      eCtx.font = 'italic 13px Georgia, serif';
+      if (verified) {
+        eCtx.fillText('1973 Chase–Simon & Just–Carpenter protocol slip ready [4].', 18, 254, 476);
+      } else {
+        eCtx.fillText('Check brass easel below screen for RT_iso & tau_gate laws.', 18, 254, 476);
+      }
+      eyeTex.needsUpdate = true;
+    };
+    drawTachistoScope();
+
     const eyeMat = new THREE.MeshStandardMaterial({
       map: eyeTex,
       emissive: '#ffffff',
       emissiveMap: eyeTex,
-      emissiveIntensity: 0.52,
+      emissiveIntensity: 0.54,
       roughness: 0.34,
     });
     const scopeBox = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.24), this.mats.darkIron);
-    scopeBox.position.set(0.66, 1.04, 0.02);
+    scopeBox.position.set(0.66, 1.05, 0.02);
     const scopeFace = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.32), eyeMat);
-    scopeFace.position.set(0.66, 1.04, 0.158);
+    scopeFace.position.set(0.66, 1.05, 0.158);
     g.add(scopeBox, scopeFace);
 
-    const trials = [
-      {
-        drumStep: 0.785,
-        msg: 'TACHISTOSCOPE FLASH (15 ms · GARDEN-PATH READING) — Just & Carpenter corneal tracker logs a 540 ms gaze pause on “fell” followed by an immediate regressive saccade back to “raced”.',
-      },
-      {
-        drumStep: 1.571,
-        msg: 'GERBRANDS MEMORY DRUM (EPAM NONSENSE SYLLABLES: DAK–VUX–JIR) — Stepping drum advances one slot every 2.0 seconds, replicating Feigenbaum & Simon’s serial-position discrimination net.',
-      },
-      {
-        drumStep: 2.356,
-        msg: 'MENTAL ROTATION PAIR (120° CHIRAL BLOCKS) — Hipp chronoscope halts at 1,142 ms: reaction time scales linearly with 3D angular disparity across the half-silvered mirror.',
-      },
-      {
-        drumStep: 3.142,
-        msg: 'STATION PERIPHERAL-VISION LOG (11,984 AD) — Late-watch note penciled in the 332P ledger: “At 15 ms exposure, every subject reports a pale visitor standing by the south glass — yet the corridor frame is empty.”',
-      },
-    ];
-    let trialIdx = 0;
+    const psychChunkingSlip = {
+      id: 'tachisto_332p_perceptual_chunking_slip',
+      from: 'W. G. Chase, H. A. Simon, M. A. Just & P. A. Carpenter · Psychology Pavilion 332P',
+      to: 'Floor 3 Cognitive & Perceptual Watch Archive (Rooms 332P & 321)',
+      date: '1973 / 1976 Calibration Protocol · Re-Logged Orbit 41,208',
+      subject: 'PROTOCOL 332P-76 — Single-Fixation Chunking, Mental Rotation & Evacuation Tunnel Vision',
+      salutation: 'Gerbrands Memory-Drum Calibration Slip Ejected Below Shutter:',
+      body: [
+        '1. CHRONOMETRIC SIGNATURE OF TRUE ROTATION: At theta = 120 deg, an authentic superposable isometric block pair requires RT_iso = 420 + (3.5 × 120) = 840 ms of continuous mental rotation, whereas a 60 deg mirror enantiomorph (Card A) reaches 840 ms only because parity rejection adds a +210 ms post-rotation check. Gating the Dodge half-silvered mirror at tau_gate = 100 ms locks the retinal image cleanly ahead of the 150 ms saccade threshold.',
+        '2. WHY THE BRIDGE CREW MISREAD THE L4 SIGNAL (CHASE & SIMON, 1973): In a 100 ms tachistoscope flash, a chess master perceives an entire 24-piece middle-game as four familiar chunks, while a novice sees scattered wood. When Station B switched from its familiar 13-pulse confirmation beat to raw 1420.405 MHz acquisition combs at 03:32, fatigued watch officers outside SDS/Psychology experienced classic novice perceptual overload—reading a routine resynchronization query as hostile jamming.',
+        '3. FLOOR 3 MARGIN NOTE: “Compare our 2 · 3 · 5 · 7 · 11 chunking cards against Newell & Simon’s Logic Theorist rack down the hall in 321—both apparatuses are testing the exact same prime-spaced tether vocabulary.”',
+      ],
+      signoff: '— DEPARTMENT OF PSYCHOLOGY · SOUTH GLASS PAVILION 332P —',
+      postscript: 'Permanently logged in your personal investigation record — readable anytime via [4] at the Mirror Tachistoscope.',
+      sourceTitle: 'Unlatched from the Gerbrands drum tray after certifying Card C (120°, 840 ms) at 100 ms shutter gate (Floor 3 · Room 332P).',
+    };
+
     let flashPulse = 0;
-    let curDrum = 0;
+    let curDrum = STIM_CARDS[0].drumAng;
+    let curShutterAng = tState.gateIdx * (Math.PI * 0.35);
+    let prevIndigoVis = false;
 
     animators.push((t, dt) => {
+      const fx = tState.gameRef?.collab?.getWorldEffect('tachisto_332p_indigo');
+      const fxStr = fx?.active ? fx.strength : 0;
+      const isIndigo = fxStr > 0.02;
+      if (isIndigo !== prevIndigoVis) {
+        prevIndigoVis = isIndigo;
+        if (!isIndigo && tState.solved) {
+          tState.solved = false;
+        }
+        drawTachistoScope();
+      }
+      psychLight.intensity = 0.30 + fxStr * 1.40;
+
       flashPulse = Math.max(0, flashPulse - dt * 2.4);
-      const goalDrum = trials[trialIdx % trials.length].drumStep;
-      curDrum += (goalDrum - curDrum) * Math.min(1, dt * 5.0);
+      const goalDrum = STIM_CARDS[tState.cardIdx].drumAng;
+      curDrum += (goalDrum - curDrum) * Math.min(1, dt * 6.0);
       drumGroup.rotation.x = curDrum;
+
+      const goalShut = tState.gateIdx * (Math.PI * 0.35);
+      curShutterAng += (goalShut - curShutterAng) * Math.min(1, dt * 8.0);
+      shutterWheel.rotation.y = curShutterAng;
+
       flashLamp.scale.setScalar(1.0 + flashPulse * 1.45);
       fixLamp.scale.setScalar(1.0 + 0.08 * Math.sin(t * 4.2));
     });
+
+    const stepStimulusDrum = (sound, game) => {
+      tState.gameRef = game || tState.gameRef;
+      tState.cardIdx = (tState.cardIdx + 1) % STIM_CARDS.length;
+      tState.seenCards[tState.cardIdx] = true;
+      tState.solved = false;
+      const card = STIM_CARDS[tState.cardIdx];
+      tState.verdict = `${card.id} IN VIEWPORT: theta=${card.theta} deg · RT=${card.rtMs} ms`;
+      tState.verdictCol = '#7dd3fc';
+      drawTachistoScope();
+      sound?.playClockTick?.();
+      return `GERBRANDS MEMORY DRUM [1] (${card.id}): Stimulus angular disparity theta = ${card.theta} deg; Hipp chronoscope measured RT = ${card.rtMs} ms.`;
+    };
+
+    const cycleShutterGate = (sound, game) => {
+      tState.gameRef = game || tState.gameRef;
+      tState.gateIdx = (tState.gateIdx + 1) % SHUTTER_GATES.length;
+      tState.solved = false;
+      const gateMs = SHUTTER_GATES[tState.gateIdx];
+      tState.verdict = `DODGE SHUTTER ARMED AT tau = ${gateMs} ms (PRESS [3] TO FLASH)`;
+      tState.verdictCol = '#c4b5fd';
+      drawTachistoScope();
+      sound?.playClockTick?.();
+      return `DODGE MIRROR SHUTTER [2]: Exposure gate armed at tau = ${gateMs} ms. Press [3] Flash & Certify to test foveal trial.`;
+    };
+
+    const flashAndCertify = (sound, game) => {
+      tState.gameRef = game || tState.gameRef;
+      flashPulse = 1.0;
+      if (sound?.playTachistoscopeShutter) sound.playTachistoscopeShutter();
+      else sound?.playClockTick?.();
+
+      const card = STIM_CARDS[tState.cardIdx];
+      const gateMs = SHUTTER_GATES[tState.gateIdx];
+      const expectedRt = 420 + 3.5 * card.theta;
+      const reqGate = 40 + 0.5 * card.theta;
+
+      if (card.rtMs < expectedRt - 50) {
+        tState.solved = false;
+        tState.verdict = `ANTICIPATORY GUESS: RT=${card.rtMs} ms << ${expectedRt} ms AT ${card.theta} deg!`;
+        tState.verdictCol = '#fb923c';
+        drawTachistoScope();
+        return `ANTICIPATORY MOTOR GUESS (${card.id}: theta = ${card.theta} deg, RT = ${card.rtMs} ms << ${expectedRt} ms required) — Subject pressed the telegraph key ${expectedRt - card.rtMs} ms before mental rotation could reach ${card.theta} deg! Step [1] Gerbrands Drum to find a valid isometric trial.`;
+      }
+
+      if (card.mirror || Math.abs(card.rtMs - expectedRt) > 25) {
+        tState.solved = false;
+        tState.verdict = `CHIRAL MIRROR PAIR: RT=${card.rtMs} ms != ${expectedRt} ms (+210 ms PARITY)!`;
+        tState.verdictCol = '#f87171';
+        drawTachistoScope();
+        return `CHIRAL ENANTIOMORPH REJECTION (${card.id}: theta = ${card.theta} deg, RT = ${card.rtMs} ms vs. ${expectedRt} ms isometric) — Notice the +210 ms parity-rejection penalty and mirror-flipped block geometry! Step [1] Gerbrands Drum to find a superposable pair obeying RT_iso = 420 + 3.5 * theta.`;
+      }
+
+      if (Math.abs(gateMs - reqGate) > 1) {
+        tState.solved = false;
+        const why = gateMs > reqGate ? 'MULTI-SACCADE SMEAR (>FOVEAL WINDOW)' : 'UNDER-EXPOSED RETINAL AFTERIMAGE';
+        tState.verdict = `SHUTTER MISMATCH (${gateMs} ms): ${why}!`;
+        tState.verdictCol = '#fbbf24';
+        drawTachistoScope();
+        return `SHUTTER GATE MISMATCH (${card.id} IS VALID ISOMETRIC, BUT tau = ${gateMs} ms != tau_gate) — True 120 deg isometric trial found, but ${gateMs} ms caused ${gateMs > reqGate ? 'mid-flash saccadic smear' : 'sub-threshold mirror exposure'}! Compute tau_gate = 40 + (0.5 × ${card.theta}) ms from Rule 2.`;
+      }
+
+      // Solved! Card C (120 deg, RT = 840 ms) + Shutter Gate 100 ms
+      tState.solved = true;
+      tState.verdict = '★ ISOMETRIC 120° TRIAL CERTIFIED (RT=840 ms · GATE=100 ms)!';
+      tState.verdictCol = '#a5b4fc';
+      const newlyUnlocked = Boolean(game?.recordDiscovery?.('tachisto_332p_chunking_slip'));
+      drawTachistoScope();
+      sound?.playDiscoveryMotif?.() || sound?.playLiftBell?.();
+
+      if (game?.collab) {
+        const who = game.travelerName ? ` (${game.travelerName})` : '';
+        game.collab.triggerWorldEffect('tachisto_332p_indigo', {
+          preset: 'tachisto_indigo',
+          level: 0.92,
+          durSec: 420,
+          mode: 1,
+          floor: '3',
+          room: '332P',
+          label: 'Dodge Mirror Tachistoscope Lock (332P)',
+          toast: `Psychology Pavilion 332P${who} locked a 100 ms foveal flash — twilight indigo & xenon-amber afterimage clarity settles across the halls…`,
+          by: game.travelerName || '',
+        });
+      }
+      return `DODGE TACHISTOSCOPE CERTIFIED (CARD C · theta = 120 deg · RT = 840 ms · tau = 100 ms) — Half-silvered xenon flash locks a crisp single-fixation afterimage, bathing all 8 decks in twilight indigo & warm xenon-amber clarity for 7 minutes AND${newlyUnlocked ? ' newly' : ''} ejecting the 1973 Chase–Simon / Just–Carpenter protocol slip [4]!`;
+    };
+
+    const openPsychSlip = (sound, game) => {
+      tState.gameRef = game || tState.gameRef;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      if (!isPsychSlipUnlocked(game)) {
+        return 'Gerbrands protocol tray is still latched — step [1] Drum to find the true isometric rotation trial (RT_iso = 420 + 3.5 * theta), set [2] Shutter Gate (tau_gate = 40 + 0.5 * theta), and flash [3]!';
+      }
+      if (game?.inspectState?.active) game.closeObjectInspect?.();
+      game?.openLetterModal?.(psychChunkingSlip);
+      return 'Opened 1973/1976 CMU Perceptual Chunking & Mental-Rotation Protocol Slip.';
+    };
+
+    const inspectTachistoIntro = (sound, game) => {
+      tState.gameRef = game || tState.gameRef;
+      sound?.playClockTick?.();
+      return 'DODGE MIRROR TACHISTOSCOPE & CORNEAL TRACKER (ROOM 332P · PSYCHOLOGY) — Step [1] Gerbrands Drum to inspect raw angular disparity theta and reaction time RT against the 1976 Just–Carpenter brass easel, arm [2] Single-Fixation Shutter Gate tau, and flash [3]!';
+    };
 
     interactables.push({
       x,
@@ -14290,13 +14559,72 @@ export class SteampunkPropSystem {
       radius: 2.8,
       inspectObj: g,
       label: 'Flash Tachistoscope & Log Saccade',
-      action: (sound) => {
-        trialIdx = (trialIdx + 1) % trials.length;
-        flashPulse = 1.0;
-        if (sound.playTachistoscopeShutter) sound.playTachistoscopeShutter();
-        else sound.playClockTick();
-        return trials[trialIdx].msg;
+      customInspect: {
+        kicker: 'CHRONOMETRIC ROTATION MINIGAME · PSYCHOLOGY PAVILION 332P',
+        title: 'Dodge Two-Field Mirror Tachistoscope & Just–Carpenter Eye-Tracker',
+        fyOffset: 1.00,
+        pitch: -0.14,
+        dist: 1.44,
+        operateLabel: 'Flash & Certify Trial [Space]',
       },
+      minigame: {
+        id: 'tachisto_332p',
+        fxId: 'tachisto_332p_indigo',
+        getControls: (game) => {
+          tState.gameRef = game || tState.gameRef;
+          const fx = game?.collab?.getWorldEffect('tachisto_332p_indigo');
+          const mySlip = isPsychSlipUnlocked(game);
+          const verifiedNow = (fx?.active && mySlip) || tState.solved;
+          const card = STIM_CARDS[tState.cardIdx];
+          const gateMs = SHUTTER_GATES[tState.gateIdx];
+          const seenCnt = tState.seenCards.filter(Boolean).length;
+
+          // Strict C05: pre-execution meter tracks ONLY drum-slot survey count (max 0.68 before flash, never >= 0.90!)
+          const meterVal = verifiedNow ? 1.0 : (0.20 + seenCnt * 0.12);
+          const btns = [
+            {
+              label: `[1] Drum: ${card.id}`,
+              active: false,
+              onClick: (s, gm) => stepStimulusDrum(s, gm),
+            },
+            {
+              label: `[2] Shutter: ${gateMs} ms`,
+              active: false,
+              onClick: (s, gm) => cycleShutterGate(s, gm),
+            },
+            {
+              label: verifiedNow ? '[3] Trial Certified' : '[3] Flash & Certify',
+              active: !verifiedNow,
+              onClick: (s, gm) => flashAndCertify(s, gm),
+            },
+          ];
+          if (mySlip) {
+            btns.push({
+              label: '[4] Read 1973 Slip',
+              active: true,
+              onClick: (s, gm) => openPsychSlip(s, gm),
+            });
+          }
+          return {
+            kicker: '1976 JUST–CARPENTER MENTAL ROTATION & DODGE SHUTTER BENCH',
+            status: verifiedNow
+              ? `120° ISOMETRIC TRIAL CERTIFIED${fx?.by ? ` (by ${fx.by})` : ''} — RT = 840 ms, Foveal Gate = 100 ms`
+              : `${card.id}: theta=${card.theta} deg, RT=${card.rtMs} ms · Armed Shutter tau=${gateMs} ms (${seenCnt}/4 cards surveyed)`,
+            hint: '1: Step Gerbrands Drum · 2: Set Shutter Gate · 3 / Space: Flash & Certify' + (mySlip ? ' · 4: Read Slip' : ''),
+            meter: {
+              label: 'Foveal Lock',
+              value: meterVal,
+              minTarget: 0.90,
+              maxTarget: 1.0,
+              text: verifiedNow ? '100 ms LOCK' : `${seenCnt}/4 CARDS`,
+              good: verifiedNow,
+            },
+            buttons: btns,
+          };
+        },
+      },
+      action: (sound, game) =>
+        game?.inspectState?.active ? flashAndCertify(sound, game) : inspectTachistoIntro(sound, game),
     });
 
     group.add(g);
