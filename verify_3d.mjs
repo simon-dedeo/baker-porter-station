@@ -1255,6 +1255,84 @@ props.setLiftFloor('porter_west', '1');
     if (!saw434Line) {
       throw new Error('John Miller failed to acknowledge discovered brashear_434_l4_silhouette!');
     }
+
+    // Verify Floor 2 Room 222D MONIAC-IX Hydraulic Flow-Conservation Minigame (C05 & C09)!
+    const f2PropsMon = props.builtFloors.get('2');
+    const moniacItem = f2PropsMon.interactables.find(
+      (it) => it.minigame && it.minigame.id === 'moniac_222d' && it.label === 'Operate Giant Water-Powered Computer'
+    );
+    if (!moniacItem) {
+      throw new Error('Missing moniac_222d Close-Up Inspection minigame in Floor 2 Room 222D!');
+    }
+    const monDisc = new Set();
+    let monOpenedSlip = null;
+    const monGame = {
+      collab,
+      travelerName: 'Verifier',
+      inspectState: { active: false },
+      recordDiscovery: (id) => {
+        const fresh = !monDisc.has(id);
+        monDisc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => monDisc.has(id),
+      openLetterModal: (lt) => { monOpenedSlip = lt; },
+    };
+    // Initial E press outside Close-Up Inspection gives welcome prompt without firing latch failure
+    const monIntro = moniacItem.action(sound, monGame);
+    if (!monIntro.includes('MONIAC-IX FLUIDIC INTEGRATOR') || monIntro.includes('UNPROBED MANIFOLD')) {
+      throw new Error(`Unexpected initial E intro on MONIAC-IX: ${monIntro}`);
+    }
+    monGame.inspectState.active = true;
+    // Blind latch before probing CH-B & CH-C must be rejected
+    const unprobedRes = moniacItem.minigame.getControls(monGame).buttons[3].onClick(sound, monGame);
+    if (!unprobedRes.includes('UNPROBED MANIFOLD LINES')) {
+      throw new Error(`Expected unprobed manifold interlock on MONIAC-IX, got: ${unprobedRes}`);
+    }
+    // Probe CH-B (+5.5 L/min) & CH-C (-4.0 L/min) and ensure raw L/min readouts contain zero spoilers
+    const p1 = moniacItem.minigame.getControls(monGame).buttons[0].onClick(sound, monGame);
+    const p2 = moniacItem.minigame.getControls(monGame).buttons[0].onClick(sound, monGame);
+    if (!p1.includes('+5.5 L/min') || !p2.includes('-4.0 L/min') || /OPEN|BLOCKED|CORRECT|SOLVED/i.test(p1 + p2)) {
+      throw new Error(`MONIAC-IX Venturi Probe failed raw C05 readout check: ${p1} / ${p2}`);
+    }
+    // Test Trap Pair (G = 5.0 L/min, T = 1.5 L/min -> H_eq = 5.0 dm, but T < 3.0 L/min causes Savings cavitation!)
+    while (!moniacItem.minigame.getControls(monGame).buttons[1].label.includes('5.0')) {
+      moniacItem.minigame.getControls(monGame).buttons[1].onClick(sound, monGame);
+    }
+    while (!moniacItem.minigame.getControls(monGame).buttons[2].label.includes('1.5')) {
+      moniacItem.minigame.getControls(monGame).buttons[2].onClick(sound, monGame);
+    }
+    const trapRes = moniacItem.minigame.getControls(monGame).buttons[3].onClick(sound, monGame);
+    if (!trapRes.includes('MODIGLIANI SAVINGS CAVITATION') || monDisc.has('moniac_222d_gsia_memo')) {
+      throw new Error(`Expected Modigliani Savings cavitation trap at (5.0, 1.5), got: ${trapRes}`);
+    }
+    // Set unique dual-constraint solution (G = 6.5 L/min, T = 3.0 L/min) and verify zero pre-execution meter peaking (< 0.90)
+    while (!moniacItem.minigame.getControls(monGame).buttons[1].label.includes('6.5')) {
+      moniacItem.minigame.getControls(monGame).buttons[1].onClick(sound, monGame);
+    }
+    while (!moniacItem.minigame.getControls(monGame).buttons[2].label.includes('3.0')) {
+      moniacItem.minigame.getControls(monGame).buttons[2].onClick(sound, monGame);
+    }
+    const preSolveCtrls = moniacItem.minigame.getControls(monGame);
+    if (preSolveCtrls.meter.value >= 0.90 || preSolveCtrls.meter.good) {
+      throw new Error(`MONIAC-IX leaked solution via pre-execution meter (${preSolveCtrls.meter.value})!`);
+    }
+    const solveRes = preSolveCtrls.buttons[3].onClick(sound, monGame);
+    const fxAqua = collab.getWorldEffect('moniac_222d_aquamarine');
+    if (!solveRes.includes('EQUILIBRIUM LOCKED') || !fxAqua?.active || !monDisc.has('moniac_222d_gsia_memo')) {
+      throw new Error(`MONIAC-IX failed to trigger moniac_222d_aquamarine or unlock moniac_222d_gsia_memo: ${solveRes}`);
+    }
+    // Clear shared collab effects to verify personal 1955 GSIA drum memo remains accessible (strict C09)
+    collab.effects?.clear?.();
+    const afterExpiryBtns = moniacItem.minigame.getControls(monGame).buttons;
+    const slipBtn = afterExpiryBtns.find((b) => b.label.includes('1955 GSIA Slip'));
+    if (!slipBtn) {
+      throw new Error('Personal 1955 GSIA Slip button [5] disappeared when shared collab timer expired!');
+    }
+    slipBtn.onClick(sound, monGame);
+    if (!monOpenedSlip || monOpenedSlip.id !== 'moniac_222d_gsia_stabilization_memo') {
+      throw new Error(`Expected moniac_222d_gsia_stabilization_memo modal, got ${monOpenedSlip?.id}`);
+    }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [

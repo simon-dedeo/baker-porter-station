@@ -11150,32 +11150,314 @@ export class AntiquitySystem {
     g.add(stylusCarriage);
 
     // -----------------------------------------------------------------------
-    // 8. Coupled Hydraulic Differential Animation & Interactive Regimes
+    // 8. 5.0 dm Brass Equilibrium Datum Ring, Venturi Flowmeter Slate &
+    //    1955 GSIA Modigliani–Simon Hydraulic Flow-Conservation Minigame
     // -----------------------------------------------------------------------
-    const regimes = [
-      {
-        offsets: [0.00, 0.00, 0.00, 0.00, 0.00, 0.00],
-        msg: 'MONIAC-IX Hydraulic Computer (Baseline Flow): Six borosilicate standpipes integrate coupled differential equations in dyed water—continuing Bill Phillips’s 1949 hydraulic macro-computer and GSIA’s quantitative economics lab.',
-      },
-      {
-        offsets: [-0.22, +0.28, -0.18, +0.34, +0.16, +0.24],
-        msg: 'Sluice Gate #2 Opened (Fiscal Expansion Surge!): Water cascades out of the Treasury & Savings columns into Consumption and Investment; the brass float-pulleys rock upward and the ink stylus climbs on the recording drum.',
-      },
-      {
-        offsets: [+0.24, -0.20, +0.26, -0.22, -0.18, -0.14],
-        msg: 'Counter-Siphon Engaged (Modigliani Life-Cycle Buffering): Fluid redirects into the tall amber Savings accumulator, damping oscillations across the weir boxes just as Franco Modigliani and Herb Simon modeled bounded stabilization.',
-      },
-      {
-        offsets: [+0.10, +0.14, +0.08, +0.16, -0.24, +0.30],
-        msg: 'Full Station Ballast Coupling: Centrifugal pump RPM doubles—all six columns lock into a coupled limit-cycle harmonic, balancing orbital water reserves between Porter Mechanical Room 290 and Suite 222!',
-      },
+    const EQ_RING_Y = TUBE_BASE_Y + 0.50 * TUBE_H; // 2.02m = exact 5.0 dm mark on Column #6
+    const eqRingMat = new THREE.MeshStandardMaterial({
+      color: '#f4c85a',
+      emissive: '#6e4e0c',
+      emissiveIntensity: 0.42,
+      roughness: 0.26,
+      metalness: 0.82,
+    });
+    const eqDatumRing = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.011, 8, 24), eqRingMat);
+    eqDatumRing.rotation.x = Math.PI * 0.5;
+    eqDatumRing.position.set(colSpecs[5].x, EQ_RING_Y, -0.02);
+    g.add(eqDatumRing);
+
+    const eqFlagTab = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.044, 0.010), this.mats.brass);
+    eqFlagTab.position.set(colSpecs[5].x + 0.145, EQ_RING_Y, 0.025);
+    g.add(eqFlagTab);
+
+    const eqFlagCanvas = makeCanvas(160, 64);
+    const eqFlagCtx = eqFlagCanvas.getContext('2d');
+    if (eqFlagCtx) {
+      eqFlagCtx.fillStyle = '#241a0d';
+      eqFlagCtx.fillRect(0, 0, 160, 64);
+      eqFlagCtx.strokeStyle = '#f4c85a';
+      eqFlagCtx.lineWidth = 4;
+      eqFlagCtx.strokeRect(3, 3, 154, 58);
+      eqFlagCtx.fillStyle = '#ffe596';
+      eqFlagCtx.font = 'bold 24px "Courier New", monospace';
+      eqFlagCtx.fillText('5.0 dm', 26, 40, 118);
+    }
+    const eqFlagTex = new THREE.CanvasTexture(eqFlagCanvas);
+    eqFlagTex.colorSpace = THREE.SRGBColorSpace;
+    const eqFlagFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.102, 0.038),
+      new THREE.MeshBasicMaterial({
+        map: eqFlagTex,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    eqFlagFace.position.set(colSpecs[5].x + 0.145, EQ_RING_Y, 0.032);
+    g.add(eqFlagFace);
+
+    const moniacLight = new THREE.PointLight('#5eead4', 0.30, 8.5);
+    moniacLight.position.set(0, 2.35, 0.55);
+    g.add(moniacLight);
+
+    // Engraved 1955 GSIA Modigliani–Simon Hydraulic Rule Plate on front-right sump rail
+    const ruleCanvas = makeCanvas(480, 256);
+    const ruleCtx = ruleCanvas.getContext('2d');
+    if (ruleCtx) {
+      ruleCtx.fillStyle = '#1e160d';
+      ruleCtx.fillRect(0, 0, 480, 256);
+      ruleCtx.strokeStyle = '#d4a64a';
+      ruleCtx.lineWidth = 4;
+      ruleCtx.strokeRect(5, 5, 470, 246);
+      ruleCtx.fillStyle = '#f8df95';
+      ruleCtx.font = 'bold 15px "Courier New", monospace';
+      ruleCtx.fillText('1955 GSIA HYDRAULIC STABILIZATION RULES', 18, 30, 444);
+      ruleCtx.strokeStyle = 'rgba(212, 166, 74, 0.35)';
+      ruleCtx.beginPath();
+      ruleCtx.moveTo(18, 42);
+      ruleCtx.lineTo(462, 42);
+      ruleCtx.stroke();
+      ruleCtx.fillStyle = '#fef3c7';
+      ruleCtx.font = 'bold 13.5px "Courier New", monospace';
+      ruleCtx.fillText('1. STEADY-STATE HEAD (1.0 dm per 1.0 L/min):', 18, 68, 444);
+      ruleCtx.fillStyle = '#7dd3fc';
+      ruleCtx.font = 'bold 15px "Courier New", monospace';
+      ruleCtx.fillText('   H_eq = (G + I_pump) - (T + M_weir)', 18, 94, 444);
+      ruleCtx.fillStyle = '#fef3c7';
+      ruleCtx.font = 'bold 13.5px "Courier New", monospace';
+      ruleCtx.fillText('2. DUAL EQUILIBRIUM CONDITIONS:', 18, 128, 444);
+      ruleCtx.fillStyle = '#fde68a';
+      ruleCtx.font = '13px "Courier New", monospace';
+      ruleCtx.fillText('   * Col #6 Head must rest on 5.0 dm ring', 18, 154, 444);
+      ruleCtx.fillText('     (H_eq = 5.0 dm steady net level)', 18, 175, 444);
+      ruleCtx.fillText('   * Col #3 Savings Buffer needs T >= 3.0', 18, 200, 444);
+      ruleCtx.fillText('     L/min (or Savings starves & cavitates)', 18, 221, 444);
+    }
+    const ruleTex = new THREE.CanvasTexture(ruleCanvas);
+    ruleTex.colorSpace = THREE.SRGBColorSpace;
+
+    const ruleMount = new THREE.Group();
+    ruleMount.position.set(0.48, 0.68, 0.54);
+    ruleMount.rotation.x = -0.24;
+    const rulePost = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.24, 10), this.mats.brass);
+    rulePost.position.set(0, -0.17, -0.04);
+    rulePost.rotation.x = 0.24;
+    ruleMount.add(rulePost);
+    const ruleBacking = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.30, 0.024), this.mats.brass);
+    ruleMount.add(ruleBacking);
+    const ruleFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.52, 0.265),
+      new THREE.MeshStandardMaterial({
+        map: ruleTex,
+        roughness: 0.42,
+        metalness: 0.18,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    ruleFace.position.z = 0.016;
+    ruleMount.add(ruleFace);
+    g.add(ruleMount);
+
+    // Interactive Flow-Conservation Minigame State
+    const G_STEPS = [2.5, 5.0, 6.5, 9.0];
+    const T_STEPS = [1.5, 3.0, 5.0];
+    const I_PUMP_FIXED = 5.5;
+    const M_WEIR_FIXED = 4.0;
+    const PROBE_LINES = [
+      { id: 'CH-A', short: 'CH-A · TREASURY LINE', desc: 'controlled inflow G' },
+      { id: 'CH-B', short: 'CH-B · INVESTMENT PUMP', desc: 'uncontrolled pump inflow I_pump' },
+      { id: 'CH-C', short: 'CH-C · IMPORT WEIR', desc: 'uncontrolled spillway drain M_weir' },
     ];
 
-    let regimeIdx = 0;
+    const mState = {
+      gameRef: null,
+      probeIdx: 0,
+      gIdx: 3, // starts at 9.0 L/min (expansionary overflow!)
+      tIdx: 0, // starts at 1.5 L/min (under-siphoned savings!)
+      probedPump: false,
+      probedWeir: false,
+      solved: false,
+      latchedHead: null,
+      cavitation: false,
+      statusLine: 'PROBE CH-B & CH-C [1], SET G [2] & T [3], LATCH [4]',
+      statusCol: '#fde68a',
+    };
+
+    const isGsiaMemoUnlocked = (game) => Boolean(game?.hasDiscovery?.('moniac_222d_gsia_memo'));
+
+    // Backlit Venturi Differential Flowmeter Slate on front-left sump rail
+    const vCanvas = makeCanvas(512, 288);
+    const vTex = new THREE.CanvasTexture(vCanvas);
+    vTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawVenturiSlate = () => {
+      const vCtx = vCanvas.getContext('2d');
+      if (!vCtx) return;
+      // Strict C09: physical 3D slate reflects THIS traveler's personal discovery/solve state only!
+      const verified = isGsiaMemoUnlocked(mState.gameRef) || mState.solved;
+      const gVal = G_STEPS[mState.gIdx];
+      const tVal = T_STEPS[mState.tIdx];
+      const pLine = PROBE_LINES[mState.probeIdx];
+
+      vCtx.fillStyle = '#07171a';
+      vCtx.fillRect(0, 0, 512, 288);
+      vCtx.strokeStyle = verified ? '#5eead4' : '#d4a64a';
+      vCtx.lineWidth = 4;
+      vCtx.strokeRect(4, 4, 504, 280);
+
+      vCtx.fillStyle = '#a7f3d0';
+      vCtx.font = 'bold 15.5px "Courier New", monospace';
+      vCtx.fillText('VENTURI MANIFOLD FLOWMETER · MONIAC-IX', 18, 30, 476);
+
+      vCtx.strokeStyle = 'rgba(94, 234, 212, 0.28)';
+      vCtx.beginPath();
+      vCtx.moveTo(18, 42);
+      vCtx.lineTo(494, 42);
+      vCtx.stroke();
+
+      // Raw physical L/min readings ONLY (never pre-summed before latch, zero right/wrong labels!)
+      vCtx.font = 'bold 13.5px "Courier New", monospace';
+      vCtx.fillStyle = '#7dd3fc';
+      vCtx.fillText(`PROBE [1] ACTIVE : ${pLine.short}`, 18, 68, 476);
+
+      vCtx.fillStyle = mState.probedPump ? '#86efac' : '#94a3b8';
+      vCtx.fillText(
+        `I_pump (CH-B)    : ${mState.probedPump ? `+${I_PUMP_FIXED.toFixed(1)} L/min (CENTRIFUGAL INFLOW)` : '—.- L/min (SELECT CH-B VIA [1])'}`,
+        18,
+        96,
+        476
+      );
+
+      vCtx.fillStyle = mState.probedWeir ? '#93c5fd' : '#94a3b8';
+      vCtx.fillText(
+        `M_weir (CH-C)    : ${mState.probedWeir ? `-${M_WEIR_FIXED.toFixed(1)} L/min (SPILLWAY DRAIN)` : '—.- L/min (SELECT CH-C VIA [1])'}`,
+        18,
+        124,
+        476
+      );
+
+      vCtx.fillStyle = '#fde68a';
+      vCtx.fillText(`GATE G [2]       : +${gVal.toFixed(1)} L/min ARMED`, 18, 152, 476);
+      vCtx.fillStyle = '#fcd34d';
+      vCtx.fillText(`SIPHON T [3]     : -${tVal.toFixed(1)} L/min ARMED`, 18, 178, 476);
+
+      vCtx.strokeStyle = 'rgba(94, 234, 212, 0.28)';
+      vCtx.beginPath();
+      vCtx.moveTo(18, 194);
+      vCtx.lineTo(494, 194);
+      vCtx.stroke();
+
+      vCtx.fillStyle = verified ? '#5eead4' : mState.statusCol;
+      vCtx.font = 'bold 12.5px "Courier New", monospace';
+      vCtx.fillText(
+        verified ? '★ 5.0 dm EQUILIBRIUM LOCKED · SAVINGS BUFFER STABLE (T=3.0)' : mState.statusLine,
+        18,
+        220,
+        476
+      );
+
+      vCtx.fillStyle = '#94a3b8';
+      vCtx.font = 'italic 13px Georgia, serif';
+      if (verified) {
+        vCtx.fillText('1955 Simon–Modigliani drum memo unlocked — press [5] to read.', 18, 254, 476);
+      } else if (mState.latchedHead !== null) {
+        vCtx.fillText(
+          `Last latched Col #6 head: ${mState.latchedHead.toFixed(1)} dm (target ring: 5.0 dm).`,
+          18,
+          254,
+          476
+        );
+      } else {
+        vCtx.fillText('Measure CH-B & CH-C via [1], then apply GSIA rules on right plate.', 18, 254, 476);
+      }
+      vTex.needsUpdate = true;
+    };
+    drawVenturiSlate();
+
+    const ventMount = new THREE.Group();
+    ventMount.position.set(-0.48, 0.68, 0.54);
+    ventMount.rotation.x = -0.24;
+    const ventPost = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.24, 10), this.mats.brass);
+    ventPost.position.set(0, -0.17, -0.04);
+    ventPost.rotation.x = 0.24;
+    ventMount.add(ventPost);
+    const ventBacking = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.31, 0.028), this.mats.darkIron);
+    ventMount.add(ventBacking);
+    const ventFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.54, 0.275),
+      new THREE.MeshStandardMaterial({
+        map: vTex,
+        emissive: '#ffffff',
+        emissiveMap: vTex,
+        emissiveIntensity: 0.54,
+        roughness: 0.32,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    ventFace.position.z = 0.018;
+    ventMount.add(ventFace);
+    g.add(ventMount);
+
+    const applyValvePreviewOffsets = () => {
+      const gVal = G_STEPS[mState.gIdx];
+      const tVal = T_STEPS[mState.tIdx];
+      // Columns 1..5 preview valve openings organically; Column 6 commits its latched head on [4]
+      waterColumns[0].targetOffset = ((gVal - 5.5) / 10) * 0.42; // Treasury
+      waterColumns[1].targetOffset = ((gVal - 4.5) / 10) * 0.34; // Consumption
+      waterColumns[2].targetOffset = mState.cavitation ? -0.56 : ((tVal - 3.0) / 5) * 0.36; // Savings
+      waterColumns[3].targetOffset = +0.07; // Investment (+5.5 L/min steady)
+      waterColumns[4].targetOffset = -0.05; // Import Weir (-4.0 L/min steady)
+      if (mState.solved || isGsiaMemoUnlocked(mState.gameRef)) {
+        waterColumns[5].targetOffset = 0.50 - colSpecs[5].base; // exact 0.50 = 5.0 dm brass ring!
+      } else if (mState.latchedHead !== null) {
+        const clampedFrac = Math.max(0.14, Math.min(0.92, mState.latchedHead / 10.0));
+        waterColumns[5].targetOffset = clampedFrac - colSpecs[5].base;
+      } else {
+        waterColumns[5].targetOffset = +0.18; // uncalibrated initial surge (+7.8 dm drift)
+      }
+    };
+    applyValvePreviewOffsets();
+
+    const gsiaDrumMemo = {
+      id: 'moniac_222d_gsia_stabilization_memo',
+      from: 'Herbert A. Simon & Franco Modigliani · Graduate School of Industrial Administration',
+      to: 'Station Hydraulic & Ballast Watch (Room 222D -> Porter Mechanical 290 Spine)',
+      date: '1955 Calibration Note · Re-Certified Orbit 41,208 (5.0 dm Equilibrium Lock)',
+      subject: 'MEMO GSIA-55/222D — Closed-Loop Fluidic Stabilization & Second-Floor Ballast Damping',
+      salutation: 'Chart-Drum Calibration Slip Unlatched Behind Recording Cylinder:',
+      body: [
+        '1. CERTAINTY EQUIVALENCE IN DYED WATER: When Phillips built the first MONIAC at LSE, he meant water to stand in for sterling. Here on Deck 2 we run the isomorphism backwards: locking Treasury Gate G = 6.5 L/min against Savings Siphon T = 3.0 L/min (with I_pump = +5.5 and M_weir = -4.0 L/min) pins Column #6 at H_eq = 5.0 dm while keeping the amber Life-Cycle Savings column above cavitation.',
+        '2. ARCHITECTURAL COUPLING TO SUITE 219: Notice where the copper return header exits the ceiling flange at y = 4.14 m. Chief Engineer Scaife-VII cross-tied MONIAC-IX into the Floor 2 closed-loop water jacket feeding the Suite 219 / 319 induction rings—using Modigliani’s savings accumulator as a passive surge tank whenever all four departmental relays pull into phase.',
+        '3. MARGINAL HANDWRITING (H.A.S.): “A physical analog integrator never suffers rounding drift; if the station ever sheds its north counterweight, keep Column #3 at or above 3.0 L/min so the second-floor return line does not hammer.”',
+      ],
+      signoff: '— H. A. SIMON & F. MODIGLIANI · FLUIDIC COMPUTING LAB 222D —',
+      postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] at MONIAC-IX.',
+      sourceTitle: 'Unlatched from the mechanical chart-recorder drum after balancing MONIAC-IX at 5.0 dm (Floor 2 · Room 222D).',
+    };
+
     let surgeTimer = 0;
-    let wheelSpinVel = 0;
+    let wheelSpinLeft = 0;
+    let wheelSpinRight = 0;
+    let prevAquaVis = false;
 
     animators.push((t, dt = 0.016) => {
+      const fx = mState.gameRef?.collab?.getWorldEffect('moniac_222d_aquamarine');
+      const fxStr = fx?.active ? fx.strength : 0;
+      const isAqua = fxStr > 0.02;
+      if (isAqua !== prevAquaVis) {
+        prevAquaVis = isAqua;
+        if (!isAqua && mState.solved) {
+          mState.solved = false;
+        }
+        applyValvePreviewOffsets();
+        drawVenturiSlate();
+      }
+      moniacLight.intensity = 0.30 + fxStr * 1.45;
+
       if (surgeTimer > 0) surgeTimer = Math.max(0, surgeTimer - dt);
       const boost = 1.0 + (surgeTimer / 3.5) * 1.85;
 
@@ -11183,12 +11465,17 @@ export class AntiquitySystem {
       impellerPivot.rotation.z -= dt * 7.5 * boost;
       chartDrum.rotation.y += dt * 0.42 * boost;
 
-      // Spin handwheels smoothly after operation
-      if (wheelSpinVel > 0.01) {
-        for (let v = 0; v < handwheels.length; v++) {
-          handwheels[v].rotation.z += (v % 2 === 0 ? 1 : -1) * wheelSpinVel * dt;
+      // Spin left (Treasury Gate G) & right (Savings Siphon T) handwheels independently
+      if (Math.abs(wheelSpinLeft) > 0.01) {
+        handwheels[0].rotation.z += wheelSpinLeft * dt;
+        handwheels[1].rotation.z -= wheelSpinLeft * dt;
+        wheelSpinLeft *= Math.pow(0.18, dt);
+      }
+      if (Math.abs(wheelSpinRight) > 0.01) {
+        for (let v = 2; v < handwheels.length; v++) {
+          handwheels[v].rotation.z += (v % 2 === 0 ? 1 : -1) * wheelSpinRight * dt;
         }
-        wheelSpinVel *= Math.pow(0.22, dt);
+        wheelSpinRight *= Math.pow(0.18, dt);
       }
 
       // Oscillate pressure gauge needles on overhead copper header tank
@@ -11196,14 +11483,19 @@ export class AntiquitySystem {
         gaugeNeedles[k].rotation.z = -0.35 + 0.25 * (surgeTimer / 3.5) + Math.sin(t * (2.4 + k * 0.7) + k) * 0.14;
       }
 
+      const lockedSteady = mState.solved || isGsiaMemoUnlocked(mState.gameRef);
+
       // Update each of the 6 coupled water columns, floats, rocker arms & rising bubbles!
       for (let i = 0; i < waterColumns.length; i++) {
         const wc = waterColumns[i];
         const cs = wc.spec;
+        // When Column #6 is locked on the 5.0 dm equilibrium ring, damp wave ripple so the float rests dead on the ring!
+        const waveScale = lockedSteady && i === 5 ? 0.08 : 1.0;
         const wave =
-          0.075 * Math.sin(t * cs.freq * boost + cs.phase) +
-          0.032 * Math.cos(t * (cs.freq * 1.7) + i) +
-          (surgeTimer > 0 ? 0.08 * Math.sin(t * 5.2 - i * 0.7) * (surgeTimer / 3.5) : 0);
+          waveScale *
+          (0.055 * Math.sin(t * cs.freq * boost + cs.phase) +
+            0.022 * Math.cos(t * (cs.freq * 1.7) + i) +
+            (surgeTimer > 0 ? 0.06 * Math.sin(t * 5.2 - i * 0.7) * (surgeTimer / 3.5) : 0));
         const targetFrac = Math.max(0.14, Math.min(0.93, cs.base + wc.targetOffset + wave));
         const targetH = targetFrac * TUBE_H;
         wc.currentH += (targetH - wc.currentH) * Math.min(1, dt * 3.8);
@@ -11233,6 +11525,155 @@ export class AntiquitySystem {
       sumpSurface.position.y = 0.38 + Math.sin(t * 2.6) * 0.006;
     });
 
+    const cycleVenturiProbe = (sound, game) => {
+      mState.gameRef = game || mState.gameRef;
+      mState.probeIdx = (mState.probeIdx + 1) % PROBE_LINES.length;
+      if (mState.probeIdx === 1) mState.probedPump = true;
+      if (mState.probeIdx === 2) mState.probedWeir = true;
+
+      const gVal = G_STEPS[mState.gIdx];
+      let rawFlow = '';
+      if (mState.probeIdx === 0) {
+        rawFlow = `+${gVal.toFixed(1)} L/min (controlled Treasury Gate inflow G)`;
+        mState.statusLine = `CH-A MEASURED: G = +${gVal.toFixed(1)} L/min`;
+      } else if (mState.probeIdx === 1) {
+        rawFlow = `+${I_PUMP_FIXED.toFixed(1)} L/min (steady Investment Pump inflow I_pump)`;
+        mState.statusLine = `CH-B MEASURED: I_pump = +${I_PUMP_FIXED.toFixed(1)} L/min`;
+      } else {
+        rawFlow = `-${M_WEIR_FIXED.toFixed(1)} L/min (steady Import Weir drain M_weir)`;
+        mState.statusLine = `CH-C MEASURED: M_weir = -${M_WEIR_FIXED.toFixed(1)} L/min`;
+      }
+      mState.statusCol = '#7dd3fc';
+      drawVenturiSlate();
+      sound?.playClockTick?.();
+      return `VENTURI PROBE [1] (${PROBE_LINES[mState.probeIdx].short}): Differential manometer reads ${rawFlow}.`;
+    };
+
+    const cycleTreasuryGate = (sound, game) => {
+      mState.gameRef = game || mState.gameRef;
+      mState.gIdx = (mState.gIdx + 1) % G_STEPS.length;
+      mState.solved = false;
+      mState.cavitation = false;
+      mState.latchedHead = null;
+      wheelSpinLeft = 8.5;
+      const gVal = G_STEPS[mState.gIdx];
+      mState.statusLine = `TREASURY GATE ARMED: G = +${gVal.toFixed(1)} L/min (PRESS [4] TO LATCH)`;
+      mState.statusCol = '#fde68a';
+      applyValvePreviewOffsets();
+      drawVenturiSlate();
+      sound?.playClockTick?.();
+      return `TREASURY SLUICE GATE [2]: Armed at G = +${gVal.toFixed(1)} L/min inflow. Press [4] Release Sluice Latch to test coupled column equilibrium.`;
+    };
+
+    const cycleSavingsSiphon = (sound, game) => {
+      mState.gameRef = game || mState.gameRef;
+      mState.tIdx = (mState.tIdx + 1) % T_STEPS.length;
+      mState.solved = false;
+      mState.cavitation = false;
+      mState.latchedHead = null;
+      wheelSpinRight = 8.5;
+      const tVal = T_STEPS[mState.tIdx];
+      mState.statusLine = `SAVINGS SIPHON ARMED: T = -${tVal.toFixed(1)} L/min (PRESS [4] TO LATCH)`;
+      mState.statusCol = '#fcd34d';
+      applyValvePreviewOffsets();
+      drawVenturiSlate();
+      sound?.playClockTick?.();
+      return `SAVINGS COUNTER-SIPHON [3]: Armed at T = -${tVal.toFixed(1)} L/min draw into Column #3 accumulator. Press [4] Release Sluice Latch to test equilibrium.`;
+    };
+
+    const releaseSluiceLatch = (sound, game) => {
+      mState.gameRef = game || mState.gameRef;
+      if (!mState.probedPump || !mState.probedWeir) {
+        const missing = !mState.probedPump && !mState.probedWeir
+          ? 'CH-B (Investment Pump) and CH-C (Import Weir)'
+          : (!mState.probedPump ? 'CH-B (Investment Pump)' : 'CH-C (Import Weir)');
+        mState.statusLine = 'INTERLOCK: MEASURE BOTH CH-B & CH-C VIA [1] FIRST!';
+        mState.statusCol = '#fb923c';
+        drawVenturiSlate();
+        sound?.playLeverClunk?.();
+        return `UNPROBED MANIFOLD LINES — Cycle [1] Venturi Probe to measure ${missing} before releasing the master sluice latch!`;
+      }
+
+      const gVal = G_STEPS[mState.gIdx];
+      const tVal = T_STEPS[mState.tIdx];
+      const hEq = (gVal + I_PUMP_FIXED) - (tVal + M_WEIR_FIXED);
+      mState.latchedHead = hEq;
+      surgeTimer = 3.5;
+      wheelSpinLeft = 6.5;
+      wheelSpinRight = 6.5;
+
+      if (sound && typeof sound.playHydraulicSurge === 'function') {
+        sound.playHydraulicSurge();
+      } else {
+        sound?.playLeverClunk?.();
+      }
+
+      if (Math.abs(hEq - 5.0) > 0.05) {
+        mState.solved = false;
+        mState.cavitation = false;
+        const dirWord = hEq > 5.0 ? 'OVERFLOW ABOVE 5.0 dm RING' : 'RECESSION DROP BELOW 5.0 dm RING';
+        mState.statusLine = `COL #6 SETTLED AT ${hEq.toFixed(1)} dm (${dirWord})!`;
+        mState.statusCol = '#fbbf24';
+        applyValvePreviewOffsets();
+        drawVenturiSlate();
+        return `EQUILIBRIUM OFFSET (H_eq = ${hEq.toFixed(1)} dm != 5.0 dm ring) — With G = +${gVal.toFixed(1)}, I_pump = +${I_PUMP_FIXED.toFixed(1)}, T = -${tVal.toFixed(1)}, M_weir = -${M_WEIR_FIXED.toFixed(1)} L/min, Column #6 settled at ${hEq.toFixed(1)} dm! Adjust [2] G and [3] T using Rule 1.`;
+      }
+
+      // H_eq === 5.0 dm! Check Constraint 2: Modigliani Savings Buffer (T >= 3.0 L/min)
+      if (tVal < 3.0 - 0.05) {
+        mState.solved = false;
+        mState.cavitation = true;
+        mState.statusLine = `CAVITATION IN COL #3: H_eq=5.0 dm BUT T=${tVal.toFixed(1)} < 3.0 L/min!`;
+        mState.statusCol = '#f87171';
+        applyValvePreviewOffsets();
+        drawVenturiSlate();
+        return `MODIGLIANI SAVINGS CAVITATION (H_eq = 5.0 dm, T = ${tVal.toFixed(1)} < 3.0 L/min) — Column #6 touched the 5.0 dm brass ring, but under-siphoning starved amber Column #3 (Savings)! Satisfy BOTH H_eq = 5.0 dm AND T >= 3.0 L/min.`;
+      }
+
+      // Unique dual-constraint solution: G = 6.5 L/min, T = 3.0 L/min -> H_eq = 5.0 dm & T >= 3.0!
+      mState.solved = true;
+      mState.cavitation = false;
+      mState.statusLine = '★ 5.0 dm EQUILIBRIUM LOCKED · SAVINGS BUFFER STABLE!';
+      mState.statusCol = '#5eead4';
+      const newlyUnlocked = Boolean(game?.recordDiscovery?.('moniac_222d_gsia_memo'));
+      applyValvePreviewOffsets();
+      drawVenturiSlate();
+      sound?.playDiscoveryMotif?.() || sound?.playLiftBell?.();
+
+      if (game?.collab) {
+        const who = game.travelerName ? ` (${game.travelerName})` : '';
+        game.collab.triggerWorldEffect('moniac_222d_aquamarine', {
+          preset: 'fluidic_aquamarine',
+          level: 0.92,
+          durSec: 420,
+          mode: 1,
+          floor: '2',
+          room: '222D',
+          label: 'MONIAC-IX 5.0 dm Ballast Lock (222D)',
+          toast: `Fluidic Lab 222D${who} balanced MONIAC-IX on the 5.0 dm ring — cool aquamarine refraction shimmers across the halls…`,
+          by: game.travelerName || '',
+        });
+      }
+      return `MONIAC-IX EQUILIBRIUM LOCKED (G = 6.5, I_pump = 5.5, T = 3.0, M_weir = 4.0 L/min -> H_eq = 5.0 dm) — Column #6 settles dead on the 5.0 dm brass ring with amber Savings buffered, bathing the station in cool fluidic aquamarine light for 7 minutes AND${newlyUnlocked ? ' newly' : ''} unlatching the 1955 GSIA drum slip [5]!`;
+    };
+
+    const openGsiaMemo = (sound, game) => {
+      mState.gameRef = game || mState.gameRef;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      if (!isGsiaMemoUnlocked(game)) {
+        return 'Chart-recorder calibration clip is still latched — probe CH-B & CH-C [1], balance [2] G and [3] T for H_eq = 5.0 dm with T >= 3.0 L/min, and release [4]!';
+      }
+      if (game?.inspectState?.active) game.closeObjectInspect?.();
+      game?.openLetterModal?.(gsiaDrumMemo);
+      return 'Opened 1955 Simon & Modigliani GSIA Hydraulic Stabilization Memo.';
+    };
+
+    const inspectMoniacIntro = (sound, game) => {
+      mState.gameRef = game || mState.gameRef;
+      sound?.playClockTick?.();
+      return 'MONIAC-IX FLUIDIC INTEGRATOR (ROOM 222D · 1955 GSIA) — Measure uncontrolled lines CH-B & CH-C via [1] Venturi Probe, then set [2] Treasury Gate G and [3] Savings Siphon T to satisfy both 1955 GSIA rules on the right brass plate before latching [4]!';
+    };
+
     const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
     interactables.push({
       x: x + sinY * 0.45,
@@ -11242,28 +11683,79 @@ export class AntiquitySystem {
       inspectObj: g,
       label: 'Operate Giant Water-Powered Computer',
       customInspect: {
-        fyOffset: 1.84,
+        fyOffset: 1.62,
         pitch: -0.04,
-        dist: 2.34,
-        kicker: 'FLUIDIC COMPUTING LAB · ROOM 222D (SOCIAL & DECISION SCIENCES)',
-        title: 'MONIAC-IX Giant Water-Powered Computer',
-        operateLabel: 'Open Sluice Valves [Space]',
+        dist: 2.46,
+        kicker: 'FLUIDIC FLOW-CONSERVATION MINIGAME · ROOM 222D (SDS / GSIA)',
+        title: 'MONIAC-IX Giant Water-Powered Economic Integrator',
+        operateLabel: 'Release Sluice Latch [Space]',
       },
-      action: (sound) => {
-        regimeIdx = (regimeIdx + 1) % regimes.length;
-        const reg = regimes[regimeIdx];
-        for (let i = 0; i < waterColumns.length; i++) {
-          waterColumns[i].targetOffset = reg.offsets[i];
-        }
-        surgeTimer = 3.5;
-        wheelSpinVel = 9.5;
-        if (sound && typeof sound.playHydraulicSurge === 'function') {
-          sound.playHydraulicSurge();
-        } else if (sound) {
-          sound.playLeverClunk();
-        }
-        return reg.msg;
+      minigame: {
+        id: 'moniac_222d',
+        fxId: 'moniac_222d_aquamarine',
+        getControls: (game) => {
+          mState.gameRef = game || mState.gameRef;
+          const fx = game?.collab?.getWorldEffect('moniac_222d_aquamarine');
+          const myMemo = isGsiaMemoUnlocked(game);
+          const verifiedNow = (fx?.active && myMemo) || mState.solved;
+          const gVal = G_STEPS[mState.gIdx];
+          const tVal = T_STEPS[mState.tIdx];
+          const pLine = PROBE_LINES[mState.probeIdx];
+          const probedCnt = (mState.probedPump ? 1 : 0) + (mState.probedWeir ? 1 : 0);
+
+          // Strict C05: pre-execution meter reflects ONLY manifold probe readiness (max 0.54 before latch, never >= 0.90!)
+          const meterVal = verifiedNow ? 1.0 : (0.22 + probedCnt * 0.16);
+          const btns = [
+            {
+              label: `[1] Probe: ${pLine.id}`,
+              active: false,
+              onClick: (s, gm) => cycleVenturiProbe(s, gm),
+            },
+            {
+              label: `[2] Gate G: ${gVal.toFixed(1)}`,
+              active: false,
+              onClick: (s, gm) => cycleTreasuryGate(s, gm),
+            },
+            {
+              label: `[3] Siphon T: ${tVal.toFixed(1)}`,
+              active: false,
+              onClick: (s, gm) => cycleSavingsSiphon(s, gm),
+            },
+            {
+              label: verifiedNow ? '[4] 5.0 dm Locked' : '[4] Release Latch',
+              active: !verifiedNow,
+              onClick: (s, gm) => releaseSluiceLatch(s, gm),
+            },
+          ];
+          if (myMemo) {
+            btns.push({
+              label: '[5] Read 1955 GSIA Slip',
+              active: true,
+              onClick: (s, gm) => openGsiaMemo(s, gm),
+            });
+          }
+          return {
+            kicker: '1955 GSIA FLUIDIC INTEGRATOR · VENTURI FLOW CONSERVATION',
+            status: verifiedNow
+              ? `5.0 dm EQUILIBRIUM LOCKED${fx?.by ? ` (by ${fx.by})` : ''} — H_eq = 5.0 dm, Savings Buffer T = 3.0 L/min`
+              : `Probe=${pLine.id} (${probedCnt}/2 fixed lines measured) · Armed G=+${gVal.toFixed(1)}, T=-${tVal.toFixed(1)} L/min`,
+            hint: '1–3: Probe Manifold & Set Valves G, T · 4 / Space: Release Sluice Latch' + (myMemo ? ' · 5: Read GSIA Slip' : ''),
+            meter: {
+              label: 'Equilibrium',
+              value: meterVal,
+              minTarget: 0.90,
+              maxTarget: 1.0,
+              text: verifiedNow
+                ? '5.0 dm LOCK'
+                : (mState.latchedHead !== null ? `${mState.latchedHead.toFixed(1)} dm` : `${probedCnt}/2 PROBED`),
+              good: verifiedNow,
+            },
+            buttons: btns,
+          };
+        },
       },
+      action: (sound, game) =>
+        game?.inspectState?.active ? releaseSluiceLatch(sound, game) : inspectMoniacIntro(sound, game),
     });
 
     group.add(g);
