@@ -10711,6 +10711,12 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('quorum_319h_ballot_plate')) {
             coopLines.push('“Seeing that 4–1 ballot sheet we left on the 319H seminar table right under Condorcet’s 1785 slate still cracks me up. Four brilliant colleagues, zero independent signals—every one of them conditioned on Pen 6 going quiet under an 04:00 tug clock! At least they passed my 5–0 rider to leave Discovery Pod 4 fuelled in Shaft 380.”');
           }
+          if (game?.hasDiscovery?.('c2_sympathetic_jar_verified') || game?.hasDiscovery?.('c2_cupola_blueprint_observed')) {
+            coopLines.push('“And that evacuated bell-jar demonstrator down in Tunnel Office C2 is the ultimate Herb Simon punchline! Nobody’s even sitting inside the Hamerschlag cupola at L4—no crew, no boiler, no transmitter, just a passive 1912 bronze Helmholtz mirror ringing back thirteen whenever we feed it eleven!”');
+          }
+          if (game?.hasDiscovery?.('w3vc_446g_skiff_ack_logged')) {
+            coopLines.push('“Hold on—Lindqvist and Vance on Tug #3 copied your 4/4 all-clear up in 446G and flagged down the New Santa Fe ring-mail skiff?! Keep your voice down or everybody cramped onto that Miami Gaiasphere barge is going to demand a connecting ticket!”');
+          }
           const allPool = [...coopLines, ...lines];
           const chosen = allPool[coopTurnIdx % allPool.length];
           coopTurnIdx++;

@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=157';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=159';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -790,6 +790,13 @@ export class SteampunkPropSystem {
       reservedPts.push([sx, sz]);
       this._buildOrbitalSeparationSeismograph(sx, yAt(sx), sz, -Math.PI * 0.5, group, animators, interactables);
       soundBeacons.push({ x: sx, z: sz, kind: 'hydraulic', radius: 24, active: true });
+      // 3) Narrative Ch. 9: Room C2 (Steam-Tunnel Watchman's Vault Office) — Passive L4 Helmholtz Bell-Jar & Cutaway Cupola Blueprint
+      const roomC2 = flObj.rooms.find((r) => r.id === 'C2');
+      if (roomC2) {
+        landmarkRoomIds.add('C2');
+        reservedPts.push([-86.42, -15.48]);
+        this._buildC2TunnelMasterDraftingDesk(-86.42, yAt(-86.42), -15.48, 0.0, group, animators, interactables);
+      }
     } else if (floorId === 'B') {
       // Basement Level B (y = -8.8m) Porter Hall Subterranean Research Vault Landmarks:
       // 1) Room B6 (810 sf Lab) — Otto Stern's 1933–1945 Carnegie Tech Molecular-Beam & Velocity-Selector Vacuum Bench
@@ -905,6 +912,9 @@ export class SteampunkPropSystem {
         this.setpieces.decorateRoomEnsemble(room446G, 94.4, yAt(94.4), 3.6, Math.PI, group, rand);
         this.setpieces.decorateRoomEnsemble(room446H, 88.9, yAt(88.9), 3.6, Math.PI, group, rand);
         this._buildW3VCDeepSpaceStation(wx, yAt(wx), wz, Math.PI, group, animators, interactables);
+        // Narrative Ch. 9: Room 446G East Window Bench — Guard-Band Ephemeris Plotter & Tug #3 All-Clear CW Return Receiver
+        reservedPts.push([96.36, 5.10]);
+        this._build446GTugTelemetryPlotter(96.36, yAt(96.36), 5.10, -Math.PI * 0.5, group, animators, interactables);
         soundBeacons.push({ x: wx, z: wz, kind: 'telegraph', radius: 22, active: true });
       }
     }
@@ -20339,6 +20349,576 @@ export class SteampunkPropSystem {
       },
     });
 
+    group.add(g);
+  }
+
+  /**
+   * Mode A Narrative Chapter 9 (Part 1) — Sub-Basement C · Room C2 (Steam-Tunnel Watchman's Vault Office):
+   * 1) East-Wall Cutaway Cyanotype of Station B (1912 Hamerschlag Cupola Unmanned Passive Helmholtz Transponder)
+   * 2) Soapstone Bench with Evacuated Glass Bell-Jar 11 ⇄ 13 Sympathetic Overtone Demonstrator & 1923 Dandy-Roll Mold
+   */
+  _buildC2TunnelMasterDraftingDesk(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'roomC2SympatheticVaultBench';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    const isAllFourPersonal = (game) => {
+      const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
+      return RELAY_IDS.every((id) => Boolean(activeSet?.has?.(id)));
+    };
+
+    // 1. East-Wall Cutaway Cyanotype Blueprint (Room C2 east brick wall sits at world x = -85.312 -> local x = +1.108)
+    //    Oak frame sits 26 mm proud of east wall; blueprint plane sits 18 mm proud of oak frame (+68 mm from wall, polygonOffset -2)
+    const eastWallLocalX = -85.312 - x; // +1.108
+    const bpFrame = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.84, 1.24), this.mats.oak);
+    bpFrame.position.set(eastWallLocalX - 0.038, 1.58, -0.68);
+    g.add(bpFrame);
+
+    const bpCanv = document.createElement('canvas');
+    bpCanv.width = 768;
+    bpCanv.height = 512;
+    const bpCtx = bpCanv.getContext('2d');
+    if (bpCtx) {
+      bpCtx.fillStyle = '#0f2d4a';
+      bpCtx.fillRect(0, 0, 768, 512);
+      bpCtx.strokeStyle = 'rgba(224, 242, 254, 0.20)';
+      bpCtx.lineWidth = 1;
+      for (let gx = 32; gx < 740; gx += 32) {
+        bpCtx.beginPath(); bpCtx.moveTo(gx, 18); bpCtx.lineTo(gx, 494); bpCtx.stroke();
+      }
+      for (let gy = 32; gy < 490; gy += 32) {
+        bpCtx.beginPath(); bpCtx.moveTo(18, gy); bpCtx.lineTo(750, gy); bpCtx.stroke();
+      }
+      bpCtx.strokeStyle = '#e0f2fe';
+      bpCtx.lineWidth = 4;
+      bpCtx.strokeRect(14, 14, 740, 484);
+
+      bpCtx.fillStyle = '#f8fafc';
+      bpCtx.font = 'bold 17px "Courier New", monospace';
+      bpCtx.textAlign = 'left';
+      bpCtx.fillText('DWG C2-1912/23 · STATION B (L4 HAMERSCHLAG CUPOLA) — UNMANNED!', 28, 44, 712);
+
+      // Cutaway octagonal 1912 brick & copper cupola dome on left (x = 70..350, y = 90..390)
+      bpCtx.strokeStyle = '#e0f2fe';
+      bpCtx.lineWidth = 2.6;
+      bpCtx.beginPath();
+      bpCtx.arc(210, 186, 98, Math.PI, 0);
+      bpCtx.lineTo(308, 344);
+      bpCtx.lineTo(112, 344);
+      bpCtx.closePath();
+      bpCtx.stroke();
+
+      // Internal passive twin bronze Helmholtz tines (11 -> 13) & cross-coupling bar (NO ENGINE / NO CREW!)
+      bpCtx.strokeStyle = '#fde047';
+      bpCtx.lineWidth = 3;
+      bpCtx.beginPath();
+      bpCtx.moveTo(176, 322); bpCtx.lineTo(176, 198);
+      bpCtx.moveTo(244, 322); bpCtx.lineTo(244, 182);
+      bpCtx.stroke();
+      bpCtx.strokeStyle = '#67e8f9';
+      bpCtx.setLineDash([6, 5]);
+      bpCtx.beginPath();
+      bpCtx.moveTo(182, 232); bpCtx.lineTo(238, 232);
+      bpCtx.stroke();
+      bpCtx.setLineDash([]);
+
+      bpCtx.fillStyle = '#fde047';
+      bpCtx.font = 'bold 13px "Courier New", monospace';
+      bpCtx.textAlign = 'center';
+      bpCtx.fillText('TINE 11', 176, 184, 66);
+      bpCtx.fillText('TINE 13', 244, 168, 66);
+      bpCtx.fillStyle = '#bae6fd';
+      bpCtx.fillText('STA. 3+80 N SHEAR FLANGE', 210, 370, 228);
+
+      // Right-hand engineering callouts proving Station B is 100% passive & uncrewed
+      bpCtx.textAlign = 'left';
+      bpCtx.fillStyle = '#fef08a';
+      bpCtx.font = 'bold 15px "Courier New", monospace';
+      bpCtx.fillText('SPECIFICATION — ZERO CREW / ZERO POWER:', 344, 108, 392);
+      const specs = [
+        '• CREW COMPLEMENT : 0 (EVACUATED HARD VACUUM)',
+        '• BOILER / BATTERY: NONE (PASSIVE Q = 48,000)',
+        '• INPUT EXCITATION: p5 = 11 FROM SUITE 219',
+        '• COUPLED OVERTONE: p6 = 13 RETURNED TO 319',
+        '• CHIROGRAPH KEY  : EAST RAG HALF (13-RIB)',
+      ];
+      bpCtx.fillStyle = '#f8fafc';
+      bpCtx.font = 'bold 13.5px "Courier New", monospace';
+      specs.forEach((ln, idx) => bpCtx.fillText(ln, 344, 144 + idx * 32, 392));
+
+      bpCtx.strokeStyle = '#fca5a5';
+      bpCtx.lineWidth = 2.5;
+      bpCtx.strokeRect(344, 316, 388, 96);
+      bpCtx.fillStyle = '#fecaca';
+      bpCtx.font = 'bold 13.5px "Courier New", monospace';
+      bpCtx.fillText('NOTE TO FUTURE WATCH-ENGINEERS:', 356, 342, 364);
+      bpCtx.fillStyle = '#ffffff';
+      bpCtx.font = '13px "Courier New", monospace';
+      bpCtx.fillText('If p6 = 13 stops, DO NOT fear an L4 mutiny.', 356, 368, 364);
+      bpCtx.fillText('A mirror cannot shine in a dark room!', 356, 392, 364);
+
+      bpCtx.fillStyle = '#bae6fd';
+      bpCtx.font = 'bold 12.5px "Courier New", monospace';
+      bpCtx.fillText('BENCH PROOF: SEE EVACUATED BELL-JAR PROTOTYPE ON C2 DESK', 28, 468, 712);
+    }
+    const bpTex = new THREE.CanvasTexture(bpCanv);
+    bpTex.colorSpace = THREE.SRGBColorSpace;
+    const bpPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.16, 0.76),
+      new THREE.MeshStandardMaterial({
+        map: bpTex,
+        emissive: '#ffffff',
+        emissiveMap: bpTex,
+        emissiveIntensity: 0.16,
+        roughness: 0.72,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    bpPlane.rotation.y = -Math.PI * 0.5;
+    bpPlane.position.set(eastWallLocalX - 0.068, 1.58, -0.68);
+    g.add(bpPlane);
+
+    // 2. Heavy Soapstone & Cast-Iron Steam-Tunnel Watchman's Bench (1.34m × 0.72m)
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.06, 0.72), this.mats.limestone);
+    slab.position.y = 0.77;
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.10, 0.58), this.mats.darkIron);
+    apron.position.y = 0.69;
+    g.add(slab, apron);
+    for (const [lx, lz] of [[-0.56, -0.26], [0.56, -0.26], [-0.56, 0.26], [0.56, 0.26]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.64, 0.065), this.mats.darkIron);
+      leg.position.set(lx, 0.32, lz);
+      g.add(leg);
+    }
+
+    // 3. Left Bench Apparatus (x = -0.34): Evacuated Glass Bell-Jar 11 ⇄ 13 Sympathetic Overtone Demonstrator!
+    const jarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.04, 20), this.mats.brass);
+    jarBase.position.set(-0.34, 0.82, 0.0);
+    const stoneMount = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.045, 0.10), this.mats.terracotta);
+    stoneMount.position.set(-0.34, 0.862, 0.0);
+    g.add(jarBase, stoneMount);
+
+    const driverPivot = new THREE.Group();
+    driverPivot.position.set(-0.40, 0.885, 0.0);
+    const driverTine = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.23, 0.022), this.mats.brass);
+    driverTine.position.y = 0.115;
+    driverPivot.add(driverTine);
+
+    const passivePivot = new THREE.Group();
+    passivePivot.position.set(-0.28, 0.885, 0.0);
+    const passiveTine = new THREE.Mesh(
+      new THREE.BoxGeometry(0.014, 0.20, 0.022),
+      new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.30, metalness: 0.65 })
+    );
+    passiveTine.position.y = 0.10;
+    passivePivot.add(passiveTine);
+    g.add(driverPivot, passivePivot);
+
+    const bellJar = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.165, 0.32, 20), this.mats.glassTube);
+    bellJar.position.set(-0.34, 1.00, 0.0);
+    const bellDome = new THREE.Mesh(new THREE.SphereGeometry(0.165, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), this.mats.glassTube);
+    bellDome.position.set(-0.34, 1.16, 0.0);
+    const bellKnob = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), this.mats.brass);
+    bellKnob.position.set(-0.34, 1.335, 0.0);
+    g.add(bellJar, bellDome, bellKnob);
+
+    // Sympathetic Q-lock jewel on front of bell-jar base
+    const symJewelMat = new THREE.MeshBasicMaterial({ color: '#475569' });
+    const symJewel = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), symJewelMat);
+    symJewel.position.set(-0.34, 0.825, 0.202);
+    g.add(symJewel);
+
+    // 4. Right Bench Case (x = +0.28): 1923 Brass Dandy-Roll Watermark Wire Mold (2·3·5·7·11 | 13)
+    const moldBox = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.028, 0.38), this.mats.mahogany);
+    moldBox.position.set(0.28, 0.814, 0.02);
+    g.add(moldBox);
+
+    const mCanv = document.createElement('canvas');
+    mCanv.width = 512;
+    mCanv.height = 384;
+    const mCtx = mCanv.getContext('2d');
+    if (mCtx) {
+      mCtx.fillStyle = '#18201c';
+      mCtx.fillRect(0, 0, 512, 384);
+      mCtx.strokeStyle = '#d4a64a';
+      mCtx.lineWidth = 4;
+      mCtx.strokeRect(8, 8, 496, 368);
+
+      mCtx.fillStyle = '#f5d98e';
+      mCtx.font = 'bold 15px Georgia, serif';
+      mCtx.textAlign = 'center';
+      mCtx.fillText('1923 DANDY-ROLL WATERMARK WIRE MOLD', 256, 36, 472);
+      mCtx.fillStyle = '#cbd5e1';
+      mCtx.font = 'bold 12px "Courier New", monospace';
+      mCtx.fillText('USED BY P. GARNETT (RM 233A) FOR L4 / L5 INDENTURE', 256, 58, 472);
+
+      // Brass woven wire screen with 5 left prime rib clusters (2,3,5,7,11) + jagged shear + 1 right cluster (13)
+      mCtx.strokeStyle = 'rgba(212, 166, 74, 0.25)';
+      mCtx.lineWidth = 1;
+      for (let wy = 84; wy <= 284; wy += 12) {
+        mCtx.beginPath(); mCtx.moveTo(28, wy); mCtx.lineTo(484, wy); mCtx.stroke();
+      }
+      const groups = [
+        [52, 2, '#fbbf24', '2'],
+        [98, 3, '#fbbf24', '3'],
+        [154, 5, '#fbbf24', '5'],
+        [224, 7, '#fbbf24', '7'],
+        [310, 11, '#38bdf8', '11'],
+        [418, 13, '#f87171', '13'],
+      ];
+      for (const [gx, cnt, col, tag] of groups) {
+        mCtx.strokeStyle = col;
+        mCtx.lineWidth = 2;
+        for (let r = 0; r < cnt; r++) {
+          const rx = gx + (r - (cnt - 1) * 0.5) * 4.5;
+          mCtx.beginPath(); mCtx.moveTo(rx, 96); mCtx.lineTo(rx, 268); mCtx.stroke();
+        }
+        mCtx.fillStyle = col;
+        mCtx.font = 'bold 13px "Courier New", monospace';
+        mCtx.fillText(tag, gx, 294, 48);
+      }
+
+      // Dashed deckle shear seam between 11 and 13
+      mCtx.strokeStyle = '#f8fafc';
+      mCtx.lineWidth = 2.2;
+      mCtx.setLineDash([7, 5]);
+      mCtx.beginPath(); mCtx.moveTo(366, 80); mCtx.lineTo(366, 304); mCtx.stroke();
+      mCtx.setLineDash([]);
+
+      mCtx.fillStyle = '#fde68a';
+      mCtx.font = 'bold 12px "Courier New", monospace';
+      mCtx.textAlign = 'left';
+      mCtx.fillText('WEST HALF (2..11): VAULT 140F', 28, 332, 320);
+      mCtx.fillStyle = '#fca5a5';
+      mCtx.fillText('EAST HALF (13): SEALED IN CUPOLA @ C-4', 28, 356, 456);
+    }
+    const mTex = new THREE.CanvasTexture(mCanv);
+    mTex.colorSpace = THREE.SRGBColorSpace;
+    const moldFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.48, 0.34),
+      new THREE.MeshStandardMaterial({
+        map: mTex,
+        emissive: '#ffffff',
+        emissiveMap: mTex,
+        emissiveIntensity: 0.16,
+        roughness: 0.52,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    moldFace.rotation.x = -Math.PI * 0.5;
+    moldFace.position.set(0.28, 0.846, 0.02);
+    g.add(moldFace);
+
+    animators.push((t) => {
+      const locked = isAllFourPersonal(null);
+      symJewelMat.color.set(locked ? '#ef4444' : '#475569');
+      if (locked) {
+        driverPivot.rotation.z = Math.sin(t * 26.0) * 0.065;
+        passivePivot.rotation.z = -Math.sin(t * 30.7) * 0.072;
+      } else {
+        driverPivot.rotation.z = 0;
+        passivePivot.rotation.z = 0;
+      }
+    });
+
+    const c2SeparationDossier = {
+      id: 'c2_hamerschlag_passive_cupola_dossier',
+      from: 'A. K. Hamerschlag-III, Chief Steam-Tunnel Winch-Master · Vault Office C2',
+      to: 'Sub-Basement C Separation & Counter-Anchor Permanent Ledger',
+      date: 'Separation Day + 00h 04m · Sealed Prior to Tunnel C-4 Guillotine Drop',
+      subject: 'STATION B (1912 HAMERSCHLAG CUPOLA) — Unmanned Passive Sympathetic Mirror',
+      salutation: 'Engineering Certification Left Beside the Evacuated Bell-Jar Prototype:',
+      body: [
+        '1. ZERO CREW LEFT ABOARD STATION B: Before dropping the STA. 3+80 N guillotine blade in Tunnel C-4, my crew evacuated every stoker and machinist out of the Hamerschlag boiler cupola into Porter C1. We stripped the dynamo, sealed the eastern 13-rib half of Porter Garnett’s Whatman rag indenture inside the dry nitrogen drum, and bolted the twin high-Q bronze Helmholtz tines directly to the bedrock shear flange.',
+        '2. HOW AN UNPOWERED BUILDING ANSWERS “13”: Look at the evacuated bell jar on this bench. Tine 13 has no battery, no vacuum tube, and no watchman—only a mechanical cross-coupling bar tuned to the 13 : 11 overtone of Tine 11. Whenever Baker–Porter’s four departmental forks feed the 2 · 3 · 5 · 7 · 11 chord down the +2.65° spine, Tine 13 rings back in passive 180° counter-phase across the L4 chord.',
+        '3. RULE OF THUMB FOR DESCENDANTS: If the thirteen-pulse reply ever vanishes from the upper decks, remember that an unmanned mirror cannot initiate silence on its own. Look inside our own halls for whichever tuning fork stopped singing.',
+      ],
+      signoff: '— A. K. HAMERSCHLAG-III · SUB-BASEMENT C VAULT OFFICE C2 —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Filed beside the evacuated 11 ⇄ 13 bell-jar prototype and 1923 dandy-roll wire mold in Vault Office C2 (Sub-Basement C).',
+    };
+
+    const c2Item = {
+      x,
+      y: y + 0.96,
+      z,
+      radius: 2.35,
+      isC2SympatheticBench: true,
+      inspectObj: g,
+      label: 'Inspect Passive L4 Bell-Jar Prototype & Dandy-Roll Mold (C2)',
+      customInspect: {
+        kicker: 'STEAM-TUNNEL WATCHMAN’S VAULT · SUB-BASEMENT C2',
+        title: 'Evacuated 11 ⇄ 13 Sympathetic Bell-Jar & 1912 Cupola Blueprint',
+        fyOffset: 0.96,
+        pitch: -0.28,
+        dist: 1.08,
+        operateLabel: 'Read Winch-Master Dossier [Space]',
+      },
+      action: (sound, game) => {
+        const locked = isAllFourPersonal(game);
+        const freshBp = Boolean(game?.recordDiscovery?.('c2_cupola_blueprint_observed'));
+        const freshJar = locked ? Boolean(game?.recordDiscovery?.('c2_sympathetic_jar_verified')) : false;
+        const anyFresh = freshBp || freshJar;
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          if (locked) sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
+          else sound?.playClockTick?.();
+          return locked
+            ? `OBSERVED IN VAULT OFFICE C2 (SYMPATHETIC BELL-JAR RINGING!)${anyFresh ? ' [Discovery Logged]' : ''} — Beneath an east-wall cyanotype (“STATION B — CREW: 0 · BOILER: NONE · PASSIVE Q = 48,000”) and a 1923 brass dandy-roll wire mold sheared between 11 and 13, BOTH miniature bronze tines inside the unpowered vacuum bell jar are blurred in live 11 ⇄ 13 counter-phase resonance! Press [Space] to read Winch-Master Hamerschlag-III’s separation dossier.`
+            : `OBSERVED IN VAULT OFFICE C2 (BELL-JAR TINES MOTIONLESS)${anyFresh ? ' [Discovery Logged]' : ''} — On the east brick wall hangs a cutaway cyanotype of the 1912 Hamerschlag cupola stamped “CREW COMPLEMENT: 0 · PASSIVE Q = 48,000 — A MIRROR CANNOT SHINE IN A DARK ROOM”. On the soapstone bench sit Porter Garnett’s sheared 1923 dandy-roll wire mold (2·3·5·7·11 | 13) and an unpowered vacuum bell jar whose miniature Tine 11 and Crimson Tine 13 hang completely still. Press [Space] to read the separation dossier.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(c2SeparationDossier);
+        return `VAULT OFFICE C2 SEPARATION DOSSIER${anyFresh ? ' [Discovery Logged]' : ''} — Opened Winch-Master Hamerschlag-III’s Unmanned Cupola Ledger.`;
+      },
+    };
+    interactables.push(c2Item);
+    group.add(g);
+  }
+
+  /**
+   * Mode A Narrative Chapter 9 (Part 2) — Attic Floor 4 · Room 446G East Window Bench:
+   * 1957 Collins / Hewlett-Packard 1420.405 MHz Guard-Band Ephemeris Plotter tracking Miami Gaiasphere
+   * Tug #3 (K4MIA/M). Once the traveler restores all 4/4 personal relays (strict C09), logs Tug #3's
+   * automated CW acknowledgment at 184,200 km and Ring-Mail Skiff #7's diversion for 161D & 208D!
+   */
+  _build446GTugTelemetryPlotter(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'w3vc446GEphemerisPlotter';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    const isAllFourPersonal = (game) => {
+      const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
+      return RELAY_IDS.every((id) => Boolean(activeSet?.has?.(id)));
+    };
+
+    // 1. Oak & dark-iron observatory telemetry bench (1.08m × 0.56m)
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.045, 0.56), this.mats.oak);
+    top.position.y = 0.76;
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.34, 0.40), this.mats.darkIron);
+    rack.position.set(0, 0.95, -0.04);
+    g.add(top, rack);
+    for (const [lx, lz] of [[-0.48, -0.22], [0.48, -0.22], [-0.48, 0.22], [0.48, 0.22]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.74, 0.05), this.mats.darkIron);
+      leg.position.set(lx, 0.37, lz);
+      g.add(leg);
+    }
+
+    // Revolving brass RDF loop antenna atop the guard-band receiver
+    const loopPivot = new THREE.Group();
+    loopPivot.position.set(-0.30, 1.24, -0.04);
+    const loopPost = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.22, 10), this.mats.brass);
+    loopPost.position.y = -0.02;
+    const loopRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.010, 8, 22), this.mats.copper);
+    loopRing.position.y = 0.10;
+    loopPivot.add(loopPost, loopRing);
+    g.add(loopPivot);
+
+    const ackBeaconMat = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
+    const ackBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), ackBeaconMat);
+    ackBeacon.position.set(0.36, 1.07, 0.178);
+    g.add(ackBeacon);
+
+    // Backlit Cassini-Gap Transfer Ephemeris CRT (+20 mm proud of rack front z=0.16 -> z=0.18, polygonOffset -2)
+    const eCanv = document.createElement('canvas');
+    eCanv.width = 512;
+    eCanv.height = 384;
+    const eCtx = eCanv.getContext('2d');
+    const eTex = new THREE.CanvasTexture(eCanv);
+    eTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawEphemeris = (allFour) => {
+      if (!eCtx) return;
+      eCtx.fillStyle = '#06110d';
+      eCtx.fillRect(0, 0, 512, 384);
+      eCtx.strokeStyle = allFour ? '#34d399' : '#d97706';
+      eCtx.lineWidth = 4;
+      eCtx.strokeRect(8, 8, 496, 368);
+
+      eCtx.fillStyle = '#a7f3d0';
+      eCtx.font = 'bold 15px "Courier New", monospace';
+      eCtx.textAlign = 'left';
+      eCtx.fillText('W3VC GUARD-BAND EPHEMERIS · 1420.405 MHz', 22, 34, 468);
+      eCtx.fillStyle = allFour ? '#6ee7b7' : '#fbbf24';
+      eCtx.font = 'bold 12.5px "Courier New", monospace';
+      eCtx.fillText(
+        allFour
+          ? 'BEACON: 4/4 LOCK & L4 p6=13 ALL-CLEAR BROADCAST'
+          : 'BEACON: QUARANTINE WARNING (<4/4 RELAYS ACTIVE)',
+        22,
+        56,
+        468
+      );
+
+      // Orbital transfer plot box (x = 22..490, y = 72..268)
+      eCtx.strokeStyle = 'rgba(52, 211, 153, 0.24)';
+      eCtx.lineWidth = 1;
+      eCtx.strokeRect(22, 72, 468, 196);
+      for (let gx = 80; gx < 480; gx += 68) {
+        eCtx.beginPath(); eCtx.moveTo(gx, 72); eCtx.lineTo(gx, 268); eCtx.stroke();
+      }
+
+      // Baker-Porter Station node (lower-left) + L4 Station B node (upper-left) + Tug #3 transfer curve (right)
+      eCtx.fillStyle = '#fef08a';
+      eCtx.beginPath(); eCtx.arc(74, 218, 6, 0, Math.PI * 2); eCtx.fill();
+      eCtx.font = 'bold 11px "Courier New", monospace';
+      eCtx.fillText('BAKER-PORTER', 34, 240, 110);
+
+      eCtx.fillStyle = allFour ? '#f87171' : '#94a3b8';
+      eCtx.beginPath(); eCtx.arc(118, 108, 5, 0, Math.PI * 2); eCtx.fill();
+      eCtx.fillText(allFour ? 'L4 (p6=13 LOCK)' : 'L4 (SEARCH)', 82, 94, 124);
+
+      if (allFour) {
+        eCtx.strokeStyle = '#f87171';
+        eCtx.lineWidth = 2;
+        eCtx.beginPath(); eCtx.moveTo(74, 218); eCtx.lineTo(118, 108); eCtx.stroke();
+      }
+
+      // Outbound Tug #3 Hohmann coast arc to Miami Gaiasphere
+      eCtx.strokeStyle = '#fbbf24';
+      eCtx.lineWidth = 2;
+      eCtx.setLineDash([6, 4]);
+      eCtx.beginPath();
+      eCtx.moveTo(74, 218);
+      eCtx.quadraticCurveTo(230, 198, 412, 122);
+      eCtx.stroke();
+      eCtx.setLineDash([]);
+
+      eCtx.fillStyle = '#fbbf24';
+      eCtx.beginPath(); eCtx.arc(346, 148, 5.5, 0, Math.PI * 2); eCtx.fill();
+      eCtx.fillText('TUG #3 (184,200 km)', 282, 170, 152);
+      eCtx.fillStyle = '#94a3b8';
+      eCtx.fillText('MIAMI GAIASPHERE ->', 346, 104, 138);
+
+      // Inbound diverted Ring-Mail Skiff #7 arc ONLY when 4/4 relays locked!
+      if (allFour) {
+        eCtx.strokeStyle = '#38bdf8';
+        eCtx.lineWidth = 2.4;
+        eCtx.beginPath();
+        eCtx.moveTo(346, 148);
+        eCtx.quadraticCurveTo(234, 246, 84, 222);
+        eCtx.stroke();
+        eCtx.fillStyle = '#67e8f9';
+        eCtx.beginPath(); eCtx.arc(224, 224, 5, 0, Math.PI * 2); eCtx.fill();
+        eCtx.fillText('SKIFF #7 (SANTA FE RUN) -> ETA 06h 15m', 148, 254, 296);
+      }
+
+      // Bottom decoded CW status strip
+      eCtx.fillStyle = allFour ? '#064e3b' : '#1e293b';
+      eCtx.fillRect(18, 282, 476, 82);
+      eCtx.fillStyle = allFour ? '#fef08a' : '#cbd5e1';
+      eCtx.font = 'bold 12px "Courier New", monospace';
+      if (allFour) {
+        eCtx.fillText('CW ACK DE K4MIA/TUG-3 (184,200 KM):', 28, 304, 456);
+        eCtx.fillStyle = '#ecfdf5';
+        eCtx.fillText('“COPIED 4/4 LOCK & L4 p6=13! ZERO dV TO TURN', 28, 326, 456);
+        eCtx.fillText('BACK — DIVERTED MAIL SKIFF #7 FOR 161D & 208D!”', 28, 348, 456);
+      } else {
+        eCtx.fillText('LAST TUG-3 PACKET (04:02:44 · 42,800 KM):', 28, 306, 456);
+        eCtx.fillStyle = '#fca5a5';
+        eCtx.fillText('AWAITING 4/4 RELAY PHASE-LOCK BEACON BEFORE', 28, 328, 456);
+        eCtx.fillText('CLEARING QUARANTINE OR REQUESTING PICKUP SKIFF.', 28, 350, 456);
+      }
+      eTex.needsUpdate = true;
+    };
+
+    let prevPlotLock = null;
+    drawEphemeris(false);
+    prevPlotLock = false;
+
+    const screenMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.68, 0.28),
+      new THREE.MeshStandardMaterial({
+        map: eTex,
+        emissive: '#ffffff',
+        emissiveMap: eTex,
+        emissiveIntensity: 0.36,
+        roughness: 0.35,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    screenMesh.position.set(-0.04, 0.95, 0.180);
+    g.add(screenMesh);
+
+    animators.push((t) => {
+      const locked = isAllFourPersonal(null);
+      if (locked !== prevPlotLock) {
+        prevPlotLock = locked;
+        drawEphemeris(locked);
+      }
+      ackBeaconMat.color.set(locked ? '#34d399' : '#f59e0b');
+      loopPivot.rotation.y = locked ? -0.42 + Math.sin(t * 0.8) * 0.06 : t * 0.45;
+    });
+
+    const skiffAckSlip = {
+      id: 'w3vc_446g_tug3_all_clear_ack',
+      from: 'M. Lindqvist & Chief Eng. E. Vance · Miami Gaiasphere Tug #3 (K4MIA/M, 184,200 km)',
+      to: 'W3VC Automatic Guard-Band Plotter · Attic Observatory 446G (Baker–Porter Station)',
+      date: 'Orbit 41,208 · Post-Lock Telemetry Burst (Light-Time Delay 0.61 s)',
+      subject: 'ALL-CLEAR COPIED (4/4 FORKS & p6 = 13) — Ring-Mail Skiff #7 Diverted',
+      salutation: 'Automatic CW Burst Logged on 1420.405 MHz Guard Receiver:',
+      body: [
+        '1. TELEMETRY CONFIRMATION (VANCE · TUG-3 HELM): “Baker–Porter W3VC, we just copied your automatic all-clear beacon across the Cassini gap! All four departmental tuning-fork trunks are back in D-major phase and Station B out at L4 has resumed its p6 = 13 counter-phase hold (hull drift 0.000 mm/s). Whatever knocked A4 and D5 offline at 03:30, you fixed it from the inside.”',
+        '2. TRANSFER TRAJECTORY & SKIFF #7 DIVERSION: “Tugs #1–3 are already committed to our Hohmann coast into the Miami Gaiasphere (zero propellant margin to reverse course, arrival in eleven hours). We have relayed your green quarantine clearance to Ring-Mail Packet Skiff #7—inbound on the Enceladus -> New Santa Fe postal circuit—to dock at the Dietrich East Forecourt in 06h 15m for the sleeper in BH 161D and Prof. Miller in PH 208D.”',
+        '3. POSTSCRIPT (M. LINDQVIST · PHILOSOPHY): “Keep the samovar warm in 161D until Skiff #7 ties up—and tell Miller he owes the entire Philosophy department coffee in New Santa Fe for being the only soul in 319H who read the strip-chart timestamps instead of panicking. — 73 de K4MIA/M.”',
+      ],
+      signoff: '— K4MIA/TUG-3 SIGNED OFF · SKIFF #7 INBOUND ON GREEN BEACON —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Logged on the 1420.405 MHz Guard-Band Ephemeris Plotter on the east bench of Observatory Lab 446G (Floor 4).',
+    };
+
+    const plotItem = {
+      x,
+      y: y + 0.98,
+      z,
+      radius: 2.35,
+      is446GEphemerisPlotter: true,
+      inspectObj: g,
+      label: 'Inspect Tug #3 Guard-Band Ephemeris Plotter (446G)',
+      customInspect: {
+        kicker: 'CASSINI-GAP GUARD TELEMETRY · ATTIC 446G',
+        title: '1420.405 MHz Transfer Ephemeris & Return-Skiff Plotter',
+        fyOffset: 0.96,
+        pitch: -0.18,
+        dist: 0.92,
+        operateLabel: 'Check Guard-Band Status [Space]',
+      },
+      action: (sound, game) => {
+        const locked = isAllFourPersonal(game);
+        if (locked !== prevPlotLock) {
+          prevPlotLock = locked;
+          drawEphemeris(locked);
+        }
+        if (!locked) {
+          plotItem.customInspect.operateLabel = 'Check Guard-Band Status [Space]';
+          const freshObs = Boolean(game?.recordDiscovery?.('w3vc_446g_ephemeris_observed'));
+          sound?.playClockTick?.();
+          return `OBSERVED ON 446G EPHEMERIS PLOTTER (QUARANTINE BEACON ACTIVE)${freshObs ? ' [Discovery Logged]' : ''} — An amber dashed trajectory tracks Evacuation Tug #3 coasting outward at 184,200 km toward the Miami Gaiasphere while the brass RDF loop sweeps continuously. The bottom guard strip reads: “BEACON: QUARANTINE WARNING (<4/4 RELAYS ACTIVE) — AWAITING 4/4 RELAY PHASE-LOCK BEFORE CLEARING QUARANTINE OR REQUESTING PICKUP SKIFF.”`;
+        }
+
+        plotItem.customInspect.operateLabel = 'Read Tug #3 CW Acknowledgment [Space]';
+        game?.recordDiscovery?.('w3vc_446g_ephemeris_observed');
+        const freshAck = Boolean(game?.recordDiscovery?.('w3vc_446g_skiff_ack_logged'));
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
+          return `OBSERVED ON 446G EPHEMERIS PLOTTER (INBOUND SKIFF ARC PLOTTED!)${freshAck ? ' [Discovery Logged]' : ''} — The brass RDF loop has locked steady toward 184,200 km, a crimson tether line links Baker–Porter to L4 (p6 = 13 LOCK), and a new cyan inbound trajectory (“SKIFF #7 · SANTA FE RUN -> ETA 06h 15m”) curves back toward the station above a green CW burst from K4MIA/Tug-3! Press [Space] to read Lindqvist and Vance’s message.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(skiffAckSlip);
+        return `446G GUARD-BAND EPHEMERIS (K4MIA/TUG-3 ALL-CLEAR & SKIFF #7 ACK)${freshAck ? ' [Discovery Logged]' : ''} — Opened Tug #3 CW Return Slip 446G-09.`;
+      },
+    };
+    interactables.push(plotItem);
     group.add(g);
   }
 

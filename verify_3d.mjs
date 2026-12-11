@@ -1893,6 +1893,82 @@ props.setLiftFloor('porter_west', '1');
       throw new Error(`Expected albion_233a_porter_garnett_colophon modal, got ${albModal?.id}`);
     }
 
+    // 4c) Mode A Narrative Chapter 9 (?v=159): Room C2 Sympathetic Bell-Jar Prototype & Room 446G Tug #3 Guard-Band Ephemeris Plotter!
+    const c2Item = props.builtFloors.get('C')?.interactables?.find((it) => it.isC2SympatheticBench);
+    const p446Item = props.builtFloors.get('4')?.interactables?.find((it) => it.is446GEphemerisPlotter);
+    if (!c2Item || !p446Item) {
+      throw new Error(`Missing Narrative Ch. 9 interactables: C2=${Boolean(c2Item)}, 446G=${Boolean(p446Item)}`);
+    }
+    if (!checkWalkableSegment('C', -87.80, -18.28, -86.60, -17.10, 0.20).ok) {
+      throw new Error('Room C2 doorway approach obstructed by C2 Sympathetic Bell-Jar Bench!');
+    }
+    if (!checkWalkableSegment('4', 94.32, 0.45, 94.80, 4.60, 0.20).ok) {
+      throw new Error('Room 446G doorway/east-bench approach obstructed by 446G Ephemeris Plotter!');
+    }
+    const c9Disc = new Set();
+    const c9Relays = new Set(['relay_phil', 'relay_stat']);
+    let c9Modal = null;
+    const c9Game = {
+      collab,
+      activeRelays: c9Relays,
+      inspectState: { active: false },
+      discoveries: c9Disc,
+      recordDiscovery(id) {
+        if (c9Disc.has(id)) return false;
+        c9Disc.add(id);
+        return true;
+      },
+      openLetterModal(doc) {
+        c9Modal = doc;
+      },
+    };
+    props.setpieces.activeRelayIds = c9Relays;
+    for (const fn of props.builtFloors.get('C').animators) fn(1.25, 0.016);
+    for (const fn of props.builtFloors.get('4').animators) fn(1.25, 0.016);
+    // Stage 1 (<4/4 relays): C2 logs blueprint only (bell-jar motionless) & 446G shows quarantine warning without opening ack slip
+    const c2ObsPre = c2Item.action(sound, c9Game);
+    if (!c2ObsPre.includes('BELL-JAR TINES MOTIONLESS') || !c9Disc.has('c2_cupola_blueprint_observed') || c9Disc.has('c2_sympathetic_jar_verified') || c9Modal) {
+      throw new Error(`C2 pre-lock observation failed two-stage or C09 check: ${c2ObsPre}`);
+    }
+    c9Game.inspectState.active = true;
+    c2Item.action(sound, c9Game);
+    if (!c9Modal || c9Modal.id !== 'c2_hamerschlag_passive_cupola_dossier') {
+      throw new Error(`Expected c2_hamerschlag_passive_cupola_dossier on [Space], got ${c9Modal?.id}`);
+    }
+    c9Modal = null;
+    c9Game.inspectState.active = false;
+    const p446Pre = p446Item.action(sound, c9Game);
+    if (!p446Pre.includes('QUARANTINE BEACON ACTIVE') || !c9Disc.has('w3vc_446g_ephemeris_observed') || c9Disc.has('w3vc_446g_skiff_ack_logged') || c9Modal) {
+      throw new Error(`446G pre-lock ephemeris leaked post-lock skiff acknowledgment: ${p446Pre}`);
+    }
+    // Shared collab world effects must NOT spoof C2 bell-jar or 446G skiff acknowledgment (strict C09)!
+    collab.triggerWorldEffect('relay_convergence_fake', { preset: 'vermilion_broadside' }, 300);
+    const p446StillPre = p446Item.action(sound, c9Game);
+    if (!p446StillPre.includes('QUARANTINE BEACON ACTIVE') || c9Disc.has('w3vc_446g_skiff_ack_logged')) {
+      throw new Error('Shared collab world effect spoofed personal 446G ephemeris lock (C09 violation)!');
+    }
+    collab.effects?.clear?.();
+    // Stage 2 (4/4 personal relays active): C2 bell-jar tines vibrate in 11 ⇄ 13 counter-phase & 446G plots inbound Skiff #7 arc!
+    c9Relays.add('relay_eng');
+    c9Relays.add('relay_hist');
+    props.setpieces.activeRelayIds = c9Relays;
+    for (const fn of props.builtFloors.get('C').animators) fn(1.50, 0.016);
+    for (const fn of props.builtFloors.get('4').animators) fn(1.50, 0.016);
+    c9Game.inspectState.active = false;
+    const c2ObsPost = c2Item.action(sound, c9Game);
+    if (!c2ObsPost.includes('SYMPATHETIC BELL-JAR RINGING!') || !c9Disc.has('c2_sympathetic_jar_verified')) {
+      throw new Error(`C2 post-lock sympathetic bell-jar verification failed: ${c2ObsPost}`);
+    }
+    const p446PostObs = p446Item.action(sound, c9Game);
+    if (!p446PostObs.includes('INBOUND SKIFF ARC PLOTTED!') || !c9Disc.has('w3vc_446g_skiff_ack_logged') || c9Modal) {
+      throw new Error(`446G post-lock observation failed observation-first stage: ${p446PostObs}`);
+    }
+    c9Game.inspectState.active = true;
+    p446Item.action(sound, c9Game);
+    if (!c9Modal || c9Modal.id !== 'w3vc_446g_tug3_all_clear_ack') {
+      throw new Error(`Expected w3vc_446g_tug3_all_clear_ack on [Space], got ${c9Modal?.id}`);
+    }
+
     // 5) Akdeniz GPU Cluster & Tok/s Monitor live 4-cluster refresh + station-wide 0 canvas text overflows!
     globalThis.fetch = async (url) => {
       if (String(url).includes('akdeniz')) {
