@@ -10689,6 +10689,9 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('registrar_140f_charter_slip')) {
             coopLines.push('“Plus I heard the Lamson pneumatic clock chime downstairs in 140F! As long as you and I remain on the Registrar’s active campus roll, neither building gets written off as scrap. That’s what I call a self-enforcing institutional equilibrium.”');
           }
+          if (game?.hasDiscovery?.('b6_hyperfine_lag_plate')) {
+            coopLines.push('“And Simpson’s hyperfine chronometer log down in Porter B6 solves how you missed Tug #3! Nineteen minutes of Bragg group delay holding the 161D window alcove behind hull time—so when Hornbostel checked the doorglass at 03:46, he was looking straight at 03:27 while you were over at the samovar pouring tea!”');
+          }
           const allPool = [...coopLines, ...lines];
           const chosen = allPool[coopTurnIdx % allPool.length];
           coopTurnIdx++;

@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=134';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=151';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=152';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -791,9 +791,13 @@ export class SteampunkPropSystem {
         landmarkRoomIds.add('B6');
         const sx = -117.40;
         const sz = 15.10;
-        reservedPts.push([sx, sz]);
+        const cx = -114.60;
+        const cz = 10.42;
+        reservedPts.push([sx, sz], [cx, cz]);
         this.setpieces.decorateRoomEnsemble(roomB6, -121.40, yAt(-121.40), 15.10, Math.PI * 0.5, group, rand);
         this._buildOttoSternMolecularBeamBench(sx, yAt(sx), sz, Math.PI * 0.5, group, animators, interactables);
+        this._buildSternHyperfineChronometerDesk(cx, yAt(cx), cz, 0.0, group, animators, interactables);
+        this._buildSternHyperfineWallSlate(-114.60, yAt(-114.60), 9.736, 0.0, group, interactables);
         soundBeacons.push({ x: sx, z: sz, kind: 'riemann', radius: 19, active: true });
       }
       // 2) Room B7 (1,143 sf CEE Lab) — Harold A. Thomas Glass-Walled Hydraulic Tilting Flume & Monongahela Weir Tank
@@ -12780,6 +12784,550 @@ export class SteampunkPropSystem {
   }
 
   /**
+   * Basement Level B Room B6 South Bench — 1944 Estermann–Simpson Dual-Chronometer
+   * Ramsey Hyperfine Phase-Comparison Desk (comparing Porter B6 1420.405751 MHz Maser Datum
+   * against Coaxial Tap B6-E in East End-Bay BH 161D, equalizing Δt -> 0.000 s at 4/4 relays).
+   */
+  _buildSternHyperfineChronometerDesk(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Vibration-damped soapstone slab & dark-iron pedestal legs (1.68 m x 0.72 m, top y = 0.80 m)
+    for (const lx of [-0.74, 0.74]) {
+      for (const lz of [-0.28, 0.28]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.76, 0.065), this.mats.darkIron);
+        leg.position.set(lx, 0.38, lz);
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.035, 10), this.mats.brass);
+        pad.position.set(lx, 0.018, lz);
+        g.add(leg, pad);
+      }
+    }
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.11, 0.60), this.mats.darkIron);
+    apron.position.set(0, 0.71, 0);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.065, 0.72), this.mats.limestone);
+    slab.position.set(0, 0.785, 0);
+    g.add(apron, slab);
+
+    // Engraved brass bench nameplate (+20 mm proud of front iron apron)
+    const pCanv = document.createElement('canvas');
+    pCanv.width = 512;
+    pCanv.height = 96;
+    const pCtx = pCanv.getContext('2d');
+    if (pCtx) {
+      pCtx.fillStyle = '#1e160d';
+      pCtx.fillRect(0, 0, 512, 96);
+      pCtx.strokeStyle = '#d4a64a';
+      pCtx.lineWidth = 4;
+      pCtx.strokeRect(4, 4, 504, 88);
+      pCtx.fillStyle = '#f5d98e';
+      pCtx.font = 'bold 16px Georgia, serif';
+      pCtx.textAlign = 'center';
+      pCtx.fillText('RAMSEY HYPERFINE PHASE-COMPARISON DESK · B6', 256, 38, 476);
+      pCtx.fillStyle = '#bae6fd';
+      pCtx.font = 'bold 13px "Courier New", monospace';
+      pCtx.fillText('B6 MASER DATUM (1420.405751 MHz)  ⇄  TAP B6-E (BH 161D)', 256, 70, 476);
+    }
+    const pTex = new THREE.CanvasTexture(pCanv);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const benchPlaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.58, 0.105),
+      new THREE.MeshStandardMaterial({
+        map: pTex,
+        roughness: 0.40,
+        metalness: 0.35,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    benchPlaque.position.set(0, 0.71, 0.318);
+    g.add(benchPlaque);
+
+    // Helper to build a 3D brass master chronometer drum with live sweep-second hand & phase jewel
+    const buildMasterClock = (cx, titleTop, subBot, handHex) => {
+      const cg = new THREE.Group();
+      cg.position.set(cx, 0.82, -0.02);
+
+      const cradle = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.045, 0.18), this.mats.mahogany);
+      cradle.position.y = 0.022;
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.156, 0.11, 24), this.mats.brass);
+      drum.rotation.x = Math.PI * 0.5;
+      drum.position.set(0, 0.195, 0);
+      cg.add(cradle, drum);
+
+      const dc = document.createElement('canvas');
+      dc.width = 256;
+      dc.height = 256;
+      const ctx = dc.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#f6efd9';
+        ctx.beginPath();
+        ctx.arc(128, 128, 120, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#2d2113';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(128, 128, 114, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2 - Math.PI * 0.5;
+          ctx.lineWidth = k % 3 === 0 ? 4 : 2;
+          ctx.beginPath();
+          ctx.moveTo(128 + Math.cos(a) * 90, 128 + Math.sin(a) * 90);
+          ctx.lineTo(128 + Math.cos(a) * 106, 128 + Math.sin(a) * 106);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 14px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(titleTop, 128, 86, 152);
+        ctx.fillStyle = '#7c2d12';
+        ctx.font = 'bold 12.5px "Courier New", monospace';
+        ctx.fillText(subBot, 128, 178, 152);
+      }
+      const dTex = new THREE.CanvasTexture(dc);
+      dTex.colorSpace = THREE.SRGBColorSpace;
+      const face = new THREE.Mesh(
+        new THREE.CircleGeometry(0.132, 24),
+        new THREE.MeshStandardMaterial({
+          map: dTex,
+          roughness: 0.44,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      face.position.set(0, 0.195, 0.060);
+      cg.add(face);
+
+      const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.095, 0.005), this.mats.darkIron);
+      minHand.position.set(-0.025, 0.222, 0.066);
+      minHand.rotation.z = 0.65;
+      const sweepPivot = new THREE.Group();
+      sweepPivot.position.set(0, 0.195, 0.072);
+      const needle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.005, 0.112, 0.004),
+        new THREE.MeshBasicMaterial({ color: handHex })
+      );
+      needle.position.y = 0.038;
+      sweepPivot.add(needle);
+
+      const jewelMat = new THREE.MeshBasicMaterial({ color: '#34d399' });
+      const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), jewelMat);
+      jewel.position.set(0, 0.365, 0.02);
+      cg.add(minHand, sweepPivot, jewel);
+      g.add(cg);
+      return { sweepPivot, jewelMat };
+    };
+
+    const leftClock = buildMasterClock(-0.52, 'HULL MASTER', 'PORTER B6', '#0284c7');
+    const rightClock = buildMasterClock(0.52, 'EAST END-NODE', 'TAP B6-E · 161D', '#dc2626');
+
+    // Copper coaxial bridge loops feeding both clocks from rear wall risers
+    for (const cx of [-0.52, 0.52]) {
+      const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.34, 8), this.mats.copper);
+      feed.rotation.x = Math.PI * 0.5;
+      feed.position.set(cx, 0.96, -0.22);
+      g.add(feed);
+    }
+
+    // 2. Central Green-Phosphor Lissajous Differential Phase Scope (x = 0, y = 1.00, z = -0.01)
+    const scopeBox = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.32), this.mats.darkIron);
+    scopeBox.position.set(0, 0.99, -0.03);
+    const scopeBezel = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.014, 8, 24), this.mats.brass);
+    scopeBezel.position.set(0, 1.01, 0.135);
+    g.add(scopeBox, scopeBezel);
+
+    const sCanv = document.createElement('canvas');
+    sCanv.width = 256;
+    sCanv.height = 256;
+    const sTex = new THREE.CanvasTexture(sCanv);
+    sTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawLissajousScope = (lockedCount) => {
+      const sc = sCanv.getContext('2d');
+      if (!sc) return;
+      const allFour = lockedCount === 4;
+      sc.fillStyle = '#04140e';
+      sc.fillRect(0, 0, 256, 256);
+
+      // Graticule crosshairs
+      sc.strokeStyle = 'rgba(74, 222, 128, 0.22)';
+      sc.lineWidth = 1;
+      for (let gLine = 32; gLine < 256; gLine += 32) {
+        sc.beginPath(); sc.moveTo(gLine, 16); sc.lineTo(gLine, 240); sc.stroke();
+        sc.beginPath(); sc.moveTo(16, gLine); sc.lineTo(240, gLine); sc.stroke();
+      }
+
+      if (allFour) {
+        // Razor-sharp 1:1 45-degree phase-locked diagonal line!
+        sc.strokeStyle = '#34d399';
+        sc.lineWidth = 4.5;
+        sc.beginPath();
+        sc.moveTo(52, 200);
+        sc.lineTo(204, 56);
+        sc.stroke();
+        sc.fillStyle = '#a7f3d0';
+        sc.font = 'bold 13.5px "Courier New", monospace';
+        sc.textAlign = 'center';
+        sc.fillText('1:1 PHASE LOCK (4/4)', 128, 36, 212);
+        sc.fillStyle = '#fde68a';
+        sc.fillText('Δt = 0.000 s (161D)', 128, 232, 212);
+      } else {
+        // Sheared unclosed dispersion ellipse from residual Bragg group delay
+        sc.strokeStyle = '#fbbf24';
+        sc.lineWidth = 3.5;
+        sc.beginPath();
+        for (let k = 0; k <= 64; k++) {
+          const th = (k / 64) * Math.PI * 2;
+          const px = 128 + 68 * Math.cos(th);
+          const py = 128 - 58 * Math.sin(th - 0.92);
+          if (k === 0) sc.moveTo(px, py);
+          else sc.lineTo(px, py);
+        }
+        sc.stroke();
+        sc.fillStyle = '#fcd34d';
+        sc.font = 'bold 13px "Courier New", monospace';
+        sc.textAlign = 'center';
+        sc.fillText(`DISPERSION (${lockedCount}/4 FORKS)`, 128, 36, 212);
+        sc.fillStyle = '#fca5a5';
+        sc.fillText('161D TAP LAGGING', 128, 232, 212);
+      }
+      sTex.needsUpdate = true;
+    };
+    drawLissajousScope(0);
+
+    const scopeScreen = new THREE.Mesh(
+      new THREE.CircleGeometry(0.118, 24),
+      new THREE.MeshStandardMaterial({
+        map: sTex,
+        emissive: '#ffffff',
+        emissiveMap: sTex,
+        emissiveIntensity: 0.62,
+        roughness: 0.28,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    scopeScreen.position.set(0, 1.01, 0.142);
+    g.add(scopeScreen);
+
+    // 3. Open Black Hardcover Lab Notebook on Front Soapstone Ledge (+18 mm proud of y = 0.818)
+    const nbCover = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.016, 0.28), this.mats.darkIron);
+    nbCover.position.set(0, 0.826, 0.21);
+    nbCover.rotation.y = 0.05;
+    g.add(nbCover);
+
+    const nbCanv = document.createElement('canvas');
+    nbCanv.width = 512;
+    nbCanv.height = 320;
+    const nCtx = nbCanv.getContext('2d');
+    if (nCtx) {
+      nCtx.fillStyle = '#f5ecd7';
+      nCtx.fillRect(0, 0, 512, 320);
+      nCtx.strokeStyle = '#94a3b8';
+      nCtx.lineWidth = 2;
+      nCtx.beginPath(); nCtx.moveTo(256, 12); nCtx.lineTo(256, 308); nCtx.stroke();
+      nCtx.fillStyle = '#1e293b';
+      nCtx.font = 'bold 14px "Courier New", monospace';
+      nCtx.fillText('03:44 B6 WATCH · O. SIMPSON-VI', 18, 36, 224);
+      nCtx.font = '13px Georgia, serif';
+      nCtx.fillText('2 forks unlatched at 03:30 ->', 18, 68, 224);
+      nCtx.fillText('219 waveguide fell into Bragg', 18, 92, 224);
+      nCtx.fillText('mode p_137 = 773!', 18, 116, 224);
+      nCtx.fillStyle = '#991b1b';
+      nCtx.font = 'bold 13px "Courier New", monospace';
+      nCtx.fillText('TAP B6-E (BH 161D):', 18, 156, 224);
+      nCtx.fillText('Δt = -18m 47s (-1,127.4 s)', 18, 180, 224);
+      nCtx.fillStyle = '#1e293b';
+      nCtx.font = 'bold 14px "Courier New", monospace';
+      nCtx.fillText('DAMPING CONDITION:', 272, 36, 222);
+      nCtx.font = '13px Georgia, serif';
+      nCtx.fillText('Latch all 4 dept. tuning forks', 272, 68, 222);
+      nCtx.fillText('(D4 · F#4 · A4 · D5) -> Bragg', 272, 92, 222);
+      nCtx.fillText('pocket clears & Δt -> 0.000 s.', 272, 116, 222);
+      nCtx.fillStyle = '#0f766e';
+      nCtx.font = 'italic 13px Georgia, serif';
+      nCtx.fillText('See smoked-glass slate above', 272, 168, 222);
+      nCtx.fillText('for 03:46 vs 03:27 sightline.', 272, 192, 222);
+    }
+    const nbTex = new THREE.CanvasTexture(nbCanv);
+    nbTex.colorSpace = THREE.SRGBColorSpace;
+    const nbPages = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.41, 0.25),
+      new THREE.MeshStandardMaterial({
+        map: nbTex,
+        roughness: 0.80,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    nbPages.rotation.x = -Math.PI * 0.5;
+    nbPages.rotation.z = 0.05;
+    nbPages.position.set(0, 0.838, 0.21);
+    g.add(nbPages);
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    let lastLockedCount = -1;
+
+    animators.push((t) => {
+      const activeSet = this.setpieces?.activeRelayIds;
+      let lockedCount = 0;
+      for (const id of RELAY_IDS) {
+        if (activeSet?.has?.(id)) lockedCount++;
+      }
+      if (lockedCount !== lastLockedCount) {
+        lastLockedCount = lockedCount;
+        drawLissajousScope(lockedCount);
+      }
+      const allFour = lockedCount === 4;
+      const baseAng = -(t * (Math.PI * 2 / 60));
+      leftClock.sweepPivot.rotation.z = baseAng;
+      leftClock.jewelMat.color.set('#38bdf8');
+      rightClock.jewelMat.color.set(allFour ? '#34d399' : '#d97706');
+      rightClock.sweepPivot.rotation.z = allFour
+        ? baseAng
+        : -(Math.floor(t * 1.4) / 1.4) * (Math.PI * 2 / 60) + 1.95 + 0.16 * Math.sin(t * 3.1);
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.02,
+      z: z + 0.15,
+      radius: 2.6,
+      inspectObj: g,
+      label: 'Compare Dual Hyperfine Master Chronometers (B6 ↔ BH 161D)',
+      customInspect: {
+        kicker: 'RAMSEY HYPERFINE PHASE COMPARATOR · PORTER B6',
+        title: '1944 Estermann–Simpson Dual-Dial Chronometer & Lissajous Scope',
+        fyOffset: 0.98,
+        pitch: -0.22,
+        dist: 1.24,
+      },
+      action: (sound, game) => {
+        sound?.playClockTick?.();
+        const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
+        let lockedCount = 0;
+        for (const id of RELAY_IDS) {
+          if (activeSet?.has?.(id)) lockedCount++;
+        }
+        if (lockedCount !== lastLockedCount) {
+          lastLockedCount = lockedCount;
+          drawLissajousScope(lockedCount);
+        }
+        if (lockedCount < 4) {
+          return `RAMSEY HYPERFINE PHASE COMPARATOR (PORTER B6 · ${lockedCount}/4 RELAYS ACTIVE) — Left Master Clock (Porter B6, 1420.405751 MHz) sweeps steady datum time, while Right Coax Clock (Tap B6-E · BH 161D) lags and stutters with an open dispersion ellipse on the center Lissajous scope.`;
+        }
+        const fresh = Boolean(game?.recordDiscovery?.('b6_chronometer_equalized'));
+        return `RAMSEY HYPERFINE PHASE COMPARATOR (4/4 RELAYS IN PHASE)${fresh ? ' [Discovery Logged]' : ''} — With all four departmental tuning-fork relays (D4 · F#4 · A4 · D5) damping the waveguide, both sweep hands tick in dead-even unison and the Lissajous CRT locks onto a stationary 1:1 diagonal (Δt = 0.000 s from Suite 219 through B6 to BH 161D)!`;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Basement Level B Room B6 South Wall — 1944 Smoked-Slate Hyperfine Standing-Wave Diagram
+   * ("1420.405751 MHz BRAGG GROUP-DELAY LOG · 03:46:00 HULL vs. 03:27:13 BH 161D") + Vacuum-Beam Log B6-41208.
+   */
+  _buildSternHyperfineWallSlate(x, y, z, yaw, group, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Walnut & riveted brass frame (+32 mm proud of south wall z = 9.704, well above y = 0.80 m desk)
+    const brassBorder = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.96, 0.022), this.mats.brass);
+    brassBorder.position.set(0, 1.72, -0.006);
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.90, 0.030), this.mats.mahogany);
+    backing.position.set(0, 1.72, 0);
+    g.add(brassBorder, backing);
+
+    // Twin vertical copper coaxial waveguide risers flanking the slate (WEST -> 219, EAST -> BH 161D)
+    for (const sideX of [-0.90, 0.90]) {
+      const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 2.55, 10), this.mats.copper);
+      riser.position.set(sideX, 2.06, 0.005);
+      const clamp1 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.045), this.mats.brass);
+      clamp1.position.set(sideX, 1.32, 0.005);
+      const clamp2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.045), this.mats.brass);
+      clamp2.position.set(sideX, 2.18, 0.005);
+      g.add(riser, clamp1, clamp2);
+    }
+
+    const sCanv = document.createElement('canvas');
+    sCanv.width = 768;
+    sCanv.height = 448;
+    const ctx = sCanv.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#0d161e';
+      ctx.fillRect(0, 0, 768, 448);
+      ctx.strokeStyle = '#d4a64a';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(14, 14, 740, 420);
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(22, 22, 724, 404);
+
+      // Header block
+      ctx.fillStyle = '#f8df95';
+      ctx.font = 'bold 16.5px "Courier New", monospace';
+      ctx.fillText('PORTER B6 H-I HYPERFINE MASER · f₀ = 1420.405751 MHz (21.106 cm)', 36, 48, 696);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '13px "Courier New", monospace';
+      ctx.fillText('BRAGG STANDING-WAVE GROUP-DELAY RECORD · AXIS: SUITE 219 ⇄ B6/B50 ⇄ BH 161D', 36, 70, 696);
+
+      // Upper Standing-Wave Cavity Schematic (y = 92 .. 232)
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(42, 102, 138, 118);  // West Anti-Node: Suite 219
+      ctx.strokeRect(276, 118, 156, 88);  // Center Feed: Porter B6
+      ctx.strokeRect(524, 96, 202, 128);  // East Brick End-Node: BH 161D
+
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 12px "Courier New", monospace';
+      ctx.fillText('WEST ANTI-NODE', 54, 124, 116);
+      ctx.fillText('SUITE 219 ORB', 54, 142, 116);
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillText('B6 MASER FEED', 292, 142, 126);
+      ctx.fillText('p_137 = 773 MODE', 292, 162, 126);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText('EAST BRICK END-NODE: BH 161D', 534, 118, 182);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '11.5px "Courier New", monospace';
+      ctx.fillText('[W: SAMOVAR]   [SOFA]   [DOOR]', 534, 210, 184);
+
+      // Sinusoidal 21-cm standing-wave envelope: broad in 219/B6, densely compressed slow-light Bragg packet in BH 161D!
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let px = 62; px <= 524; px += 3) {
+        const wy = 166 + 26 * Math.sin((px - 62) * 0.065);
+        if (px === 62) ctx.moveTo(px, wy);
+        else ctx.lineTo(px, wy);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let px = 528; px <= 714; px += 2) {
+        const wy = 162 + 30 * Math.sin((px - 528) * 0.34);
+        if (px === 528) ctx.moveTo(px, wy);
+        else ctx.lineTo(px, wy);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = 'bold 11.5px "Courier New", monospace';
+      ctx.fillText('TRAPPED BRAGG POCKET (v_g << c)', 534, 138, 182);
+
+      // Lower Dual-Chronometer Timestamp Comparison at Warden's 03:46 Check (y = 248 .. 366)
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(42, 248, 320, 112);
+      ctx.strokeStyle = '#f87171';
+      ctx.strokeRect(394, 248, 332, 112);
+
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = 'bold 13px "Courier New", monospace';
+      ctx.fillText('CLOCK A · HULL MASTER (B6 / 219)', 56, 274, 292);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px "Courier New", monospace';
+      ctx.fillText('03:46:00', 56, 310, 180);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '12px "Courier New", monospace';
+      ctx.fillText('WARDEN PEERS IN 161D DOORGLASS', 56, 342, 292);
+
+      ctx.fillStyle = '#fecaca';
+      ctx.font = 'bold 13px "Courier New", monospace';
+      ctx.fillText('CLOCK B · TAP B6-E (BH 161D GLASS)', 408, 274, 304);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 26px "Courier New", monospace';
+      ctx.fillText('03:27:13  (Δt = -18m 47s)', 408, 310, 304);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '12px "Courier New", monospace';
+      ctx.fillText('03:27 LIGHT EXITS: FELLOW AT SAMOVAR!', 408, 342, 304);
+
+      // Bottom synthesis bar (observation of 04:00:02 severance quench)
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+      ctx.fillRect(42, 374, 684, 42);
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 12.5px "Courier New", monospace';
+      ctx.fillText('04:00:02 COLLAR BOLTS FIRE -> BRAGG POCKET COLLAPSES (04:00:19 DOPPLER SPIKE: Δt -> 0.0 s)', 54, 400, 660);
+    }
+    const sTex = new THREE.CanvasTexture(sCanv);
+    sTex.colorSpace = THREE.SRGBColorSpace;
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.50, 0.82),
+      new THREE.MeshStandardMaterial({
+        map: sTex,
+        emissive: '#e0f2fe',
+        emissiveMap: sTex,
+        emissiveIntensity: 0.28,
+        roughness: 0.48,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    plate.position.set(0, 1.72, 0.022);
+    g.add(plate);
+
+    const lamp = new THREE.PointLight('#bae6fd', 0.48, 5.0);
+    lamp.position.set(0, 2.30, 0.44);
+    g.add(lamp);
+
+    const simpsonHyperfineLog = {
+      id: 'b6_simpson_hyperfine_group_delay_log',
+      from: 'Dr. O. C. Simpson-VI & I. Estermann-V · Molecular-Beam Metrology Vault (Porter B6)',
+      to: 'Station Timekeeping & Interferometer Record (Open Bench Notebook B6-41208)',
+      date: 'Orbit 41,208 · 03:47 Station Time (Thirteen Minutes Before Severance)',
+      subject: 'LOG B6-41208 — Why Tap B6-E (BH 161D) Trails Hull Time by 18 Minutes 47 Seconds',
+      salutation: 'Recorded Beside the Ramsey Dual-Chronometer Comparator in Room B6:',
+      body: [
+        '1. WHERE THE 1420.405751 MHz CARRIER COMES FROM: The 21-cm line humming through the masonry spine is not an external weapon—it is our own Hydrogen-I hyperfine reference beam here in Otto Stern’s basement vault, feeding the Suite 219 -> B50 -> BH 161D optical interferometer that ranges our L4 counter-anchor.',
+        '2. THE −18m 47s BRAGG POCKET IN BH 161D: When two departmental tuning-fork dampers (A4 and D5) were unlatched for maintenance at 03:30, the unquenched 219 standing wave slipped into high-Q Bragg mode p_137 = 773 against BH 161D’s leaded North Mall window bay. Look at the twin clocks on this bench: at 03:46:00 Hull Time, coaxial tap B6-E inside BH 161D reads 03:27:13—a group-velocity retardation of 1,127.4 seconds (18m 47s). Anyone peering through the 161D corridor doorglass at 03:46 sees only the 03:27 wavefront leaving the lounge—when a fellow pouring tea at the west samovar corner is completely hidden from the sofa sightline!',
+        '3. COLLAPSE & EQUALIZATION: Firing the 04:00:02 north-collar severance bolts will mechanically shock the hull out of the unlatched Bragg pocket (releasing a 1,127-second Doppler phase jump), but residual waveguide dispersion will keep stuttering Tap B6-E until all four departmental tuning-fork relays (D4 · F#4 · A4 · D5) are struck back into unison—locking both clocks on this desk to Δt = 0.000 s.',
+      ],
+      signoff: '— O. C. SIMPSON-VI · PORTER B6 HYPERFINE METROLOGY VAULT —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Recorded in Dr. O. C. Simpson-VI’s open notebook beneath the 1944 Hyperfine Standing-Wave Slate (Basement B · Room B6).',
+    };
+
+    interactables.push({
+      x,
+      y: y + 1.66,
+      z: z + 0.25,
+      radius: 2.7,
+      isB6HyperfineSlate: true,
+      inspectObj: g,
+      label: 'Inspect 1420 MHz Hyperfine Standing-Wave & Group-Delay Slate (B6)',
+      customInspect: {
+        kicker: 'HYPERFINE GROUP-DELAY SLATE · PORTER B6',
+        title: '1944 Stern–Estermann 1420.405 MHz Bragg Pocket & 161D Clock Record',
+        fyOffset: 1.72,
+        pitch: -0.02,
+        dist: 1.18,
+        operateLabel: 'Read Metrology Bench Log [Space]',
+      },
+      action: (sound, game) => {
+        const fresh = Boolean(game?.recordDiscovery?.('b6_hyperfine_lag_plate'));
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playClockTick?.();
+          return `OBSERVED ON HYPERFINE CAVITY SLATE (PORTER B6)${fresh ? ' [Discovery Logged]' : ''} — Chalk-cyan waveforms trace a 1420.405751 MHz standing wave from Suite 219 through Porter B6 into a compressed Bragg pocket inside BH 161D ([W: SAMOVAR] · [SOFA] · [DOOR]). Below, paired chronometer faces compare Hull Master 03:46:00 (“WARDEN PEERS IN 161D DOORGLASS”) against Tap B6-E 03:27:13 (“Δt = −18m 47s · FELLOW AT SAMOVAR!”). Press [Space] to read Dr. Simpson-VI’s open bench log.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(simpsonHyperfineLog);
+        return `HYPERFINE CAVITY SLATE (ROOM B6)${fresh ? ' [Discovery Logged]' : ''} — Opened Dr. O. C. Simpson-VI’s Vacuum-Beam Log B6-41208.`;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
    * Basement Level B Room B7 Landmark — Prof. Harold A. Thomas Sr. Glass-Walled Hydraulic
    * Tilting Flume & Monongahela Spillway Weir Tank (Carnegie Tech Civil & Hydraulics Lab, 1924).
    * Features a tilting tempered-glass open channel, miniature limestone Monongahela ogee dam,
@@ -16191,6 +16739,187 @@ export class SteampunkPropSystem {
           sound?.playClockTick?.();
           if (game && game.openGuideModal) game.openGuideModal();
           return '';
+        },
+      });
+    }
+
+    // 1914 Standard Electric Time Co. Secondary Brass Slave-Clock & Coax End-Node Tap ("TAP B6-E")
+    // Mounted on East Wall of BH 161D (x = 150.34, z = -20.15), cross-tied to Porter B6 Hyperfine Maser!
+    {
+      const slaveGrp = new THREE.Group();
+      slaveGrp.position.set(150.34, loungeY, -20.15);
+      slaveGrp.rotation.y = -Math.PI * 0.5;
+
+      // Copper coaxial riser ascending from floor baseboard into brass junction box
+      const coaxPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.38, 10), this.mats.copper);
+      coaxPipe.position.set(0, 0.69, 0.018);
+      const juncBox = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.036), this.mats.brass);
+      juncBox.position.set(0, 1.38, 0.020);
+      slaveGrp.add(coaxPipe, juncBox);
+
+      const tagCanv = document.createElement('canvas');
+      tagCanv.width = 256;
+      tagCanv.height = 112;
+      const tCtx = tagCanv.getContext('2d');
+      if (tCtx) {
+        tCtx.fillStyle = '#1b140d';
+        tCtx.fillRect(0, 0, 256, 112);
+        tCtx.strokeStyle = '#d6a84f';
+        tCtx.lineWidth = 4;
+        tCtx.strokeRect(4, 4, 248, 104);
+        tCtx.fillStyle = '#fde68a';
+        tCtx.font = 'bold 16px "Courier New", monospace';
+        tCtx.textAlign = 'center';
+        tCtx.fillText('COAX TAP B6-E · 161D', 128, 38, 228);
+        tCtx.fillStyle = '#7dd3fc';
+        tCtx.font = '13.5px "Courier New", monospace';
+        tCtx.fillText('1420.405 MHz <- PORTER B6', 128, 66, 228);
+        tCtx.fillStyle = '#fca5a5';
+        tCtx.font = 'bold 13px "Courier New", monospace';
+        tCtx.fillText('03:46 ECHO: 3:27:13', 128, 92, 228);
+      }
+      const tagTex = new THREE.CanvasTexture(tagCanv);
+      tagTex.colorSpace = THREE.SRGBColorSpace;
+      const tagFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.25, 0.106),
+        new THREE.MeshBasicMaterial({
+          map: tagTex,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      tagFace.position.set(0, 1.38, 0.042);
+      slaveGrp.add(tagFace);
+
+      // Turned-brass wall-clock bezel & cracked 3:27 dial face at y = 1.76m
+      const clkDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.22, 0.052, 24), this.mats.brass);
+      clkDrum.rotation.x = Math.PI * 0.5;
+      clkDrum.position.set(0, 1.76, 0.028);
+      slaveGrp.add(clkDrum);
+
+      const dCanv = document.createElement('canvas');
+      dCanv.width = 256;
+      dCanv.height = 256;
+      const dc = dCanv.getContext('2d');
+      if (dc) {
+        dc.fillStyle = '#f6eed8';
+        dc.beginPath();
+        dc.arc(128, 128, 120, 0, Math.PI * 2);
+        dc.fill();
+        dc.strokeStyle = '#332616';
+        dc.lineWidth = 6;
+        dc.beginPath();
+        dc.arc(128, 128, 114, 0, Math.PI * 2);
+        dc.stroke();
+        for (let h = 1; h <= 12; h++) {
+          const ang = (h / 12) * Math.PI * 2 - Math.PI * 0.5;
+          const x1 = 128 + Math.cos(ang) * 92;
+          const y1 = 128 + Math.sin(ang) * 92;
+          const x2 = 128 + Math.cos(ang) * 106;
+          const y2 = 128 + Math.sin(ang) * 106;
+          dc.lineWidth = h % 3 === 0 ? 4 : 2;
+          dc.beginPath();
+          dc.moveTo(x1, y1);
+          dc.lineTo(x2, y2);
+          dc.stroke();
+        }
+        dc.fillStyle = '#1e293b';
+        dc.font = 'bold 14px Georgia, serif';
+        dc.textAlign = 'center';
+        dc.fillText('STD. ELECTRIC TIME', 128, 86, 152);
+        dc.font = 'bold 12px "Courier New", monospace';
+        dc.fillStyle = '#7f1d1d';
+        dc.fillText('SLAVE TAP B6-E', 128, 178, 144);
+        // Hairline stress crack across 3:27 on the bevelled glass!
+        dc.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+        dc.lineWidth = 1.8;
+        dc.beginPath();
+        dc.moveTo(154, 114);
+        dc.lineTo(198, 142);
+        dc.lineTo(226, 168);
+        dc.stroke();
+      }
+      const dTex = new THREE.CanvasTexture(dCanv);
+      dTex.colorSpace = THREE.SRGBColorSpace;
+      const dialFace = new THREE.Mesh(
+        new THREE.CircleGeometry(0.188, 24),
+        new THREE.MeshStandardMaterial({
+          map: dTex,
+          roughness: 0.45,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      dialFace.position.set(0, 1.76, 0.057);
+      slaveGrp.add(dialFace);
+
+      // Fixed hour/minute hands near 3:46 + live 3D crimson sweep-second hand
+      const hrHand = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.095, 0.006), this.mats.darkIron);
+      hrHand.position.set(0.036, 1.745, 0.064);
+      hrHand.rotation.z = -1.96;
+      const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.138, 0.006), this.mats.darkIron);
+      minHand.position.set(-0.048, 1.786, 0.067);
+      minHand.rotation.z = 1.42;
+      const sweepPivot161D = new THREE.Group();
+      sweepPivot161D.position.set(0, 1.76, 0.072);
+      const sweepNeedle = new THREE.Mesh(
+        new THREE.BoxGeometry(0.006, 0.155, 0.004),
+        new THREE.MeshBasicMaterial({ color: '#dc2626' })
+      );
+      sweepNeedle.position.y = 0.055;
+      sweepPivot161D.add(sweepNeedle);
+
+      const tapJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+      const tapJewel = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), tapJewelMat);
+      tapJewel.position.set(0.11, 1.38, 0.046);
+      slaveGrp.add(hrHand, minHand, sweepPivot161D, tapJewel);
+      group.add(slaveGrp);
+
+      const RELAY_IDS_161D = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+      animators.push((t) => {
+        const activeSet = this.setpieces?.activeRelayIds;
+        const allFour = RELAY_IDS_161D.every((id) => Boolean(activeSet?.has?.(id)));
+        tapJewelMat.color.set(allFour ? '#34d399' : '#d97706');
+        // Unaligned: stutters with -1.95 rad phase lag; 4/4 aligned: sweeps smoothly in phase with Porter B6!
+        const ang = allFour
+          ? -(t * (Math.PI * 2 / 60))
+          : -(Math.floor(t * 1.4) / 1.4) * (Math.PI * 2 / 60) + 1.95 + 0.16 * Math.sin(t * 3.1);
+        sweepPivot161D.rotation.z = ang;
+      });
+
+      interactables.push({
+        x: 150.16,
+        y: loungeY + 1.62,
+        z: -20.15,
+        radius: 2.35,
+        inspectObj: slaveGrp,
+        label: 'Inspect Lounge Secondary Wall-Clock & Coax Tap (B6-E)',
+        customInspect: {
+          kicker: 'EAST END-NODE COAXIAL SLAVE CLOCK · BH 161D',
+          title: '1914 Secondary Wall-Clock & Porter B6 Hyperfine Tap (B6-E)',
+          fyOffset: 1.62,
+          pitch: -0.02,
+          dist: 0.92,
+        },
+        action: (sound, game) => {
+          sound?.playClockTick?.();
+          const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
+          let lockedCount = 0;
+          for (const id of RELAY_IDS_161D) {
+            if (activeSet?.has?.(id)) lockedCount++;
+          }
+          const allFour = lockedCount === 4;
+          const knowsB6 = Boolean(game?.hasDiscovery?.('b6_hyperfine_lag_plate'));
+          if (knowsB6) {
+            const fresh = Boolean(game?.recordDiscovery?.('b6_161d_clock_reconciled'));
+            return `LOUNGE SLAVE CLOCK (TAP B6-E · MATCHED TO PORTER B6 LOG)${fresh ? ' [Discovery Logged]' : ''} — Sighting from this east wall across to the west tea samovar and the cordovan sofa confirms Estermann & Simpson’s −18m 47s Bragg-delay plate: when Hornbostel peered in at 03:46:00, the light leaving BH 161D was still at 03:27:13 while you were standing over by the samovar! (${allFour ? '4/4 relays aligned: sweep hand locked in phase with Porter B6.' : `${lockedCount}/4 relays active: sweep hand still stuttering against residual waveguide dispersion.`})`;
+          }
+          if (allFour) {
+            return 'OBSERVED ON LOUNGE SLAVE CLOCK (TAP B6-E · 4/4 RELAYS IN PHASE) — Fed by a copper coaxial conduit stamped “1420.405 MHz <- PORTER B6”, the coax lamp glows steady emerald and the crimson sweep hand ticks without phase slip past a hairline crack across 3:27.';
+          }
+          return `OBSERVED ON LOUNGE SLAVE CLOCK (TAP B6-E) — A 1914 brass secondary clock wired into a copper coaxial riser stamped “1420.405 MHz <- PORTER B6” and “03:46 ECHO: 3:27:13”. A hairline stress crack crosses 3:27 on the glass, and the crimson sweep hand stutters beside an amber phase lamp (${lockedCount}/4 relays active).`;
         },
       });
     }

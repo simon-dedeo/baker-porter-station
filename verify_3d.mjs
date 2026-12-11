@@ -1333,6 +1333,62 @@ props.setLiftFloor('porter_west', '1');
     if (!monOpenedSlip || monOpenedSlip.id !== 'moniac_222d_gsia_stabilization_memo') {
       throw new Error(`Expected moniac_222d_gsia_stabilization_memo modal, got ${monOpenedSlip?.id}`);
     }
+
+    // Verify Mode A Narrative Ch. 6: Basement B Room B6 Hyperfine Standing-Wave Slate, Dual-Chronometer Lock & BH 161D Slave Clock!
+    const fbPropsB6 = props.builtFloors.get('B');
+    const b6SlateItem = fbPropsB6.interactables.find((it) => it.isB6HyperfineSlate);
+    const b6ClockDesk = fbPropsB6.interactables.find(
+      (it) => it.label === 'Compare Dual Hyperfine Master Chronometers (B6 ↔ BH 161D)'
+    );
+    const f1SlaveClock = f1Props.interactables.find(
+      (it) => it.label === 'Inspect Lounge Secondary Wall-Clock & Coax Tap (B6-E)'
+    );
+    if (!b6SlateItem || !b6ClockDesk || !f1SlaveClock) {
+      throw new Error('Missing Narrative Ch. 6 B6 Hyperfine Slate, Dual-Chronometer Desk, or BH 161D Slave Clock!');
+    }
+    const b6Disc = new Set();
+    let b6LogOpened = null;
+    const b6Game = {
+      activeRelays: new Set(['relay_phil', 'relay_stat']),
+      inspectState: { active: false },
+      recordDiscovery: (id) => {
+        const fresh = !b6Disc.has(id);
+        b6Disc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => b6Disc.has(id),
+      openLetterModal: (lt) => { b6LogOpened = lt; },
+    };
+    // Before visiting B6, BH 161D slave clock reports pure observable details without spoiling Estermann & Simpson's log
+    const pre161D = f1SlaveClock.action(sound, b6Game);
+    if (!pre161D.includes('OBSERVED ON LOUNGE SLAVE CLOCK') || pre161D.includes('Estermann & Simpson') || b6Disc.has('b6_161d_clock_reconciled')) {
+      throw new Error(`BH 161D Slave Clock spoiled B6 log before B6 visit: ${pre161D}`);
+    }
+    // Dual-Chronometer Comparator at 2/4 relays shows lag/dispersion without prematurely logging equalization
+    const preB6Cmp = b6ClockDesk.action(sound, b6Game);
+    if (!preB6Cmp.includes('2/4 RELAYS ACTIVE') || b6Disc.has('b6_chronometer_equalized')) {
+      throw new Error(`B6 Dual-Chronometer equalized prematurely at 2/4 relays: ${preB6Cmp}`);
+    }
+    // Two-stage observation-first flow on B6 Hyperfine Standing-Wave Slate
+    const b6Obs = b6SlateItem.action(sound, b6Game);
+    if (!b6Obs.includes('OBSERVED ON HYPERFINE CAVITY SLATE') || !b6Disc.has('b6_hyperfine_lag_plate') || b6LogOpened !== null) {
+      throw new Error(`B6 Hyperfine Slate failed observation-first stage: ${b6Obs}`);
+    }
+    b6Game.inspectState.active = true;
+    b6SlateItem.action(sound, b6Game);
+    if (!b6LogOpened || b6LogOpened.id !== 'b6_simpson_hyperfine_group_delay_log') {
+      throw new Error(`Expected b6_simpson_hyperfine_group_delay_log on second press, got ${b6LogOpened?.id}`);
+    }
+    // Align all 4/4 relays -> B6 Dual-Chronometer equalizes to Δt = 0.000 s & BH 161D Slave Clock reconciles sightline!
+    b6Game.activeRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+    const eqB6Cmp = b6ClockDesk.action(sound, b6Game);
+    if (!eqB6Cmp.includes('Δt = 0.000 s') || !b6Disc.has('b6_chronometer_equalized')) {
+      throw new Error(`B6 Dual-Chronometer failed to equalize at 4/4 relays: ${eqB6Cmp}`);
+    }
+    const post161D = f1SlaveClock.action(sound, b6Game);
+    if (!post161D.includes('MATCHED TO PORTER B6 LOG') || !b6Disc.has('b6_161d_clock_reconciled')) {
+      throw new Error(`BH 161D Slave Clock failed to reconcile after B6 discovery: ${post161D}`);
+    }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [
