@@ -2,8 +2,8 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=134';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=154';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=156';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -838,7 +838,7 @@ export class SteampunkPropSystem {
         const dz = -17.20;
         reservedPts.push([dx, dz]);
         this._buildChiefEngineerTrimDesk(dx, yAt(dx), dz, -1.25, group, animators, interactables);
-        this._buildHornbostelInclinedAxisBlueprint(-98.155, yAt(-98.155), -17.20, -Math.PI * 0.5, group, interactables);
+        this._buildHornbostelInclinedAxisBlueprint(-98.182, yAt(-98.182), -17.20, -Math.PI * 0.5, group, interactables);
       }
     } else if (floorId === '3') {
     // 1.15m -> 0.85m), while Floor 3's 319 Gallery sits cleanly open above!
@@ -1839,7 +1839,14 @@ export class SteampunkPropSystem {
   _buildLeibnizReckoner(x, y, z, yaw, group, animators, interactables) {
     if (!this._leibnizPlateMats) {
       this._leibnizPlateMats = [0, 1, 2, 3].map(
-        (o) => new THREE.MeshStandardMaterial({ map: makeLeibnizAccumulatorTexture(o), roughness: 0.36, metalness: 0.52 })
+        (o) => new THREE.MeshStandardMaterial({
+          map: makeLeibnizAccumulatorTexture(o),
+          roughness: 0.36,
+          metalness: 0.52,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
       );
       this._leibnizDialMat = new THREE.MeshStandardMaterial({ map: makeLeibnizDialTexture(), roughness: 0.34, metalness: 0.08 });
     }
@@ -1875,7 +1882,7 @@ export class SteampunkPropSystem {
     g.add(rearBank);
 
     const accumPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.22), this._leibnizPlateMats[0]);
-    accumPlate.position.set(0, 1.095, -0.092);
+    accumPlate.position.set(0, 1.100, -0.090);
     accumPlate.rotation.x = -Math.PI * 0.5 + 0.24;
     g.add(accumPlate);
 
@@ -2957,14 +2964,14 @@ export class SteampunkPropSystem {
       hCtx.lineWidth = 4;
       hCtx.strokeRect(6, 6, 500, 132);
       hCtx.fillStyle = mIdx === 2 ? '#7ef3ff' : '#ffd27d';
-      hCtx.font = 'bold 18px monospace';
-      hCtx.fillText(cfg.code, 20, 46);
+      hCtx.font = 'bold 16.5px monospace';
+      hCtx.fillText(cfg.code, 20, 46, 472);
       hCtx.fillStyle = '#cbe0d4';
       hCtx.font = '14px monospace';
-      hCtx.fillText(cfg.sub, 20, 82);
+      hCtx.fillText(cfg.sub, 20, 82, 472);
       hCtx.fillStyle = '#8ec79e';
       hCtx.font = 'bold 14px monospace';
-      hCtx.fillText(`STROWGER BANK #0${mIdx + 1} · BELL R1-MF SIGNALING LOCKED`, 20, 116);
+      hCtx.fillText(`STROWGER BANK #0${mIdx + 1} · BELL R1-MF SIGNALING LOCKED`, 20, 116, 472);
       hdrTex.needsUpdate = true;
 
       strowgerRotors.forEach((sr, si) => {
@@ -3158,14 +3165,19 @@ export class SteampunkPropSystem {
 
   _makeDoubleFacedPlaque(w, h, title, subtitle) {
     const signGrp = new THREE.Group();
-    const mat = new THREE.MeshBasicMaterial({ map: makePlaqueTexture(title, subtitle) });
+    const mat = new THREE.MeshBasicMaterial({
+      map: makePlaqueTexture(title, subtitle),
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
     const backing = new THREE.Mesh(new THREE.BoxGeometry(w + 0.022, h + 0.022, 0.018), this.mats.brass);
     signGrp.add(backing);
     const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    front.position.z = 0.011;
+    front.position.z = 0.015;
     signGrp.add(front);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    back.position.z = -0.011;
+    back.position.z = -0.015;
     back.rotation.y = Math.PI;
     signGrp.add(back);
     return signGrp;
@@ -3265,7 +3277,7 @@ export class SteampunkPropSystem {
         const side = new THREE.Mesh(new THREE.BoxGeometry(hatchS + 0.14, 0.28, 0.07), this.mats.limestone);
         side.position.set(railX - 0.12, ceilH - 0.14, s * (hatchS * 0.5 + 0.035));
         g.add(side);
-        const end = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.28, hatchS + 0.14), this.mats.limestone);
+        const end = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.28, hatchS), this.mats.limestone);
         end.position.set(railX - 0.12 + s * (hatchS * 0.5 + 0.035), ceilH - 0.14, 0);
         g.add(end);
       }
@@ -3339,13 +3351,13 @@ export class SteampunkPropSystem {
       hole.position.set(centerLocalX, 0.018, 0);
       g.add(hole);
 
-      // Limestone & brass hatch coaming curb around all 4 sides (low step-over lip at entry)
+      // Limestone & brass hatch coaming curb around all 4 sides (butt-jointed corners, low step-over lip at entry)
       for (const s of [-1, 1]) {
         const curb = new THREE.Mesh(new THREE.BoxGeometry(hatchL + 0.12, 0.075, 0.06), this.mats.limestone);
         curb.position.set(centerLocalX, 0.038, s * (hatchW * 0.5 + 0.03));
         g.add(curb);
       }
-      const farCurb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.075, hatchW + 0.12), this.mats.limestone);
+      const farCurb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.075, hatchW), this.mats.limestone);
       farCurb.position.set(centerLocalX + hatchL * 0.5 + 0.03, 0.038, 0);
       g.add(farCurb);
       const nearLip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.028, hatchW + 0.08), this.mats.brass);
@@ -4678,7 +4690,7 @@ export class SteampunkPropSystem {
         const sh = new THREE.Mesh(this.setpieces._sheetGeo, this.mats.parchment);
         sh.rotation.x = -Math.PI * 0.5;
         sh.rotation.z = rand() * Math.PI * 2;
-        sh.position.set((rand() - 0.5) * 0.56, 0.024 + i * 0.002, (rand() - 0.5) * 0.34);
+        sh.position.set((rand() - 0.5) * 0.56, 0.028 + i * 0.006, (rand() - 0.5) * 0.34);
         g.add(sh);
       }
     } else if (kindIdx === 1) {
@@ -4690,7 +4702,7 @@ export class SteampunkPropSystem {
         );
         sh.rotation.x = -Math.PI * 0.5;
         sh.rotation.z = rand() * Math.PI * 2;
-        sh.position.set(-0.42 + rand() * 0.84, 0.023 + i * 0.002, -0.14 + rand() * 0.38);
+        sh.position.set(-0.42 + rand() * 0.84, 0.028 + i * 0.006, -0.14 + rand() * 0.38);
         g.add(sh);
       }
       const bk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.18), this.mats.bookBlue);
@@ -5444,7 +5456,7 @@ export class SteampunkPropSystem {
     const yA = this.building.getFloorY('A', cx);
     const localRoofY = 3.72; // Cab roof surface above cab floor (when lift is on Floor 1, y1 + 3.72 = y2 - 0.68m!)
     const podFloorY = y1 + localRoofY; // Exact elevation of Floor-1 cab roof -> flush walk-in to Pod Bay 4!
-    const yTop = y3 + 0.08;
+    const yTop = y3 + 0.005;
     const yBot = yA - 0.90; // full hoistway pit below Level A
 
     const g = new THREE.Group();
@@ -5486,7 +5498,7 @@ export class SteampunkPropSystem {
     for (const [nx, ny, nw, nh] of northPanels) {
       if (nw <= 0.02 || nh <= 0.02) continue;
       const np = new THREE.Mesh(new THREE.BoxGeometry(nw, nh, 0.08), this.mats.darkIron);
-      np.position.set(nx, ny, -9.18);
+      np.position.set(nx, ny, -9.155);
       g.add(np);
     }
 
@@ -5517,9 +5529,18 @@ export class SteampunkPropSystem {
       fTex.colorSpace = THREE.SRGBColorSpace;
       const flSign = new THREE.Mesh(
         new THREE.PlaneGeometry(0.92, 0.34),
-        new THREE.MeshStandardMaterial({ map: fTex, emissive: '#ffffff', emissiveMap: fTex, emissiveIntensity: 0.38, roughness: 0.45 })
+        new THREE.MeshStandardMaterial({
+          map: fTex,
+          emissive: '#ffffff',
+          emissiveMap: fTex,
+          emissiveIntensity: 0.38,
+          roughness: 0.45,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
       );
-      flSign.position.set(-102.23, fy + 2.25, -7.65);
+      flSign.position.set(-102.24, fy + 2.25, -7.65);
       flSign.rotation.y = -Math.PI * 0.5;
       g.add(flSign);
     }
@@ -6179,19 +6200,19 @@ export class SteampunkPropSystem {
       lCtx.strokeRect(4, 4, 376, 152);
       lCtx.fillStyle = st.status === 0 ? '#4ade80' : '#f87171';
       lCtx.font = 'bold 16px "Courier New", monospace';
-      lCtx.fillText(st.status === 0 ? 'EVA POD 4 · MATED BAY 4' : 'EVA POD 4 · FREE FLIGHT', 16, 30);
+      lCtx.fillText(st.status === 0 ? 'EVA POD 4 · MATED BAY 4' : 'EVA POD 4 · FREE FLIGHT', 16, 30, 352);
       lCtx.fillStyle = '#e0f2fe';
       lCtx.font = 'bold 14px "Courier New", monospace';
       if (st.status === 0) {
-        lCtx.fillText('PRESS [E] AT HELM TO UNDOCK', 16, 66);
-        lCtx.fillText('LIFE SUPPORT: O2 99.4% SEALED', 16, 98);
+        lCtx.fillText('PRESS [E] AT HELM TO UNDOCK', 16, 66, 352);
+        lCtx.fillText('LIFE SUPPORT: O2 99.4% SEALED', 16, 98, 352);
         lCtx.fillStyle = '#fde047';
-        lCtx.fillText('UMBILICAL CLAMPS: ENGAGED', 16, 132);
+        lCtx.fillText('UMBILICAL CLAMPS: ENGAGED', 16, 132, 352);
       } else {
-        lCtx.fillText(`BAY 4 RANGE: ${distHome.toFixed(1)} m`, 16, 64);
-        lCtx.fillText(`THRUST VEL : ${(st.speed || 0).toFixed(1)} m/s`, 16, 96);
+        lCtx.fillText(`BAY 4 RANGE: ${distHome.toFixed(1)} m`, 16, 64, 352);
+        lCtx.fillText(`THRUST VEL : ${(st.speed || 0).toFixed(1)} m/s`, 16, 96, 352);
         lCtx.fillStyle = distHome <= 3.8 ? '#4ade80' : '#fde047';
-        lCtx.fillText(distHome <= 3.8 ? '★ DOCK READY: PRESS [E] ★' : '[H] AUTOPILOT HOME TO BAY 4', 16, 132);
+        lCtx.fillText(distHome <= 3.8 ? '★ DOCK READY: PRESS [E] ★' : '[H] AUTOPILOT HOME TO BAY 4', 16, 132, 352);
       }
       leftTex.needsUpdate = true;
 
@@ -6203,7 +6224,7 @@ export class SteampunkPropSystem {
       rCtx.strokeRect(4, 4, 376, 152);
       rCtx.fillStyle = '#93c5fd';
       rCtx.font = 'bold 14px "Courier New", monospace';
-      rCtx.fillText('BAY 4 HOMING DIRECTOR', 16, 26);
+      rCtx.fillText('BAY 4 HOMING DIRECTOR', 16, 26, 210);
 
       const cxR = 285, cyR = 84, rad = 52;
       rCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
@@ -6223,11 +6244,11 @@ export class SteampunkPropSystem {
       rCtx.fillStyle = '#cbd5e1';
       rCtx.font = '13px "Courier New", monospace';
       const dirTxt = Math.abs(relBearing) < 0.22 ? 'AHEAD' : (relBearing > 0 ? 'TURN RIGHT ->' : '<- TURN LEFT');
-      rCtx.fillText(`BRG: ${dirTxt}`, 16, 66);
+      rCtx.fillText(`BRG: ${dirTxt}`, 16, 66, 206);
       const elTxt = Math.abs(relElev) < 1.2 ? 'LEVEL' : (relElev > 0 ? 'CLIMB +' : 'DESCEND -');
-      rCtx.fillText(`ALT: ${elTxt}`, 16, 96);
+      rCtx.fillText(`ALT: ${elTxt}`, 16, 96, 206);
       rCtx.fillStyle = '#67e8f9';
-      rCtx.fillText(`Z-LOCK: ${st.z.toFixed(0)}m`, 16, 128);
+      rCtx.fillText(`Z-LOCK: ${st.z.toFixed(0)}m`, 16, 128, 206);
       rightTex.needsUpdate = true;
     };
     drawPodScreens(this.evaPodState, 0, 0, 0);
@@ -8141,18 +8162,34 @@ export class SteampunkPropSystem {
       mirFrame.position.set(0, mirY, 0.014);
       sg.add(mirFrame);
 
-      const mirPlate = new THREE.Mesh(new THREE.PlaneGeometry(mirW, mirH), this.mats.mercury);
-      mirPlate.position.set(0, mirY, 0.030);
+      const mirMat = this._restroomMirrorMat || (this._restroomMirrorMat = new THREE.MeshStandardMaterial({
+        color: '#cfd8e4',
+        roughness: 0.12,
+        metalness: 0.95,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }));
+      const mirCornerMat = this._restroomMirrorCornerMat || (this._restroomMirrorCornerMat = new THREE.MeshStandardMaterial({
+        color: '#222428',
+        roughness: 0.72,
+        metalness: 0.55,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+      }));
+      const mirPlate = new THREE.Mesh(new THREE.PlaneGeometry(mirW, mirH), mirMat);
+      mirPlate.position.set(0, mirY, 0.036);
       sg.add(mirPlate);
 
       // Missing dark-iron backing corner + 2 diagonal fracture lines across the silvered mirror
-      const brokenCorner = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.22), this.mats.darkIron);
-      brokenCorner.position.set(mirW * 0.5 - 0.09, mirY - mirH * 0.5 + 0.11, 0.034);
+      const brokenCorner = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.22), mirCornerMat);
+      brokenCorner.position.set(mirW * 0.5 - 0.09, mirY - mirH * 0.5 + 0.11, 0.044);
       sg.add(brokenCorner);
 
       for (let cr = 0; cr < 2; cr++) {
         const crack = new THREE.Mesh(new THREE.BoxGeometry(0.46 - cr * 0.12, 0.007, 0.004), this.mats.darkIron);
-        crack.position.set((cr === 0 ? -0.14 : 0.22), mirY + (cr === 0 ? 0.08 : -0.12), 0.038);
+        crack.position.set((cr === 0 ? -0.14 : 0.22), mirY + (cr === 0 ? 0.08 : -0.12), 0.050);
         crack.rotation.z = cr === 0 ? 0.62 : -0.78;
         sg.add(crack);
       }
@@ -8296,11 +8333,12 @@ export class SteampunkPropSystem {
         headRail.position.set(0, 1.84, stallD);
         tg.add(headRail);
 
-        // Marble partition dividers + front pilasters
+        // Marble partition dividers + front pilasters (butt-jointed at z = stallD - 0.028)
         for (let p = 0; p <= stallCount; p++) {
           const px = -totalW * 0.5 + p * stallW;
-          const divider = new THREE.Mesh(new THREE.BoxGeometry(0.038, partH, stallD), this.mats.limestone);
-          divider.position.set(px, 0.20 + partH * 0.5, stallD * 0.5);
+          const divD = Math.max(0.30, stallD - 0.028);
+          const divider = new THREE.Mesh(new THREE.BoxGeometry(0.038, partH, divD), this.mats.limestone);
+          divider.position.set(px, 0.20 + partH * 0.5, divD * 0.5);
           tg.add(divider);
 
           const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.095, 1.84, 0.055), this.mats.limestone);
@@ -8757,7 +8795,12 @@ export class SteampunkPropSystem {
     const ctx = canvas.getContext('2d');
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const scrMat = new THREE.MeshBasicMaterial({ map: tex });
+    const scrMat = new THREE.MeshBasicMaterial({
+      map: tex,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
     const scrMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.20, 0.75), scrMat);
     scrMesh.position.set(0, 1.62, 0.258);
     g.add(scrMesh);
@@ -8794,11 +8837,11 @@ export class SteampunkPropSystem {
       ctx.fillStyle = '#86ff9e';
       ctx.font = 'bold 21px "Courier New", monospace';
       ctx.textAlign = 'left';
-      ctx.fillText('AKDENIZ // GPU CLUSTER & TOK/S MONITOR', 32, 48);
+      ctx.fillText('AKDENIZ // GPU CLUSTER & TOK/S MONITOR', 32, 48, 464);
       ctx.fillStyle = '#fbbf24';
       ctx.font = 'bold 14px "Courier New", monospace';
       ctx.textAlign = 'right';
-      ctx.fillText('CMU LAB FOR SOCIAL MINDS', 736, 46);
+      ctx.fillText('CMU LAB FOR SOCIAL MINDS', 736, 46, 232);
 
       // Token Throughput Banner (tok/sec)
       const tok = data?.tok || null;
@@ -8808,36 +8851,36 @@ export class SteampunkPropSystem {
       ctx.textAlign = 'left';
       ctx.fillStyle = '#38d968';
       ctx.font = 'bold 15px "Courier New", monospace';
-      ctx.fillText('TOKEN THROUGHPUT (LIVE):', 32, 92);
+      ctx.fillText('TOKEN THROUGHPUT (LIVE):', 32, 86, 360);
       ctx.fillStyle = '#b9ffca';
       ctx.font = 'bold 42px "Courier New", monospace';
-      ctx.fillText(`${tokTotal} tok/s`, 32, 138);
+      ctx.fillText(`${tokTotal} tok/s`, 32, 130, 366);
 
       ctx.fillStyle = '#fcd34d';
       ctx.font = 'bold 16px "Courier New", monospace';
-      ctx.fillText(`24H AVG: ${tokAvg}/s`, 420, 102);
-      ctx.fillText(`24H MAX: ${tokMax}/s`, 420, 128);
+      ctx.fillText(`24H AVG: ${tokAvg}/s`, 420, 98, 316);
+      ctx.fillText(`24H MAX: ${tokMax}/s`, 420, 124, 316);
       if (tok?.by && typeof tok.by === 'object') {
         const parts = Object.entries(tok.by)
           .filter(([, v]) => Number(v) > 0)
           .map(([k, v]) => `${k.toUpperCase()}:${fmtTok(v)}`)
-          .slice(0, 3);
+          .slice(0, 4);
         if (parts.length > 0) {
           ctx.fillStyle = '#67e8f9';
           ctx.font = 'bold 14px "Courier New", monospace';
-          ctx.fillText(`ACTIVE: ${parts.join(' · ')}`, 420, 152);
+          ctx.fillText(`ACTIVE: ${parts.join(' · ')}`, 32, 156, 704);
         }
       }
 
       // Divider
       ctx.strokeStyle = 'rgba(56, 217, 104, 0.55)';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(28, 168); ctx.lineTo(740, 168); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(28, 172); ctx.lineTo(740, 172); ctx.stroke();
 
       // Cluster Jobs Table
       ctx.fillStyle = '#fbbf24';
       ctx.font = 'bold 16px "Courier New", monospace';
-      ctx.fillText('CLUSTER       RUN(GPU)    WAIT(GPU)     GPU-HRS / BAL', 32, 198);
+      ctx.fillText('CLUSTER       RUN(GPU)    WAIT(GPU)     GPU-HRS / BAL', 32, 198, 704);
       ctx.strokeStyle = 'rgba(56, 217, 104, 0.35)';
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(28, 208); ctx.lineTo(740, 208); ctx.stroke();
@@ -8846,7 +8889,7 @@ export class SteampunkPropSystem {
       if (clusters.length === 0) {
         ctx.fillStyle = '#6ee7b7';
         ctx.font = '18px "Courier New", monospace';
-        ctx.fillText(statusNote || 'AWAITING TELEMETRY LINK (proofsandreasons.io/akdeniz)…', 32, 254);
+        ctx.fillText(statusNote || 'AWAITING TELEMETRY LINK (proofsandreasons.io/akdeniz)…', 32, 254, 704);
       } else {
         clusters.slice(0, 4).forEach((cl, idx) => {
           const ry = 238 + idx * 36;
@@ -8862,7 +8905,7 @@ export class SteampunkPropSystem {
             : `${Math.round(cl.hours?.gpu || 0).toLocaleString()} GPUh`;
           ctx.fillStyle = cl.ok === false ? '#f87171' : (runGpus > 0 ? '#a7ffbe' : '#58d67d');
           ctx.font = 'bold 17px "Courier New", monospace';
-          ctx.fillText(`${cname}  ${runStr} ${waitStr}  ${balStr}`, 32, ry);
+          ctx.fillText(`${cname}  ${runStr} ${waitStr}  ${balStr}`, 32, ry, 704);
         });
       }
 
@@ -8881,9 +8924,9 @@ export class SteampunkPropSystem {
         const vTot = ((Number(gpu.mem_total_mb) || 0) / 1024).toFixed(0);
         const temp = Math.round(Number(gpu.temp) || 0);
         const pwr = Math.round(Number(gpu.power) || 0);
-        ctx.fillText(`AKDENIZ LOCAL: ${gName} · ${util}% · ${vUsed}/${vTot}GB · ${temp}C · ${pwr}W`, 32, 398);
+        ctx.fillText(`AKDENIZ LOCAL: ${gName} · ${util}% · ${vUsed}/${vTot}GB · ${temp}C · ${pwr}W`, 32, 398, 704);
       } else {
-        ctx.fillText('AKDENIZ LOCAL: WORKSTATION GPU STANDBY', 32, 398);
+        ctx.fillText('AKDENIZ LOCAL: WORKSTATION GPU STANDBY', 32, 398, 704);
       }
 
       // Footer timestamp & 5-minute refresh note
@@ -8891,7 +8934,7 @@ export class SteampunkPropSystem {
       const shortStamp = stamp ? String(stamp).replace('T', ' ').slice(0, 19) : 'SYNCING';
       ctx.fillStyle = '#38d968';
       ctx.font = 'bold 14px "Courier New", monospace';
-      ctx.fillText(`SRC: akdeniz.html · STAMP: ${shortStamp} · POLL: 5 MIN`, 32, 444);
+      ctx.fillText(`SRC: akdeniz.html · STAMP: ${shortStamp} · POLL: 5 MIN`, 32, 444, 704);
 
       tex.needsUpdate = true;
     };
@@ -9089,14 +9132,14 @@ export class SteampunkPropSystem {
 
       ctx.fillStyle = '#fbbf24';
       ctx.font = 'bold 21px "Courier New", monospace';
-      ctx.fillText('DIETRICH DEAN’S SUITE · STATION GITHUB COMMIT LOG', 32, 46);
+      ctx.fillText('DIETRICH DEAN’S SUITE · STATION GITHUB COMMIT LOG', 32, 46, W - 64);
 
       const latestVer = (commits && commits.length > 0)
         ? parseVerAndMsg(commits[0].version, commits[0].message).ver
         : '—';
       ctx.fillStyle = '#fde68a';
       ctx.font = 'bold 16px "Courier New", monospace';
-      ctx.fillText(`REPO: simon-dedeo/baker-porter-station  ·  HEAD: ${latestVer}`, 32, 70);
+      ctx.fillText(`REPO: simon-dedeo/baker-porter-station  ·  HEAD: ${latestVer}`, 32, 70, W - 64);
 
       // Column headers
       ctx.fillStyle = '#94a3b8';
@@ -9116,7 +9159,7 @@ export class SteampunkPropSystem {
       if (!Array.isArray(commits) || commits.length === 0) {
         ctx.fillStyle = '#fde68a';
         ctx.font = '19px "Courier New", monospace';
-        ctx.fillText(statusNote || 'FETCHING RECENT GITHUB COMMITS…', 32, 168);
+        ctx.fillText(statusNote || 'FETCHING RECENT GITHUB COMMITS…', 32, 168, W - 64);
       } else {
         const rows = commits.slice(0, 8);
         rows.forEach((cm, idx) => {
@@ -9152,14 +9195,14 @@ export class SteampunkPropSystem {
           }
 
           // Commit message (up to 2 crisp lines)
-          const lines = wrapTwoLines(msg, 60);
+          const lines = wrapTwoLines(msg, 56);
           ctx.fillStyle = idx === 0 ? '#ffffff' : '#e2e8f0';
           ctx.font = idx === 0 ? 'bold 14px "Courier New", monospace' : '14px "Courier New", monospace';
-          ctx.fillText(lines[0] || '', 426, lines.length > 1 ? ry - 3 : ry + 2);
+          ctx.fillText(lines[0] || '', 426, lines.length > 1 ? ry - 3 : ry + 2, W - 454);
           if (lines[1]) {
             ctx.fillStyle = '#cbd5e1';
             ctx.font = '13px "Courier New", monospace';
-            ctx.fillText(lines[1], 426, ry + 16);
+            ctx.fillText(lines[1], 426, ry + 16, W - 454);
           }
         });
       }
@@ -9175,7 +9218,7 @@ export class SteampunkPropSystem {
       ctx.fillStyle = '#fbbf24';
       ctx.font = 'bold 13px "Courier New", monospace';
       const nowStr = new Date().toTimeString().slice(0, 8);
-      ctx.fillText(`LIVE FEED · /baker-porter/commits · LAST SYNC ${nowStr} · AUTO-POLL: 5 MIN`, 32, H - 24);
+      ctx.fillText(`LIVE FEED · /baker-porter/commits · LAST SYNC ${nowStr} · AUTO-POLL: 5 MIN`, 32, H - 24, W - 64);
 
       tex.needsUpdate = true;
     };
@@ -9421,20 +9464,20 @@ export class SteampunkPropSystem {
       ctx.fillStyle = '#7c8a9e';
       ctx.font = 'bold 19px "Courier New", monospace';
       ctx.textAlign = 'left';
-      ctx.fillText('S Y S T E M  ·  G A N E S H A', 30, 52);
+      ctx.fillText('S Y S T E M  ·  G A N E S H A', 30, 52, Math.floor(W * 0.46));
 
       const hdrRight = (sv.started !== undefined ? `${sv.started} services up` : '') +
         (sinceEm ? ` · updated ${sinceEm}` : '');
       ctx.fillStyle = '#8b9bb0';
       ctx.font = '17px "Courier New", monospace';
       ctx.textAlign = 'right';
-      ctx.fillText(hdrRight || 'ganesha.lan.cmu.edu', W - 30, 52);
+      ctx.fillText(hdrRight || 'ganesha.lan.cmu.edu', W - 30, 52, Math.floor(W * 0.46));
       ctx.textAlign = 'left';
 
       if (!d || !d.ok) {
         ctx.fillStyle = '#94a3b8';
         ctx.font = '20px "Courier New", monospace';
-        ctx.fillText(statusNote || 'AWAITING GANESHA TELEMETRY…', 30, 128);
+        ctx.fillText(statusNote || 'AWAITING GANESHA TELEMETRY…', 30, 128, W - 60);
         tex.needsUpdate = true;
         return;
       }
@@ -9453,7 +9496,7 @@ export class SteampunkPropSystem {
         ctx.fillStyle = '#9aa8bc';
         ctx.font = '19px "Courier New", monospace';
         ctx.textAlign = 'left';
-        ctx.fillText(label, 30, ry);
+        ctx.fillText(label, 30, ry, Math.floor(W * 0.44));
       };
 
       // 1. Kernel
@@ -9461,11 +9504,11 @@ export class SteampunkPropSystem {
       ctx.font = '18px "Courier New", monospace';
       ctx.fillStyle = '#7c8a9e';
       ctx.textAlign = 'right';
-      ctx.fillText('Gentoo · OpenRC', W - 30, cy);
+      ctx.fillText('Gentoo · OpenRC', W - 30, cy, 220);
       const goW = ctx.measureText('Gentoo · OpenRC  ').width;
       ctx.fillStyle = '#e6edf6';
       ctx.font = 'bold 19px "Courier New", monospace';
-      ctx.fillText(String(d.kernel || '—'), W - 30 - goW, cy);
+      ctx.fillText(String(d.kernel || '—'), W - 30 - goW, cy, Math.max(120, W - 180 - goW));
       ctx.textAlign = 'left';
       cy += 22; drawRule(); cy += 36;
 
@@ -9474,7 +9517,7 @@ export class SteampunkPropSystem {
       ctx.fillStyle = '#e6edf6';
       ctx.font = 'bold 20px "Courier New", monospace';
       ctx.textAlign = 'right';
-      ctx.fillText(fmtDur(d.uptime_s), W - 30, cy);
+      ctx.fillText(fmtDur(d.uptime_s), W - 30, cy, W - 180);
       ctx.textAlign = 'left';
       cy += 22; drawRule(); cy += 38;
 
@@ -10227,7 +10270,7 @@ export class SteampunkPropSystem {
         const sh = new THREE.Mesh(this.setpieces._sheetGeo, this.mats.parchment);
         sh.rotation.x = -Math.PI * 0.5;
         sh.rotation.z = rand() * Math.PI * 2;
-        sh.position.set(-0.34 + rand() * 0.68, 0.023 + s * 0.002, 0.14 + rand() * 0.28);
+        sh.position.set(-0.34 + rand() * 0.68, 0.028 + s * 0.006, 0.14 + rand() * 0.28);
         g.add(sh);
       }
     }
@@ -11954,10 +11997,10 @@ export class SteampunkPropSystem {
       sCtx.strokeRect(4, 4, 504, 248);
       sCtx.fillStyle = '#4ade80';
       sCtx.font = 'bold 20px "Courier New", monospace';
-      sCtx.fillText('W3VC · CARNEGIE TECH RADIO CLUB (1913)', 16, 34);
+      sCtx.fillText('W3VC · CARNEGIE TECH RADIO CLUB (1913)', 16, 34, 480);
       sCtx.fillStyle = swr <= 1.42 ? '#86efac' : '#fbbf24';
       sCtx.font = 'bold 15px "Courier New", monospace';
-      sCtx.fillText(`1420.405 MHz · SWR ${swr.toFixed(2)}:1 · Ip ${plateMa}mA`, 16, 62);
+      sCtx.fillText(`1420.405 MHz · SWR ${swr.toFixed(2)}:1 · Ip ${plateMa}mA`, 16, 62, 480);
 
       const peakCol = 8 + wState.plateTap * 5;
       const targetCol = 8 + wState.targetPlate * 5;
@@ -11980,7 +12023,8 @@ export class SteampunkPropSystem {
           ? 'LINK LOCKED: K4MIA/GAIASPHERE · RST 599 · STATIC NULL'
           : (swr <= 1.42 ? 'PI-NETWORK DIPPED (<1.4:1) — READY TO KEY [3]!' : `TUNE PLATE [${wState.plateTap}/7] & LOAD [${wState.loadTap}/7] FOR DIP`),
         16,
-        239
+        239,
+        480
       );
       scrTex.needsUpdate = true;
     };
@@ -12440,15 +12484,15 @@ export class SteampunkPropSystem {
     pCtx.lineWidth = 5;
     pCtx.strokeRect(5, 5, 630, 118);
     pCtx.fillStyle = '#f5d98e';
-    pCtx.font = 'bold 19px Georgia, serif';
+    pCtx.font = 'bold 17.5px Georgia, serif';
     pCtx.textAlign = 'center';
-    pCtx.fillText('OTTO STERN MOLECULAR-BEAM LAB · PORTER B6 (1933–1945)', 320, 42);
+    pCtx.fillText('OTTO STERN MOLECULAR-BEAM LAB · PORTER B6 (1933–1945)', 320, 42, 608);
     pCtx.fillStyle = '#e5e7eb';
     pCtx.font = 'italic 15px Georgia, serif';
-    pCtx.fillText('Direct Maxwell–Boltzmann Velocity Selector & Spin-Deflection Vacuum Bench', 320, 76);
+    pCtx.fillText('Direct Maxwell–Boltzmann Velocity Selector & Spin-Deflection Vacuum Bench', 320, 76, 608);
     pCtx.fillStyle = '#c8a048';
     pCtx.font = 'bold 12px "Courier New", monospace';
-    pCtx.fillText('O. STERN (NOBEL 1943) · I. ESTERMANN · O. C. SIMPSON · CARNEGIE TECH', 320, 106);
+    pCtx.fillText('O. STERN (NOBEL 1943) · I. ESTERMANN · O. C. SIMPSON · CARNEGIE TECH', 320, 106, 608);
     const pTex = new THREE.CanvasTexture(pCanvas);
     pTex.colorSpace = THREE.SRGBColorSpace;
     const plaque = new THREE.Mesh(
@@ -12616,7 +12660,7 @@ export class SteampunkPropSystem {
 
       gCtx.fillStyle = '#f5d98e';
       gCtx.font = 'bold 16px "Courier New", monospace';
-      gCtx.fillText(`HOT-WIRE IONIZATION GALVANOMETER · ${iso.sym}`, 18, 30);
+      gCtx.fillText(`HOT-WIRE IONIZATION GALVANOMETER · ${iso.sym}`, 18, 30, 476);
 
       gCtx.strokeStyle = 'rgba(192, 132, 252, 0.20)';
       gCtx.lineWidth = 1;
@@ -12657,9 +12701,9 @@ export class SteampunkPropSystem {
 
       gCtx.fillStyle = (ready || lockedActive) ? '#f0abfc' : '#67e8f9';
       gCtx.font = 'bold 13px "Courier New", monospace';
-      gCtx.fillText(`R = ${resPower} ${ready || lockedActive ? '★ SPIN-1/2 DOUBLET RESOLVED' : '(TUNE R >= 15.8)'}`, 24, 64);
+      gCtx.fillText(`R = ${resPower} ${ready || lockedActive ? '★ SPIN-1/2 DOUBLET RESOLVED' : '(TUNE R >= 15.8)'}`, 24, 64, 464);
       gCtx.fillStyle = '#fde68a';
-      gCtx.fillText(`FIZEAU ${rpmVal} RPM · dB/dz ${kGauss} kG/cm · 2×10⁻⁷ mmHg`, 24, 236);
+      gCtx.fillText(`FIZEAU ${rpmVal} RPM · dB/dz ${kGauss} kG/cm · 2×10⁻⁷ mmHg`, 24, 236, 464);
 
       galvTex.needsUpdate = true;
     };
@@ -15204,21 +15248,22 @@ export class SteampunkPropSystem {
       cCtx.fillStyle = '#f5d98e';
       cCtx.font = 'bold 17px Georgia, serif';
       cCtx.textAlign = 'left';
-      cCtx.fillText('SPERRY TWIN-GIMBAL HULL GYROSTAT · B50', 22, 34);
+      cCtx.fillText('SPERRY TWIN-GIMBAL HULL GYROSTAT · B50', 22, 34, 468);
 
       cCtx.fillStyle = (ready || lockedActive) ? '#4ade80' : '#fbbf24';
       cCtx.font = 'bold 15px "Courier New", monospace';
       const rpm = lockedActive ? '18,000' : (ready ? '16,200' : '14,400');
-      cCtx.fillText(`ROTOR: ${rpm} RPM · ${lockedActive ? 'DATUM CAGED' : (ready ? 'IN DATUM WINDOW' : 'PRECESSION DRIFT')}`, 22, 68);
+      cCtx.fillText(`ROTOR: ${rpm} RPM · ${lockedActive ? 'DATUM CAGED' : (ready ? 'IN DATUM WINDOW' : 'PRECESSION DRIFT')}`, 22, 68, 468);
 
       cCtx.fillStyle = '#67e8f9';
-      cCtx.fillText(`PITCH TRIM: [${gState.pitchTap}/7] · ROLL TRIM: [${gState.rollTap}/7]`, 22, 102);
-      cCtx.fillText(`ANGULAR DRIFT: ${driftDeg.toFixed(2)}° (TARGET <= 0.12°)`, 22, 132);
+      cCtx.font = 'bold 13.5px "Courier New", monospace';
+      cCtx.fillText(`PITCH TRIM: [${gState.pitchTap}/7] · ROLL TRIM: [${gState.rollTap}/7]`, 22, 102, 332);
+      cCtx.fillText(`ANGULAR DRIFT: ${driftDeg.toFixed(2)}° (TARGET <= 0.12°)`, 22, 132, 332);
 
       cCtx.fillStyle = '#fde68a';
       cCtx.font = 'italic 13px Georgia, serif';
-      cCtx.fillText('“Keeps the spilled chalk on the ledges and the', 22, 188);
-      cCtx.fillText('tea level in the Floor 1 samovar.” — Watch Log', 22, 212);
+      cCtx.fillText('“Keeps the spilled chalk on the ledges and the', 22, 188, 332);
+      cCtx.fillText('tea level in the Floor 1 samovar.” — Watch Log', 22, 212, 332);
 
       // Spirit-level bullseye reticle on right
       const bx = 424, by = 148, br = 58;
@@ -17343,21 +17388,21 @@ export class SteampunkPropSystem {
     bCtx.fillStyle = '#8b261d';
     bCtx.font = 'bold 22px Georgia, serif';
     bCtx.textAlign = 'center';
-    bCtx.fillText('THE LABORATORY PRESS', 192, 68);
+    bCtx.fillText('THE LABORATORY PRESS', 192, 68, 324);
     bCtx.fillStyle = '#181410';
-    bCtx.font = 'italic 16px Georgia, serif';
-    bCtx.fillText('Carnegie Institute of Technology · MCMXXIII', 192, 102);
+    bCtx.font = 'italic 15.5px Georgia, serif';
+    bCtx.fillText('Carnegie Institute of Technology · MCMXXIII', 192, 102, 324);
     bCtx.font = '15px Georgia, serif';
-    bCtx.fillText('“That fine printing is an art disciplined', 192, 168);
-    bCtx.fillText('by proportion, sharp impression, and', 192, 196);
-    bCtx.fillText('the patience of the hand press.”', 192, 224);
+    bCtx.fillText('“That fine printing is an art disciplined', 192, 168, 324);
+    bCtx.fillText('by proportion, sharp impression, and', 192, 196, 324);
+    bCtx.fillText('the patience of the hand press.”', 192, 224, 324);
     bCtx.fillStyle = '#8b261d';
-    bCtx.font = 'bold 15px Georgia, serif';
-    bCtx.fillText('PORTER GARNETT, MASTER OF THE PRESS', 192, 286);
+    bCtx.font = 'bold 13.5px Georgia, serif';
+    bCtx.fillText('PORTER GARNETT, MASTER OF THE PRESS', 192, 286, 324);
     bCtx.fillStyle = '#292524';
     bCtx.font = '12px "Courier New", monospace';
-    bCtx.fillText('SET IN 18-PT GOUDY GARAMOND ON DAMP RAG', 192, 368);
-    bCtx.fillText('EDITION OF 10,000 YEARS · ROOM 233A', 192, 396);
+    bCtx.fillText('SET IN 18-PT GOUDY GARAMOND ON DAMP RAG', 192, 368, 324);
+    bCtx.fillText('EDITION OF 10,000 YEARS · ROOM 233A', 192, 396, 324);
     const bTex = new THREE.CanvasTexture(bCanvas);
     bTex.colorSpace = THREE.SRGBColorSpace;
     const broadside = new THREE.Mesh(
@@ -18611,7 +18656,7 @@ export class SteampunkPropSystem {
 
       for (let i = 0; i < trailClusters.length; i++) {
         const cl = trailClusters[i];
-        const baseY = yAt(cl.x) + 0.019; // Proud above both parquet (+0.007) and quarry tile (+0.010)
+        const baseY = yAt(cl.x) + 0.027; // >= +10mm proud above parquet, quarry tile, and wood doorway thresholds!
         if (cl.isDossier) {
           const folderMesh = new THREE.Mesh(folderGeo, sheetMats[3]);
           folderMesh.rotation.x = -Math.PI * 0.5;
@@ -18622,13 +18667,13 @@ export class SteampunkPropSystem {
           const s1 = new THREE.Mesh(sheetGeo, sheetMats[1]);
           s1.rotation.x = -Math.PI * 0.5;
           s1.rotation.z = cl.yaw + 0.36;
-          s1.position.set(cl.x - 0.14, baseY + 0.003, cl.z + 0.08);
+          s1.position.set(cl.x - 0.14, baseY + 0.006, cl.z + 0.08);
           const s2 = new THREE.Mesh(sheetGeo, sheetMats[0]);
           s2.rotation.x = -Math.PI * 0.5;
           s2.rotation.z = cl.yaw - 0.44;
-          s2.position.set(cl.x + 0.15, baseY + 0.005, cl.z - 0.06);
+          s2.position.set(cl.x + 0.15, baseY + 0.012, cl.z - 0.06);
           const brassClip = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.008, 0.018), this.mats.brass);
-          brassClip.position.set(cl.x - 0.04, baseY + 0.007, cl.z - 0.12);
+          brassClip.position.set(cl.x - 0.04, baseY + 0.016, cl.z - 0.12);
           brassClip.rotation.y = cl.yaw;
           paperTrailGrp.add(s1, s2, brassClip);
         } else {
@@ -18644,7 +18689,7 @@ export class SteampunkPropSystem {
             second.rotation.z = cl.yaw + (i % 2 === 0 ? 0.48 : -0.52);
             second.position.set(
               cl.x + (i % 2 === 0 ? 0.11 : -0.10),
-              baseY + 0.003,
+              baseY + 0.006,
               cl.z + (i % 2 === 0 ? -0.08 : 0.09)
             );
             paperTrailGrp.add(second);
@@ -18775,8 +18820,8 @@ export class SteampunkPropSystem {
         vigGrp.add(dog, bolt);
       }
       for (let k = -2; k <= 2; k++) {
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.078, 0.09), hazardGoldMat);
-        stripe.position.set(clampX - 0.004, doorY + barH, doorZ + k * 0.24);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.078, 0.09), hazardGoldMat);
+        stripe.position.set(clampX, doorY + barH, doorZ + k * 0.24);
         vigGrp.add(stripe);
       }
     }
@@ -18828,10 +18873,15 @@ export class SteampunkPropSystem {
     gaugeTex.colorSpace = THREE.SRGBColorSpace;
     const gaugeFace = new THREE.Mesh(
       new THREE.CircleGeometry(0.092, 20),
-      new THREE.MeshBasicMaterial({ map: gaugeTex })
+      new THREE.MeshBasicMaterial({
+        map: gaugeTex,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
     );
     gaugeFace.rotation.y = -Math.PI * 0.5;
-    gaugeFace.position.set(doorX - 0.128, doorY + 1.62, gaugeZ);
+    gaugeFace.position.set(doorX - 0.132, doorY + 1.62, gaugeZ);
     const gaugePipe = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.24, 8), this.mats.copper);
     gaugePipe.rotation.x = Math.PI * 0.5;
     gaugePipe.position.set(doorX - 0.07, doorY + 1.50, gaugeZ - 0.12);
@@ -18840,12 +18890,13 @@ export class SteampunkPropSystem {
     vacBeacon.position.set(doorX - 0.11, doorY + 1.82, gaugeZ);
     vigGrp.add(gaugeCase, gaugeFace, gaugePipe, vacBeacon);
 
-    // Clark Glymour Causal Quarantine Clipboard & DAG Sheet on South Jamb (z = -14.12, eye height y + 1.46)
+    // Clark Glymour Causal Quarantine Clipboard & DAG Sheet on South Jamb (z = -14.112, where Room 161 plaster wall steps out to x = 152.313!)
     const noteZ = doorZ - 0.86;
+    const southJambWallX = 152.313;
     const boardBack = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.48, 0.36), this.mats.woodDark);
-    boardBack.position.set(doorX - 0.065, doorY + 1.46, noteZ);
-    const boardClip = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.045, 0.14), this.mats.brass);
-    boardClip.position.set(doorX - 0.078, doorY + 1.68, noteZ);
+    boardBack.position.set(southJambWallX - 0.022, doorY + 1.46, noteZ);
+    const boardClip = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.045, 0.14), this.mats.brass);
+    boardClip.position.set(southJambWallX - 0.046, doorY + 1.68, noteZ);
 
     const nCanv = document.createElement('canvas');
     nCanv.width = 384;
@@ -18921,10 +18972,13 @@ export class SteampunkPropSystem {
         emissiveMap: nTex,
         emissiveIntensity: 0.24,
         roughness: 0.72,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
       })
     );
     boardSheet.rotation.y = -Math.PI * 0.5;
-    boardSheet.position.set(doorX - 0.082, doorY + 1.45, noteZ);
+    boardSheet.position.set(southJambWallX - 0.040, doorY + 1.45, noteZ);
     vigGrp.add(boardBack, boardClip, boardSheet);
 
     // -----------------------------------------------------------------------

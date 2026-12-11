@@ -96,7 +96,7 @@ export function renderSharedChalkboardCanvas(ctx, W, H, meta = {}, ops = [], liv
   ctx.textBaseline = 'top';
   const roomHdr = isFoyerSlate ? "BAKER EAST FOYER · TRAVELERS' LIVE SLATE" : (meta.roomId ? `ROOM ${meta.roomId}` : 'CLASSROOM SLATE');
   const deptHdr = (!isFoyerSlate && meta.deptLabel) ? ` · ${String(meta.deptLabel).toUpperCase()}` : '';
-  ctx.fillText(`${roomHdr}${deptHdr}`, Math.round(26 * sc), Math.round(18 * sc));
+  ctx.fillText(`${roomHdr}${deptHdr}`, Math.round(26 * sc), Math.round(18 * sc), W - Math.round(52 * sc));
 
   ctx.strokeStyle = 'rgba(224, 235, 224, 0.12)';
   ctx.lineWidth = Math.max(1, 1.2 * sc);
@@ -110,11 +110,11 @@ export function renderSharedChalkboardCanvas(ctx, W, H, meta = {}, ops = [], liv
     if (isFoyerSlate) {
       ctx.fillStyle = 'rgba(244, 228, 172, 0.54)';
       ctx.font = `italic ${Math.round(29 * sc)}px Georgia, serif`;
-      ctx.fillText('Welcome aboard Baker–Porter · Leave a mark for the next traveler:', Math.round(40 * sc), Math.round(68 * sc));
+      ctx.fillText('Welcome aboard Baker–Porter · Leave a mark for the next traveler:', Math.round(40 * sc), Math.round(68 * sc), W - Math.round(80 * sc));
 
       ctx.fillStyle = 'rgba(176, 224, 246, 0.40)';
       ctx.font = `italic ${Math.round(22 * sc)}px Georgia, serif`;
-      ctx.fillText('ζ(½ + it) = 0   ·   Suite 219 (Fl. 2)   ·   EVA Pod 4 (Shaft 380, Fl. 3)', Math.round(40 * sc), Math.round(116 * sc));
+      ctx.fillText('ζ(½ + it) = 0   ·   Suite 219 (Fl. 2)   ·   EVA Pod 4 (Shaft 380, Fl. 3)', Math.round(40 * sc), Math.round(116 * sc), W - Math.round(80 * sc));
 
       // Gentle chalk damped-harmonic wave sketch across middle-left
       ctx.strokeStyle = 'rgba(244, 184, 194, 0.34)';
@@ -132,7 +132,7 @@ export function renderSharedChalkboardCanvas(ctx, W, H, meta = {}, ops = [], liv
       ctx.fillStyle = 'rgba(240, 246, 236, 0.44)';
       ctx.font = `italic ${Math.round(19 * sc)}px Georgia, serif`;
       ctx.textAlign = 'right';
-      ctx.fillText('Shared across all live sessions — press [E] to draw or type in chalk', W - Math.round(28 * sc), H - Math.round(34 * sc));
+      ctx.fillText('Shared across all live sessions — press [E] to draw or type in chalk', W - Math.round(28 * sc), H - Math.round(34 * sc), W - Math.round(56 * sc));
       ctx.textAlign = 'left';
     } else {
       // Gentle ghosted equation & prompt on untouched boards so they look lived-in from across the room
@@ -146,12 +146,12 @@ export function renderSharedChalkboardCanvas(ctx, W, H, meta = {}, ops = [], liv
       const gf = ghostFormulas[hashBoardSeed(meta.roomId || '') % ghostFormulas.length];
       ctx.fillStyle = 'rgba(232, 240, 232, 0.13)';
       ctx.font = `italic ${Math.round(32 * sc)}px Georgia, serif`;
-      ctx.fillText(gf, Math.round(44 * sc), Math.round(76 * sc));
+      ctx.fillText(gf, Math.round(44 * sc), Math.round(76 * sc), W - Math.round(88 * sc));
 
       ctx.fillStyle = 'rgba(232, 240, 230, 0.22)';
       ctx.font = `italic ${Math.round(17 * sc)}px Georgia, serif`;
       ctx.textAlign = 'right';
-      ctx.fillText('Chalk & eraser on ledge — press [E] to write', W - Math.round(28 * sc), H - Math.round(32 * sc));
+      ctx.fillText('Chalk & eraser on ledge — press [E] to write', W - Math.round(28 * sc), H - Math.round(32 * sc), W - Math.round(56 * sc));
       ctx.textAlign = 'left';
     }
   }
@@ -487,13 +487,27 @@ export class SetpieceBuilder {
         if (typeof prop !== 'string' || prop in target) return target[prop];
         const tex = setTex.customArt[prop];
         if (!tex) return undefined;
-        const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.04 });
+        const m = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.62,
+          metalness: 0.04,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        });
         target[prop] = m;
         return m;
       },
     });
     this.chalkMats = setTex.chalkboards.map(
-      (tex) => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.90, metalness: 0.02 })
+      (tex) => new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.90,
+        metalness: 0.02,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
     );
     this.rugMats = setTex.rugs.map(
       (tex) => new THREE.MeshStandardMaterial({
@@ -643,7 +657,7 @@ export class SetpieceBuilder {
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.068, 0.115), this.mats.crateWood || this._sharedOakMat);
       boxG.add(body);
       const cav = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.052, 0.095), this.mats.darkIron);
-      cav.position.set(0.014, 0.008, 0);
+      cav.position.set(0.016, 0.011, 0);
       boxG.add(cav);
       const slideLid = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.010, 0.105), this._sharedOakMat);
       slideLid.position.set(-0.085, -0.026, 0.045);
@@ -809,8 +823,8 @@ export class SetpieceBuilder {
       roughness: 0.86,
       metalness: 0.02,
       polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
 
     const g = new THREE.Group();
@@ -838,13 +852,13 @@ export class SetpieceBuilder {
       }
     }
 
-    // Anti-flicker offsets: backing at +14mm (front +22mm), slate at +30mm, frame rails centered at +26mm (front +47mm)
-    const backing = new THREE.Mesh(new THREE.BoxGeometry(slateW + 0.03, slateH + 0.03, 0.016), this.mats.darkIron);
-    backing.position.set(0, centerY, 0.014);
+    // Anti-flicker offsets: backing inset inside frame rails at +16mm, slate at +32mm, frame rails centered at +28mm
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(slateW - 0.01, slateH - 0.01, 0.016), this.mats.darkIron);
+    backing.position.set(0, centerY, 0.016);
     g.add(backing);
 
     const slate = new THREE.Mesh(new THREE.PlaneGeometry(slateW, slateH), slateMat);
-    slate.position.set(0, centerY, 0.030);
+    slate.position.set(0, centerY, 0.032);
     g.add(slate);
 
     if (freestanding) {
@@ -1254,10 +1268,10 @@ export class SetpieceBuilder {
 
     const mat = this.chalkMats[variant % this.chalkMats.length];
     const front = new THREE.Mesh(new THREE.PlaneGeometry(1.98, 1.18), mat);
-    front.position.set(0, 1.56, 0.046);
+    front.position.set(0, 1.56, 0.049);
     g.add(front);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(1.98, 1.18), mat);
-    back.position.set(0, 1.56, -0.046);
+    back.position.set(0, 1.56, -0.049);
     back.rotation.y = Math.PI;
     g.add(back);
 
@@ -1517,7 +1531,7 @@ export class SetpieceBuilder {
     g.add(dome);
 
     // Scrolling printed paper ticker strip emerging from the brass chute toward a wire wastebasket
-    const tapeCanvas = makeCanvas(256, 48);
+    const tapeCanvas = makeCanvas(768, 48);
     const tCtx = tapeCanvas.getContext('2d');
     const tapeTex = new THREE.CanvasTexture(tapeCanvas);
     tapeTex.wrapS = THREE.RepeatWrapping;
@@ -1539,10 +1553,16 @@ export class SetpieceBuilder {
     blotTex.colorSpace = THREE.SRGBColorSpace;
     const blotter = new THREE.Mesh(
       new THREE.PlaneGeometry(0.44, 0.24),
-      new THREE.MeshStandardMaterial({ map: blotTex, roughness: 0.78 })
+      new THREE.MeshStandardMaterial({
+        map: blotTex,
+        roughness: 0.78,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
     );
     blotter.rotation.x = -Math.PI / 2;
-    blotter.position.set(0.02, 0.861, 0.06);
+    blotter.position.set(0.02, 0.865, 0.06);
     g.add(blotter);
 
     const dispatches = [
@@ -1568,7 +1588,7 @@ export class SetpieceBuilder {
       },
       {
         hdr: 'STATION EPHEMERIS · 10,000 AD · RING-PLANE WIRE',
-        line1: 'NAV RELAY TO SUITE 219HARMONIC GOVERNANCE:',
+        line1: 'NAV RELAY TO SUITE 219 HARMONIC GOVERNANCE:',
         line2: 'CASSINI DIVISION TRANSIT +00:14:22 · Δv NOMINAL',
         line3: 'ZETA ZERO #1 (14.134725) PHASE LOCKED.',
         tape: '219 ORB   14.1347   21.0220   25.0108   LOCK   ',
@@ -1599,24 +1619,24 @@ export class SetpieceBuilder {
       bCtx.fillStyle = '#2b2118';
       bCtx.fillRect(20, 20, 472, 38);
       bCtx.fillStyle = '#f5deb0';
-      bCtx.font = 'bold 17px monospace';
-      bCtx.fillText(d.hdr, 30, 45);
+      bCtx.font = 'bold 15px monospace';
+      bCtx.fillText(d.hdr, 30, 45, 452);
       bCtx.fillStyle = '#231b12';
-      bCtx.font = 'bold 18px monospace';
-      bCtx.fillText(d.line1, 28, 98);
-      bCtx.font = '17px monospace';
-      bCtx.fillText(d.line2, 28, 142);
-      bCtx.fillText(d.line3, 28, 182);
+      bCtx.font = 'bold 16px monospace';
+      bCtx.fillText(d.line1, 28, 98, 456);
+      bCtx.font = '15.5px monospace';
+      bCtx.fillText(d.line2, 28, 142, 456);
+      bCtx.fillText(d.line3, 28, 182, 456);
       bCtx.fillStyle = idx === 3 ? '#7a3328' : '#235c3b';
       bCtx.font = 'bold 15px monospace';
-      bCtx.fillText(idx === 3 ? '● LOOP CLOSED (SILENT)' : `● LIVE WIRE [${idx + 1}/3] · SOUNDER ACTIVE`, 28, 226);
+      bCtx.fillText(idx === 3 ? '● LOOP CLOSED (SILENT)' : `● LIVE WIRE [${idx + 1}/3] · SOUNDER ACTIVE`, 28, 226, 456);
       blotTex.needsUpdate = true;
 
       tCtx.fillStyle = '#f6ecd2';
-      tCtx.fillRect(0, 0, 256, 48);
+      tCtx.fillRect(0, 0, 768, 48);
       tCtx.fillStyle = '#221a12';
       tCtx.font = 'bold 20px monospace';
-      tCtx.fillText(d.tape, 8, 31);
+      tCtx.fillText(d.tape, 12, 31, 744);
       tapeTex.needsUpdate = true;
     };
     renderDispatch(0);
@@ -1966,7 +1986,7 @@ export class SetpieceBuilder {
           const pg = new THREE.Mesh(this._sheetGeo, p % 2 === 0 ? this.mats.parchment : this._sharedManilaMat);
           pg.rotation.x = -Math.PI * 0.5;
           pg.rotation.z = rand() * Math.PI * 2;
-          pg.position.set((rand() - 0.5) * 0.55, 0.024 + p * 0.002, (rand() - 0.5) * 0.55);
+          pg.position.set((rand() - 0.5) * 0.55, 0.029 + p * 0.006, (rand() - 0.5) * 0.55);
           dg.add(pg);
         }
       } else if (roll < 0.56) {
@@ -1998,7 +2018,7 @@ export class SetpieceBuilder {
           const sh = new THREE.Mesh(this._sheetGeo, this.mats.parchment);
           sh.rotation.x = -Math.PI * 0.5;
           sh.rotation.z = rand() * Math.PI * 2;
-          sh.position.set(0.10 + (rand() - 0.5) * 0.48, 0.023 + s * 0.002, (rand() - 0.5) * 0.48);
+          sh.position.set(0.10 + (rand() - 0.5) * 0.48, 0.028 + s * 0.006, (rand() - 0.5) * 0.48);
           dg.add(sh);
         }
       } else if (isDraftingOrLab && roll < 0.82) {
@@ -2027,7 +2047,7 @@ export class SetpieceBuilder {
           const sh = new THREE.Mesh(this._sheetGeo, s === 0 ? this._sharedManilaMat : this.mats.parchment);
           sh.rotation.x = -Math.PI * 0.5;
           sh.rotation.z = rand() * Math.PI * 2;
-          sh.position.set((rand() - 0.5) * 0.52, 0.023 + s * 0.002, 0.16 + (rand() - 0.5) * 0.34);
+          sh.position.set((rand() - 0.5) * 0.52, 0.028 + s * 0.006, 0.16 + (rand() - 0.5) * 0.34);
           dg.add(sh);
         }
       } else {
@@ -2044,7 +2064,7 @@ export class SetpieceBuilder {
           const sh = new THREE.Mesh(this._sheetGeo, s === 0 ? this._sharedManilaMat : this.mats.parchment);
           sh.rotation.x = -Math.PI * 0.5;
           sh.rotation.z = rand() * Math.PI * 2;
-          sh.position.set((rand() - 0.5) * 0.62, 0.023 + s * 0.002, (rand() - 0.5) * 0.56);
+          sh.position.set((rand() - 0.5) * 0.62, 0.028 + s * 0.006, (rand() - 0.5) * 0.56);
           dg.add(sh);
         }
         if (this.mats.porcelain) {

@@ -1280,11 +1280,11 @@ function makeMacClassicScreenTexture(mode = 0) {
     ctx.beginPath(); ctx.ellipse(160, 166, 52, 18, -0.35, 0, Math.PI * 2); ctx.stroke();
 
     // Right-hand HyperCard field & rounded navigation buttons
-    ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-    ctx.fillText('SUITE 219 ROTUNDA', 290, 96);
+    ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+    ctx.fillText('SUITE 219 ROTUNDA', 290, 96, 118);
     ctx.font = '12px Georgia, serif';
     const cardNotes = ['4 Relays: STANDBY', 'Slope: 1.8m E→W', 'Signal: ζ(1/2 + it)', '', 'Click orb to link', 'floor harmonies.'];
-    cardNotes.forEach((n, i) => ctx.fillText(n, 290, 118 + i * 19));
+    cardNotes.forEach((n, i) => ctx.fillText(n, 290, 118 + i * 19, 118));
 
     for (const [bx, lbl] of [[44, '◀ Prev'], [134, 'Home ⌂'], [224, 'Next ▶'], [314, 'Link ☞']]) {
       ctx.fillStyle = lbl === 'Link ☞' ? '#111315' : '#f9faf7';
@@ -1752,9 +1752,9 @@ function makeScopeFrontPanelTexture() {
   ctx.fillRect(380, 14, 118, 20);
 
   ctx.fillStyle = '#f4f6f8';
-  ctx.font = 'bold 10px "Helvetica Neue", sans-serif';
-  ctx.fillText('VERTICAL · 100 MHz', 262, 28);
-  ctx.fillText('A / B TIME & TRIG', 392, 28);
+  ctx.font = 'bold 9.5px "Helvetica Neue", sans-serif';
+  ctx.fillText('VERTICAL · 100 MHz', 258, 28, 110);
+  ctx.fillText('A / B TIME & TRIG', 386, 28, 106);
 
   ctx.fillStyle = '#1b2026';
   ctx.font = 'bold 11px "Helvetica Neue", sans-serif';
@@ -1953,12 +1953,14 @@ function makeVT100ScreenTexture(page = 0) {
       '      +--------------+          +---------+   ',
     ];
     ctx.fillStyle = hiAmber;
-    ctx.fillText('The Baker Steam Tunnels: you hear distant gears whir.', 18, 32);
+    ctx.font = 'bold 14.5px "Courier New", monospace';
+    ctx.fillText('The Baker Steam Tunnels: you hear distant gears whir.', 18, 32, 476);
+    ctx.font = 'bold 16px "Courier New", monospace';
     ctx.fillStyle = amber;
-    map.forEach((row, i) => ctx.fillText(row, 18, 64 + i * 23));
+    map.forEach((row, i) => ctx.fillText(row, 18, 64 + i * 23, 476));
     // Highlight @ adventurer & D dragon in bright phosphor!
     ctx.fillStyle = '#fff0b8';
-    ctx.fillText('Level: 4  Gold: 219  Hp: 18(18)  Str: 16  Arm: 5', 18, 348);
+    ctx.fillText('Level: 4  Gold: 219  Hp: 18(18)  Str: 16  Arm: 5', 18, 348, 476);
   } else {
     // Page 3: VT100 Hardware SET-UP A + C-Kermit RS-232 Telemetry from Suite 219
     ctx.fillStyle = hiAmber;
@@ -2712,7 +2714,7 @@ function makeAndrewScreenTexture(appIdx = 0) {
   } else if (appIdx === 2) {
     ctx.fillText('bush — /afs/andrew.cmu.edu/scs/mach/src', wx + 10, wy + 16);
     ctx.fillStyle = '#14181c';
-    ctx.font = 'bold 12px "Courier New", monospace';
+    ctx.font = 'bold 11px "Courier New", monospace';
     const tree = [
       'afs/andrew.cmu.edu/',
       ' +-- usr/simon/       (Quota: 14,134 / 20,000 KB)',
@@ -2723,13 +2725,13 @@ function makeAndrewScreenTexture(appIdx = 0) {
       ' +-- itc/atk/ez/      (Multimedia Insets)',
       '',
       '% vos examine user.simon',
-      'user.simon                536872191 RW   14134 K  On-line',
+      'user.simon        536872191 RW   14134 K  On-line',
       '    BAKER-VICE2.ANDREW.CMU.EDU /vicepa',
       '    RWrite 536872191   ROnly 536872192',
       '    MaxQuota 20000 K   Creation Mon Nov 11 1985',
       '    Last Update Fri Dec 04 10000 AD — 0 errors',
     ];
-    tree.forEach((ln, i) => ctx.fillText(ln, wx + 14, wy + 52 + i * 28));
+    tree.forEach((ln, i) => ctx.fillText(ln, wx + 14, wy + 52 + i * 28, ww - 28));
   } else {
     ctx.fillText('zip — /afs/andrew.cmu.edu/arch/baker_grade.zip', wx + 10, wy + 16);
     ctx.strokeStyle = '#14181c';
@@ -3294,14 +3296,14 @@ function makeNeXTScreenTexture(view = 0) {
     // VIEW 1: Stephen Wolfram's Mathematica 1.2 Notebook (Display PostScript Curves + Cell Brackets)
     drawWindow(138, 16, 426, 448, 'Mathematica 1.2 — /Optical/BakerSuite219/ZetaCritical.ma');
     ctx.fillStyle = BLK;
-    ctx.font = 'bold 11.5px "Courier New", monospace';
-    ctx.fillText('In[1]:= ZetaZeroes = {14.134725, 21.022040, 25.010858};', 164, 62);
-    ctx.fillText('In[2]:= N[Abs[Zeta[1/2 + I * ZetaZeroes[[1]]]], 16]', 164, 86);
-    ctx.font = '11.5px "Courier New", monospace';
-    ctx.fillText('Out[2]= 0.000000000000000', 164, 108);
-    ctx.font = 'bold 11.5px "Courier New", monospace';
-    ctx.fillText('In[3]:= ParametricPlot[{Re[Zeta[1/2+I t]], Im[Zeta[1/2+I t]]},', 164, 136);
-    ctx.fillText('          {t, 0, 31}, PlotPoints -> 400]', 164, 154);
+    ctx.font = 'bold 10.5px "Courier New", monospace';
+    ctx.fillText('In[1]:= ZetaZeroes = {14.134725, 21.022040, 25.010858};', 164, 62, 390);
+    ctx.fillText('In[2]:= N[Abs[Zeta[1/2 + I * ZetaZeroes[[1]]]], 16]', 164, 86, 390);
+    ctx.font = '10.5px "Courier New", monospace';
+    ctx.fillText('Out[2]= 0.000000000000000', 164, 108, 390);
+    ctx.font = 'bold 10.5px "Courier New", monospace';
+    ctx.fillText('In[3]:= ParametricPlot[{Re[Zeta[1/2+I t]],', 164, 134, 390);
+    ctx.fillText('          Im[Zeta[1/2+I t]]}, {t, 0, 31}]', 164, 152, 390);
 
     // Crisp Display PostScript Gram-point / Riemann-Siegel spiral plot box
     ctx.strokeStyle = DKG;
@@ -4538,9 +4540,9 @@ function makeTachistoscopeStimulusTexture(trialIdx = 0) {
     ctx.stroke();
 
     ctx.fillStyle = '#14171c';
-    ctx.font = 'bold 30px "Courier New", monospace';
+    ctx.font = 'bold 27px "Courier New", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('7 · 2 · 9 · 4 · 6', 160, 118);
+    ctx.fillText('7 · 2 · 9 · 4 · 6', 160, 118, 288);
     ctx.strokeStyle = '#981e1e';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(112, 142, 96, 52);
@@ -4675,9 +4677,9 @@ function makeWheatstoneTopTexture() {
   ctx.strokeRect(8, 8, W - 16, H - 16);
 
   ctx.fillStyle = '#ede6d2';
-  ctx.font = 'bold 13px Georgia, serif';
+  ctx.font = 'bold 11.5px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText('LEEDS & NORTHRUP CO. · PHILADELPHIA · TYPE S TEST SET No. 5300', W * 0.5, 30);
+  ctx.fillText('LEEDS & NORTHRUP CO. · PHILADELPHIA · TYPE S TEST SET No. 5300', W * 0.5, 30, W - 36);
 
   // 5 Decade Dial Arcs: Ratio Multiplier + ×1000, ×100, ×10, ×1 OHMS!
   const dials = [
@@ -4791,9 +4793,9 @@ function makeVacuumGaugeTexture() {
     ctx.lineTo(128 + Math.sin(a) * 108, 128 - Math.cos(a) * 108);
     ctx.stroke();
   });
-  ctx.font = 'bold 12px Georgia, serif';
-  ctx.fillText('TORR / mmHg', 128, 168);
-  ctx.fillText('WELCH VACUUM', 128, 186);
+  ctx.font = 'bold 10px Georgia, serif';
+  ctx.fillText('TORR / mmHg', 128, 156, 72);
+  ctx.fillText('WELCH VACUUM', 128, 170, 72);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -4968,33 +4970,34 @@ export class AntiquitySystem {
     this.manilaMat = new THREE.MeshStandardMaterial({ color: '#e3cf9e', roughness: 0.88, metalness: 0.01 });
     this.crimsonSeal = new THREE.MeshStandardMaterial({ color: '#981e1e', roughness: 0.42, metalness: 0.12 });
 
-    this.appleScreenMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeAppleIIeScreenTexture(m) }));
+    const poScreen = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+    this.appleScreenMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeAppleIIeScreenTexture(m), ...poScreen }));
     Object.defineProperty(this, 'appleScreenMat', { get: () => this.appleScreenMats[0] });
-    this.macScreenMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeMacClassicScreenTexture(m) }));
+    this.macScreenMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeMacClassicScreenTexture(m), ...poScreen }));
     Object.defineProperty(this, 'macScreenMat', { get: () => this.macScreenMats[0] });
-    this.bbcScreenMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture(m) }));
+    this.bbcScreenMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeBBCMicroScreenTexture(m), ...poScreen }));
     Object.defineProperty(this, 'bbcScreenMat', { get: () => this.bbcScreenMats[0] });
-    this.vt100ScreenMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p) }));
-    this.scopeMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m) }));
+    this.vt100ScreenMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makeVT100ScreenTexture(p), ...poScreen }));
+    this.scopeMats = lazyArray(4, (m) => new THREE.MeshBasicMaterial({ map: makeOscilloscopeTexture(m), ...poScreen }));
     this.scopePanelMat = new THREE.MeshStandardMaterial({ map: makeScopeFrontPanelTexture(), roughness: 0.46, metalness: 0.24 });
-    this.fringeMats = lazyArray(4, (s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide }));
+    this.fringeMats = lazyArray(4, (s) => new THREE.MeshBasicMaterial({ map: makeInterferometerFringeTexture(s), side: THREE.DoubleSide, ...poScreen }));
     this.opticalBreadboardMat = new THREE.MeshStandardMaterial({ map: makeOpticalBreadboardTexture(), roughness: 0.44, metalness: 0.56 });
-    this.tachiStimMats = lazyArray(4, (t) => new THREE.MeshStandardMaterial({ map: makeTachistoscopeStimulusTexture(t), roughness: 0.55, side: THREE.DoubleSide }));
-    this.tachiNixieMats = lazyArray(5, (t) => new THREE.MeshBasicMaterial({ map: makeNixieChronoscopeTexture(t) }));
+    this.tachiStimMats = lazyArray(4, (t) => new THREE.MeshStandardMaterial({ map: makeTachistoscopeStimulusTexture(t), roughness: 0.55, side: THREE.DoubleSide, ...poScreen }));
+    this.tachiNixieMats = lazyArray(5, (t) => new THREE.MeshBasicMaterial({ map: makeNixieChronoscopeTexture(t), ...poScreen }));
     this.wheatstoneTopMat = new THREE.MeshStandardMaterial({ map: makeWheatstoneTopTexture(), roughness: 0.42, metalness: 0.16 });
-    this.galvScaleMat = new THREE.MeshBasicMaterial({ map: makeGalvanometerScaleTexture() });
-    this.vacGaugeMat = new THREE.MeshBasicMaterial({ map: makeVacuumGaugeTexture() });
-    this.spectroScaleMats = lazyArray(4, (a) => new THREE.MeshBasicMaterial({ map: makeSpectrophotometerScaleTexture(a) }));
+    this.galvScaleMat = new THREE.MeshBasicMaterial({ map: makeGalvanometerScaleTexture(), ...poScreen });
+    this.vacGaugeMat = new THREE.MeshBasicMaterial({ map: makeVacuumGaugeTexture(), ...poScreen });
+    this.spectroScaleMats = lazyArray(4, (a) => new THREE.MeshBasicMaterial({ map: makeSpectrophotometerScaleTexture(a), ...poScreen }));
     this.tapeReelMats = lazyArray(4, (r) => new THREE.MeshStandardMaterial({ map: makeTapeReelHubTexture(r), roughness: 0.44, metalness: 0.28 }));
-    this.diagramScreenMats = lazyArray(15, (v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v) }));
-    this.andrewScreenMats = lazyArray(4, (a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a) }));
-    this.tekVectorMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p) }));
-    this.petScreenMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture(p) }));
+    this.diagramScreenMats = lazyArray(15, (v) => new THREE.MeshBasicMaterial({ map: makeDiagramScreenTexture(v), ...poScreen }));
+    this.andrewScreenMats = lazyArray(4, (a) => new THREE.MeshBasicMaterial({ map: makeAndrewScreenTexture(a), ...poScreen }));
+    this.tekVectorMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makeTek4014VectorTexture(p), ...poScreen }));
+    this.petScreenMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makePET2001ScreenTexture(p), ...poScreen }));
     Object.defineProperty(this, 'petScreenMat', { get: () => this.petScreenMats[0] });
     this.chladniMats = lazyArray(5, (m) => new THREE.MeshStandardMaterial({ map: makeChladniSandTexture(m), roughness: 0.58, metalness: 0.24 }));
-    this.nextScreenMats = lazyArray(4, (v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v) }));
-    this.cloudTrackMats = lazyArray(5, (b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b) }));
-    this.lispScreenMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p) }));
+    this.nextScreenMats = lazyArray(4, (v) => new THREE.MeshBasicMaterial({ map: makeNeXTScreenTexture(v), ...poScreen }));
+    this.cloudTrackMats = lazyArray(5, (b) => new THREE.MeshBasicMaterial({ map: makeCloudChamberTexture(b), ...poScreen }));
+    this.lispScreenMats = lazyArray(4, (p) => new THREE.MeshBasicMaterial({ map: makeLispMachineScreenTexture(p), ...poScreen }));
     this.ibm029CardMats = lazyArray(4, (c) => new THREE.MeshStandardMaterial({ map: makeIBM029CardTexture(c), roughness: 0.78, metalness: 0.02 }));
     this.paperTapeTexs = lazyArray(4, (t) => makePaperTapeStripTexture(t));
     this.curtaBarrelMat = new THREE.MeshStandardMaterial({ map: makeCurtaBarrelTexture(), roughness: 0.46, metalness: 0.36 });
@@ -5034,7 +5037,7 @@ export class AntiquitySystem {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
-    this.abmLatticeMats = lazyArray(3, (r) => new THREE.MeshBasicMaterial({ map: makeAgentLatticeTexture(r) }));
+    this.abmLatticeMats = lazyArray(3, (r) => new THREE.MeshBasicMaterial({ map: makeAgentLatticeTexture(r), ...poScreen }));
 
     const loader = this.loader;
     const portraitMatCache = {};
@@ -5046,7 +5049,14 @@ export class AntiquitySystem {
         const tex = loader.load(info.artUrl);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = LOW_MEM_ANTIQ ? 2 : 4;
-        const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.56, metalness: 0.04 });
+        const m = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.56,
+          metalness: 0.04,
+          polygonOffset: true,
+          polygonOffsetFactor: -3,
+          polygonOffsetUnits: -3,
+        });
         target[prop] = m;
         return m;
       },
@@ -5060,7 +5070,7 @@ export class AntiquitySystem {
       ['STATISTICS ARCHIVE', 'BAYESIAN SEMINARS'],
       ['ANDREW PROJECT', 'VICE FILE SYSTEM'],
       ['PSYCHOLOGY LABS', 'PROTOCOL TAPES'],
-    ].map(([a, b]) => new THREE.MeshStandardMaterial({ map: makeArchiveLabelTexture(a, b), roughness: 0.85 }));
+    ].map(([a, b]) => new THREE.MeshStandardMaterial({ map: makeArchiveLabelTexture(a, b), roughness: 0.85, ...poScreen }));
   }
 
   // -------------------------------------------------------------------------
@@ -5075,7 +5085,7 @@ export class AntiquitySystem {
     let screenMat = this.screenCache.get(cacheKey);
     if (!screenMat) {
       const tex = makeProjectionScreenTexture(entry, deptLabel, theme);
-      screenMat = new THREE.MeshBasicMaterial({ map: tex });
+      screenMat = new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       this.screenCache.set(cacheKey, screenMat);
     }
 
@@ -5110,12 +5120,12 @@ export class AntiquitySystem {
     g.add(bezel);
 
     const front = new THREE.Mesh(new THREE.PlaneGeometry(W, H), screenMat);
-    front.position.set(0, screenY, 0.024);
+    front.position.set(0, screenY, 0.028);
     g.add(front);
 
     if (style !== 'wall') {
       const back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), screenMat);
-      back.position.set(0, screenY, -0.024);
+      back.position.set(0, screenY, -0.028);
       back.rotation.y = Math.PI;
       g.add(back);
     }
@@ -5198,7 +5208,7 @@ export class AntiquitySystem {
     bezel.position.set(0, 0.01, 0.162);
     monGroup.add(bezel);
     const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.195), this.appleScreenMats[0]);
-    crt.position.set(0, 0.01, 0.174);
+    crt.position.set(0, 0.01, 0.178);
     monGroup.add(crt);
 
     // Twin stacked Disk II 5.25" drives (D1 top, D2 bottom) with pivoting latches, floppy sleeves & busy LEDs!
@@ -5364,7 +5374,7 @@ export class AntiquitySystem {
     macUnit.add(screenRecess);
 
     const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.188, 0.142), this.macScreenMats[0]);
-    crt.position.set(0, 0.050, 0.147);
+    crt.position.set(0, 0.050, 0.151);
     macUnit.add(crt);
 
     // 3.5" Sony SuperDrive slot + animated cobalt-blue 3.5" microfloppy with metal shutter!
@@ -5692,7 +5702,7 @@ export class AntiquitySystem {
 
     let mode = 0;
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.192, 0.156), this.scopeMats[0]);
-    screen.position.set(-0.105, 0.015, 0.275);
+    screen.position.set(-0.105, 0.015, 0.279);
     scope.add(screen);
 
     const beamSpot = new THREE.Mesh(
@@ -5852,9 +5862,9 @@ export class AntiquitySystem {
 
     const specs = [
       { bx: -0.22, by: 0.14, bz: -0.05, ry: 0.05, mat: this.hollingerTan, lbl: 0 },
-      { bx: 0.22, by: 0.14, bz: 0.02, ry: -0.08, mat: this.hollingerGrey, lbl: 1 },
-      { bx: -0.20, by: 0.42, bz: -0.03, ry: -0.06, mat: this.hollingerGrey, lbl: 2 },
-      { bx: 0.20, by: 0.42, bz: 0.04, ry: 0.14, mat: this.hollingerTan, lbl: 3 },
+      { bx: 0.23, by: 0.14, bz: 0.02, ry: -0.08, mat: this.hollingerGrey, lbl: 1 },
+      { bx: -0.22, by: 0.435, bz: -0.03, ry: -0.06, mat: this.hollingerGrey, lbl: 2 },
+      { bx: 0.22, by: 0.435, bz: 0.04, ry: 0.14, mat: this.hollingerTan, lbl: 3 },
     ];
     const baseIdx = Math.floor(rand() * this.archiveLabels.length);
     for (let i = 0; i < specs.length; i++) {
@@ -5864,14 +5874,14 @@ export class AntiquitySystem {
       box.rotation.y = s.ry;
       g.add(box);
       const lid = new THREE.Mesh(new THREE.BoxGeometry(0.395, 0.048, 0.325), s.mat);
-      lid.position.set(s.bx, s.by + 0.12, s.bz);
+      lid.position.set(s.bx, s.by + 0.125, s.bz);
       lid.rotation.y = s.ry;
       g.add(lid);
       const label = new THREE.Mesh(
         new THREE.PlaneGeometry(0.22, 0.082),
         this.archiveLabels[(baseIdx + i) % this.archiveLabels.length]
       );
-      label.position.set(s.bx + Math.sin(s.ry) * 0.158, s.by - 0.01, s.bz + Math.cos(s.ry) * 0.158);
+      label.position.set(s.bx + Math.sin(s.ry) * 0.163, s.by - 0.01, s.bz + Math.cos(s.ry) * 0.163);
       label.rotation.y = s.ry;
       g.add(label);
     }
@@ -5881,7 +5891,7 @@ export class AntiquitySystem {
       const folder = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.23), this.manilaMat);
       folder.rotation.x = -Math.PI / 2;
       folder.rotation.z = (rand() - 0.5) * 0.9;
-      folder.position.set((f - 1) * 0.16, 0.014 + f * 0.003, 0.29 + rand() * 0.10);
+      folder.position.set((f - 1) * 0.16, 0.025 + f * 0.006, 0.29 + rand() * 0.10);
       g.add(folder);
     }
 
@@ -5936,24 +5946,24 @@ export class AntiquitySystem {
       g.add(tray);
     }
 
-    // Outer carved walnut frame + cream museum mat + silver-gelatin portrait
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(W + 0.16, H + 0.16, 0.045), this.mats.mahogany);
-    frame.position.set(0, cy, 0.022);
+    // Outer carved walnut frame + brass liner + cream museum mat + silver-gelatin portrait (stepped >= 6mm per layer!)
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(W + 0.16, H + 0.16, 0.042), this.mats.mahogany);
+    frame.position.set(0, cy, 0.023);
     frame.rotation.x = tilt;
     g.add(frame);
 
-    const brassTrim = new THREE.Mesh(new THREE.BoxGeometry(W + 0.09, H + 0.09, 0.048), this.mats.brass);
-    brassTrim.position.set(0, cy, 0.023);
+    const brassTrim = new THREE.Mesh(new THREE.BoxGeometry(W + 0.09, H + 0.09, 0.046), this.mats.brass);
+    brassTrim.position.set(0, cy, 0.028);
     brassTrim.rotation.x = tilt;
     g.add(brassTrim);
 
     const passePartout = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.06, H + 0.06), this.manilaMat);
-    passePartout.position.set(0, cy, 0.048);
+    passePartout.position.set(0, cy, 0.056);
     passePartout.rotation.x = tilt;
     g.add(passePartout);
 
     const photo = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.04, H - 0.04), artMat);
-    photo.position.set(0, cy, 0.051);
+    photo.position.set(0, cy, 0.063);
     photo.rotation.x = tilt;
     g.add(photo);
 
@@ -5973,9 +5983,9 @@ export class AntiquitySystem {
     const plaqueTex = makePortraitPlaqueTexture(info.title, info.author);
     const plaque = new THREE.Mesh(
       new THREE.PlaneGeometry(0.62, 0.155),
-      new THREE.MeshBasicMaterial({ map: plaqueTex })
+      new THREE.MeshBasicMaterial({ map: plaqueTex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     );
-    plaque.position.set(0, cy - H * 0.5 - (standing ? 0.20 : 0.17), 0.048);
+    plaque.position.set(0, cy - H * 0.5 - (standing ? 0.20 : 0.17), 0.056);
     g.add(plaque);
 
     interactables.push({
@@ -7270,7 +7280,7 @@ export class AntiquitySystem {
     cardShuttle.add(cardFrame);
     const stimCard = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.172), this.tachiStimMats[0]);
     stimCard.rotation.y = Math.PI * 0.5;
-    stimCard.position.x = 0.009;
+    stimCard.position.x = 0.013;
     cardShuttle.add(stimCard);
     // Second front-facing experimenter monitor duplicate card on top rack so viewer sees stimulus clearly from front!
     const previewStand = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.19, 0.016), this.mats.brass);
@@ -7278,7 +7288,7 @@ export class AntiquitySystem {
     previewStand.rotation.x = -0.14;
     g.add(previewStand);
     const previewCard = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.172), this.tachiStimMats[0]);
-    previewCard.position.set(-0.08, 1.155, -0.040);
+    previewCard.position.set(-0.08, 1.155, -0.036);
     previewCard.rotation.x = -0.14;
     g.add(previewCard);
     g.add(cardShuttle);
@@ -8150,8 +8160,8 @@ export class AntiquitySystem {
         g.add(inset);
       }
     }
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.82, 0.04), this.mats.oak);
-    backWall.position.set(0, 0.50, -0.37);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.78, 0.032), this.mats.oak);
+    backWall.position.set(0, 0.50, -0.365);
     g.add(backWall);
 
     // Lower plinth molding, middle stack-divider belt rail (between drawers 5 & 6), and upper frieze
@@ -9599,8 +9609,8 @@ export class AntiquitySystem {
       }
 
       // Sliding center C/CI bamboo-celluloid tongue (`stator`) extending out the right/left end!
-      const stator = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.0112, 0.022), this.slideRuleMat);
-      stator.position.set(s === 0 ? 0.035 : -0.025, 0.0005, 0);
+      const stator = new THREE.Mesh(new THREE.BoxGeometry(0.454, 0.013, 0.022), this.slideRuleMat);
+      stator.position.set(s === 0 ? 0.035 : -0.025, 0.0018, 0);
       ruleGrp.add(stator);
       stators.push({ mesh: stator, targetX: stator.position.x });
 

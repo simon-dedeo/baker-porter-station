@@ -779,6 +779,7 @@ export class BuildingEngine {
         facadeSegs.push({ sx: ax1, sz: az1, ex: ax2, ez: az2, outNx, outNz, topH, isExt, bMap });
       }
     };
+    const activeFIdx = ['C', 'B', 'B.5', 'A', '1', '2', '3', '4'].indexOf(floorId);
     const emitActiveStoryBeltCourses = (ax1, az1, ax2, az2, outNx, outNz, outTopH) => {
       const sLen = Math.hypot(ax2 - ax1, az2 - az1);
       if (sLen < 0.02) return;
@@ -790,7 +791,11 @@ export class BuildingEngine {
       const cx2 = ax2 + outNx * 0.15, cz2 = az2 + outNz * 0.15;
       const sdx = (ax2 - ax1) / sLen, sdz = (az2 - az1) / sLen;
       const dotC = (-sdz) * outNx + sdx * outNz;
-      for (const [bBot, bTop] of [[-0.20, -0.02], [outTopH - 0.18, outTopH]]) {
+      const hasLower =
+        activeFIdx > 0 &&
+        this._hasLowerStoryAt(activeFIdx, (ax1 + ax2) * 0.5 - outNx * 0.18, (az1 + az2) * 0.5 - outNz * 0.18);
+      const bands = hasLower ? [[outTopH - 0.188, outTopH - 0.008]] : [[-0.20, -0.02], [outTopH - 0.188, outTopH - 0.008]];
+      for (const [bBot, bTop] of bands) {
         addGeo('corniceStone', makeSlopedQuad(cx1, cz1, y0 + bBot, y0 + bTop, cx2, cz2, y1 + bBot, y1 + bTop, outNx, outNz, 0.32, 0.32));
         const gCap = new THREE.BufferGeometry();
         const pCap = new Float32Array([ox1, y0 + bTop, oz1, ox2, y1 + bTop, oz2, cx2, y1 + bTop, cz2, cx1, y0 + bTop, cz1]);
@@ -1557,12 +1562,12 @@ export class BuildingEngine {
               const wx = x1 + dx * wMid - inx * 0.06;
               const wz = z1 + dz * wMid - inz * 0.06;
 
-              // Brass window sill, carved outer limestone sill ledge & header
+              // Brass window sill, carved outer limestone sill ledge (stepped cleanly below mullion sill!) & header
               addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + sillH, wz, wWidth + 0.12, 0.09, 0.24, angleY));
               if (!isBakerEntrancePortal && !isCentralDietrichPav) {
                 addGeo(
                   'corniceStone',
-                  makeOrientedBox(x1 + dx * wMid - inx * 0.175, wyBase + sillH - 0.045, z1 + dz * wMid - inz * 0.175, wWidth + 0.26, 0.10, 0.21, angleY)
+                  makeOrientedBox(x1 + dx * wMid - inx * 0.175, wyBase + sillH - 0.098, z1 + dz * wMid - inz * 0.175, wWidth + 0.26, 0.096, 0.21, angleY)
                 );
               }
               addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + winTop, wz, wWidth + 0.12, 0.10, 0.24, angleY));
@@ -1606,10 +1611,10 @@ export class BuildingEngine {
                 addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + (sillH + winTop) * 0.5, wz, 0.065, winTop - sillH, 0.16, angleY));
                 addGeo(activeMullionMat, makeOrientedBox(wx, wyBase + sillH + (winTop - sillH) * 0.68, wz, wWidth, 0.055, 0.14, angleY));
               }
-              // Side brass jambs
+              // Side brass jambs (recessed +20mm inside the +0.15m outer belt-course plane to prevent facade Z-fighting)
               for (const s of [winStart, winEnd]) {
                 const ts = s / len;
-                addGeo(activeMullionMat, makeOrientedBox(x1 + dx * s - inx * 0.05, yAt(ts) + (sillH + winTop) * 0.5, z1 + dz * s - inz * 0.05, 0.07, winTop - sillH, 0.20, angleY));
+                addGeo(activeMullionMat, makeOrientedBox(x1 + dx * s - inx * 0.045, yAt(ts) + (sillH + winTop) * 0.5, z1 + dz * s - inz * 0.045, 0.07, winTop - sillH, 0.17, angleY));
               }
 
               // Authentic Baker-Porter cast-iron ribbed radiator tucked under perimeter windows!
@@ -2029,16 +2034,18 @@ export class BuildingEngine {
                 const trimMat = sp.kind === 'orb_arch'
                   ? 'brassTrim'
                   : ((isStorefrontDoor || isElevatorDoor || isShaftDoor) ? 'darkBronzeMullion' : 'woodTrim');
-                // Full-depth top lintel soffit, left & right jambs, AND watertight floor bridge sealing the entire wall cavity!
+                // Full-depth top lintel soffit, butt-jointed left & right jambs, AND watertight floor bridge sealing the entire wall cavity!
+                const jambH = Math.max(0.40, openH - 0.04);
                 addGeo(trimMat, makeOrientedBox(tx, my + openH + 0.04, tz, ow + 0.16, 0.16, tunnelD, angleY));
-                addGeo(trimMat, makeOrientedBox(sx + edge.nx * halfCav, my + openH * 0.5, sz + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
-                addGeo(trimMat, makeOrientedBox(ex + edge.nx * halfCav, my + openH * 0.5, ez + edge.nz * halfCav, 0.12, openH + 0.04, tunnelD, angleY));
+                addGeo(trimMat, makeOrientedBox(sx + edge.nx * halfCav, my + jambH * 0.5, sz + edge.nz * halfCav, 0.12, jambH, tunnelD, angleY));
+                addGeo(trimMat, makeOrientedBox(ex + edge.nx * halfCav, my + jambH * 0.5, ez + edge.nz * halfCav, 0.12, jambH, tunnelD, angleY));
                 if (isElevatorDoor || isShaftDoor) {
-                  // Grooved brass hoistway threshold sill & polished outer brass architrave trim
+                  // Grooved brass hoistway threshold sill & polished outer brass architrave trim (butt-jointed at corners)
+                  const eStileH = Math.max(0.40, openH + 0.071);
                   addGeo('brassTrim', makeOrientedBox(tx, my + 0.010, tz, ow + 0.20, 0.028, tunnelD + 0.10, angleY));
                   addGeo('brassTrim', makeOrientedBox(tx, my + openH + 0.13, tz, ow + 0.28, 0.07, tunnelD + 0.08, angleY));
-                  addGeo('brassTrim', makeOrientedBox(sx + edge.nx * halfCav, my + openH * 0.5 + 0.04, sz + edge.nz * halfCav, 0.055, openH + 0.18, tunnelD + 0.07, angleY));
-                  addGeo('brassTrim', makeOrientedBox(ex + edge.nx * halfCav, my + openH * 0.5 + 0.04, ez + edge.nz * halfCav, 0.055, openH + 0.18, tunnelD + 0.07, angleY));
+                  addGeo('brassTrim', makeOrientedBox(sx + edge.nx * halfCav, my + 0.024 + eStileH * 0.5, sz + edge.nz * halfCav, 0.055, eStileH, tunnelD + 0.07, angleY));
+                  addGeo('brassTrim', makeOrientedBox(ex + edge.nx * halfCav, my + 0.024 + eStileH * 0.5, ez + edge.nz * halfCav, 0.055, eStileH, tunnelD + 0.07, angleY));
                 } else if (sp.bothCorr) {
                   addGeo('terrazzoFloor', makeOrientedBox(tx, my - 0.024, tz, ow + 0.24, 0.06, tunnelD + 0.10, angleY));
                 } else if (sp.kind === 'open_wall') {
@@ -2213,7 +2220,7 @@ export class BuildingEngine {
 
                     const frontPlate = new THREE.Mesh(this.unitPlaneGeo, signMat);
                     frontPlate.scale.set(plaqueW, plaqueH, 1);
-                    frontPlate.position.set(wallX + outNx * 0.040, plaqueY, wallZ + outNz * 0.040);
+                    frontPlate.position.set(wallX + outNx * 0.045, plaqueY, wallZ + outNz * 0.045);
                     frontPlate.rotation.y = faceYaw;
                     group.add(frontPlate);
                   }
@@ -2672,11 +2679,15 @@ export class BuildingEngine {
     rootGroup.name = `ExteriorShell_${floorId}`;
     const mainGroup = new THREE.Group();
     const rotunda319Group = new THREE.Group();
+    const suite219IntGroup = new THREE.Group();
+    const lunette259Group = new THREE.Group();
     const atriumGroup = new THREE.Group();
-    rootGroup.add(mainGroup, rotunda319Group, atriumGroup);
+    rootGroup.add(mainGroup, rotunda319Group, suite219IntGroup, lunette259Group, atriumGroup);
 
     const mainBuckets = {};
     const rotBuckets = {};
+    const s219IntBuckets = {};
+    const lun259Buckets = {};
     const atrBuckets = {};
     const pushBucket = (bMap, matKey, geo) => {
       if (!geo) return;
@@ -2877,6 +2888,10 @@ export class BuildingEngine {
         room.center[1] <= 7.4;
 
       const targetBuckets = isRot319 ? rotBuckets : mainBuckets;
+      const intSlabBuckets =
+        floorId === '2' && room.is219Suite
+          ? s219IntBuckets
+          : (floorId === '2' && (room.id === '259' || room.id === '260') ? lun259Buckets : targetBuckets);
       const rcX = room.center ? room.center[0] : pts[0][0];
       const rcZ = room.center ? room.center[1] : pts[0][1];
       const spansDoubleSub =
@@ -2968,12 +2983,12 @@ export class BuildingEngine {
         inFloorGeo.computeVertexNormals();
         if (floorId === '1' || floorId === '2') {
           const { outside: keptInFloor } = splitGeoByXZBox(inFloorGeo, 139.50, 155.10, -5.75, 1.82);
-          if (keptInFloor) pushBucket(targetBuckets, this._pickFloorMat(room), keptInFloor);
+          if (keptInFloor) pushBucket(intSlabBuckets, this._pickFloorMat(room), keptInFloor);
         } else if (floorId === '3' && room.id === '319') {
           const { outside: kept319Floor } = splitGeoByXZBox(inFloorGeo, ORB_WELL_X0, ORB_WELL_X1, ORB_WELL_Z0, ORB_WELL_Z1);
-          if (kept319Floor) pushBucket(targetBuckets, this._pickFloorMat(room), kept319Floor);
+          if (kept319Floor) pushBucket(intSlabBuckets, this._pickFloorMat(room), kept319Floor);
         } else {
-          pushBucket(targetBuckets, this._pickFloorMat(room), inFloorGeo);
+          pushBucket(intSlabBuckets, this._pickFloorMat(room), inFloorGeo);
         }
 
         const inCeilGeo = new THREE.ShapeGeometry(shape);
@@ -2984,7 +2999,7 @@ export class BuildingEngine {
           const vx = icPos.getX(i);
           const vz = -icPos.getZ(i);
           icPos.setZ(i, vz);
-          icPos.setY(i, baseY + this.getSlopeY(vx) + innerH - (room.spaceType === 'corridor' ? 0.006 : 0.0));
+          icPos.setY(i, baseY + this.getSlopeY(vx) + innerH - 0.034 - (room.spaceType === 'corridor' ? 0.006 : 0.0));
           icUv.setXY(i, vx * 0.32, vz * 0.32);
         }
         const icIdx = inCeilGeo.index.array;
@@ -2999,13 +3014,13 @@ export class BuildingEngine {
           if (keptInCeil) {
             if (floorId === '2' && room.is219Suite) {
               const { outside: wellCeil } = splitGeoByXZBox(keptInCeil, ORB_WELL_X0, ORB_WELL_X1, ORB_WELL_Z0, ORB_WELL_Z1);
-              if (wellCeil) pushBucket(targetBuckets, this._pickCeilingMat(room), wellCeil);
+              if (wellCeil) pushBucket(intSlabBuckets, this._pickCeilingMat(room), wellCeil);
             } else {
-              pushBucket(targetBuckets, this._pickCeilingMat(room), keptInCeil);
+              pushBucket(intSlabBuckets, this._pickCeilingMat(room), keptInCeil);
             }
           }
         } else {
-          pushBucket(targetBuckets, this._pickCeilingMat(room), inCeilGeo);
+          pushBucket(intSlabBuckets, this._pickCeilingMat(room), inCeilGeo);
         }
 
         // Lightweight merged interior desk + warm banker's lamp / classroom slate visible through courtyard windows!
@@ -3129,13 +3144,19 @@ export class BuildingEngine {
 
         if (!edge.exterior) {
           const insideAtriumBox = (floorId === '1' || floorId === '2') && eMidX > 139.4 && eMidX < 155.15 && eMidZ > -5.8 && eMidZ < 1.85;
+          const isLunetteWall2 =
+            floorId === '2' &&
+            ((room.id === '259' && Math.abs(eMidZ + 7.22) < 0.25 && eMidX > 139.4 && eMidX < 152.0) ||
+             (room.id === '260' && Math.abs(eMidZ - 1.83) < 0.25 && eMidX > 139.0 && eMidX < 152.5));
+          const intWallBuckets =
+            floorId === '2' && room.is219Suite ? s219IntBuckets : (isLunetteWall2 ? lun259Buckets : targetBuckets);
 
           // Build inward-facing room walls + framed interior doors & recessed hallway depth for windowed rooms!
           if (hasShellWindows && !insideAtriumBox && len >= 0.03) {
             const neighborRoom = edge.neighbor != null ? flObj.rooms[edge.neighbor] : null;
             if (room.is219Suite && neighborRoom && neighborRoom.is219Suite) {
               pushBucket(
-                targetBuckets,
+                intWallBuckets,
                 'suite219Wall',
                 makeSlopedQuad(x1, z1, yAt(0) + 3.55, yAt(0) + innerH, x2, z2, yAt(1) + 3.55, yAt(1) + innerH, inx, inz, 0.25, 0.25)
               );
@@ -3175,7 +3196,7 @@ export class BuildingEngine {
                 const ex = x1 + dx * sp.e, ez = z1 + dz * sp.e;
                 if (sp.solid) {
                   pushBucket(
-                    targetBuckets,
+                    intWallBuckets,
                     baseWallMat,
                     makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + innerH, ex, ez, yAt(te), yAt(te) + innerH, inx, inz, 0.26, 1.0 / innerH)
                   );
@@ -3195,9 +3216,10 @@ export class BuildingEngine {
                     baseWallMat,
                     makeSlopedQuad(sx, sz, yAt(ts) + openH, yAt(ts) + innerH, ex, ez, yAt(te) + openH, yAt(te) + innerH, inx, inz, 0.26, 1.0 / innerH, 0, openH / innerH)
                   );
+                  const shJambH = Math.max(0.40, openH - 0.01);
                   pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(mx + outNx * 0.09, my + openH + 0.04, mz + outNz * 0.09, ow + 0.14, 0.14, 0.22, angleY));
-                  pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(sx + outNx * 0.09, my + openH * 0.5, sz + outNz * 0.09, 0.10, openH + 0.04, 0.22, angleY));
-                  pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(ex + outNx * 0.09, my + openH * 0.5, ez + outNz * 0.09, 0.10, openH + 0.04, 0.22, angleY));
+                  pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(sx + outNx * 0.09, my - 0.02 + shJambH * 0.5, sz + outNz * 0.09, 0.10, shJambH, 0.22, angleY));
+                  pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(ex + outNx * 0.09, my - 0.02 + shJambH * 0.5, ez + outNz * 0.09, 0.10, shJambH, 0.22, angleY));
 
                   if (isRestDoor) {
                     pushBucket(targetBuckets, 'restroomDoorWood', makeOrientedBox(mx + outNx * 0.08, my + (openH - 0.06) * 0.5, mz + outNz * 0.08, ow - 0.08, openH - 0.06, 0.04, angleY));
@@ -3288,14 +3310,14 @@ export class BuildingEngine {
           continue;
         }
 
-        // Skip Floor 2's interior Atrium-backing walls (259 & 260 face the Atrium interior, not exterior space)
+        // Skip Floor 2's interior Atrium-backing walls (259 & 260 face the Atrium interior, not exterior space; hide when Floor 1 is active!)
         if (
           floorId === '2' &&
           ((room.id === '259' && Math.abs(eMidZ + 7.22) < 0.25 && eMidX > 139.4 && eMidX < 152.0) ||
            (room.id === '260' && Math.abs(eMidZ - 1.83) < 0.25 && eMidX > 139.0 && eMidX < 152.5))
         ) {
           if (hasShellWindows) {
-            pushBucket(targetBuckets, baseWallMat, makeSlopedQuad(x1, z1, yAt(0), yAt(0) + innerH, x2, z2, yAt(1), yAt(1) + innerH, inx, inz, 0.26, 1.0 / innerH));
+            pushBucket(lun259Buckets, baseWallMat, makeSlopedQuad(x1, z1, yAt(0), yAt(0) + innerH, x2, z2, yAt(1), yAt(1) + innerH, inx, inz, 0.26, 1.0 / innerH));
           }
           continue;
         }
@@ -3419,7 +3441,7 @@ export class BuildingEngine {
             pushBucket(
               edgeBuckets,
               'corniceStone',
-              makeOrientedBox(x1 + dx * wMid + outNx * 0.175, wyBase + sillH - 0.045, z1 + dz * wMid + outNz * 0.175, wWidth + 0.26, 0.10, 0.21, angleY)
+              makeOrientedBox(x1 + dx * wMid + outNx * 0.175, wyBase + sillH - 0.098, z1 + dz * wMid + outNz * 0.175, wWidth + 0.26, 0.096, 0.21, angleY)
             );
             pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(wxFrame, wyBase + winTop, wzFrame, wWidth + 0.12, 0.10, 0.24, angleY));
             if (!isShellAsteroidBreach) {
@@ -3458,7 +3480,7 @@ export class BuildingEngine {
             }
             for (const s of [winStart, winEnd]) {
               const ts = s / len;
-              pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(x1 + dx * s + outNx * 0.05, yAt(ts) + (sillH + winTop) * 0.5, z1 + dz * s + outNz * 0.05, 0.07, winTop - sillH, 0.20, angleY));
+              pushBucket(edgeBuckets, shellMullionMat, makeOrientedBox(x1 + dx * s + outNx * 0.045, yAt(ts) + (sillH + winTop) * 0.5, z1 + dz * s + outNz * 0.045, 0.07, winTop - sillH, 0.17, angleY));
             }
             // Semicircular forest-green arched fanlight crown on Floor 1 east Dietrich wing windows (Photos 2 & 3!)
             if (isDietrichEastWing && floorId === '1' && outNx > 0.7 && wWidth >= 1.4 && b === Math.floor(bayCount * 0.5)) {
@@ -3673,9 +3695,11 @@ export class BuildingEngine {
     };
     flushInto(mainBuckets, mainGroup);
     flushInto(rotBuckets, rotunda319Group);
+    flushInto(s219IntBuckets, suite219IntGroup);
+    flushInto(lun259Buckets, lunette259Group);
     flushInto(atrBuckets, atriumGroup);
 
-    const entry = { id: floorId, group: rootGroup, rotunda319Group, atriumGroup };
+    const entry = { id: floorId, group: rootGroup, rotunda319Group, suite219IntGroup, lunette259Group, atriumGroup };
     this.builtExteriorShells.set(floorId, entry);
     return entry;
   }
@@ -3696,6 +3720,8 @@ export class BuildingEngine {
       if (shell) {
         shell.group.visible = fid !== activeFloorId;
         shell.rotunda319Group.visible = activeFloorId !== '2';
+        if (shell.suite219IntGroup) shell.suite219IntGroup.visible = activeFloorId !== '3';
+        if (shell.lunette259Group) shell.lunette259Group.visible = activeFloorId !== '1';
         shell.atriumGroup.visible = activeFloorId !== '1' && activeFloorId !== '2';
       }
     }
@@ -4223,9 +4249,9 @@ export class BuildingEngine {
     addB('dietrichBuffBrick', makeSlopedQuad(xWing, zPavN, yBase, yBase + entabBotH, xPav, zPavN, yBase, yBase + entabBotH, 0, -1, 0.35, 0.35));
     addB('dietrichBuffBrick', makeSlopedQuad(xPav, zPavS, yBase, yBase + entabBotH, xWing, zPavS, yBase, yBase + entabBotH, 0, 1, 0.35, 0.35));
 
-    // Water-table limestone plinth blocks flanking the arch opening (y = 0 .. 0.72, brick starts cleanly above at 0.72!)
+    // Water-table limestone plinth blocks flanking the arch opening (y = 0 .. 0.72, back face +20mm clear of xPav!)
     for (const [za, zb] of [[zPavN - 0.06, zArchN + 0.02], [zArchS - 0.02, zPavS + 0.06]]) {
-      addB('corniceStone', makeOrientedBox(xPav + 0.06, yBase + 0.36, (za + zb) * 0.5, 0.12, 0.71, zb - za, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.075, yBase + 0.36, (za + zb) * 0.5, 0.11, 0.71, zb - za, 0));
     }
 
     // Two flanking window bays at z = -8.52 (north) and z = +5.08 (south), with Floor 1 & Floor 2 forest-green windows!
@@ -4311,9 +4337,9 @@ export class BuildingEngine {
     // -----------------------------------------------------------------------
     const pilasterZs = [zPavN + 0.66, zMid - 4.22, zMid + 4.22, zPavS - 0.66];
     for (const pz of pilasterZs) {
-      const pilH = entabBotH - 0.72 - 0.38;
+      const pilH = entabBotH - 1.34;
       addB('corniceStone', makeOrientedBox(xPav + 0.12, yBase + 0.84, pz, 0.16, 0.22, 1.32, 0));
-      addB('dietrichBuffBrick', makeOrientedBox(xPav + 0.095, yBase + 0.96 + pilH * 0.5, pz, 0.11, pilH, 1.18, 0));
+      addB('dietrichBuffBrick', makeOrientedBox(xPav + 0.10, yBase + 0.96 + pilH * 0.5, pz, 0.10, pilH, 1.18, 0));
       // Tuscan limestone necking + echinus + abacus capital
       addB('corniceStone', makeOrientedBox(xPav + 0.13, yBase + entabBotH - 0.31, pz, 0.17, 0.11, 1.28, 0));
       addB('corniceStone', makeOrientedBox(xPav + 0.16, yBase + entabBotH - 0.12, pz, 0.22, 0.22, 1.42, 0));
@@ -4390,9 +4416,9 @@ export class BuildingEngine {
       addB('corniceStone', makeOrientedBox(xPav + 0.135, tymBaseY - 0.07, zMid, 0.09, 0.14, tymHalfZ * 2 + 0.32, 0));
       addB('corniceStone', makeOrientedBox(xPav + 0.175, tymBaseY - 0.22, zMid, 0.12, 0.14, 6.80, 0));
       for (const zDiv of [-2.45, 2.45]) {
-        const divTop = tymPeakY - (Math.abs(zDiv) / tymHalfZ) * (tymPeakY - tymBaseY) - 0.08;
-        const divH = Math.max(0.2, divTop - tymBaseY);
-        addB('terracottaLoggiaBrick', makeOrientedBox(xTym + 0.045, tymBaseY + divH * 0.5, zMid + zDiv, 0.05, divH, 0.24, 0));
+        const divTop = tymPeakY - (Math.abs(zDiv) / tymHalfZ) * (tymPeakY - tymBaseY) - 0.14;
+        const divH = Math.max(0.2, divTop - (tymBaseY + 0.04));
+        addB('terracottaLoggiaBrick', makeOrientedBox(xTym + 0.026, tymBaseY + 0.04 + divH * 0.5, zMid + zDiv, 0.032, divH, 0.24, 0));
       }
       for (const side of [-1, 1]) {
         const dz = side * tymHalfZ;
@@ -5699,8 +5725,8 @@ export class BuildingEngine {
       roughness: 0.44,
       metalness: 0.14,
       polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
     });
     this.doorSignMatCache.set(cacheKey, mat);
     return mat;

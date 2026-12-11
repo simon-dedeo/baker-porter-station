@@ -1,29 +1,95 @@
 import fs from 'fs';
 import * as THREE from './vendor/three.module.min.js';
 
+globalThis.__verifyTextOverflows = [];
+globalThis.__verifyAkdenizActiveDraws = [];
+
+function _verifyEstTextW(str, fontStr) {
+  const s = String(fontStr || '16px sans-serif');
+  const m = s.match(/(\d+(?:\.\d+)?)px/i);
+  const px = m ? parseFloat(m[1]) : 16;
+  const bold = /\bbold\b|[6-9]00/i.test(s);
+  const mono = /courier|mono|consolas|menlo/i.test(s);
+  const serif = !mono && /georgia|times|garamond|palatino|serif/i.test(s) && !/sans-serif/i.test(s);
+  if (mono) return str.length * px * (bold ? 0.618 : 0.604);
+  let u = 0;
+  for (const ch of str) {
+    if (' ilI.,:;\'!|1'.includes(ch)) u += 0.31;
+    else if ('fjrt()[]{}-/"`'.includes(ch)) u += 0.39;
+    else if ('sckvxyz?'.includes(ch)) u += 0.52;
+    else if ('abdeghnopquL023456789$#_+=~^'.includes(ch)) u += 0.58;
+    else if ('FTZJXYPEBCSRKDAVGNOQUH'.includes(ch)) u += 0.70;
+    else if ('MWm@%&—…⇄↔→←↑↓·•'.includes(ch)) u += 0.88;
+    else u += 0.61;
+  }
+  return u * px * (serif ? 0.99 : 1.04) * (bold ? 1.08 : 1.0);
+}
+
 globalThis.document = {
   createElement() {
-    return {
+    const cv = {
       width: 64,
       height: 64,
       style: {},
+      _borders: [],
       addEventListener() {},
       removeEventListener() {},
       getContext() {
-        return new Proxy(
-          {},
-          {
-            get: (_, k) => {
-              if (k === 'measureText') return () => ({ width: 40 });
-              if (k === 'createImageData' || k === 'getImageData') {
-                return (w = 128, h = 128) => ({ data: new Uint8ClampedArray(w * h * 4) });
-              }
-              return () => ({ addColorStop() {} });
-            },
-          }
-        );
+        const st = { font: '16px sans-serif', textAlign: 'left', tx: 0, ty: 0, rot: 0, sx: 1, sy: 1, stack: [], clipBox: null };
+        let lastRect = null;
+        return new Proxy(st, {
+          set(t, p, v) { t[p] = v; return true; },
+          get(t, k) {
+            if (k === 'save') return () => t.stack.push({ font: t.font, textAlign: t.textAlign, tx: t.tx, ty: t.ty, rot: t.rot, sx: t.sx, sy: t.sy, clipBox: t.clipBox });
+            if (k === 'restore') return () => { const prev = t.stack.pop(); if (prev) Object.assign(t, prev); };
+            if (k === 'translate') return (dx, dy) => { t.tx += dx * t.sx; t.ty += dy * t.sy; };
+            if (k === 'rotate') return (a) => { t.rot += a; };
+            if (k === 'scale') return (sx, sy) => { t.sx *= sx; t.sy *= sy; };
+            if (k === 'setTransform') return (a, b, c, d, e, f) => { if (a === 1 && d === 1 && !b && !c && !e && !f) { t.tx = 0; t.ty = 0; t.rot = 0; t.sx = 1; t.sy = 1; } };
+            if (k === 'fillRect' || k === 'clearRect') return (rx, ry, rw, rh) => { if (rx <= 0 && ry <= 0 && rw >= cv.width && rh >= cv.height) cv._borders = []; };
+            if (k === 'strokeRect') return (rx, ry, rw, rh) => { if (t.rot === 0) cv._borders.push({ x: t.tx + rx * t.sx, y: t.ty + ry * t.sy, w: rw * t.sx, h: rh * t.sy }); };
+            if (k === 'rect') return (rx, ry, rw, rh) => { lastRect = { x: t.tx + rx * t.sx, y: t.ty + ry * t.sy, w: rw * t.sx, h: rh * t.sy }; };
+            if (k === 'beginPath') return () => { lastRect = null; };
+            if (k === 'clip') return () => { if (lastRect) t.clipBox = lastRect; };
+            if (k === 'measureText') return (txt) => ({ width: _verifyEstTextW(String(txt ?? ''), t.font) });
+            if (k === 'fillText' || k === 'strokeText') {
+              return (txt, x, y, mw) => {
+                const str = String(txt ?? '');
+                if (!str.trim()) return;
+                const rotMod = Math.abs(t.rot % Math.PI);
+                if (rotMod > 0.08 && Math.abs(rotMod - Math.PI) > 0.08) return;
+                const estW = _verifyEstTextW(str, t.font);
+                const effW = (mw != null && Number.isFinite(mw) ? Math.min(estW, mw) : estW) * Math.abs(t.sx);
+                const cx = t.tx + x * t.sx, cy = t.ty + y * t.sy;
+                let left = cx, right = cx + effW;
+                if (t.textAlign === 'center') { left = cx - effW * 0.5; right = cx + effW * 0.5; }
+                else if (t.textAlign === 'right' || t.textAlign === 'end') { left = cx - effW; right = cx; }
+                let bL = 0, bR = cv.width;
+                for (const b of cv._borders) {
+                  if (b.w >= 64 && b.h >= 22 && cx >= b.x + 1 && cx <= b.x + b.w - 1 && cy >= b.y + 1 && cy <= b.y + b.h - 1) {
+                    bL = Math.max(bL, b.x);
+                    bR = Math.min(bR, b.x + b.w);
+                  }
+                }
+                if (t.clipBox) { bL = Math.max(bL, t.clipBox.x); bR = Math.min(bR, t.clipBox.x + t.clipBox.w); }
+                if (str.startsWith('ACTIVE: ')) {
+                  globalThis.__verifyAkdenizActiveDraws.push({ str, left, right, bL, bR, mw });
+                }
+                if (bL - left > 2.5 || right - bR > 2.5) {
+                  globalThis.__verifyTextOverflows.push({ str, left, right, bL, bR, w: cv.width });
+                }
+              };
+            }
+            if (k === 'createImageData' || k === 'getImageData') {
+              return (w = 128, h = 128) => ({ data: new Uint8ClampedArray(w * h * 4) });
+            }
+            if (k in t) return t[k];
+            return () => ({ addColorStop() {} });
+          },
+        });
       },
     };
+    return cv;
   },
   createElementNS(_, tag) {
     return this.createElement(tag);
@@ -1615,6 +1681,114 @@ props.setLiftFloor('porter_west', '1');
       if (!clr.ok) {
         throw new Error(`Highlight jump (${fid} ${expectedRoom}) collides with wall/prop collider!`);
       }
+    }
+  }
+
+  // Verify ?v=156 Anti-Flicker & Canvas Text-Overflow Regressions:
+  // 1) Room 161 / BH 161F Clark Glymour Quarantine Clipboard must sit strictly proud of Room 161's x=152.313 south-jamb plaster wall!
+  {
+    const f1Group = props.builtFloors.get('1').group;
+    f1Group.updateMatrixWorld(true);
+    let glymourBoard = null;
+    f1Group.traverse((o) => {
+      if (o.name === 'philosophy161FAsteroidBreach') glymourBoard = o;
+    });
+    if (!glymourBoard) {
+      throw new Error('Missing philosophy161FAsteroidBreach group on Floor 1!');
+    }
+    const wp = new THREE.Vector3();
+    let foundClipboardSheet = false;
+    let foundClipboardBack = false;
+    glymourBoard.traverse((m) => {
+      if (!m.isMesh || !m.geometry) return;
+      m.getWorldPosition(wp);
+      if (wp.y > 2.8 && wp.y < 3.4 && wp.z < -13.9 && wp.z > -14.3) {
+        if (m.geometry.type === 'PlaneGeometry' && Math.abs((m.geometry.parameters?.width || 0) - 0.33) < 0.025) {
+          foundClipboardSheet = true;
+          if (wp.x > 152.295 || !m.material?.polygonOffset) {
+            throw new Error(`Room 161/161F Glymour clipboard sheet too close to x=152.313 wall or missing polygonOffset (x=${wp.x.toFixed(4)})!`);
+          }
+        }
+        if (m.geometry.type === 'BoxGeometry' && Math.abs((m.geometry.parameters?.height || 0) - 0.48) < 0.025) {
+          foundClipboardBack = true;
+          if (wp.x + (m.geometry.parameters.width || 0) * 0.5 > 152.308) {
+            throw new Error(`Room 161/161F Glymour clipboard wooden backing buried in x=152.313 wall (x=${wp.x.toFixed(4)})!`);
+          }
+        }
+      }
+    });
+    if (!foundClipboardSheet || !foundClipboardBack) {
+      throw new Error('Could not locate Room 161/161F Clark Glymour clipboard sheet or backing mesh!');
+    }
+
+    // 2) Across all 8 floors, 0 vertical PlaneGeometry prop decals may sit within < 4mm of a parallel building wall without polygonOffset!
+    const vN = new THREE.Vector3(), wPos = new THREE.Vector3(), wQuat = new THREE.Quaternion();
+    for (const fid of ALL_FLOORS) {
+      const flObj = world.floors.find((f) => f.id === fid);
+      const pGrp = props.builtFloors.get(fid).group;
+      pGrp.updateMatrixWorld(true);
+      pGrp.traverseVisible((m) => {
+        if (!m.isMesh || m.geometry?.type !== 'PlaneGeometry') return;
+        const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+        if (mat?.polygonOffset && mat.polygonOffsetFactor < 0) return;
+        if (mat?.transparent && (mat.opacity ?? 1) < 0.35) return;
+        m.getWorldPosition(wPos);
+        m.getWorldQuaternion(wQuat);
+        vN.set(0, 0, 1).applyQuaternion(wQuat);
+        if (Math.abs(vN.y) > 0.35) return; // check vertical wall-mounted planes
+        for (const r of flObj.rooms) {
+          for (const e of (r.edges || [])) {
+            if (wPos.x < Math.min(e.x1, e.x2) - 0.25 || wPos.x > Math.max(e.x1, e.x2) + 0.25) continue;
+            if (wPos.z < Math.min(e.z1, e.z2) - 0.25 || wPos.z > Math.max(e.z1, e.z2) + 0.25) continue;
+            const dot = Math.abs(vN.x * e.nx + vN.z * e.nz);
+            if (dot < 0.96) continue;
+            const signedDist = Math.abs((wPos.x - e.x1) * e.nx + (wPos.z - e.z1) * e.nz);
+            if (signedDist < 0.004) {
+              throw new Error(`Unguarded PlaneGeometry prop within ${(signedDist * 1000).toFixed(2)}mm of wall on Floor ${fid} Room ${r.id} at (${wPos.x.toFixed(2)}, ${wPos.z.toFixed(2)})!`);
+            }
+          }
+        }
+      });
+    }
+
+    // 3) Akdeniz GPU Cluster & Tok/s Monitor live 4-cluster refresh + station-wide 0 canvas text overflows!
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('akdeniz')) {
+        return {
+          ok: true,
+          async json() {
+            return {
+              ok: true,
+              jobsIso: '2026-12-11T12:47:29',
+              tok: { total: 46250, avg_24h: 57800, max_24h: 246590, by: { deltaai: 20390, nrp: 3010, orchard: 22850, wright: 4430 } },
+              clusters: [
+                { name: 'NCSA', label: 'DeltaAI', jobs: { running: { gpu: 3 }, waiting: { gpu: 27 } }, gpus: { running: 6, waiting: 54 }, alloc: { balance: 3354 } },
+                { name: 'ORCHARD', jobs: { running: { gpu: 8 }, waiting: { gpu: 30 } }, gpus: { running: 8, waiting: 60 }, hours: { gpu: 1472 } },
+                { name: 'NRP', label: 'Nautilus', jobs: { running: { gpu: 20 }, waiting: { gpu: 0 } }, gpus: { running: 20, waiting: 0 }, hours: { gpu: 5075 } },
+                { name: 'WRIGHT', label: 'pn04', jobs: { running: { gpu: 8 }, waiting: { gpu: 0 } }, gpus: { running: 4, waiting: 0 }, hours: { gpu: 83 } },
+              ],
+              gpu: { name: 'NVIDIA GeForce RTX 4090', util: 98, mem_used_mb: 22800, mem_total_mb: 24576, temp: 74, power: 412 },
+            };
+          },
+        };
+      }
+      return { ok: false, status: 404, async json() { return {}; } };
+    };
+    const akItem = props.builtFloors.get('1').interactables.find((it) => it.label === 'Inspect Akdeniz GPU Cluster Monitor (Live)');
+    if (!akItem) {
+      throw new Error('Missing Inspect Akdeniz GPU Cluster Monitor (Live) interactable on Floor 1!');
+    }
+    akItem.action(sound);
+    await new Promise((r) => setTimeout(r, 40));
+    if (globalThis.__verifyAkdenizActiveDraws.length === 0) {
+      throw new Error('Akdeniz GPU Cluster Monitor did not render ACTIVE cluster throughput breakdown on refresh!');
+    }
+    const akDraw = globalThis.__verifyAkdenizActiveDraws[globalThis.__verifyAkdenizActiveDraws.length - 1];
+    if (!akDraw.mw || akDraw.mw > 710 || akDraw.right > akDraw.bR) {
+      throw new Error(`Akdeniz ACTIVE line overflowed CRT border: ${JSON.stringify(akDraw)}`);
+    }
+    if (globalThis.__verifyTextOverflows.length > 0) {
+      throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }
   }
 }
