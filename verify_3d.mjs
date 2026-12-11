@@ -1460,6 +1460,51 @@ props.setLiftFloor('porter_west', '1');
     if (!tachSlipOpened || tachSlipOpened.id !== 'tachisto_332p_perceptual_chunking_slip') {
       throw new Error(`Expected tachisto_332p_perceptual_chunking_slip modal, got ${tachSlipOpened?.id}`);
     }
+
+    // Verify Mode A Narrative Ch. 7: Level A Room A27B 03:30 Polishing Trolley & 1914 Frahm 4-Relay Vibrating-Reed Trunk Board!
+    const faPropsA27 = props.builtFloors.get('A');
+    const a27Cart = faPropsA27.interactables.find((it) => it.isA27BPolishingCart);
+    const a27Frahm = faPropsA27.interactables.find((it) => it.isA27BFrahmBoard);
+    if (!a27Cart || !a27Frahm) {
+      throw new Error('Missing Narrative Ch. 7 Room A27B Polishing Trolley or Frahm Vibrating-Reed Trunk Board on Level A!');
+    }
+    const a27Disc = new Set();
+    let a27OrderOpened = null;
+    const a27Game = {
+      activeRelays: new Set(['relay_phil', 'relay_eng']),
+      inspectState: { active: false },
+      recordDiscovery: (id) => {
+        const fresh = !a27Disc.has(id);
+        a27Disc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => a27Disc.has(id),
+      openLetterModal: (lt) => { a27OrderOpened = lt; },
+    };
+    // Two-stage observation-first inspection on the 03:30 Polishing Trolley
+    const cartObs = a27Cart.action(sound, a27Game);
+    if (!cartObs.includes('OBSERVED ON ACOUSTIC SERVICE TROLLEY') || !a27Disc.has('a27b_polishing_docket') || a27OrderOpened !== null) {
+      throw new Error(`Room A27B Polishing Cart failed observation-first stage: ${cartObs}`);
+    }
+    a27Game.inspectState.active = true;
+    a27Cart.action(sound, a27Game);
+    if (!a27OrderOpened || a27OrderOpened.id !== 'a27b_mestrovic_quarterly_tine_docket') {
+      throw new Error(`Expected a27b_mestrovic_quarterly_tine_docket on second press, got ${a27OrderOpened?.id}`);
+    }
+    // Frahm Vibrating-Reed Board reports exact live ringing vs. motionless relay rooms before 4/4, and logs discovery at 4/4
+    const partialReed = a27Frahm.action(sound, a27Game);
+    if (
+      !partialReed.includes('2/4 REEDS OSCILLATING') ||
+      !partialReed.includes('Still motionless: F#4 (FL 1 · PH 132), D5 (FL 2 · BH 254)') ||
+      a27Disc.has('a27b_reed_board_complete')
+    ) {
+      throw new Error(`Frahm Reed Board failed partial relay reporting: ${partialReed}`);
+    }
+    a27Game.activeRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+    const fullReed = a27Frahm.action(sound, a27Game);
+    if (!fullReed.includes('4/4 REEDS IN D-MAJOR PHASE') || !a27Disc.has('a27b_reed_board_complete')) {
+      throw new Error(`Frahm Reed Board failed 4/4 phase completion: ${fullReed}`);
+    }
   }
   // Verify clear walkable route from 161D spawn -> east door -> Suite 161 -> Grand East Atrium (176)!
   const routePts = [

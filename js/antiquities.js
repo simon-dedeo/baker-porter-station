@@ -10692,6 +10692,9 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('b6_hyperfine_lag_plate')) {
             coopLines.push('“And Simpson’s hyperfine chronometer log down in Porter B6 solves how you missed Tug #3! Nineteen minutes of Bragg group delay holding the 161D window alcove behind hull time—so when Hornbostel checked the doorglass at 03:46, he was looking straight at 03:27 while you were over at the samovar pouring tea!”');
           }
+          if (game?.hasDiscovery?.('a27b_polishing_docket')) {
+            coopLines.push('“You even spotted Mestrovic’s abandoned jeweler’s-rouge trolley beside the A4 fork down on Level A?! Routine quarterly tine polishing at 03:30—two apprentices buffing tarnish off bronze forks so the chord wouldn’t drift two hundredths of a hertz, and twenty minutes later the whole campus evacuates to Miami!”');
+          }
           const allPool = [...coopLines, ...lines];
           const chosen = allPool[coopTurnIdx % allPool.length];
           coopTurnIdx++;

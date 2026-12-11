@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=134';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=152';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=154';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -683,6 +683,13 @@ export class SteampunkPropSystem {
       if (relayEng) {
         const { x: rx, z: rz } = relayEng.anchor;
         this.setpieces.buildHarmonicTuningForkRig(rx, yAt(rx), rz, 'relay_eng', 440.0, 'Level A Engineering Relay (A4)', group, animators, interactables, soundBeacons);
+        if (relayEng.room.id === 'A27B') {
+          const tx = -58.35;
+          const tz = -10.15;
+          reservedPts.push([tx, tz]);
+          this._buildAcousticPolishingTrolley(tx, yAt(tx), tz, 0.42, group, animators, interactables);
+          this._buildFrahmRelayTrunkBoard(-58.40, yAt(-58.40), -6.294, Math.PI, group, animators, interactables);
+        }
       }
       // Room A7C (1,114 sf Mechanical Engineering West Bay) — Hans Moravec's 1983 CMU "Pluto" Autonomous Sonar/Stereo Rover
       const roomA7C = flObj.rooms.find((r) => r.id === 'A7C');
@@ -15850,6 +15857,428 @@ export class SteampunkPropSystem {
         },
       },
       action: (sound, game) => (game?.inspectState?.active ? commitDrive(sound, game) : inspectPlutoIntro(sound, game)),
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Level A Room A27B (Beside Level A Engineering Relay A4 · 440.0 Hz) — Abandoned 03:30
+   * Quarterly Tuning-Fork Polishing Trolley, Unhooked Tine-Deadening Clamp, Jeweler's Rouge,
+   * König 440 Hz Helmholtz Sphere & Junior Tech K. V. Mestrovic's Work Order 41208-Q3.
+   */
+  _buildAcousticPolishingTrolley(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Two-tier brass & quartersawn walnut rolling technician cart (0.94 m x 0.56 m)
+    for (const cx of [-0.41, 0.41]) {
+      for (const cz of [-0.23, 0.23]) {
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.016, 6, 12), this.mats.brass);
+        wheel.rotation.y = Math.PI * 0.5;
+        wheel.position.set(cx, 0.062, cz);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.74, 8), this.mats.brass);
+        leg.position.set(cx, 0.43, cz);
+        g.add(wheel, leg);
+      }
+    }
+    for (const ty of [0.22, 0.78]) {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.036, 0.56), this.mats.mahogany);
+      shelf.position.y = ty;
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.018, 0.58), this.mats.brass);
+      rim.position.y = ty + 0.022;
+      g.add(shelf, rim);
+    }
+    const pushHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.54, 8), this.mats.brass);
+    pushHandle.rotation.x = Math.PI * 0.5;
+    pushHandle.position.set(-0.52, 0.85, 0);
+    g.add(pushHandle);
+
+    // Green baize protective acoustic mat on upper tray (+18 mm clear of shelf top)
+    const baizeMat = new THREE.MeshStandardMaterial({ color: '#1b4332', roughness: 0.92, metalness: 0.02 });
+    const baizePad = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.010, 0.48), baizeMat);
+    baizePad.position.set(0, 0.816, 0);
+    g.add(baizePad);
+
+    // 2. Physical 03:30 Maintenance Evidence on Top Tray:
+    // a) Unfastened Rubber-Jawed Brass Tuning-Fork Deadening Clamp (left side)
+    const clampGrp = new THREE.Group();
+    clampGrp.position.set(-0.27, 0.838, -0.10);
+    clampGrp.rotation.y = 0.38;
+    const yokeBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.028, 0.045), this.mats.brass);
+    const jawL = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.032, 0.12), this.mats.darkIron);
+    jawL.position.set(-0.055, 0.006, 0.06);
+    const jawR = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.032, 0.12), this.mats.darkIron);
+    jawR.position.set(0.055, 0.006, 0.06);
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.18, 8), this.mats.brass);
+    screw.rotation.z = Math.PI * 0.5;
+    screw.position.set(0.02, 0.008, 0.07);
+    clampGrp.add(yokeBase, jawL, jawR, screw);
+    g.add(clampGrp);
+
+    // b) Open brass tin of crimson Brashear Jeweler's Rouge + stained chamois buffing cloth
+    const rougeMat = new THREE.MeshStandardMaterial({ color: '#8f1d1d', roughness: 0.78, metalness: 0.05 });
+    const chamoisMat = new THREE.MeshStandardMaterial({ color: '#ead6a8', roughness: 0.88, metalness: 0.02 });
+    const tinBody = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.026, 16), this.mats.brass);
+    tinBody.position.set(-0.28, 0.835, 0.11);
+    const rougeCake = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.010, 16), rougeMat);
+    rougeCake.position.set(-0.28, 0.846, 0.11);
+    const tinLid = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.054, 0.010, 16), this.mats.brass);
+    tinLid.position.set(-0.18, 0.828, 0.14);
+    tinLid.rotation.z = 0.08;
+    const chamoisRag = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.014, 0.13), chamoisMat);
+    chamoisRag.position.set(-0.10, 0.829, -0.11);
+    chamoisRag.rotation.y = -0.34;
+    const rougeStreak = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.006, 0.045), rougeMat);
+    rougeStreak.position.set(-0.10, 0.838, -0.11);
+    rougeStreak.rotation.y = -0.22;
+    g.add(tinBody, rougeCake, tinLid, chamoisRag, rougeStreak);
+
+    // c) König 440.0 Hz Spherical Brass Helmholtz Reference Resonator on lower/rear right
+    const resStand = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.012, 8, 16), this.mats.mahogany);
+    resStand.rotation.x = Math.PI * 0.5;
+    resStand.position.set(0.28, 0.832, -0.11);
+    const resSphere = new THREE.Mesh(new THREE.SphereGeometry(0.086, 16, 12), this.mats.copper);
+    resSphere.position.set(0.28, 0.91, -0.11);
+    const resCone = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.055, 10), this.mats.brass);
+    resCone.rotation.z = -Math.PI * 0.5;
+    resCone.position.set(0.38, 0.91, -0.11);
+    g.add(resStand, resSphere, resCone);
+
+    // d) Half-Signed Quarterly Acoustic Maintenance Docket Clipboard (x = +0.13, z = +0.07)
+    const clipBoard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.014, 0.25), this.mats.woodDark);
+    clipBoard.position.set(0.13, 0.829, 0.07);
+    clipBoard.rotation.y = -0.10;
+    const clipClamp = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.022, 0.032), this.mats.brass);
+    clipClamp.position.set(0.12, 0.840, -0.04);
+    clipClamp.rotation.y = -0.10;
+    g.add(clipBoard, clipClamp);
+
+    const dCanv = document.createElement('canvas');
+    dCanv.width = 512;
+    dCanv.height = 360;
+    const dCtx = dCanv.getContext('2d');
+    if (dCtx) {
+      dCtx.fillStyle = '#f6eed8';
+      dCtx.fillRect(0, 0, 512, 360);
+      dCtx.strokeStyle = '#334155';
+      dCtx.lineWidth = 3;
+      dCtx.strokeRect(10, 10, 492, 340);
+
+      dCtx.fillStyle = '#0f172a';
+      dCtx.font = 'bold 16px "Courier New", monospace';
+      dCtx.fillText('WORK ORDER 41208-Q3 · RELAY TINE CARE', 24, 38, 464);
+      dCtx.fillStyle = '#475569';
+      dCtx.font = '12.5px "Courier New", monospace';
+      dCtx.fillText('SHIFT: 03:20–03:50 · TECHS: MESTROVIC / SATO', 24, 60, 464);
+
+      dCtx.strokeStyle = '#94a3b8';
+      dCtx.beginPath(); dCtx.moveTo(24, 74); dCtx.lineTo(488, 74); dCtx.stroke();
+
+      const rows = [
+        ['1. D4  (293.7 Hz)', 'FL 1 · BH 145C', 'RINGING [OK]', '#15803d'],
+        ['2. F#4 (370.0 Hz)', 'FL 1 · PH 132',  'RINGING [OK]', '#15803d'],
+        ['3. A4  (440.0 Hz)', 'LV A · PH A27B', '03:30 CLAMPED', '#b45309'],
+        ['4. D5  (587.3 Hz)', 'FL 2 · BH 254',  '03:31 CLAMPED', '#b45309'],
+      ];
+      rows.forEach(([pitch, loc, st, col], idx) => {
+        const ry = 106 + idx * 42;
+        dCtx.fillStyle = '#1e293b';
+        dCtx.font = 'bold 13.5px "Courier New", monospace';
+        dCtx.fillText(pitch, 24, ry, 152);
+        dCtx.fillStyle = '#0f172a';
+        dCtx.fillText(loc, 184, ry, 140);
+        dCtx.fillStyle = col;
+        dCtx.fillText(st, 334, ry, 154);
+      });
+
+      dCtx.strokeStyle = '#94a3b8';
+      dCtx.beginPath(); dCtx.moveTo(24, 256); dCtx.lineTo(488, 256); dCtx.stroke();
+
+      // Hastily scrawled red grease-pencil evacuation note across bottom!
+      dCtx.fillStyle = '#991b1b';
+      dCtx.font = 'bold 14px Georgia, serif';
+      dCtx.fillText('03:41 KLAXON — YANKED A4 CLAMP, NO TIME', 24, 286, 464);
+      dCtx.fillText('TO RE-STRIKE A27B OR RUN UP TO BH 254!', 24, 310, 464);
+      dCtx.fillStyle = '#475569';
+      dCtx.font = 'italic 12.5px Georgia, serif';
+      dCtx.fillText('Check Frahm reed board on north wall — K.V.M.', 24, 336, 464);
+    }
+    const dTex = new THREE.CanvasTexture(dCanv);
+    dTex.colorSpace = THREE.SRGBColorSpace;
+    const docketSheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.31, 0.22),
+      new THREE.MeshStandardMaterial({
+        map: dTex,
+        roughness: 0.78,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    docketSheet.rotation.x = -Math.PI * 0.5;
+    docketSheet.rotation.z = -0.10;
+    docketSheet.position.set(0.13, 0.840, 0.07);
+    g.add(docketSheet);
+
+    const mestrovicWorkOrder = {
+      id: 'a27b_mestrovic_quarterly_tine_docket',
+      from: 'K. V. Mestrovic, Jr. & T. Sato · Acoustic Metrology Crew (Level A · Room A27B)',
+      to: 'Chief Watch-Engineer M. K. Scaife-VII (Trim Office B48 Copy)',
+      date: 'Orbit 41,208 · 03:30 – 03:42 Station Time',
+      subject: 'WORK ORDER 41208-Q3 — Interrupted Quarterly Buffing of Relays A4 (A27B) & D5 (BH 254)',
+      salutation: 'Penciled on Reverse of Acoustic Maintenance Sheet:',
+      body: [
+        '1. ROUTINE 03:30 TINE BUFFING: Per quarterly schedule, Philosophy D4 (Floor 1 · Room BH 145C) and Statistics F#4 (Floor 1 · Room PH 132) passed frequency check within ±0.01 Hz and were left ringing. At 03:30 I fitted the rubber deadening clamp onto Level A Engineering A4 right here in A27B to buff oxide off the upper tines with Brashear rouge, while Sato went upstairs to Floor 2 Room BH 254 to clamp Upper Archive D5 at 03:31.',
+        '2. WHY WE COULD NOT RE-STRIKE BEFORE EVACUATION: At 03:39 the 21-cm hull carrier swelled through the floorboards and at 03:41 Directive 219-Omega sounded “ABANDON IN PLACE — DO NOT RETURN TO UPPER DECKS.” I yanked the rubber clamp off A4 before sprinting for Tug #2, and Sato pulled the clamp in BH 254 on the way down the east stair—so all four bronze forks are mechanically free.',
+        '3. FOUR-ROOM RECOVERY CHECK: Look at the 1914 Frahm vibrating-reed trunk board on the north wall behind this cart. Whenever a tuning fork is struck in BH 145C, PH 132, PH A27B, or BH 254, its matching brass reed behind the glass oscillates immediately; once all four reeds blur together in D-major, the fifth sum-reed feeds Suite 219’s outbound comb again.',
+      ],
+      signoff: '— K. V. MESTROVIC, JR. · ACOUSTIC RELAY MAINTENANCE (DEPARTING FOR TUG #2) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Clipped to the abandoned tuning-fork polishing trolley beside Relay A4 (Level A · Room A27B).',
+    };
+
+    interactables.push({
+      x,
+      y: y + 0.88,
+      z,
+      radius: 2.5,
+      isA27BPolishingCart: true,
+      inspectObj: g,
+      label: 'Inspect Abandoned Tuning-Fork Polishing Cart & 03:30 Docket (A27B)',
+      customInspect: {
+        kicker: 'QUARTERLY RELAY MAINTENANCE CART · ROOM A27B',
+        title: '03:30 Tuning-Fork Polishing Trolley, Tine Clamp & Work Order 41208-Q3',
+        fyOffset: 0.86,
+        pitch: -0.46,
+        dist: 0.96,
+        operateLabel: 'Read Back of Work Order [Space]',
+      },
+      action: (sound, game) => {
+        const fresh = Boolean(game?.recordDiscovery?.('a27b_polishing_docket'));
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playClockTick?.();
+          return `OBSERVED ON ACOUSTIC SERVICE TROLLEY (ROOM A27B)${fresh ? ' [Discovery Logged]' : ''} — On the green baize tray lie an unfastened rubber-jawed tuning-fork clamp, an open tin of crimson jeweler’s rouge beside a stained chamois rag, a 440 Hz Helmholtz resonator sphere, and Work Order 41208-Q3 listing four relay rooms: D4 (FL 1 · BH 145C), F#4 (FL 1 · PH 132), A4 (LV A · PH A27B — 03:30 CLAMPED), and D5 (FL 2 · BH 254 — 03:31 CLAMPED). Press [Space] to read Technician Mestrovic’s penciled note.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(mestrovicWorkOrder);
+        return `ACOUSTIC SERVICE TROLLEY (ROOM A27B)${fresh ? ' [Discovery Logged]' : ''} — Opened Work Order 41208-Q3 (03:30 Quarterly Tine Polishing Log).`;
+      },
+    });
+
+    group.add(g);
+  }
+
+  /**
+   * Level A Room A27B North Wall — 1914 Frahm Four-Relay Vibrating-Reed Acoustic Trunk
+   * Annunciator & Campus Conduit Schematic (live physical reed oscillation per personal relay!).
+   */
+  _buildFrahmRelayTrunkBoard(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. Mahogany-and-brass trunk board cabinet (+35 mm proud into Room A27B from z = -6.259)
+    const brassFrame = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.98, 0.024), this.mats.brass);
+    brassFrame.position.set(0, 1.60, -0.006);
+    const cabinetBack = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.92, 0.032), this.mats.mahogany);
+    cabinetBack.position.set(0, 1.60, 0);
+    g.add(brassFrame, cabinetBack);
+
+    // Four vertical copper acoustic voice-conduits dropping from ceiling into top of trunk cabinet
+    for (const px of [-0.58, -0.22, 0.14, 0.50]) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.48, 10), this.mats.copper);
+      pipe.position.set(px, 2.82, 0.004);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.032, 10), this.mats.brass);
+      collar.position.set(px, 2.11, 0.004);
+      g.add(pipe, collar);
+    }
+
+    // 2. Left Panel (x = -0.28): 1914 Four-Deck Acoustic Relay Conduit Map (640 x 448 canvas)
+    const mCanv = document.createElement('canvas');
+    mCanv.width = 640;
+    mCanv.height = 448;
+    const mc = mCanv.getContext('2d');
+    if (mc) {
+      mc.fillStyle = '#0e1722';
+      mc.fillRect(0, 0, 640, 448);
+      mc.strokeStyle = '#d4a64a';
+      mc.lineWidth = 3;
+      mc.strokeRect(10, 10, 620, 428);
+
+      mc.fillStyle = '#f8df95';
+      mc.font = 'bold 16.5px "Courier New", monospace';
+      mc.fillText('1914 FRAHM VIBRATING-REED ACOUSTIC TRUNK', 24, 42, 592);
+      mc.fillStyle = '#7dd3fc';
+      mc.font = '13px "Courier New", monospace';
+      mc.fillText('CAMPUS TUNING-FORK CHAMBERS -> SUITE 219 SUM HEADER', 24, 64, 592);
+
+      mc.strokeStyle = 'rgba(212, 166, 74, 0.30)';
+      mc.beginPath(); mc.moveTo(24, 78); mc.lineTo(616, 78); mc.stroke();
+
+      const specs = [
+        ['REED 1 · D4  (293.66 Hz)', 'FLOOR 1 EAST   · ROOM BH 145C (PHILOSOPHY)'],
+        ['REED 2 · F#4 (369.99 Hz)', 'FLOOR 1 CENTER · ROOM PH 132  (STATISTICS)'],
+        ['REED 3 · A4  (440.00 Hz)', 'LEVEL A WEST   · ROOM PH A27B (HERE · ENG)'],
+        ['REED 4 · D5  (587.33 Hz)', 'FLOOR 2 EAST   · ROOM BH 254  (ARCHIVE)'],
+      ];
+      specs.forEach(([hd, loc], idx) => {
+        const by = 96 + idx * 66;
+        mc.strokeStyle = idx === 2 ? '#fde047' : '#475569';
+        mc.lineWidth = idx === 2 ? 2.2 : 1.5;
+        mc.strokeRect(24, by, 592, 54);
+        mc.fillStyle = '#fde68a';
+        mc.font = 'bold 14px "Courier New", monospace';
+        mc.fillText(hd, 36, by + 22, 568);
+        mc.fillStyle = '#e2e8f0';
+        mc.font = '13px "Courier New", monospace';
+        mc.fillText(loc, 36, by + 43, 568);
+      });
+
+      // Bottom Sum-Trunk Box -> Suite 219
+      mc.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      mc.fillRect(24, 368, 592, 54);
+      mc.strokeStyle = '#38bdf8';
+      mc.lineWidth = 2;
+      mc.strokeRect(24, 368, 592, 54);
+      mc.fillStyle = '#bae6fd';
+      mc.font = 'bold 13.5px "Courier New", monospace';
+      mc.fillText('REED 5 · D-MAJOR SUM COMB -> SUITE 219 ROTUNDA', 36, 391, 568);
+      mc.fillStyle = '#fef08a';
+      mc.font = '12.5px "Courier New", monospace';
+      mc.fillText('REQUIRES ALL 4 REEDS OSCILLATING (OUTBOUND 2 · 3 · 5 · 7 · 11)', 36, 412, 568);
+    }
+    const mTex = new THREE.CanvasTexture(mCanv);
+    mTex.colorSpace = THREE.SRGBColorSpace;
+    const mapFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.02, 0.82),
+      new THREE.MeshStandardMaterial({
+        map: mTex,
+        emissive: '#dbeafe',
+        emissiveMap: mTex,
+        emissiveIntensity: 0.28,
+        roughness: 0.48,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    mapFace.position.set(-0.26, 1.60, 0.022);
+    g.add(mapFace);
+
+    // 3. Right Panel (x = +0.50): Recessed Frahm Vibrating-Reed Comb Behind Bevelled Glass!
+    const reedBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.82, 0.036), this.mats.darkIron);
+    reedBox.position.set(0.51, 1.60, 0.012);
+    g.add(reedBox);
+
+    const RELAY_META = [
+      { id: 'relay_phil', label: 'D4 (FL 1 · BH 145C)', len: 0.23, ry: 1.88, freqVis: 31.0 },
+      { id: 'relay_stat', label: 'F#4 (FL 1 · PH 132)', len: 0.20, ry: 1.73, freqVis: 37.0 },
+      { id: 'relay_eng',  label: 'A4 (LV A · PH A27B)', len: 0.17, ry: 1.58, freqVis: 43.0 },
+      { id: 'relay_hist', label: 'D5 (FL 2 · BH 254)',  len: 0.14, ry: 1.43, freqVis: 51.0 },
+    ];
+
+    const reeds = [];
+    for (const rm of RELAY_META) {
+      const anchorPost = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.036, 0.022), this.mats.copper);
+      anchorPost.position.set(0.35, rm.ry, 0.034);
+      g.add(anchorPost);
+
+      const reedPivot = new THREE.Group();
+      reedPivot.position.set(0.36, rm.ry, 0.036);
+      const tongue = new THREE.Mesh(new THREE.BoxGeometry(rm.len, 0.014, 0.006), this.mats.brass);
+      tongue.position.x = rm.len * 0.5;
+      const tipFlag = new THREE.Mesh(
+        new THREE.BoxGeometry(0.018, 0.022, 0.008),
+        new THREE.MeshBasicMaterial({ color: '#fef3c7' })
+      );
+      tipFlag.position.x = rm.len;
+      reedPivot.add(tongue, tipFlag);
+      g.add(reedPivot);
+
+      const jMat = new THREE.MeshBasicMaterial({ color: '#92400e' });
+      const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), jMat);
+      jewel.position.set(0.68, rm.ry, 0.036);
+      g.add(jewel);
+
+      reeds.push({ meta: rm, pivot: reedPivot, jewelMat: jMat });
+    }
+
+    // 5th Master Sum-Comb Reed at bottom (ry = 1.26) -> vibrates ONLY at 4/4 relays!
+    const sumPost = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.040, 0.024), this.mats.brass);
+    sumPost.position.set(0.35, 1.26, 0.034);
+    const sumPivot = new THREE.Group();
+    sumPivot.position.set(0.36, 1.26, 0.036);
+    const sumTongue = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.018, 0.007), this.mats.copper);
+    sumTongue.position.x = 0.105;
+    const sumTip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.022, 0.026, 0.009),
+      new THREE.MeshBasicMaterial({ color: '#67e8f9' })
+    );
+    sumTip.position.x = 0.21;
+    sumPivot.add(sumTongue, sumTip);
+    const sumJewelMat = new THREE.MeshBasicMaterial({ color: '#78350f' });
+    const sumJewel = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), sumJewelMat);
+    sumJewel.position.set(0.68, 1.26, 0.038);
+    g.add(sumPost, sumPivot, sumJewel);
+
+    // Clear bevelled glass window shielding the vibrating reeds (+54 mm clear of cabinet back)
+    const coverGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.43, 0.78), this.mats.glassTube);
+    coverGlass.position.set(0.51, 1.60, 0.054);
+    g.add(coverGlass);
+
+    const sconce = new THREE.PointLight('#fde68a', 0.45, 5.2);
+    sconce.position.set(0, 2.22, 0.45);
+    g.add(sconce);
+
+    animators.push((t) => {
+      const activeSet = this.setpieces?.activeRelayIds;
+      let lockedCnt = 0;
+      for (const rd of reeds) {
+        const on = Boolean(activeSet?.has?.(rd.meta.id));
+        if (on) lockedCnt++;
+        rd.jewelMat.color.set(on ? '#34d399' : '#92400e');
+        rd.pivot.rotation.z = on ? 0.085 * Math.sin(t * rd.meta.freqVis) : 0.0;
+      }
+      const allFour = lockedCnt === 4;
+      sumJewelMat.color.set(allFour ? '#38bdf8' : '#78350f');
+      sumPivot.rotation.z = allFour ? 0.095 * Math.sin(t * 47.0) : 0.0;
+    });
+
+    interactables.push({
+      x,
+      y: y + 1.58,
+      z: z - 0.25,
+      radius: 2.7,
+      isA27BFrahmBoard: true,
+      inspectObj: g,
+      label: 'Inspect 1914 Frahm Four-Relay Vibrating-Reed Trunk Board (A27B)',
+      customInspect: {
+        kicker: 'FRAHM VIBRATING-REED ACOUSTIC TRUNK · ROOM A27B',
+        title: '1914 Four-Deck Tuning-Fork Conduit Map & Live Reed Comb',
+        fyOffset: 1.60,
+        pitch: -0.02,
+        dist: 1.22,
+      },
+      action: (sound, game) => {
+        sound?.playClockTick?.();
+        const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
+        const ringing = [];
+        const silent = [];
+        for (const rm of RELAY_META) {
+          if (activeSet?.has?.(rm.id)) ringing.push(rm.label);
+          else silent.push(rm.label);
+        }
+        if (ringing.length < 4) {
+          const ringStr = ringing.length ? ringing.join(', ') : 'none yet';
+          const silStr = silent.join(', ');
+          return `FRAHM VIBRATING-REED TRUNK BOARD (${ringing.length}/4 REEDS OSCILLATING) — Vibrating behind bevelled glass: ${ringStr}. Still motionless: ${silStr}. Bottom Sum-Comb Reed (Suite 219) remains damped until all four tines sing together.`;
+        }
+        const fresh = Boolean(game?.recordDiscovery?.('a27b_reed_board_complete'));
+        return `FRAHM VIBRATING-REED TRUNK BOARD (4/4 REEDS IN D-MAJOR PHASE)${fresh ? ' [Discovery Logged]' : ''} — All four brass reeds (BH 145C · D4, PH 132 · F#4, PH A27B · A4, BH 254 · D5) plus the fifth Suite 219 Sum-Comb Reed blur into golden resonance behind the glass!`;
+      },
     });
 
     group.add(g);
