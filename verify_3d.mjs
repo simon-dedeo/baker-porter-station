@@ -1751,7 +1751,76 @@ props.setLiftFloor('porter_west', '1');
       });
     }
 
-    // 3) Akdeniz GPU Cluster & Tok/s Monitor live 4-cluster refresh + station-wide 0 canvas text overflows!
+    // 3) Verify Mode A Narrative Ch. 8 (?v=157): Floor 3 Suite 319 Six-Pen Harmonic Chronograph & Room 319H Quorum Table + Condorcet Slate!
+    const f3PropsCh8 = props.builtFloors.get('3');
+    const chrono319 = f3PropsCh8.interactables.find((it) => it.is319Chronograph);
+    const quorum319H = f3PropsCh8.interactables.find((it) => it.is319HQuorumTable);
+    if (!chrono319 || !quorum319H) {
+      throw new Error('Missing Narrative Ch. 8 Suite 319 Six-Pen Chronograph or Room 319H Quorum Table on Floor 3!');
+    }
+    // Verify north traffic corridor in 319H (380 <-> 319 <-> 380C) remains completely unobstructed
+    for (const [ax, az, bx, bz] of [
+      [-103.64, -4.95, -103.64, -3.20],
+      [-103.64, -3.20, -106.10, -2.33],
+      [-103.64, -3.80, -99.10, -4.43],
+    ]) {
+      if (!checkWalkableSegment('3', ax, az, bx, bz, 0.20).ok) {
+        throw new Error(`Room 319H traffic corridor obstructed on (${ax},${az}) -> (${bx},${bz})!`);
+      }
+    }
+    const ch8Disc = new Set();
+    let ch8Modal = null;
+    const ch8Game = {
+      activeRelays: new Set(['relay_phil', 'relay_stat']),
+      inspectState: { active: false },
+      recordDiscovery: (id) => {
+        const fresh = !ch8Disc.has(id);
+        ch8Disc.add(id);
+        return fresh;
+      },
+      hasDiscovery: (id) => ch8Disc.has(id),
+      openLetterModal: (lt) => { ch8Modal = lt; },
+    };
+    // Two-stage observation-first check on Room 319H Quorum Table
+    const qObs = quorum319H.action(sound, ch8Game);
+    if (!qObs.includes('OBSERVED ON 319H QUORUM TABLE') || !ch8Disc.has('quorum_319h_ballot_plate') || ch8Modal !== null) {
+      throw new Error(`Room 319H Quorum Table failed observation-first stage: ${qObs}`);
+    }
+    ch8Game.inspectState.active = true;
+    quorum319H.action(sound, ch8Game);
+    if (!ch8Modal || ch8Modal.id !== 'quorum_319h_evacuation_minutes') {
+      throw new Error(`Expected quorum_319h_evacuation_minutes on second press, got ${ch8Modal?.id}`);
+    }
+    // Partial (2/4) vs Full (4/4) personal relay check on Suite 319 Six-Pen Chronograph
+    ch8Modal = null;
+    ch8Game.inspectState.active = false;
+    const cPart = chrono319.action(sound, ch8Game);
+    if (
+      !cPart.includes('2/4 RELAY PENS MOVING') ||
+      !cPart.includes('Resting flat on zero stop: 5:A4 (PH A27B), 7:D5 (BH 254)') ||
+      !ch8Disc.has('chronograph_319_observed') ||
+      ch8Disc.has('chronograph_319_p13_locked') ||
+      ch8Modal !== null
+    ) {
+      throw new Error(`Suite 319 Chronograph failed 2/4 partial relay observation: ${cPart}`);
+    }
+    ch8Game.activeRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+    const cLockObs = chrono319.action(sound, ch8Game);
+    if (
+      !cLockObs.includes('ALL 6 PENS IN PHASE LOCK') ||
+      !cLockObs.includes('p6 = 13') ||
+      !ch8Disc.has('chronograph_319_p13_locked') ||
+      ch8Modal !== null
+    ) {
+      throw new Error(`Suite 319 Chronograph failed 4/4 observation-first lock: ${cLockObs}`);
+    }
+    ch8Game.inspectState.active = true;
+    chrono319.action(sound, ch8Game);
+    if (!ch8Modal || ch8Modal.id !== 'chronograph_319_l4_reply_ledger') {
+      throw new Error(`Expected chronograph_319_l4_reply_ledger on second press, got ${ch8Modal?.id}`);
+    }
+
+    // 4) Akdeniz GPU Cluster & Tok/s Monitor live 4-cluster refresh + station-wide 0 canvas text overflows!
     globalThis.fetch = async (url) => {
       if (String(url).includes('akdeniz')) {
         return {

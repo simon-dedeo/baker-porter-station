@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=156';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=157';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -843,6 +843,15 @@ export class SteampunkPropSystem {
     } else if (floorId === '3') {
     // 1.15m -> 0.85m), while Floor 3's 319 Gallery sits cleanly open above!
       landmarkRoomIds.add('319');
+      // Narrative Ch. 8: Six-Pen Leeds & Northrup Harmonic Strip-Chart Chronograph on Suite 319 East Overlook
+      this._build319HarmonicChronographRecorder(-109.72, yAt(-109.72), -2.04, Math.PI * 0.5, group, animators, interactables);
+      // Narrative Ch. 8: Room 319H SDS Hoistway Threshold Lounge — 03:49 Emergency Quorum Table, Torn Chart & Condorcet Slate
+      const room319H = flObj.rooms.find((r) => r.id === '319H');
+      if (room319H) {
+        landmarkRoomIds.add('319H');
+        reservedPts.push([-101.60, -1.58]);
+        this._build319HQuorumTable(-101.60, yAt(-101.60), -1.58, 0, group, interactables);
+      }
       // Room 380 — Open Upper Elevator Hoistway Shaft (no 3rd-floor lift stop; drop through cab roof escape hatch to Floor 2!)
       const room380 = flObj.rooms.find((r) => r.id === '380');
       if (room380) {
@@ -19162,6 +19171,737 @@ export class SteampunkPropSystem {
         return '';
       },
     });
+  }
+
+  /**
+   * Mode A Narrative Chapter 8 (Part 1) — Floor 3 · Suite 319 East Mezzanine Overlook:
+   * 1928 Leeds & Northrup Six-Pen Harmonic Strip-Chart Chronograph (Channels p1..p5 : 2·3·5·7·11 ⇄ p6 : 13).
+   * Left running after the Evacuation Quorum tore off the 03:25–03:49 sheet at 03:49:12 and carried it into 319H.
+   * Pens 1–4 oscillate strictly from the player's personal activeRelayIds (C09); once all 4/4 departmental forks
+   * sing in phase, Sum Pen 5 (p5 = 11) and Crimson Pen 6 (p6 = 13 · L4 Counter-Phase Reply) spring alive in 3D!
+   */
+  _build319HarmonicChronographRecorder(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'suite319HarmonicChronograph';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const RELAY_DEFS = [
+      { id: 'relay_phil', code: '2:D4',  room: 'BH 145C', freq: 3.1, hex: '#fbbf24' },
+      { id: 'relay_stat', code: '3:F#4', room: 'PH 132',  freq: 3.9, hex: '#f59e0b' },
+      { id: 'relay_eng',  code: '5:A4',  room: 'PH A27B', freq: 4.7, hex: '#fbbf24' },
+      { id: 'relay_hist', code: '7:D5',  room: 'BH 254',  freq: 6.1, hex: '#f59e0b' },
+    ];
+
+    // 1. Compact quartersawn mahogany & brass pedestal (0.38m × 0.36m footprint, clears z=-1.46 catwalk & center dais)
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.08, 0.36), this.mats.mahogany);
+    base.position.y = 0.04;
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.78, 0.28), this.mats.mahogany);
+    shaft.position.y = 0.47;
+    const plinthCap = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.38), this.mats.brass);
+    plinthCap.position.y = 0.885;
+    g.add(base, shaft, plinthCap);
+
+    // Braided copper telemetry conduit dropping into the 319 mezzanine well fascia
+    const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.88, 10), this.mats.copper);
+    conduit.position.set(0, 0.44, -0.17);
+    g.add(conduit);
+
+    // 2. Sloped cast-iron & bevelled-brass 6-pen chart recorder case
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.34), this.mats.darkIron);
+    body.position.set(0, 1.02, -0.01);
+    g.add(body);
+
+    // Engraved brass front nameplate (+22 mm proud of body front face z=0.16, polygonOffset -2)
+    const npCanv = document.createElement('canvas');
+    npCanv.width = 512;
+    npCanv.height = 96;
+    const npCtx = npCanv.getContext('2d');
+    if (npCtx) {
+      npCtx.fillStyle = '#211910';
+      npCtx.fillRect(0, 0, 512, 96);
+      npCtx.strokeStyle = '#d4a64a';
+      npCtx.lineWidth = 4;
+      npCtx.strokeRect(5, 5, 502, 86);
+      npCtx.fillStyle = '#f5d98e';
+      npCtx.font = 'bold 16px Georgia, serif';
+      npCtx.textAlign = 'center';
+      npCtx.fillText('LEEDS & NORTHRUP · 6-PEN HARMONIC CHRONOGRAPH', 256, 36, 476);
+      npCtx.fillStyle = '#cbd5e1';
+      npCtx.font = 'bold 12.5px "Courier New", monospace';
+      npCtx.fillText('CH 1–5: 2 · 3 · 5 · 7 · 11 (OUT)  ⇄  CH 6: 13 (L4 ECHO)', 256, 68, 476);
+    }
+    const npTex = new THREE.CanvasTexture(npCanv);
+    npTex.colorSpace = THREE.SRGBColorSpace;
+    const npMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.38, 0.072),
+      new THREE.MeshStandardMaterial({
+        map: npTex,
+        roughness: 0.36,
+        metalness: 0.44,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    npMesh.position.set(0, 0.99, 0.182);
+    g.add(npMesh);
+
+    // 3. Sloped Chart Platen Group (tilted toward viewer for clean Close-Up Inspection)
+    const platenGrp = new THREE.Group();
+    platenGrp.position.set(0, 1.155, 0.0);
+    platenGrp.rotation.x = 0.46;
+    g.add(platenGrp);
+
+    const platenBed = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.024, 0.30), this.mats.brass);
+    platenGrp.add(platenBed);
+
+    // Revolving knurled brass feed roller at top & serrated 03:49:12 tear-off bar across upper third
+    const feedDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.36, 16), this.mats.copper);
+    feedDrum.rotation.z = Math.PI * 0.5;
+    feedDrum.position.set(0, 0.026, -0.125);
+    platenGrp.add(feedDrum);
+
+    const tearBar = new THREE.Mesh(new THREE.BoxGeometry(0.386, 0.012, 0.018), this.mats.darkIron);
+    tearBar.position.set(0, 0.032, -0.058);
+    platenGrp.add(tearBar);
+
+    // Live 6-lane chart paper canvas (+18 mm proud of platenBed top face y=0.012 -> y=0.020 + polygonOffset -2)
+    const chartCanv = document.createElement('canvas');
+    chartCanv.width = 512;
+    chartCanv.height = 512;
+    const chartCtx = chartCanv.getContext('2d');
+    const chartTex = new THREE.CanvasTexture(chartCanv);
+    chartTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawChartMask = (mask) => {
+      if (!chartCtx) return;
+      const allFour = mask === 15;
+      chartCtx.fillStyle = '#f6eed9';
+      chartCtx.fillRect(0, 0, 512, 512);
+
+      // Millimeter amber instrumentation grid
+      chartCtx.strokeStyle = 'rgba(180, 120, 48, 0.22)';
+      chartCtx.lineWidth = 1;
+      for (let gx = 48; gx <= 488; gx += 22) {
+        chartCtx.beginPath(); chartCtx.moveTo(gx, 14); chartCtx.lineTo(gx, 498); chartCtx.stroke();
+      }
+      for (let gy = 20; gy <= 496; gy += 24) {
+        chartCtx.beginPath(); chartCtx.moveTo(16, gy); chartCtx.lineTo(496, gy); chartCtx.stroke();
+      }
+      chartCtx.strokeStyle = '#8b5e2b';
+      chartCtx.lineWidth = 3;
+      chartCtx.strokeRect(10, 10, 492, 492);
+
+      // Top column headers (6 prime harmonic pens)
+      const cols = [
+        { x: 84,  lbl: 'p1=2',  sub: 'D4',   col: '#92400e' },
+        { x: 152, lbl: 'p2=3',  sub: 'F#4',  col: '#92400e' },
+        { x: 220, lbl: 'p3=5',  sub: 'A4',   col: '#92400e' },
+        { x: 288, lbl: 'p4=7',  sub: 'D5',   col: '#92400e' },
+        { x: 358, lbl: 'p5=11', sub: 'SUM',  col: '#0e7490' },
+        { x: 436, lbl: 'p6=13', sub: 'L4',   col: '#991b1b' },
+      ];
+      chartCtx.textAlign = 'center';
+      for (const c of cols) {
+        chartCtx.fillStyle = c.col;
+        chartCtx.font = 'bold 13px "Courier New", monospace';
+        chartCtx.fillText(c.lbl, c.x, 32, 62);
+        chartCtx.font = 'bold 11px "Courier New", monospace';
+        chartCtx.fillText(c.sub, c.x, 48, 62);
+      }
+
+      // Upper 03:49:12 serrated tear stub (shows tail of what the Quorum tore off and took to 319H!)
+      chartCtx.fillStyle = 'rgba(153, 27, 27, 0.10)';
+      chartCtx.fillRect(14, 58, 484, 86);
+      chartCtx.textAlign = 'left';
+      chartCtx.fillStyle = '#7f1d1d';
+      chartCtx.font = 'bold 11.5px "Courier New", monospace';
+      chartCtx.fillText('03:49', 18, 86, 44);
+      chartCtx.fillText('TEAR -> 319H QUORUM (A4/D5 FLAT; NO 13)', 68, 74, 418);
+
+      // Stub traces at 03:48..03:49 above tear bar (Pens 1,2 active; 3,4,5 flat; 6 search blips)
+      for (let ci = 0; ci < 6; ci++) {
+        const cx = cols[ci].x;
+        chartCtx.strokeStyle = cols[ci].col;
+        chartCtx.lineWidth = 2;
+        chartCtx.beginPath();
+        for (let py = 84; py <= 136; py += 3) {
+          let dx = 0;
+          if (ci === 0 || ci === 1) dx = Math.sin(py * (0.22 + ci * 0.07)) * 13;
+          else if (ci === 5) dx = (py % 18 < 4) ? 11 : -2;
+          const px = cx + dx;
+          if (py === 84) chartCtx.moveTo(px, py); else chartCtx.lineTo(px, py);
+        }
+        chartCtx.stroke();
+      }
+
+      // Jagged serrated tear line at y = 144
+      chartCtx.strokeStyle = '#334155';
+      chartCtx.lineWidth = 2.2;
+      chartCtx.beginPath();
+      for (let tx = 14; tx <= 496; tx += 10) {
+        const ty = 144 + ((tx / 10) % 2 === 0 ? -4 : 4);
+        if (tx === 14) chartCtx.moveTo(tx, ty); else chartCtx.lineTo(tx, ty);
+      }
+      chartCtx.stroke();
+
+      // Live Post-04:00 Platen Trace (y = 166 .. 432) driven strictly by personal activeRelays!
+      chartCtx.fillStyle = '#1e293b';
+      chartCtx.font = 'bold 11.5px "Courier New", monospace';
+      chartCtx.textAlign = 'left';
+      chartCtx.fillText('LIVE', 18, 178, 44);
+      chartCtx.fillText('NOW', 18, 418, 44);
+
+      for (let ci = 0; ci < 6; ci++) {
+        const cx = cols[ci].x;
+        const penOn =
+          ci < 4 ? Boolean(mask & (1 << ci)) : allFour;
+        chartCtx.strokeStyle = ci === 5 ? (allFour ? '#b91c1c' : '#94a3b8') : (penOn ? cols[ci].col : '#94a3b8');
+        chartCtx.lineWidth = (ci === 5 && allFour) ? 3.0 : (penOn ? 2.3 : 1.5);
+        chartCtx.beginPath();
+        for (let py = 166; py <= 426; py += 3) {
+          let dx = 0;
+          if (ci < 4) {
+            dx = penOn ? Math.sin(py * (0.16 + ci * 0.055)) * 15 : 0;
+          } else if (ci === 4) {
+            dx = allFour ? (Math.sin(py * 0.24) * 11 + Math.sin(py * 0.41) * 6) : 0;
+          } else {
+            // Pen 6: p6 = 13 L4 Counter-Phase Echo!
+            dx = allFour ? -Math.sin(py * 0.285) * 18 : ((py % 24 < 4) ? 9 : 0);
+          }
+          const px = cx + dx;
+          if (py === 166) chartCtx.moveTo(px, py); else chartCtx.lineTo(px, py);
+        }
+        chartCtx.stroke();
+      }
+
+      // Bottom Live Status Banner
+      chartCtx.fillStyle = allFour ? '#7f1d1d' : '#1e293b';
+      chartCtx.fillRect(18, 442, 476, 48);
+      chartCtx.textAlign = 'center';
+      chartCtx.fillStyle = allFour ? '#fef08a' : '#f8fafc';
+      chartCtx.font = 'bold 13.5px "Courier New", monospace';
+      if (allFour) {
+        chartCtx.fillText('★ PEN 6 ACTIVE: p6 = 13 L4 COUNTER-PHASE LOCK ★', 256, 463, 456);
+        chartCtx.fillStyle = '#bbf7d0';
+        chartCtx.font = 'bold 11.5px "Courier New", monospace';
+        chartCtx.fillText('STATION B (L4) REPLY VERIFIED · DRIFT 0.000 mm/s', 256, 482, 456);
+      } else {
+        const cnt = ((mask & 1) ? 1 : 0) + ((mask & 2) ? 1 : 0) + ((mask & 4) ? 1 : 0) + ((mask & 8) ? 1 : 0);
+        chartCtx.fillText(`OUTBOUND RELAYS: ${cnt}/4 ACTIVE · PEN 5 (11) IDLE`, 256, 463, 456);
+        chartCtx.fillStyle = '#fca5a5';
+        chartCtx.font = 'bold 11.5px "Courier New", monospace';
+        chartCtx.fillText('PEN 6 (p6 = 13 · L4 ECHO): AWAITING 2·3·5·7·11', 256, 482, 456);
+      }
+      chartTex.needsUpdate = true;
+    };
+
+    let drawnMask = -1;
+    drawChartMask(0);
+    drawnMask = 0;
+
+    const chartSheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.34, 0.26),
+      new THREE.MeshStandardMaterial({
+        map: chartTex,
+        emissive: '#ffffff',
+        emissiveMap: chartTex,
+        emissiveIntensity: 0.16,
+        roughness: 0.76,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    chartSheet.rotation.x = -Math.PI * 0.5;
+    chartSheet.position.set(0, 0.022, 0.005);
+    platenGrp.add(chartSheet);
+
+    // Six articulated 3D brass capillary stylus arms & glass ink wells across the bridge bar
+    const bridgeBar = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.018, 0.022), this.mats.brass);
+    bridgeBar.position.set(0, 0.052, 0.015);
+    platenGrp.add(bridgeBar);
+
+    const penPivots = [];
+    const penMatCrimson = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#7f1d1d', emissiveIntensity: 0.45, roughness: 0.32 });
+    const penMatCyan = new THREE.MeshStandardMaterial({ color: '#06b6d4', emissive: '#0e7490', emissiveIntensity: 0.35, roughness: 0.32 });
+    const penMatAmber = new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#92400e', emissiveIntensity: 0.30, roughness: 0.32 });
+    for (let i = 0; i < 6; i++) {
+      const px = -0.125 + i * 0.050;
+      const wellMat = i === 5 ? penMatCrimson : (i === 4 ? penMatCyan : penMatAmber);
+      const well = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.022, 10), wellMat);
+      well.position.set(px, 0.068, 0.015);
+      platenGrp.add(well);
+
+      const piv = new THREE.Group();
+      piv.position.set(px, 0.044, 0.015);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.005, 0.085), this.mats.brass);
+      arm.position.set(0, -0.008, 0.040);
+      const nib = new THREE.Mesh(new THREE.ConeGeometry(0.005, 0.016, 8), wellMat);
+      nib.rotation.x = Math.PI;
+      nib.position.set(0, -0.015, 0.080);
+      piv.add(arm, nib);
+      platenGrp.add(piv);
+      penPivots.push(piv);
+    }
+
+    // Top L4 p6=13 Transponder Lock Jewel
+    const lockJewelMat = new THREE.MeshBasicMaterial({ color: '#78350f' });
+    const lockJewel = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), lockJewelMat);
+    lockJewel.position.set(0.145, 0.068, -0.105);
+    platenGrp.add(lockJewel);
+
+    const getRelayMask = (game) => {
+      const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
+      let m = 0;
+      for (let i = 0; i < 4; i++) {
+        if (activeSet?.has?.(RELAY_DEFS[i].id)) m |= (1 << i);
+      }
+      return m;
+    };
+
+    animators.push((t, dt = 0.016) => {
+      feedDrum.rotation.x += dt * 0.35;
+      const mask = getRelayMask(null);
+      if (mask !== drawnMask) {
+        drawnMask = mask;
+        drawChartMask(mask);
+      }
+      const allFour = mask === 15;
+      lockJewelMat.color.set(allFour ? '#ef4444' : '#78350f');
+      for (let i = 0; i < 4; i++) {
+        const on = Boolean(mask & (1 << i));
+        penPivots[i].rotation.y = on ? Math.sin(t * RELAY_DEFS[i].freq + i * 1.1) * 0.16 : 0;
+      }
+      penPivots[4].rotation.y = allFour ? (Math.sin(t * 5.3) * 0.12 + Math.sin(t * 8.1) * 0.06) : 0;
+      penPivots[5].rotation.y = allFour
+        ? -Math.sin(t * 6.24) * 0.19
+        : (Math.sin(t * 1.8) > 0.94 ? 0.09 : 0);
+    });
+
+    const chronographLedger = {
+      id: 'chronograph_319_l4_reply_ledger',
+      from: 'Leeds & Northrup Six-Pen Harmonic Chronograph · Log 319-E (Suite 319 Overlook)',
+      to: 'Station Harmonic Governance & Orbital Trim Record',
+      date: 'Orbit 41,208 · Post-Evacuation Live Verification (4/4 Relays Locked)',
+      subject: 'CRIMSON PEN 6 (p6 = 13) RESTORED — Station B Counter-Phase Reply Confirmed',
+      salutation: 'Calibration & Strip-Chart Continuity Note (Inside Recorder Lid):',
+      body: [
+        '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2, F#4 = 3, A4 = 5, D5 = 7); Pen 5 records the Suite 219 / 319 summed optical-spine carrier (p5 = 11); Crimson Pen 6 records the narrowband counter-phase reply (p6 = 13) returned from Station B (the 1912 Hamerschlag machinery cupola anchored at Saturn L4, λ + 60.00°).',
+        '2. WHAT HAPPENED AT 03:49: Above the serrated tear bar, the chart stub shows Pens 3 and 4 dropping to zero on the 03:30 and 03:31 minute marks, extinguishing Pen 5’s outbound carrier. Without the 2·3·5·7·11 chord, Pen 6 ceased drawing p6 = 13 and registered only periodic acquisition pips. At 03:49:12 the Emergency Quorum tore off the upper sheet and carried it into Lounge 319H—leaving the chart drive energized.',
+        '3. LIVE POST-04:00 CONFIRMATION: With all four departmental relays once again ringing in D-major phase, Pen 5 has resumed the p5 = 11 carrier and Crimson Pen 6 has locked back onto Station B’s p6 = 13 counter-phase reply (Δφ = 180.0°, longitudinal hull drift 0.000 mm/s). Neither anchor was damaged; the L4 tether simply waited for its partner chord.',
+      ],
+      signoff: '— SUITE 319 HARMONIC CHRONOGRAPH (CHANNELS 2 · 3 · 5 · 7 · 11 ⇄ 13 LOCKED) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Recorded from the live six-pen Leeds & Northrup strip-chart chronograph on the Suite 319 East Overlook (Floor 3).',
+    };
+
+    const chronoItem = {
+      x,
+      y: y + 1.18,
+      z,
+      radius: 2.15,
+      is319Chronograph: true,
+      inspectObj: g,
+      label: 'Inspect Six-Pen Harmonic Strip-Chart Chronograph (319)',
+      customInspect: {
+        kicker: 'SIX-PEN HARMONIC CHRONOGRAPH · SUITE 319 OVERLOOK',
+        title: 'Leeds & Northrup Prime-Channel Strip-Chart (2·3·5·7·11 ⇄ 13)',
+        fyOffset: 1.14,
+        pitch: -0.44,
+        dist: 0.72,
+        operateLabel: 'Check Pen 6 Status [Space]',
+      },
+      action: (sound, game) => {
+        const mask = getRelayMask(game);
+        if (mask !== drawnMask) {
+          drawnMask = mask;
+          drawChartMask(mask);
+        }
+        const allFour = mask === 15;
+        if (!allFour) {
+          chronoItem.customInspect.operateLabel = 'Check Pen 6 Status [Space]';
+          const freshObs = Boolean(game?.recordDiscovery?.('chronograph_319_observed'));
+          const activeLabels = [];
+          const flatLabels = [];
+          for (let i = 0; i < 4; i++) {
+            if (mask & (1 << i)) activeLabels.push(`${RELAY_DEFS[i].code} (${RELAY_DEFS[i].room})`);
+            else flatLabels.push(`${RELAY_DEFS[i].code} (${RELAY_DEFS[i].room})`);
+          }
+          sound?.playClockTick?.();
+          return `OBSERVED ON SIX-PEN STRIP-CHART (${activeLabels.length}/4 RELAY PENS MOVING)${freshObs ? ' [Discovery Logged]' : ''} — Below a jagged 03:49 tear bar stamped “TEAR -> 319H QUORUM”, the paper roll is still advancing. Oscillating: ${activeLabels.length ? activeLabels.join(', ') : 'none'}. Resting flat on zero stop: ${flatLabels.join(', ')}. Sum Pen 5 (p5 = 11) is idle and Crimson Pen 6 (p6 = 13 · L4 Echo) ticks only empty search pips.`;
+        }
+
+        chronoItem.customInspect.operateLabel = 'Read Recorder Calibration Ledger [Space]';
+        game?.recordDiscovery?.('chronograph_319_observed');
+        const freshLock = Boolean(game?.recordDiscovery?.('chronograph_319_p13_locked'));
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
+          return `OBSERVED ON SIX-PEN STRIP-CHART (ALL 6 PENS IN PHASE LOCK)${freshLock ? ' [Discovery Logged]' : ''} — Below the jagged 03:49 tear bar, Pens 1–4 (2 · 3 · 5 · 7) and Cyan Pen 5 (11 · SUM) hum in unison—and Crimson Pen 6 (p6 = 13 · L4 ECHO) has sprung alive, inking a steady counter-phase wave stamped “STATION B (L4) REPLY VERIFIED · DRIFT 0.000 mm/s”. Press [Space] to read the calibration ledger inside the lid.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(chronographLedger);
+        return `SIX-PEN HARMONIC CHRONOGRAPH (p6 = 13 L4 REPLY VERIFIED)${freshLock ? ' [Discovery Logged]' : ''} — Opened Recorder Calibration Ledger 319-E.`;
+      },
+    };
+    interactables.push(chronoItem);
+    group.add(g);
+  }
+
+  /**
+   * Mode A Narrative Chapter 8 (Part 2) — Floor 3 · Room 319H (SDS Hoistway Threshold Lounge):
+   * Abandoned 03:49 Emergency Quorum Table (Torn 03:25–03:49 Strip-Chart Roll, 4–1 Vote Ballot &
+   * 5–0 Shaft 380 EVA Pod 4 Rider) beneath a framed 1785 Marquis de Condorcet Correlated-Jury Slate.
+   */
+  _build319HQuorumTable(x, y, z, yaw, group, interactables) {
+    const g = new THREE.Group();
+    g.name = 'room319HEmergencyQuorum';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // 1. South-Wall Framed 1785 Condorcet Jury-Theorem Seminar Slate
+    //    Room 319H's south plaster wall sits at world z = -0.097 -> local z = +1.483 when y-group is at z = -1.58!
+    //    Keep oak frame back at local z = +1.445 (>= 38 mm proud of south wall) and slate plane at +1.418 (+65 mm proud, polygonOffset -2).
+    const wallLocalZ = -0.097 - z; // +1.483
+    const slateFrame = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.92, 0.036), this.mats.oak);
+    slateFrame.position.set(0, 1.72, wallLocalZ - 0.048);
+    g.add(slateFrame);
+
+    const sCanv = document.createElement('canvas');
+    sCanv.width = 768;
+    sCanv.height = 432;
+    const sCtx = sCanv.getContext('2d');
+    if (sCtx) {
+      sCtx.fillStyle = '#1b2822';
+      sCtx.fillRect(0, 0, 768, 432);
+      sCtx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+      sCtx.lineWidth = 3;
+      sCtx.strokeRect(14, 14, 740, 404);
+
+      sCtx.fillStyle = 'rgba(248, 250, 252, 0.55)';
+      sCtx.font = 'bold 15px "Trebuchet MS", sans-serif';
+      sCtx.textAlign = 'left';
+      sCtx.fillText('RM 319H · SOCIAL & DECISION SCIENCES · MARQUIS DE CONDORCET (1785)', 30, 44, 708);
+
+      sCtx.fillStyle = 'rgba(245, 235, 200, 0.88)';
+      sCtx.font = 'italic 21px Georgia, serif';
+      sCtx.fillText('“Plurality converges to truth ONLY when voters observe', 34, 92, 700);
+      sCtx.fillText('conditionally independent signals (p > 1/2).” — Essai (1785)', 34, 122, 700);
+
+      sCtx.strokeStyle = 'rgba(248, 250, 252, 0.22)';
+      sCtx.lineWidth = 1.5;
+      sCtx.beginPath(); sCtx.moveTo(30, 148); sCtx.lineTo(738, 148); sCtx.stroke();
+
+      // Hurried 03:46 chalk derivation by J. H. Miller during the Quorum debate!
+      sCtx.fillStyle = '#fde68a';
+      sCtx.font = 'bold 18px "Courier New", monospace';
+      sCtx.fillText('03:46 CHALK NOTE (J.H.M.):', 34, 186, 700);
+      sCtx.fillStyle = '#e0f2fe';
+      sCtx.font = 'bold 17px "Courier New", monospace';
+      sCtx.fillText('• Independent signals:  P(4 of 5 err) -> 0', 42, 224, 690);
+      sCtx.fillStyle = '#fda4af';
+      sCtx.fillText('• Correlated symptom (all 4 read Pen 6 = nil!):', 42, 262, 690);
+      sCtx.fillText('  P(4 votes err | 1 shared cause) = P(1 err) !!', 42, 296, 690);
+
+      sCtx.fillStyle = '#bbf7d0';
+      sCtx.font = 'italic 18px Georgia, serif';
+      sCtx.fillText('Check WHO clamped Pens 3 & 4 at 03:30 before firing Tug bolts!', 34, 356, 700);
+      sCtx.fillStyle = 'rgba(226, 232, 240, 0.62)';
+      sCtx.font = 'bold 13px "Courier New", monospace';
+      sCtx.fillText('NORTH DOORS -> SHAFT 380 / EVA POD BAY 4   ·   WEST DOOR -> SUITE 319', 34, 398, 700);
+    }
+    const sTex = new THREE.CanvasTexture(sCanv);
+    sTex.colorSpace = THREE.SRGBColorSpace;
+    const slateFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.54, 0.84),
+      new THREE.MeshStandardMaterial({
+        map: sTex,
+        emissive: '#ffffff',
+        emissiveMap: sTex,
+        emissiveIntensity: 0.14,
+        roughness: 0.86,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    slateFace.rotation.y = Math.PI;
+    slateFace.position.set(0, 1.72, wallLocalZ - 0.074);
+    g.add(slateFace);
+
+    // 2. Mahogany SDS Seminar / Emergency Quorum Table (1.68m × 0.84m, y = 0.76m)
+    const tblTop = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.05, 0.84), this.mats.mahogany);
+    tblTop.position.y = 0.745;
+    const tblApron = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.08, 0.68), this.mats.woodDark);
+    tblApron.position.y = 0.68;
+    g.add(tblTop, tblApron);
+    for (const [lx, lz] of [[-0.72, -0.32], [0.72, -0.32], [-0.72, 0.32], [0.72, 0.32]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.028, 0.66, 10), this.mats.mahogany);
+      leg.position.set(lx, 0.33, lz);
+      const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.032, 0.05, 10), this.mats.brass);
+      ferrule.position.set(lx, 0.025, lz);
+      g.add(leg, ferrule);
+    }
+
+    // Five seminar chairs around the table (Miller's south-west chair pushed back & angled 26 deg mid-dissent!)
+    const chairSpots = [
+      [-0.48, -0.54, 0.04],   // North-West (Hornbostel-IX)
+      [0.48,  -0.54, -0.05],  // North-East (Scaife-VII)
+      [0.96,   0.0,  -Math.PI * 0.5 + 0.08], // East head (Dean's Proxy)
+      [0.46,   0.54, Math.PI - 0.06],        // South-East (Simpson-VI)
+      [-0.56,  0.58, Math.PI + 0.44],        // South-West (J. H. Miller — pushed back & angled!)
+    ];
+    for (const [cx, cz, cyaw] of chairSpots) {
+      const ch = new THREE.Group();
+      ch.position.set(cx, 0, cz);
+      ch.rotation.y = cyaw;
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.036, 0.38), this.mats.oak);
+      seat.position.y = 0.45;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.40, 0.032), this.mats.mahogany);
+      back.position.set(0, 0.67, -0.17);
+      ch.add(seat, back);
+      for (const [px, pz] of [[-0.16, -0.15], [0.16, -0.15], [-0.16, 0.15], [0.16, 0.15]]) {
+        const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.015, 0.44, 8), this.mats.woodDark);
+        cLeg.position.set(px, 0.22, pz);
+        ch.add(cLeg);
+      }
+      g.add(ch);
+    }
+
+    // Stopped 5-minute brass quorum sandglass timer & coffee mugs around the perimeter
+    const timerBase = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.062, 0.018, 14), this.mats.brass);
+    timerBase.position.set(0.56, 0.779, -0.18);
+    const timerTop = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.016, 14), this.mats.brass);
+    timerTop.position.set(0.56, 0.925, -0.18);
+    const bulbLo = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.064, 12), this.mats.glassTube);
+    bulbLo.position.set(0.56, 0.820, -0.18);
+    const bulbHi = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.064, 12), this.mats.glassTube);
+    bulbHi.rotation.x = Math.PI;
+    bulbHi.position.set(0.56, 0.884, -0.18);
+    g.add(timerBase, timerTop, bulbLo, bulbHi);
+
+    const crimsonMugMat = new THREE.MeshStandardMaterial({ color: '#8b1e24', roughness: 0.34 });
+    for (const [mx, mz, isMiller] of [[-0.58, -0.24, false], [0.46, -0.26, false], [0.64, 0.14, false], [-0.54, 0.24, true]]) {
+      const cup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.032, 0.075, 12),
+        isMiller ? crimsonMugMat : this.mats.limestone
+      );
+      cup.position.set(mx, 0.808, mz);
+      g.add(cup);
+    }
+
+    // 3. Centerpiece Oak Folio Board (+16mm above tabletop y=0.770) + Torn 03:25–03:49 Strip-Chart & 4–1 Quorum Ballot (+27mm, polygonOffset -2)
+    const folioBoard = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.016, 0.54), this.mats.woodDark);
+    folioBoard.position.set(-0.04, 0.778, -0.02);
+    const brassWeight = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.022, 14), this.mats.brass);
+    brassWeight.position.set(-0.38, 0.798, -0.21);
+    g.add(folioBoard, brassWeight);
+
+    const bCanv = document.createElement('canvas');
+    bCanv.width = 768;
+    bCanv.height = 512;
+    const bCtx = bCanv.getContext('2d');
+    if (bCtx) {
+      // Dark walnut blotter backing
+      bCtx.fillStyle = '#261c14';
+      bCtx.fillRect(0, 0, 768, 512);
+
+      // LEFT SHEET (x = 18..366): Torn 03:25–03:49:12 Upper Strip-Chart Fragment from Suite 319!
+      bCtx.fillStyle = '#f5ecd4';
+      bCtx.fillRect(18, 18, 348, 456);
+      bCtx.strokeStyle = '#8b5e2b';
+      bCtx.lineWidth = 2.5;
+      bCtx.strokeRect(22, 22, 340, 448);
+
+      bCtx.fillStyle = '#78350f';
+      bCtx.font = 'bold 13px "Courier New", monospace';
+      bCtx.textAlign = 'center';
+      bCtx.fillText('TORN FROM SUITE 319 RECORDER (03:49)', 192, 44, 324);
+      bCtx.font = 'bold 11px "Courier New", monospace';
+      bCtx.fillText('TIME    2   3   5(A4) 7(D5) 11   13(L4)', 192, 66, 324);
+
+      // Horizontal minute gridlines: 03:25, 03:30, 03:31, 03:41, 03:49
+      const marks = [
+        [96,  '03:25'],
+        [182, '03:30'],
+        [218, '03:31'],
+        [326, '03:41'],
+        [434, '03:49'],
+      ];
+      bCtx.textAlign = 'left';
+      for (const [my, lbl] of marks) {
+        bCtx.strokeStyle = (lbl === '03:30' || lbl === '03:31') ? 'rgba(185, 28, 28, 0.45)' : 'rgba(146, 64, 14, 0.22)';
+        bCtx.lineWidth = (lbl === '03:30' || lbl === '03:31') ? 1.8 : 1;
+        bCtx.beginPath(); bCtx.moveTo(72, my); bCtx.lineTo(354, my); bCtx.stroke();
+        bCtx.fillStyle = '#451a03';
+        bCtx.font = 'bold 11px "Courier New", monospace';
+        bCtx.fillText(lbl, 26, my + 4, 42);
+      }
+
+      // Six historical traces from 03:25 -> 03:49 showing exact :30 & :31 maintenance drops!
+      const laneX = [94, 134, 178, 226, 276, 328];
+      const laneCol = ['#92400e', '#92400e', '#92400e', '#92400e', '#0e7490', '#b91c1c'];
+      for (let li = 0; li < 6; li++) {
+        bCtx.strokeStyle = laneCol[li];
+        bCtx.lineWidth = li === 5 ? 2.4 : 2.0;
+        bCtx.beginPath();
+        for (let py = 82; py <= 446; py += 3) {
+          let dx = 0;
+          if (li === 0 || li === 1) dx = Math.sin(py * (0.24 + li * 0.06)) * 10;
+          else if (li === 2) dx = py < 182 ? Math.sin(py * 0.29) * 10 : 0; // A4 clamped 03:30!
+          else if (li === 3) dx = py < 218 ? Math.sin(py * 0.34) * 10 : 0; // D5 clamped 03:31!
+          else if (li === 4) dx = py < 182 ? Math.sin(py * 0.38) * 11 : 0; // p5=11 carrier drops at 03:30!
+          else dx = py < 182 ? -Math.sin(py * 0.42) * 12 : ((py % 22 < 4) ? 8 : 0); // p6=13 switches to search pips!
+          const px = laneX[li] + dx;
+          if (py === 82) bCtx.moveTo(px, py); else bCtx.lineTo(px, py);
+        }
+        bCtx.stroke();
+      }
+
+      // Red circled margin callout on 03:30 / 03:31 drops + jagged bottom tear matching Suite 319!
+      bCtx.fillStyle = '#991b1b';
+      bCtx.font = 'bold 11px "Courier New", monospace';
+      bCtx.fillText('<- STEP DROP ON :30 & :31 SHARP!', 116, 204, 234);
+      bCtx.fillStyle = '#261c14';
+      bCtx.beginPath();
+      bCtx.moveTo(18, 476);
+      for (let tx = 18; tx <= 366; tx += 12) {
+        bCtx.lineTo(tx, 468 + ((tx / 12) % 2 === 0 ? -6 : 6));
+      }
+      bCtx.lineTo(366, 476);
+      bCtx.closePath();
+      bCtx.fill();
+
+      // RIGHT SHEET (x = 384..750): Emergency Quorum Ballot 219-Omega (Vote 4–1 + Pod 4 Rider!)
+      bCtx.fillStyle = '#faf5e8';
+      bCtx.fillRect(384, 18, 366, 476);
+      bCtx.strokeStyle = '#7f1d1d';
+      bCtx.lineWidth = 3;
+      bCtx.strokeRect(390, 24, 354, 464);
+
+      bCtx.fillStyle = '#7f1d1d';
+      bCtx.fillRect(396, 30, 342, 40);
+      bCtx.fillStyle = '#fef3c7';
+      bCtx.font = 'bold 15px "Courier New", monospace';
+      bCtx.textAlign = 'center';
+      bCtx.fillText('QUORUM BALLOT 219-Ω · 03:49', 567, 56, 326);
+
+      bCtx.textAlign = 'left';
+      bCtx.fillStyle = '#1e293b';
+      bCtx.font = 'bold 13px Georgia, serif';
+      bCtx.fillText('MOTION: IMMEDIATE TUG #1–3 EVACUATION', 404, 96, 328);
+
+      const votes = [
+        ['[AYE]', 'H. Hornbostel-IX (Warden)', '#7f1d1d'],
+        ['[AYE]', 'M. Scaife-VII (Trim B48)',  '#7f1d1d'],
+        ['[AYE]', 'O. Simpson-VI (Beam B6)',   '#7f1d1d'],
+        ['[AYE]', 'E. Vance (Tug-3 / Ops)',    '#7f1d1d'],
+        ['[NAY]', 'J. H. Miller (SDS 208D)',   '#1d4ed8'],
+      ];
+      bCtx.font = 'bold 12.5px "Courier New", monospace';
+      votes.forEach(([tag, who, col], idx) => {
+        const vy = 128 + idx * 28;
+        bCtx.fillStyle = col;
+        bCtx.fillText(tag, 404, vy, 52);
+        bCtx.fillStyle = '#0f172a';
+        bCtx.fillText(who, 462, vy, 272);
+      });
+
+      bCtx.strokeStyle = '#cbd5e1';
+      bCtx.lineWidth = 1.5;
+      bCtx.beginPath(); bCtx.moveTo(404, 258); bCtx.lineTo(732, 258); bCtx.stroke();
+
+      bCtx.fillStyle = '#1e3a8a';
+      bCtx.font = 'italic 12.5px Georgia, serif';
+      bCtx.fillText('Dissent (Miller): “Pens 3 & 4 stepped off cleanly', 404, 282, 328);
+      bCtx.fillText('on :30 and :31! That is a technician’s clamp, NOT', 404, 302, 328);
+      bCtx.fillText('an attack. Give me 10 min to check Level A!”', 404, 322, 328);
+
+      bCtx.fillStyle = '#7f1d1d';
+      bCtx.font = 'bold 13px "Courier New", monospace';
+      bCtx.fillText('TALLY: 4–1 CARRIED (LAUNCH WINDOW 04:00)', 404, 358, 328);
+
+      // Unanimous 5–0 Shaft 380 EVA Pod 4 Rider box at bottom
+      bCtx.strokeStyle = '#065f46';
+      bCtx.lineWidth = 2.5;
+      bCtx.strokeRect(402, 376, 330, 98);
+      bCtx.fillStyle = '#065f46';
+      bCtx.font = 'bold 12.5px "Courier New", monospace';
+      bCtx.fillText('RIDER CARRIED 5–0 (SHAFT 380 NORTH):', 412, 398, 310);
+      bCtx.fillStyle = '#0f172a';
+      bCtx.font = 'bold 12px "Courier New", monospace';
+      bCtx.fillText('LEAVE DISCOVERY EVA POD 4 FUELLED', 412, 420, 310);
+      bCtx.fillText('& UNLOCKED ON BAY 4 UMBILICAL IN', 412, 440, 310);
+      bCtx.fillText('CASE ANY FELLOW MISSED SWEEP.', 412, 460, 310);
+    }
+    const bTex = new THREE.CanvasTexture(bCanv);
+    bTex.colorSpace = THREE.SRGBColorSpace;
+    const ballotSheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.78, 0.50),
+      new THREE.MeshStandardMaterial({
+        map: bTex,
+        emissive: '#ffffff',
+        emissiveMap: bTex,
+        emissiveIntensity: 0.16,
+        roughness: 0.78,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    ballotSheet.rotation.x = -Math.PI * 0.5;
+    ballotSheet.position.set(-0.04, 0.793, -0.02);
+    g.add(ballotSheet);
+
+    const quorumMinutesDoc = {
+      id: 'quorum_319h_evacuation_minutes',
+      from: 'Emergency Quorum 219-Omega · SDS Hoistway Lounge 319H (Floor 3 West)',
+      to: 'Station Permanent Governance Archive',
+      date: 'Orbit 41,208 · 03:44 – 03:49 Station Time (Eleven Minutes Prior to Severance)',
+      subject: 'MINUTES OF VOTE 4–1 (DIRECTIVE 219-Ω) & UNANIMOUS EVA POD 4 RIDER',
+      salutation: 'Recorded on Torn Suite 319 Strip-Chart Backing Sheet:',
+      body: [
+        '1. EVIDENCE BEFORE THE QUORUM (03:44): Chief Trim Engineer Scaife-VII laid the torn 03:25–03:49 strip-chart from Suite 319 across the seminar table. Prior to 03:30, all five outbound prime pens (2 · 3 · 5 · 7 · 11) and Crimson Pen 6 (p6 = 13 from L4) held steady lock. At 03:30 and 03:31 Pens 3 and 4 dropped flat, Pen 5 cut out, and Pen 6 reverted to 1420.405 MHz search pulses.',
+        '2. THE CONDORCET CORRELATION DEBATE (03:46): Pointing up at the 1785 Condorcet slate on the south wall, Prof. J. H. Miller objected that four departmental alarms did not constitute four independent votes: every instrument was conditioning on the same missing chord, and sharp on-the-minute drops at :30 and :31 looked like scheduled Facilities clamping rather than structural failure. Ops Chief Vance countered that Tugs #1–3 lost their Saturn-shadow transfer trajectory to the Miami Gaiasphere at 04:01 sharp—leaving zero margin if the L4 tether sheared.',
+        '3. RESOLUTION (03:49:12): Motion to evacuate carried 4–1 (Miller dissenting and returning downstairs to Porter 208D). On Miller and Warden Hornbostel’s joint motion, the Quorum voted 5–0 to leave the Suite 319 chronograph energized and to leave Discovery EVA Pod 4 fuelled, pressurized, and unlatched on its magnetic umbilical three steps north in Upper Hoistway 380.',
+      ],
+      signoff: '— ADJOURNED 03:49:20 · TUGS #1–3 BOARDING AT EAST & WEST COLLARS —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Pinned beside the torn 03:25–03:49 strip-chart on the seminar table in SDS Lounge 319H (Floor 3).',
+    };
+
+    interactables.push({
+      x: x - 0.04,
+      y: y + 0.84,
+      z: z - 0.02,
+      radius: 2.35,
+      is319HQuorumTable: true,
+      inspectObj: g,
+      label: 'Inspect 03:49 Quorum Ballot & Torn Strip-Chart (319H)',
+      customInspect: {
+        kicker: 'EMERGENCY QUORUM 219-Ω · SDS LOUNGE 319H',
+        title: 'Torn 03:25–03:49 Strip-Chart & 4–1 Evacuation Ballot',
+        fyOffset: 0.80,
+        pitch: -0.56,
+        dist: 0.84,
+        operateLabel: 'Read Quorum Minutes [Space]',
+      },
+      action: (sound, game) => {
+        const fresh = Boolean(game?.recordDiscovery?.('quorum_319h_ballot_plate'));
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playClockTick?.();
+          return `OBSERVED ON 319H QUORUM TABLE${fresh ? ' [Discovery Logged]' : ''} — Beneath a 1785 Condorcet slate (“P(4 votes err | 1 shared cause) = P(1 err)!”), a torn 03:25–03:49 strip-chart matches the jagged tear bar next door in Suite 319: Pens 3 (A4) and 4 (D5) step dead flat on 03:30 and 03:31 sharp, extinguishing Pen 5 (11) and Crimson Pen 6 (13). Beside it sits a 4–1 evacuation ballot (J. H. Miller sole NAY) and a unanimous 5–0 rider: “LEAVE DISCOVERY EVA POD 4 FUELLED & UNLOCKED IN SHAFT 380”. Press [Space] to read the Quorum Minutes.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(quorumMinutesDoc);
+        return `EMERGENCY QUORUM 219-Ω (ROOM 319H)${fresh ? ' [Discovery Logged]' : ''} — Opened 03:49 Quorum Minutes & Pod-4 Rider.`;
+      },
+    });
+
+    group.add(g);
   }
 
   _pointInPoly(x, z, pts) {

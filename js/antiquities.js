@@ -10705,13 +10705,25 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('a27b_polishing_docket')) {
             coopLines.push('“You even spotted Mestrovic’s abandoned jeweler’s-rouge trolley beside the A4 fork down on Level A?! Routine quarterly tine polishing at 03:30—two apprentices buffing tarnish off bronze forks so the chord wouldn’t drift two hundredths of a hertz, and twenty minutes later the whole campus evacuates to Miami!”');
           }
+          if (game?.hasDiscovery?.('chronograph_319_p13_locked')) {
+            coopLines.push('“And you watched Pen 6 on the Leeds & Northrup chronograph upstairs in Suite 319 ink thirteen live below the 03:49 tear bar, didn’t you?! Zero-point-zero millimeter drift! Nothing beats an empirical strip-chart rolling right past a panicked committee’s tear line.”');
+          }
+          if (game?.hasDiscovery?.('quorum_319h_ballot_plate')) {
+            coopLines.push('“Seeing that 4–1 ballot sheet we left on the 319H seminar table right under Condorcet’s 1785 slate still cracks me up. Four brilliant colleagues, zero independent signals—every one of them conditioned on Pen 6 going quiet under an 04:00 tug clock! At least they passed my 5–0 rider to leave Discovery Pod 4 fuelled in Shaft 380.”');
+          }
           const allPool = [...coopLines, ...lines];
           const chosen = allPool[coopTurnIdx % allPool.length];
           coopTurnIdx++;
           return chosen;
         }
 
-        const line = lines[turnIdx % lines.length];
+        const prePool = game?.hasDiscovery?.('quorum_319h_ballot_plate')
+          ? [
+              '“Oh, you found the 03:49 ballot sheet upstairs in 319H? Four to one right under Condorcet’s 1785 jury slate! Look at the torn strip-chart pinned beside it—Pens 3 and 4 dropped dead flat right on the :30 and :31 minute marks, and the drum next door in Suite 319 is still turning. Get all four forks singing and see what Crimson Pen 6 inks!”',
+              ...lines,
+            ]
+          : lines;
+        const line = prePool[turnIdx % prePool.length];
         turnIdx++;
         latticeScreen.material = this.abmLatticeMats[turnIdx % this.abmLatticeMats.length];
         return line;
