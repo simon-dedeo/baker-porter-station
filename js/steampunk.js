@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=167';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=168';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -844,6 +844,11 @@ export class SteampunkPropSystem {
         reservedPts.push([-86.42, -15.48]);
         this._buildC2TunnelMasterDraftingDesk(-86.42, yAt(-86.42), -15.48, 0.0, group, animators, interactables);
       }
+      // 4) Mode B Minigame #17 (?v=168): Room C1 East Bedrock Bay — 1918 Leeds & Northrup Type S Wheatstone Bridge & D'Arsonval Null
+      const wx = -88.90;
+      const wz = -29.80;
+      reservedPts.push([wx, wz]);
+      this.antiquities.buildWheatstoneBridge(wx, yAt(wx), wz, -Math.PI * 0.5, group, animators, interactables, { isLandmarkC1: true });
     } else if (floorId === 'B') {
       // Basement Level B (y = -8.8m) Porter Hall Subterranean Research Vault Landmarks:
       // 1) Room B6 (810 sf Lab) — Otto Stern's 1933–1945 Carnegie Tech Molecular-Beam & Velocity-Selector Vacuum Bench

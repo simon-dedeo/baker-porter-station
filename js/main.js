@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=156';
-import { SteampunkPropSystem } from './steampunk.js?v=167';
+import { SteampunkPropSystem } from './steampunk.js?v=168';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -2882,6 +2882,12 @@ class BakerPorterGame {
         ambCol: '#31425c', ambDelta: 0.15,
         fogCol: '#101824', fogDens: 0.0092,
         lanternCol: '#dbeafe', lanternDelta: 0.26,
+      },
+      galvano_emerald: {
+        hemiSky: '#e4fff3', hemiGround: '#213d30', hemiDelta: 0.22,
+        ambCol: '#294a3a', ambDelta: 0.15,
+        fogCol: '#0e1d16', fogDens: 0.0092,
+        lanternCol: '#a7f3d0', lanternDelta: 0.26,
       },
     };
 

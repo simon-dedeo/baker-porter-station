@@ -9485,7 +9485,8 @@ export class AntiquitySystem {
   // -------------------------------------------------------------------------
   // T. WHEATSTONE RESISTANCE BRIDGE & MIRROR GALVANOMETER BENCH
   // -------------------------------------------------------------------------
-  buildWheatstoneBridge(x, y, z, yaw, group, animators, interactables) {
+  buildWheatstoneBridge(x, y, z, yaw, group, animators, interactables, opts = null) {
+    const isLandmarkC1 = Boolean(opts && opts.isLandmarkC1);
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
@@ -9503,13 +9504,17 @@ export class AntiquitySystem {
     manganinCan.position.set(-0.22, 0.865, -0.20);
     g.add(manganinCan);
 
-    // 2. Leeds & Northrup Type S Mahogany & Engraved Black Ebonite Decade Bridge Box (-X)!
+    // 2. Leeds & Northrup Type S Mahogany & Engraved Black Ebonite Decade Bridge Box (-X; +20 mm plane clearance + polygonOffset -2)!
     const bridgeBox = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.33), this.mats.mahogany);
     bridgeBox.position.set(-0.22, 0.87, 0.08);
     g.add(bridgeBox);
-    const eboniteTop = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.305), this.wheatstoneTopMat);
+    const eboniteMat = this.wheatstoneTopMat.clone();
+    eboniteMat.polygonOffset = true;
+    eboniteMat.polygonOffsetFactor = -2;
+    eboniteMat.polygonOffsetUnits = -2;
+    const eboniteTop = new THREE.Mesh(new THREE.PlaneGeometry(0.49, 0.305), eboniteMat);
     eboniteTop.rotation.x = -Math.PI * 0.5;
-    eboniteTop.position.set(-0.22, 0.942, 0.08);
+    eboniteTop.position.set(-0.22, 0.960, 0.08);
     g.add(eboniteTop);
 
     // 5 Articulated Laminated-Copper Brush Decade Switches (Ratio + 1000, 100, 10, 1 Ω)
@@ -9519,7 +9524,7 @@ export class AntiquitySystem {
     const decadeKnobs = [];
     dialOffsets.forEach(([dx, dz], idx) => {
       const kGrp = new THREE.Group();
-      kGrp.position.set(dx, 0.955, dz);
+      kGrp.position.set(dx, 0.974, dz);
       const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.052), this.mats.copper);
       wiper.position.z = -0.010;
       kGrp.add(wiper);
@@ -9534,7 +9539,7 @@ export class AntiquitySystem {
     const tapKeys = [];
     for (let k = 0; k < 2; k++) {
       const kp = new THREE.Group();
-      kp.position.set(-0.40 + k * 0.065, 0.946, 0.195);
+      kp.position.set(-0.40 + k * 0.065, 0.964, 0.195);
       const strap = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.004, 0.048), this.mats.brass);
       strap.position.z = 0.016;
       kp.add(strap);
@@ -9546,7 +9551,7 @@ export class AntiquitySystem {
     }
     for (let bp = 0; bp < 4; bp++) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.022, 10), this.mats.brass);
-      post.position.set(-0.14 + bp * 0.048, 0.952, 0.21);
+      post.position.set(-0.14 + bp * 0.048, 0.970, 0.21);
       g.add(post);
     }
 
@@ -9570,7 +9575,7 @@ export class AntiquitySystem {
 
     // Visible front circular glass window + suspended rotating silvered mirror & copper coil (`galvCoil`)!
     const galvWindow = new THREE.Mesh(new THREE.CircleGeometry(0.056, 16), this.glassSplitter);
-    galvWindow.position.set(0.28, 0.955, -0.016);
+    galvWindow.position.set(0.28, 0.955, 0.002);
     g.add(galvWindow);
     const galvCoil = new THREE.Group();
     galvCoil.position.set(0.28, 0.955, -0.045);
@@ -9582,7 +9587,7 @@ export class AntiquitySystem {
     galvCoil.add(concMirror);
     g.add(galvCoil);
 
-    // Front Lamp-and-Scale Translucent `50–0–50` Millimeter Scale Hood + Collimator Lamp + Moving Hairline Light-Spot!
+    // Front Lamp-and-Scale Translucent `50–0–50` Millimeter Scale Hood (+20 mm plane clearance + polygonOffset -2)
     const scalePost = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.18, 10), this.mats.darkIron);
     scalePost.position.set(0.28, 0.89, 0.20);
     g.add(scalePost);
@@ -9594,19 +9599,520 @@ export class AntiquitySystem {
     const scaleFrame = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.078, 0.018), this.mats.mahogany);
     scaleFrame.position.set(0.28, 1.005, 0.21);
     g.add(scaleFrame);
-    const scaleFace = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.064), this.galvScaleMat);
-    scaleFace.position.set(0.28, 1.005, 0.221);
+    const scaleFaceMat = this.galvScaleMat.clone();
+    scaleFaceMat.polygonOffset = true;
+    scaleFaceMat.polygonOffsetFactor = -2;
+    scaleFaceMat.polygonOffsetUnits = -2;
+    const scaleFace = new THREE.Mesh(new THREE.PlaneGeometry(0.40, 0.064), scaleFaceMat);
+    scaleFace.position.set(0.28, 1.005, 0.239);
     g.add(scaleFace);
 
     const spotGrp = new THREE.Group();
-    spotGrp.position.set(0.28, 1.005, 0.223);
+    spotGrp.position.set(0.28, 1.005, 0.259);
     const spotMat = new THREE.MeshBasicMaterial({ color: '#78ffbe' });
     const spotDisc = new THREE.Mesh(new THREE.CircleGeometry(0.016, 14), spotMat);
     spotGrp.add(spotDisc);
-    const spotHairline = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.032, 0.002), this.charcoalKey);
-    spotHairline.position.z = 0.001;
+    const spotHairline = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.032, 0.004), this.charcoalKey);
+    spotHairline.position.z = 0.006;
     spotGrp.add(spotHairline);
     g.add(spotGrp);
+
+    // -----------------------------------------------------------------------
+    // LANDMARK MODE B MINIGAME #17 (SUB-BASEMENT C · ROOM C1 EAST BEDROCK BAY):
+    // 1918 Leeds & Northrup No. 5300 Type S Decade Wheatstone Bridge, Megger
+    // Bedrock Insulation Assay & D'Arsonval Ratio-Arm Null (?v=168)
+    // -----------------------------------------------------------------------
+    if (isLandmarkC1) {
+      const LOOP_SPECS = [
+        {
+          id: 'LOOP_A',
+          short: 'Loop A · Tug-3 Stub',
+          title: 'Loop A · Severed Tug-3 Collar Stub',
+          rInsMohm: 0.8,
+          rInsLabel: '0.8 MΩ',
+          ratioAB: 0.10,
+          ratioLabel: '0.10 (1:10)',
+          rxOhm: 124.0,
+          rxLabel: '124.0 Ω',
+        },
+        {
+          id: 'LOOP_B',
+          short: 'Loop B · Sump Trace',
+          title: 'Loop B · Sub-Slab Sump Heater Loop',
+          rInsMohm: 12.0,
+          rInsLabel: '12.0 MΩ',
+          ratioAB: 1.00,
+          ratioLabel: '1.00 (1:1)',
+          rxOhm: 640.0,
+          rxLabel: '640.0 Ω',
+        },
+        {
+          id: 'LOOP_C',
+          short: 'Loop C · C2–B33 Shield',
+          title: 'Loop C · C2–B33 Mineral-Insulated Shield',
+          rInsMohm: 240.0,
+          rInsLabel: '240.0 MΩ',
+          ratioAB: 0.25,
+          ratioLabel: '0.25 (1:4)',
+          rxOhm: 355.0,
+          rxLabel: '355.0 Ω',
+        },
+      ];
+
+      const DECADE_CHOICES = [
+        { ohm: 88.75, label: '88.75 Ω', dials: [-0.95, 0.0, -0.35, -0.35, -0.70] },  // Inverted ratio trap: 0.25 * 355!
+        { ohm: 355.0, label: '355.0 Ω', dials: [0.0, 0.0, -0.52, -0.70, -0.70] },    // Unity ratio trap: 1.00 * 355
+        { ohm: 1240.0, label: '1,240 Ω', dials: [-0.52, -1.05, -0.35, -0.70, 0.0] }, // Loop A decoy
+        { ohm: 1420.0, label: '1,420 Ω', dials: [-0.72, -1.05, -0.70, -0.35, 0.0] }, // Exact null: 355.0 / 0.25 = 1,420 Ω!
+      ];
+
+      const wState = {
+        loopIdx: 0,
+        decadeIdx: 0,
+        tested: [false, false, false],
+        solved: false,
+        gameRef: null,
+      };
+      const isNoteUnlocked = (gm) => Boolean((gm || wState.gameRef)?.hasDiscovery?.('wheatstone_c1_ln_note'));
+
+      // Three armoured copper sub-tunnel trunk cables rising into a brass knife-switch selector behind table
+      const selectorBlock = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.08), this.mats.brass);
+      selectorBlock.position.set(0.02, 0.88, -0.26);
+      const lockJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+      const lockJewel = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), lockJewelMat);
+      lockJewel.position.set(0.02, 0.975, -0.25);
+      g.add(selectorBlock, lockJewel);
+      for (const lx of [-0.08, 0.02, 0.12]) {
+        const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.84, 10), this.mats.copper);
+        riser.position.set(lx, 0.42, -0.30);
+        g.add(riser);
+      }
+
+      // Left Angled Metrology Stand: Trunk Megger & D'Arsonval Galvanometer Scope (x = -0.86, yaw = +0.30)
+      const leftStand = new THREE.Group();
+      leftStand.position.set(-0.86, 0, 0.08);
+      leftStand.rotation.y = 0.30;
+      const lFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.04, 14), this.mats.brass);
+      lFoot.position.y = 0.02;
+      const lCol = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.94, 12), this.mats.brass);
+      lCol.position.y = 0.49;
+      const lBack = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.39, 0.030), this.mats.mahogany);
+      lBack.position.set(0, 1.04, 0);
+      leftStand.add(lFoot, lCol, lBack);
+
+      const sCanv = document.createElement('canvas');
+      sCanv.width = 544;
+      sCanv.height = 384;
+      const sCtx = sCanv.getContext('2d');
+      const sTex = new THREE.CanvasTexture(sCanv);
+      sTex.colorSpace = THREE.SRGBColorSpace;
+      const sFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.50, 0.35),
+        new THREE.MeshStandardMaterial({
+          map: sTex,
+          emissive: '#ffffff',
+          emissiveMap: sTex,
+          emissiveIntensity: 0.34,
+          roughness: 0.44,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      sFace.position.set(0, 1.04, 0.037); // +22 mm proud of lBack front face (0.015)
+      leftStand.add(sFace);
+      g.add(leftStand);
+
+      // Right Angled Specification Stand: 1918 Leeds & Northrup Type S Balance Laws (x = +0.86, yaw = -0.30)
+      const rightStand = new THREE.Group();
+      rightStand.position.set(0.86, 0, 0.08);
+      rightStand.rotation.y = -0.30;
+      const rFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.04, 14), this.mats.brass);
+      rFoot.position.y = 0.02;
+      const rCol = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.94, 12), this.mats.brass);
+      rCol.position.y = 0.49;
+      const rBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.030), this.mats.mahogany);
+      rBack.position.set(0, 1.04, 0);
+      rightStand.add(rFoot, rCol, rBack);
+
+      const rCanv = document.createElement('canvas');
+      rCanv.width = 512;
+      rCanv.height = 368;
+      const rCtx = rCanv.getContext('2d');
+      if (rCtx) {
+        rCtx.fillStyle = '#151b24';
+        rCtx.fillRect(0, 0, 512, 368);
+        rCtx.strokeStyle = '#d6a84f';
+        rCtx.lineWidth = 5;
+        rCtx.strokeRect(10, 10, 492, 348);
+
+        rCtx.textAlign = 'center';
+        rCtx.fillStyle = '#f8dfa4';
+        rCtx.font = 'bold 17px Georgia, serif';
+        rCtx.fillText('LEEDS & NORTHRUP No. 5300 BRIDGE SPEC', 256, 42, 460);
+        rCtx.fillStyle = '#7dd3fc';
+        rCtx.font = 'bold 12.5px "Courier New", monospace';
+        rCtx.fillText('SUB-TUNNEL BEDROCK CABLE ASSAY · VAULT C1', 256, 66, 460);
+
+        rCtx.textAlign = 'left';
+        rCtx.fillStyle = '#fde68a';
+        rCtx.font = 'bold 14px "Courier New", monospace';
+        rCtx.fillText('RULE 1 — BEDROCK INSULATION HOLD-OFF:', 26, 104, 460);
+        rCtx.fillStyle = '#e2e8f0';
+        rCtx.font = '13px "Courier New", monospace';
+        rCtx.fillText('• Certified trunk requires R_ins >= 50.0 MΩ to', 32, 130, 452);
+        rCtx.fillText('  bedrock (lower values shunt galvanometer null!).', 32, 152, 452);
+
+        rCtx.fillStyle = '#67e8f9';
+        rCtx.font = 'bold 14px "Courier New", monospace';
+        rCtx.fillText('RULE 2 — WHEATSTONE RATIO-ARM NULL (I_g = 0):', 26, 192, 460);
+        rCtx.fillStyle = '#e2e8f0';
+        rCtx.font = '13.5px "Courier New", monospace';
+        rCtx.fillText('• At zero deflection:  R_x = (A / B) · R_s', 32, 218, 452);
+        rCtx.fillStyle = '#bbf7d0';
+        rCtx.font = 'bold 14.5px "Courier New", monospace';
+        rCtx.fillText('• Dial Decade R_s  =  R_x / (A / B)', 32, 246, 452);
+        rCtx.fillStyle = '#fca5a5';
+        rCtx.font = '12.5px "Courier New", monospace';
+        rCtx.fillText('  (Beware inverted trap R_x · (A/B) when A/B < 1!)', 32, 272, 452);
+
+        rCtx.strokeStyle = 'rgba(214, 168, 79, 0.45)';
+        rCtx.lineWidth = 2;
+        rCtx.strokeRect(24, 294, 464, 50);
+        rCtx.textAlign = 'center';
+        rCtx.fillStyle = '#fde047';
+        rCtx.font = 'bold 12.5px "Courier New", monospace';
+        rCtx.fillText('[1] LOOP -> [2] TAP BA+GA -> [3] DECADE R_s -> [4] LOCK', 256, 324, 444);
+      }
+      const rTex = new THREE.CanvasTexture(rCanv);
+      rTex.colorSpace = THREE.SRGBColorSpace;
+      const rFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.48, 0.34),
+        new THREE.MeshStandardMaterial({
+          map: rTex,
+          emissive: '#ffffff',
+          emissiveMap: rTex,
+          emissiveIntensity: 0.28,
+          roughness: 0.48,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      rFace.position.set(0, 1.04, 0.037);
+      rightStand.add(rFace);
+      g.add(rightStand);
+
+      const drawBridgeScope = (gm) => {
+        if (!sCtx) return;
+        const lp = LOOP_SPECS[wState.loopIdx];
+        const dec = DECADE_CHOICES[wState.decadeIdx];
+        const isTested = wState.tested[wState.loopIdx];
+        const certified = Boolean(wState.solved || isNoteUnlocked(gm));
+
+        sCtx.fillStyle = '#0c151f';
+        sCtx.fillRect(0, 0, 544, 384);
+        sCtx.strokeStyle = certified ? '#34d399' : '#d6a84f';
+        sCtx.lineWidth = 5;
+        sCtx.strokeRect(10, 10, 524, 364);
+
+        sCtx.textAlign = 'center';
+        sCtx.fillStyle = '#f8dfa4';
+        sCtx.font = 'bold 17px Georgia, serif';
+        sCtx.fillText('SUB-TUNNEL MEGGER & D’ARSONVAL SCOPE · C1', 272, 42, 496);
+        sCtx.fillStyle = '#7dd3fc';
+        sCtx.font = 'bold 13px "Courier New", monospace';
+        sCtx.fillText(`SELECTED TRUNK: ${lp.title.toUpperCase()}`, 272, 68, 496);
+
+        // Raw measurement rows for Loops A, B, C (zero verdict spoilers!)
+        LOOP_SPECS.forEach((sp, idx) => {
+          const ry = 110 + idx * 54;
+          const sel = idx === wState.loopIdx;
+          sCtx.fillStyle = sel ? 'rgba(52, 211, 153, 0.12)' : 'rgba(255, 255, 255, 0.035)';
+          sCtx.fillRect(24, ry - 22, 496, 44);
+          if (sel) {
+            sCtx.strokeStyle = 'rgba(110, 231, 183, 0.55)';
+            sCtx.lineWidth = 1.8;
+            sCtx.strokeRect(24, ry - 22, 496, 44);
+          }
+          sCtx.textAlign = 'left';
+          sCtx.fillStyle = sel ? '#fde047' : '#cbd5e1';
+          sCtx.font = 'bold 13px "Courier New", monospace';
+          sCtx.fillText(sp.short, 34, ry - 2, 178);
+          if (wState.tested[idx]) {
+            sCtx.fillStyle = '#e2e8f0';
+            sCtx.font = '12.5px "Courier New", monospace';
+            sCtx.fillText(`R_ins = ${sp.rInsLabel}  ·  Ratio A/B = ${sp.ratioLabel}`, 218, ry - 4, 292);
+            sCtx.fillStyle = '#93c5fd';
+            sCtx.fillText(`Measured Loop Resistance R_x = ${sp.rxLabel}`, 218, ry + 14, 292);
+          } else {
+            sCtx.fillStyle = '#94a3b8';
+            sCtx.font = 'italic 13px Georgia, serif';
+            sCtx.fillText('Untested — select loop & press [2] to tap BA+GA', 218, ry + 4, 292);
+          }
+        });
+
+        sCtx.strokeStyle = certified ? 'rgba(52, 211, 153, 0.72)' : 'rgba(214, 168, 79, 0.50)';
+        sCtx.lineWidth = 2;
+        sCtx.strokeRect(24, 272, 496, 86);
+        sCtx.textAlign = 'center';
+        sCtx.fillStyle = '#67e8f9';
+        sCtx.font = 'bold 14px "Courier New", monospace';
+        sCtx.fillText(
+          `DECADE RHEOSTAT R_s: ${dec.label}   (WESTON CELL 1.0186 V)`,
+          272,
+          298,
+          472
+        );
+        sCtx.fillStyle = certified ? '#6ee7b7' : '#fde68a';
+        sCtx.font = 'bold 13px "Courier New", monospace';
+        sCtx.fillText(
+          certified
+            ? '★ D’ARSONVAL ZERO-CURRENT NULL CERTIFIED: Loop C · 1,420 Ω ★'
+            : (isTested
+                ? `LOOP MEASURED: R_x = ${lp.rxLabel} — COMPUTE R_s = R_x / (A/B) & PRESS [4]`
+                : 'PRESS [2] TO TAP BA+GA KEYS & MEASURE MEGGER HOLD-OFF'),
+          272,
+          326,
+          472
+        );
+        sCtx.fillStyle = '#94a3b8';
+        sCtx.font = '12px "Courier New", monospace';
+        sCtx.fillText(
+          certified
+            ? 'PRESS [5] FOR 1918 LEEDS & NORTHRUP SUB-BEDROCK CABLE ASSAY'
+            : 'SUB-BASEMENT C1 <-> SUB-ROTUNDA B33 REFERENCE SHIELD BUS',
+          272,
+          346,
+          472
+        );
+        sTex.needsUpdate = true;
+      };
+
+      let targetSpotX = 0.095;
+      let kickSpotX = 0.08;
+      let swingTimerC1 = 0;
+      const SWING_DUR_C1 = 1.35;
+
+      const syncBridge3D = (gm) => {
+        const lp = LOOP_SPECS[wState.loopIdx];
+        const dec = DECADE_CHOICES[wState.decadeIdx];
+        dec.dials.forEach((ang, idx) => {
+          decadeKnobs[idx].targetY = ang;
+        });
+        if (!wState.tested[wState.loopIdx]) {
+          targetSpotX = 0.095;
+        } else {
+          const effRx = lp.ratioAB * dec.ohm;
+          const diff = (effRx - lp.rxOhm) / Math.max(40, lp.rxOhm);
+          targetSpotX = Math.max(-0.145, Math.min(0.145, diff * 0.16));
+          if (lp.rInsMohm < 50.0 && Math.abs(targetSpotX) < 0.03) {
+            targetSpotX = -0.065; // bedrock leakage current prevents true zero null!
+          }
+        }
+        drawBridgeScope(gm);
+      };
+      syncBridge3D(null);
+
+      const lnMemo = {
+        id: 'wheatstone_c1_leeds_northrup_assay',
+        from: 'Leeds & Northrup Metrology Bench No. 5300 · Sub-Basement Vault C1',
+        to: 'Sub-Rotunda Heterodyne Lab B33 & Watchman’s Office C2',
+        date: '1918 NBS Manganin Standard Assay / Orbit 41,208 Post-Severance Verification',
+        subject: 'D’ARSONVAL ZERO-CURRENT NULL ON C2–B33 MINERAL-INSULATED SHIELD TRUNK',
+        salutation: 'Calibrated Manganin Bridge Certificate Clipped Inside the Type S Lid:',
+        body: [
+          '1. MEGGER INSULATION & RATIO-ARM BALANCE: Following the 04:00:00 tug-collar severance shot at Bulkhead C4, the severed Tug-3 umbilical stub (Loop A, 0.8 MΩ) and damp sump heater line (Loop B, 12.0 MΩ) leak microamperes into the bedrock slab. By contrast, the mineral-insulated copper reference trunk linking Vault C2 to Sub-Rotunda Riser 219-0 in Basement B33 (Loop C) holds 240.0 MΩ to ground. At bridge ratio A/B = 0.25 and loop resistance R_x = 355.0 Ω, dialing R_s = R_x / (A/B) = 355.0 / 0.25 = 1,420 Ω damps the D’Arsonval mirror spot dead-center on 0.00 µA.',
+          '2. SUB-DECK STRUCTURAL INTEGRITY: Zero resistance drift against our 1918 NBS bifilar manganin standard confirms the 2.4 g separation impulse caused zero conductor stretch or mineral-sheath cracking anywhere beneath Porter Hall.',
+        ],
+        signoff: '— SUB-BASEMENT METROLOGY VAULT C1 (LEEDS & NORTHRUP No. 5300 CERTIFIED) —',
+        postscript: 'Permanently logged in your personal investigation record.',
+        sourceTitle: 'Recovered from the Leeds & Northrup Type S Wheatstone Decade Bridge in Sub-Basement Vault C1 (Level C).',
+      };
+
+      const stepLoop = (sound, gm) => {
+        wState.gameRef = gm || wState.gameRef;
+        wState.loopIdx = (wState.loopIdx + 1) % LOOP_SPECS.length;
+        swingTimerC1 = 0.55;
+        kickSpotX = 0.07;
+        sound?.playLeverClunk?.() || sound?.playClockTick?.();
+        syncBridge3D(gm);
+        return `Switched knife-switch trunk selector to ${LOOP_SPECS[wState.loopIdx].title}. Press [2] to tap BA+GA and measure bedrock hold-off.`;
+      };
+
+      const measureLoop = (sound, gm) => {
+        wState.gameRef = gm || wState.gameRef;
+        wState.tested[wState.loopIdx] = true;
+        swingTimerC1 = SWING_DUR_C1;
+        kickSpotX = 0.11;
+        sound?.playWheatstoneAction?.(wState.loopIdx) || sound?.playClockTick?.();
+        syncBridge3D(gm);
+        const lp = LOOP_SPECS[wState.loopIdx];
+        return `Tapped BA+GA keys on ${lp.short} — bedrock insulation R_ins = ${lp.rInsLabel}, bridge ratio arm A/B = ${lp.ratioLabel}, unknown trunk resistance R_x = ${lp.rxLabel}.`;
+      };
+
+      const stepDecade = (sound, gm) => {
+        wState.gameRef = gm || wState.gameRef;
+        wState.decadeIdx = (wState.decadeIdx + 1) % DECADE_CHOICES.length;
+        swingTimerC1 = 0.85;
+        kickSpotX = -0.08;
+        sound?.playClockTick?.();
+        syncBridge3D(gm);
+        return `Rotated laminated-copper decade wipers to R_s = ${DECADE_CHOICES[wState.decadeIdx].label}.`;
+      };
+
+      const certifyNull = (sound, gm) => {
+        wState.gameRef = gm || wState.gameRef;
+        const lp = LOOP_SPECS[wState.loopIdx];
+        const dec = DECADE_CHOICES[wState.decadeIdx];
+        if (!wState.tested[wState.loopIdx]) {
+          sound?.playClockTick?.();
+          return `UNTESTED TRUNK LOOP — Press [2] to tap the BA+GA telegraph keys and measure ${lp.short} before certifying a D’Arsonval null!`;
+        }
+        if (lp.rInsMohm < 50.0) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `INSULATION LEAKAGE TRAP — ${lp.short} measured R_ins = ${lp.rInsLabel} (< 50.0 MΩ bedrock hold-off; stray ground current shunts the D’Arsonval coil off zero). Select a dry mineral-insulated trunk!`;
+        }
+        if (Math.abs(dec.ohm - 88.75) < 0.1) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return 'INVERTED RATIO-ARM TRAP — Dialing R_s = 88.75 Ω (= R_x · A/B) multiplies by 0.25 instead of dividing! Since R_x = (A/B) · R_s, you need R_s = R_x / 0.25 = 4 · R_x.';
+        }
+        if (Math.abs(dec.ohm - 1420.0) > 0.5) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `BRIDGE IMBALANCE DEFLECTION — At Ratio A/B = 0.25 and R_x = 355.0 Ω, R_s = ${dec.label} gives (A/B)·R_s = ${(0.25 * dec.ohm).toFixed(2)} Ω, deflecting the D’Arsonval mirror spot off zero. Compute R_s = R_x / (A/B)!`;
+        }
+
+        wState.solved = true;
+        const newlyUnlocked = Boolean(gm?.recordDiscovery?.('wheatstone_c1_ln_note'));
+        gm?.collab?.triggerWorldEffect?.('wheatstone_c1_galvano', {
+          preset: 'galvano_emerald',
+          durSec: 420,
+          label: 'Leeds & Northrup D’Arsonval Zero-Current Null (C1)',
+        });
+        swingTimerC1 = SWING_DUR_C1;
+        kickSpotX = 0.10;
+        syncBridge3D(gm);
+        sound?.playDiscoveryMotif?.() || sound?.playWheatstoneAction?.(0) || sound?.playClockTick?.();
+        return `D’ARSONVAL ZERO-CURRENT NULL CERTIFIED${newlyUnlocked ? ' [Discovery Logged]' : ''} — On Loop C (R_ins = 240.0 MΩ, A/B = 0.25, R_x = 355.0 Ω), dialing R_s = 355.0 / 0.25 = 1,420 Ω damps the mirror hairline dead-center on 0.00 µA! Press [5] to read the 1918 Leeds & Northrup assay.`;
+      };
+
+      const openLnMemo = (sound, gm) => {
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        gm?.openLetterModal?.(lnMemo);
+        return 'Opened the 1918 Leeds & Northrup Type S Manganin Standard & Sub-Bedrock Cable Assay (Vault C1).';
+      };
+
+      animators.push((t, dt = 0.016) => {
+        for (const dk of decadeKnobs) {
+          dk.grp.rotation.y += (dk.targetY - dk.grp.rotation.y) * Math.min(1, dt * 9.5);
+        }
+        let offset = targetSpotX;
+        if (swingTimerC1 > 0) {
+          swingTimerC1 = Math.max(0, swingTimerC1 - dt);
+          const el = SWING_DUR_C1 - swingTimerC1;
+          tapKeys[0].rotation.x = (el > 0.14 && el < 0.48) ? 0.14 : 0;
+          tapKeys[1].rotation.x = (el > 0.24 && el < 0.54) ? 0.14 : 0;
+          const oscT = Math.max(0, el - 0.22);
+          offset = targetSpotX + kickSpotX * Math.exp(-oscT * 3.5) * Math.cos(oscT * 15.0);
+        } else {
+          tapKeys[0].rotation.x = 0;
+          tapKeys[1].rotation.x = 0;
+          if (Math.abs(targetSpotX) > 0.01) {
+            offset += Math.sin(t * 2.4 + z) * 0.007;
+          }
+        }
+        spotGrp.position.x = 0.28 + offset;
+        galvCoil.rotation.y = offset * 2.2;
+        const certified = Boolean(wState.solved || isNoteUnlocked(null));
+        spotMat.color.setHex(Math.abs(offset) < 0.012 ? 0x6dffb8 : 0xffbe58);
+        lockJewelMat.color.set(certified ? '#34d399' : '#d97706');
+      });
+
+      interactables.push({
+        x,
+        y: y + 1.02,
+        z,
+        radius: 2.6,
+        inspectObj: g,
+        label: 'Balance Leeds & Northrup Sub-Tunnel Wheatstone Bridge (C1)',
+        customInspect: {
+          fyOffset: 1.02,
+          pitch: -0.16,
+          dist: 1.32,
+          kicker: 'SUB-BEDROCK RESISTANCE METROLOGY · VAULT C1',
+          title: '1918 Leeds & Northrup No. 5300 Bridge & D’Arsonval Galvanometer',
+          operateLabel: 'Certify D’Arsonval Null [Space]',
+        },
+        minigame: {
+          id: 'wheatstone_c1',
+          fxId: 'wheatstone_c1_galvano',
+          getControls: (game) => {
+            wState.gameRef = game || wState.gameRef;
+            const lp = LOOP_SPECS[wState.loopIdx];
+            const dec = DECADE_CHOICES[wState.decadeIdx];
+            const fx = game?.collab?.getWorldEffect?.('wheatstone_c1_galvano');
+            const fxActive = Boolean(fx?.active);
+            const noteReady = Boolean(wState.solved || isNoteUnlocked(game));
+            const testedCount = wState.tested.filter(Boolean).length;
+            const buttons = [
+              {
+                key: '1',
+                label: `Trunk: ${lp.short}`,
+                onClick: (s, gm) => stepLoop(s, gm),
+              },
+              {
+                key: '2',
+                label: wState.tested[wState.loopIdx] ? `Re-Tap ${lp.short} (Measured)` : 'Tap BA+GA & Measure Loop',
+                onClick: (s, gm) => measureLoop(s, gm),
+              },
+              {
+                key: '3',
+                label: `Decade R_s: ${dec.label}`,
+                onClick: (s, gm) => stepDecade(s, gm),
+              },
+              {
+                key: '4',
+                primary: true,
+                label: fxActive ? 'Re-Certify D’Arsonval Null' : 'Certify D’Arsonval Null',
+                onClick: (s, gm) => certifyNull(s, gm),
+              },
+            ];
+            if (noteReady) {
+              buttons.push({
+                key: '5',
+                label: 'Read 1918 L&N Metrology Note',
+                onClick: (s, gm) => openLnMemo(s, gm),
+              });
+            }
+            const rawLine = wState.tested[wState.loopIdx]
+              ? `${lp.short}: R_ins=${lp.rInsLabel}, A/B=${lp.ratioAB.toFixed(2)}, R_x=${lp.rxLabel}`
+              : `${lp.short}: untested (press [2])`;
+            return {
+              status: fxActive
+                ? `D’ARSONVAL NULL CERTIFIED (${Math.ceil(fx.remainingSec)}s) · Loop C · R_s = 1,420 Ω`
+                : `${rawLine} · R_s ${dec.label} (${testedCount}/3 loops tested)`,
+              meter: {
+                label: fxActive ? 'D’ARSONVAL NULL' : 'LOOP SURVEY',
+                value: fxActive ? 1.0 : Number((0.15 + 0.18 * testedCount).toFixed(2)),
+              },
+              buttons,
+            };
+          },
+        },
+        action: (sound, game) => {
+          wState.gameRef = game || wState.gameRef;
+          const alreadyZoomed = Boolean(game?.inspectState?.active);
+          if (game?.inspectState && !alreadyZoomed) {
+            sound?.playClockTick?.();
+            syncBridge3D(game);
+            return 'LEEDS & NORTHRUP TYPE S WHEATSTONE BRIDGE (SUB-BASEMENT C1) — Use [1] to select a sub-tunnel cable loop, [2] to tap BA+GA and measure bedrock insulation R_ins and loop resistance R_x, [3] to dial Decade R_s = R_x / (A/B), and [4] to certify the D’Arsonval mirror null.';
+          }
+          return certifyNull(sound, game);
+        },
+      });
+      group.add(g);
+      return;
+    }
 
     const bridgeStates = [
       {

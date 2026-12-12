@@ -2728,6 +2728,106 @@ props.setLiftFloor('porter_west', '1');
       props.setpieces.activeRelayIds = new Set();
     }
 
+    // --- Mode B Minigame #17 (?v=168): Sub-Basement C Room C1 Leeds & Northrup Wheatstone Bridge & 8-Floor >=2 Minigame Balance ---
+    {
+      for (const fid of ALL_FLOORS) {
+        const cnt = (props.builtFloors.get(fid)?.interactables || []).filter((it) => Boolean(it.minigame)).length;
+        if (cnt < 2) {
+          throw new Error(`Expected >= 2 landmark minigames on every floor (C..4); Floor ${fid} has only ${cnt}!`);
+        }
+      }
+      const fcObj = world.floors.find((f) => f.id === 'C');
+      const rC1 = fcObj?.rooms.find((r) => r.id === 'C1');
+      const fcProps = props.builtFloors.get('C');
+      const whItem = fcProps?.interactables.find((it) => it.minigame?.id === 'wheatstone_c1');
+      if (!rC1 || !whItem) {
+        throw new Error('Missing Mode B Minigame #17 wheatstone_c1 in Sub-Basement C Room C1!');
+      }
+      if (!building.pointInPoly(whItem.x, whItem.z, rC1.polygon)) {
+        throw new Error(`wheatstone_c1 (${whItem.x}, ${whItem.z}) fell outside Room C1 polygon!`);
+      }
+      const walkC1 = checkWalkableSegment('C', -95.60, -26.80, whItem.x - 0.65, whItem.z);
+      if (!walkC1.ok) {
+        throw new Error(`Blocked walkable path in Room C1 to wheatstone_c1: ${JSON.stringify(walkC1)}`);
+      }
+
+      const wDisc = new Set();
+      let wModal = null;
+      const wGame = {
+        collab,
+        inspectState: { active: true },
+        recordDiscovery: (id) => {
+          const fresh = !wDisc.has(id);
+          wDisc.add(id);
+          return fresh;
+        },
+        hasDiscovery: (id) => wDisc.has(id),
+        openLetterModal: (doc) => { wModal = doc; },
+      };
+
+      // 1) Physical interlock before tapping BA+GA [2]
+      let ctl = whItem.minigame.getControls(wGame);
+      const untestedMsg = ctl.buttons[3].onClick(sound, wGame);
+      if (!String(untestedMsg).includes('UNTESTED TRUNK LOOP')) {
+        throw new Error(`Expected UNTESTED TRUNK LOOP interlock on wheatstone_c1, got: ${untestedMsg}`);
+      }
+
+      // 2) Measure Loop A [2] -> verify zero C05 meter spoiler leaks across [3] Decade R_s presets
+      ctl.buttons[1].onClick(sound, wGame);
+      const mAfterA = whItem.minigame.getControls(wGame).meter.value;
+      for (let k = 0; k < 4; k++) {
+        whItem.minigame.getControls(wGame).buttons[2].onClick(sound, wGame);
+        const mv = whItem.minigame.getControls(wGame).meter.value;
+        if (mv !== mAfterA) {
+          throw new Error(`C05 meter spoiler leak on wheatstone_c1 across Decade R_s presets: ${mv} !== ${mAfterA}`);
+        }
+      }
+
+      // 3) Rule 1 Insulation leakage trap on Loop A (0.8 MOhm < 50 MOhm)
+      const leakTrap = whItem.minigame.getControls(wGame).buttons[3].onClick(sound, wGame);
+      if (!String(leakTrap).includes('INSULATION LEAKAGE TRAP') || wDisc.has('wheatstone_c1_ln_note')) {
+        throw new Error(`Expected INSULATION LEAKAGE TRAP on Loop A, got: ${leakTrap}`);
+      }
+
+      // 4) Advance to Loop C (240 MOhm, A/B = 0.25, R_x = 355.0 Ohm), measure [2], test inverted ratio trap 88.75 Ohm (= 0.25 * 355)
+      whItem.minigame.getControls(wGame).buttons[0].onClick(sound, wGame); // -> Loop B
+      whItem.minigame.getControls(wGame).buttons[0].onClick(sound, wGame); // -> Loop C
+      whItem.minigame.getControls(wGame).buttons[1].onClick(sound, wGame); // measure Loop C
+      const invTrap = whItem.minigame.getControls(wGame).buttons[3].onClick(sound, wGame); // 88.75 Ohm decoy
+      if (!String(invTrap).includes('INVERTED RATIO-ARM TRAP') || wDisc.has('wheatstone_c1_ln_note')) {
+        throw new Error(`Expected INVERTED RATIO-ARM TRAP on 88.75 Ohm decoy, got: ${invTrap}`);
+      }
+
+      // 5) Strict C09 Isolation: simulated shared world effect must NOT expose [5] L&N Metrology Note!
+      collab.triggerWorldEffect('wheatstone_c1_galvano', { preset: 'galvano_emerald', durSec: 420 });
+      if (whItem.minigame.getControls(wGame).buttons.some((b) => b.key === '5')) {
+        throw new Error('C09 violation: shared wheatstone_c1_galvano leaked [5] L&N Note before personal solve!');
+      }
+      collab.effects?.clear?.();
+
+      // 6) Advance Decade R_s to 1,420 Ohm (= 355.0 / 0.25) and certify [4] -> Solve!
+      whItem.minigame.getControls(wGame).buttons[2].onClick(sound, wGame); // -> 355.0
+      whItem.minigame.getControls(wGame).buttons[2].onClick(sound, wGame); // -> 1,240
+      whItem.minigame.getControls(wGame).buttons[2].onClick(sound, wGame); // -> 1,420 Ohm
+      const winMsg = whItem.minigame.getControls(wGame).buttons[3].onClick(sound, wGame);
+      if (!String(winMsg).includes('D’ARSONVAL ZERO-CURRENT NULL CERTIFIED') || !wDisc.has('wheatstone_c1_ln_note') || !collab.getWorldEffect('wheatstone_c1_galvano')?.active) {
+        throw new Error(`Expected D'ARSONVAL ZERO-CURRENT NULL CERTIFIED, got: ${winMsg}`);
+      }
+      for (const fn of fcProps.animators) fn(3.25, 0.016, 1.0);
+
+      // Clearing shared world effect must NOT hide personal [5] L&N Metrology Note button (C09!)
+      collab.effects?.clear?.();
+      ctl = whItem.minigame.getControls(wGame);
+      const btn5 = ctl.buttons.find((b) => b.key === '5');
+      if (!btn5) {
+        throw new Error('C09 violation: clearing shared wheatstone_c1_galvano hid personal [5] L&N Note button!');
+      }
+      btn5.onClick(sound, wGame);
+      if (!wModal || wModal.id !== 'wheatstone_c1_leeds_northrup_assay') {
+        throw new Error(`Expected wheatstone_c1_leeds_northrup_assay on [5], got: ${wModal?.id}`);
+      }
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }
