@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=161';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=162';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -713,6 +713,17 @@ export class SteampunkPropSystem {
         reservedPts.push([rx, rz]);
         this.setpieces.decorateRoomEnsemble(roomA7C, -156.40, yAt(-156.40), 39.20, -0.35, group, rand);
         this._buildCMUPlutoAutonomousRover(rx, yAt(rx), rz, -0.35, group, animators, interactables);
+      }
+      // Room A55A (393 sf Baker East Level A Machine Room, adjacent to A55B C.mmp Crossbar Photo) —
+      // 1975 Carnegie Mellon C.mmp 16x16 Crossbar & DEC PDP-11/45 HYDRA Descriptor Minigame (?v=162)
+      const roomA55A = flObj.rooms.find((r) => r.id === 'A55A');
+      if (roomA55A) {
+        landmarkRoomIds.add('A55A');
+        const px = 119.10;
+        const pz = 35.10;
+        reservedPts.push([px, pz]);
+        this.setpieces.decorateRoomEnsemble(roomA55A, 115.55, yAt(115.55), 33.40, Math.PI * 0.5, group, rand);
+        this.antiquities.buildPDP11Rack(px, yAt(px), pz, Math.PI, group, animators, interactables, { isLandmarkA55A: true });
       }
       soundBeacons.push({ x: 20, z: 0, kind: 'hydraulic', radius: 55, active: true });
       soundBeacons.push({ x: -30, z: 0, kind: 'warning', radius: 48, active: true });

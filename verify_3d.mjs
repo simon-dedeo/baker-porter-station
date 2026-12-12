@@ -2180,6 +2180,101 @@ props.setLiftFloor('porter_west', '1');
       for (const fn of props.builtFloors.get('1').animators) fn(3.40, 0.016);
     }
 
+    // -------------------------------------------------------------------------
+    // MODE B MINIGAME #14 (?v=162): Level A · Room BH A55A C.mmp 16x16 Crossbar
+    // & DEC PDP-11/45 HYDRA Dmap Octal Relocation Puzzle
+    // -------------------------------------------------------------------------
+    {
+      const faProps = props.builtFloors.get('A');
+      const pdpItem = faProps?.interactables?.find((it) => it.minigame?.id === 'pdp11_a55a');
+      if (!pdpItem) {
+        throw new Error('Missing Level A Room A55A C.mmp PDP-11/45 minigame (pdp11_a55a)!');
+      }
+      // Walkability from A55A north doorway (122.72, 30.07) to operator position in front of rack (119.10, 33.40)
+      const walkA55A = checkWalkableSegment('A', 122.72, 30.80, 119.10, 33.40, 0.22);
+      if (!walkA55A.ok) {
+        throw new Error(`Unwalkable approach to Room A55A C.mmp PDP-11/45 console: ${JSON.stringify(walkA55A)}`);
+      }
+
+      const pdpDisc = new Set();
+      let pdpModal = null;
+      const pdpGame = {
+        collab,
+        travelerName: 'Verifier',
+        inspectState: { active: true },
+        recordDiscovery: (id) => { const f = !pdpDisc.has(id); pdpDisc.add(id); return f; },
+        hasDiscovery: (id) => pdpDisc.has(id),
+        openLetterModal: (doc) => { pdpModal = doc; },
+        closeObjectInspect: () => {},
+      };
+      collab.effects?.clear?.();
+
+      // 1) Physical Interlock: Throwing [4] before probing [2] must refuse
+      let ctl = pdpItem.minigame.getControls(pdpGame);
+      const unprobedMsg = ctl.buttons[3].onClick(sound, pdpGame);
+      if (!String(unprobedMsg).includes('UNPROBED CROSSBAR PORT') || pdpDisc.has('pdp11_a55a_hydra_note')) {
+        throw new Error(`Expected UNPROBED CROSSBAR PORT interlock on pdp11_a55a, got: ${unprobedMsg}`);
+      }
+
+      // 2) C05 Zero-Spoiler Check: Probing Port A (MP-03: 490 ns, PFN 240) and cycling all 4 SR choices must NOT alter meter.value
+      const probeAMsg = ctl.buttons[1].onClick(sound, pdpGame);
+      if (!String(probeAMsg).includes('490 ns') || !String(probeAMsg).includes('240')) {
+        throw new Error(`Expected raw 490 ns & PFN 240 on MP-03 probe, got: ${probeAMsg}`);
+      }
+      const mAfterProbeA = pdpItem.minigame.getControls(pdpGame).meter.value;
+      for (let k = 0; k < 4; k++) {
+        pdpItem.minigame.getControls(pdpGame).buttons[2].onClick(sound, pdpGame);
+        const mv = pdpItem.minigame.getControls(pdpGame).meter.value;
+        if (mv !== mAfterProbeA) {
+          throw new Error(`C05 meter spoiler leak on pdp11_a55a across SR presets: ${mv} !== ${mAfterProbeA}`);
+        }
+      }
+
+      // 3) Rule 1 Contention Trap on MP-03 with valid checksum SR = 032401
+      const trapAMsg = pdpItem.minigame.getControls(pdpGame).buttons[3].onClick(sound, pdpGame);
+      if (!String(trapAMsg).includes('SEMAPHORE TIMEOUT') || pdpDisc.has('pdp11_a55a_hydra_note')) {
+        throw new Error(`Expected Rule 1 SEMAPHORE TIMEOUT on MP-03 (490 ns > 220 ns), got: ${trapAMsg}`);
+      }
+
+      // 4) Advance to Port C (MP-13: 165 ns, PFN 520), probe [2], test decoy SR = 135200 (check-digit parity trap!)
+      pdpItem.minigame.getControls(pdpGame).buttons[0].onClick(sound, pdpGame); // -> MP-06
+      pdpItem.minigame.getControls(pdpGame).buttons[0].onClick(sound, pdpGame); // -> MP-13
+      pdpItem.minigame.getControls(pdpGame).buttons[1].onClick(sound, pdpGame); // probe MP-13
+      pdpItem.minigame.getControls(pdpGame).buttons[2].onClick(sound, pdpGame); // -> 065104
+      pdpItem.minigame.getControls(pdpGame).buttons[2].onClick(sound, pdpGame); // -> 135200 (decoy!)
+      const parityTrapMsg = pdpItem.minigame.getControls(pdpGame).buttons[3].onClick(sound, pdpGame);
+      if (!String(parityTrapMsg).includes('CHECK-DIGIT PARITY TRAP') || pdpDisc.has('pdp11_a55a_hydra_note')) {
+        throw new Error(`Expected Rule 2 CHECK-DIGIT PARITY TRAP on decoy SR=135200, got: ${parityTrapMsg}`);
+      }
+
+      // 5) Strict C09 Isolation: Simulated multiplayer world-effect from another player must NOT unlock personal [5] button!
+      collab.triggerWorldEffect('pdp11_a55a_crossbar', { preset: 'hydra_crimson', durSec: 420 });
+      if (pdpItem.minigame.getControls(pdpGame).buttons.some((b) => b.key === '5')) {
+        throw new Error('C09 violation: shared pdp11_a55a_crossbar leaked [5] Wulf & Bell Memo before personal solve!');
+      }
+      collab.effects?.clear?.();
+
+      // 6) Advance SR to 135203 (1+3+5+2+0 = 11 ≡ 3 mod 8) & latch [4] -> Solve!
+      pdpItem.minigame.getControls(pdpGame).buttons[2].onClick(sound, pdpGame); // -> 135203
+      const winMsg = pdpItem.minigame.getControls(pdpGame).buttons[3].onClick(sound, pdpGame);
+      if (!String(winMsg).includes('HYDRA CAPABILITY QUORUM LOCKED') || !pdpDisc.has('pdp11_a55a_hydra_note') || !collab.getWorldEffect('pdp11_a55a_crossbar')?.active) {
+        throw new Error(`Expected HYDRA CAPABILITY QUORUM LOCKED on MP-13 + SR 135203, got: ${winMsg}`);
+      }
+      for (const fn of faProps.animators) fn(4.25, 0.016, 1.0);
+
+      // Clearing shared world effect must NOT revoke personal [5] Wulf & Bell Memo button (C09!)
+      collab.effects?.clear?.();
+      ctl = pdpItem.minigame.getControls(pdpGame);
+      const btn5 = ctl.buttons.find((b) => b.key === '5');
+      if (!btn5) {
+        throw new Error('C09 violation: clearing shared pdp11_a55a_crossbar hid personal [5] Wulf & Bell Memo button!');
+      }
+      btn5.onClick(sound, pdpGame);
+      if (!pdpModal || pdpModal.id !== 'pdp11_a55a_wulf_bell_cmmp_memo') {
+        throw new Error(`Expected pdp11_a55a_wulf_bell_cmmp_memo modal on [5], got: ${pdpModal?.id}`);
+      }
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }

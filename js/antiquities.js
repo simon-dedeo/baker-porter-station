@@ -6209,7 +6209,8 @@ export class AntiquitySystem {
   // -------------------------------------------------------------------------
   // J. DEC PDP-11/45 MINICOMPUTER RACK WITH BLINKING FRONT-PANEL REGISTERS
   // -------------------------------------------------------------------------
-  buildPDP11Rack(x, y, z, yaw, group, animators, interactables) {
+  buildPDP11Rack(x, y, z, yaw, group, animators, interactables, opts = null) {
+    const isLandmarkA55A = Boolean(opts && opts.isLandmarkA55A);
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
@@ -6376,6 +6377,634 @@ export class AntiquitySystem {
       const bit = 17 - bitIdx;
       return ((srVal >> bit) & 1) ? -0.42 : 0.38; // UP (-0.42) = 1, DOWN (+0.38) = 0
     };
+
+    // -------------------------------------------------------------------------
+    // LEVEL A · ROOM BH A55A LANDMARK MINIGAME (?v=162):
+    // 1975 Carnegie Mellon C.mmp 16x16 Crossbar (Smp) & DEC PDP-11/45 HYDRA
+    // Dmap Octal Relocation & Semaphore Latency Puzzle (Wulf, Bell & Levin)
+    // -------------------------------------------------------------------------
+    if (isLandmarkA55A) {
+      if (this.pdpSilkMat) {
+        this.pdpSilkMat.polygonOffset = true;
+        this.pdpSilkMat.polygonOffsetFactor = -2;
+        this.pdpSilkMat.polygonOffsetUnits = -2;
+      }
+
+      const PORT_SPECS = [
+        { idx: 0, short: 'MP-03', title: 'PORT A · BANK MP-03', octBank: '03', tauNs: 490, dmas: 3, pfn: '240', colIdx: 0, knobAng: -0.72 },
+        { idx: 1, short: 'MP-06', title: 'PORT B · BANK MP-06', octBank: '06', tauNs: 340, dmas: 2, pfn: '510', colIdx: 1, knobAng:  0.00 },
+        { idx: 2, short: 'MP-13', title: 'PORT C · BANK MP-13', octBank: '13', tauNs: 165, dmas: 0, pfn: '520', colIdx: 3, knobAng:  0.72 },
+      ];
+
+      // 4 18-bit Octal Switch Register presets [MP(2)][PFN(3)][C(1)]:
+      //  - 032401: valid check digit (0+3+2+4+0=9 ≡ 1 mod 8) for MP-03, fails Rule 1 (490 ns > 220 ns)
+      //  - 065104: valid check digit (0+6+5+1+0=12 ≡ 4 mod 8) for MP-06, fails Rule 1 (340 ns > 220 ns)
+      //  - 135200: right bank/PFN (13 / 520) for MP-13, fails Rule 2 check-digit parity (C=0 != 11 mod 8 = 3)
+      //  - 135203: unique lock for MP-13 (165 ns <= 220 ns AND 1+3+5+2+0 = 11 ≡ 3 mod 8)!
+      const SR_CHOICES = [
+        { oct: '032401', val: 0o032401, bank: '03', pfn: '240', chk: 1, knob: -0.65 },
+        { oct: '065104', val: 0o065104, bank: '06', pfn: '510', chk: 4, knob: -0.20 },
+        { oct: '135200', val: 0o135200, bank: '13', pfn: '520', chk: 0, knob:  0.30 },
+        { oct: '135203', val: 0o135203, bank: '13', pfn: '520', chk: 3, knob:  0.80 },
+      ];
+
+      const pState = {
+        portIdx: 0,
+        srIdx: 0,
+        probed: [false, false, false],
+        quorumLocked: false,
+        solved: false,
+        probePulseTimer: 0,
+        latchTimer: 0,
+        faultFlashTimer: 0,
+        statusMsg: 'SELECT [1] MP PORT & PULSE [2] EXAM CROSSBAR',
+        statusCol: '#fde68a',
+        gameRef: null,
+      };
+
+      const isHydraNoteUnlocked = (gm) => {
+        const ref = gm || pState.gameRef;
+        return Boolean(ref?.hasDiscovery?.('pdp11_a55a_hydra_note'));
+      };
+
+      srPaddles.forEach((p, idx) => {
+        p.rotation.x = getTargetAngle(idx, SR_CHOICES[0].val);
+      });
+
+      // LEFT WING CONSOLE: CMU Smp 16x16 Crossbar Port-Probe Scope & 4x4 Crosspoint LED Matrix
+      const leftWing = new THREE.Group();
+      leftWing.position.set(-0.66, 0, 0.14);
+      leftWing.rotation.y = 0.24;
+      g.add(leftWing);
+
+      const lwPed = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.96, 0.44), this.mats.darkIron);
+      lwPed.position.set(0, 0.48, 0);
+      const lwTop = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.04, 0.48), this.mats.oak);
+      lwTop.position.set(0, 0.98, 0.01);
+      const lwHood = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.24), this.tekBlue);
+      lwHood.position.set(0, 1.21, 0.02);
+      const lwBezel = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.37, 0.024), this.charcoalKey);
+      lwBezel.position.set(0, 1.21, 0.145);
+      leftWing.add(lwPed, lwTop, lwHood, lwBezel);
+
+      // 3D Rotary Port Selector Switch + 4x4 Smp Crossbar Matrix LEDs + Quorum Lock Jewel on front apron
+      const apronBox = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.09, 0.12), this.beigePlastic);
+      apronBox.position.set(0, 1.045, 0.17);
+      leftWing.add(apronBox);
+
+      const portKnobPivot = new THREE.Group();
+      portKnobPivot.position.set(-0.18, 1.05, 0.238);
+      const pKnobCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.022, 14), this.mats.brass);
+      pKnobCyl.rotation.x = Math.PI * 0.5;
+      const pKnobBar = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.036, 0.026), this.charcoalKey);
+      portKnobPivot.add(pKnobCyl, pKnobBar);
+      leftWing.add(portKnobPivot);
+
+      const xbarLedMats = [];
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const xm = new THREE.MeshBasicMaterial({ color: '#4a1810' });
+          xbarLedMats.push({ r, c, mat: xm });
+          const xLed = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 6, 6), xm);
+          xLed.position.set(-0.04 + c * 0.028, 1.072 - r * 0.018, 0.236);
+          leftWing.add(xLed);
+        }
+      }
+
+      const quorumJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+      const quorumJewel = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), quorumJewelMat);
+      quorumJewel.position.set(0.18, 1.05, 0.238);
+      leftWing.add(quorumJewel);
+
+      const scopeCanv = document.createElement('canvas');
+      scopeCanv.width = 544;
+      scopeCanv.height = 384;
+      const scopeCtx = scopeCanv.getContext('2d');
+      const scopeTex = new THREE.CanvasTexture(scopeCanv);
+      scopeTex.colorSpace = THREE.SRGBColorSpace;
+
+      const drawCrossbarScope = () => {
+        if (!scopeCtx) return;
+        const cert = Boolean(pState.quorumLocked || isHydraNoteUnlocked(null));
+        const port = PORT_SPECS[pState.portIdx];
+        const sr = SR_CHOICES[pState.srIdx];
+        const probedCount = pState.probed.filter(Boolean).length;
+
+        scopeCtx.fillStyle = '#0a131a';
+        scopeCtx.fillRect(0, 0, 544, 384);
+        scopeCtx.strokeStyle = cert ? '#34d399' : '#d6a84f';
+        scopeCtx.lineWidth = 5;
+        scopeCtx.strokeRect(12, 12, 520, 360);
+
+        scopeCtx.textAlign = 'center';
+        scopeCtx.fillStyle = '#f8dfa4';
+        scopeCtx.font = 'bold 17.5px Georgia, serif';
+        scopeCtx.fillText('CMU C.mmp · Smp 16x16 CROSSBAR PROBE', 272, 44, 480);
+
+        scopeCtx.fillStyle = '#67e8f9';
+        scopeCtx.font = 'bold 13px "Courier New", monospace';
+        scopeCtx.fillText(`PROCESSOR Pc-07 -> SELECTED: ${port.title}`, 272, 72, 480);
+
+        scopeCtx.strokeStyle = 'rgba(214, 168, 79, 0.36)';
+        scopeCtx.lineWidth = 2;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(26, 88);
+        scopeCtx.lineTo(518, 88);
+        scopeCtx.stroke();
+
+        scopeCtx.textAlign = 'left';
+        PORT_SPECS.forEach((p, idx) => {
+          const ry = 122 + idx * 44;
+          const isSel = idx === pState.portIdx;
+          scopeCtx.fillStyle = isSel ? 'rgba(56, 189, 248, 0.16)' : 'rgba(255, 255, 255, 0.04)';
+          scopeCtx.fillRect(26, ry - 23, 492, 34);
+          scopeCtx.font = 'bold 13.5px "Courier New", monospace';
+          const prefix = isSel ? '>' : ' ';
+          if (pState.probed[idx]) {
+            scopeCtx.fillStyle = isSel ? '#fde68a' : '#e2e8f0';
+            scopeCtx.fillText(
+              `${prefix} ${p.short} | TAU = ${p.tauNs} ns (${p.dmas} DMA) | PFN = ${p.pfn}`,
+              32,
+              ry,
+              476
+            );
+          } else {
+            scopeCtx.fillStyle = isSel ? '#93c5fd' : '#94a3b8';
+            scopeCtx.fillText(
+              `${prefix} ${p.short} | [UNPROBED — PULSE [2] EXAM CROSSBAR]`,
+              32,
+              ry,
+              476
+            );
+          }
+        });
+
+        scopeCtx.strokeStyle = 'rgba(214, 168, 79, 0.36)';
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(26, 242);
+        scopeCtx.lineTo(518, 242);
+        scopeCtx.stroke();
+
+        scopeCtx.fillStyle = '#f8fafc';
+        scopeCtx.font = 'bold 14px "Courier New", monospace';
+        scopeCtx.fillText(`SWITCH REG SR[17:0] : ${sr.oct} (OCTAL)`, 30, 274, 480);
+
+        scopeCtx.fillStyle = cert ? '#6ee7b7' : '#cbd5e1';
+        scopeCtx.font = 'bold 13.5px "Courier New", monospace';
+        scopeCtx.fillText(
+          cert
+            ? 'HYDRA KERNEL : CAPABILITY QUORUM LOCKED (Pc-07)'
+            : `SURVEYED : ${probedCount}/3 PORTS | THROW [4] LOAD ADRS+START`,
+          30,
+          306,
+          480
+        );
+
+        scopeCtx.textAlign = 'center';
+        scopeCtx.fillStyle = cert ? '#4ade80' : pState.statusCol;
+        scopeCtx.font = 'bold 13.5px "Courier New", monospace';
+        scopeCtx.fillText(
+          cert && !pState.quorumLocked
+            ? '★ CERTIFIED: MP-13 · PFN 520 · SR 135203 ★'
+            : pState.statusMsg,
+          272,
+          346,
+          480
+        );
+        scopeTex.needsUpdate = true;
+      };
+
+      drawCrossbarScope();
+
+      const scopeScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.47, 0.33),
+        new THREE.MeshStandardMaterial({
+          map: scopeTex,
+          emissive: '#ffffff',
+          emissiveMap: scopeTex,
+          emissiveIntensity: 0.46,
+          roughness: 0.36,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      scopeScreen.position.set(0, 1.21, 0.177); // +20 mm proud of bezel front face (0.157)
+      leftWing.add(scopeScreen);
+
+      // RIGHT WING CONSOLE: 1975 Wulf, Bell & Levin HYDRA / Dmap Relocation Specification Easel
+      const rightWing = new THREE.Group();
+      rightWing.position.set(0.66, 0, 0.14);
+      rightWing.rotation.y = -0.24;
+      g.add(rightWing);
+
+      const rwPed = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.96, 0.44), this.mats.darkIron);
+      rwPed.position.set(0, 0.48, 0);
+      const rwTop = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.04, 0.48), this.mats.oak);
+      rwTop.position.set(0, 0.98, 0.01);
+      const rwFrame = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.026), this.mats.brass);
+      rwFrame.position.set(0, 1.21, 0.13);
+      rightWing.add(rwPed, rwTop, rwFrame);
+
+      const ruleCanv = document.createElement('canvas');
+      ruleCanv.width = 512;
+      ruleCanv.height = 368;
+      const rCtx = ruleCanv.getContext('2d');
+      if (rCtx) {
+        rCtx.fillStyle = '#171310';
+        rCtx.fillRect(0, 0, 512, 368);
+        rCtx.strokeStyle = '#d6a84f';
+        rCtx.lineWidth = 5;
+        rCtx.strokeRect(12, 12, 488, 344);
+
+        rCtx.textAlign = 'center';
+        rCtx.fillStyle = '#f8dfa4';
+        rCtx.font = 'bold 17.5px Georgia, serif';
+        rCtx.fillText('HYDRA / Dmap RELOCATION SPEC (1975)', 256, 44, 452);
+        rCtx.fillStyle = '#93c5fd';
+        rCtx.font = 'bold 12.5px "Courier New", monospace';
+        rCtx.fillText('W. A. WULF · C. G. BELL · R. LEVIN (CMU CS)', 256, 70, 452);
+
+        rCtx.strokeStyle = 'rgba(214, 168, 79, 0.38)';
+        rCtx.lineWidth = 2;
+        rCtx.beginPath();
+        rCtx.moveTo(26, 86);
+        rCtx.lineTo(486, 86);
+        rCtx.stroke();
+
+        rCtx.textAlign = 'left';
+        rCtx.fillStyle = '#fde68a';
+        rCtx.font = 'bold 13.5px "Courier New", monospace';
+        rCtx.fillText('RULE 1 — Smp CROSSBAR SEMAPHORE LATENCY:', 28, 118, 452);
+        rCtx.fillStyle = '#e2e8f0';
+        rCtx.font = '13.5px "Courier New", monospace';
+        rCtx.fillText('Shared HYDRA capability page requires bus time', 28, 146, 452);
+        rCtx.fillStyle = '#6ee7b7';
+        rCtx.font = 'bold 14px "Courier New", monospace';
+        rCtx.fillText('TAU_BUS <= 220 ns  (Zero DMA Deadlock)', 28, 174, 452);
+
+        rCtx.fillStyle = '#fde68a';
+        rCtx.font = 'bold 13.5px "Courier New", monospace';
+        rCtx.fillText('RULE 2 — 6-DIGIT OCTAL DESCRIPTOR SR[17:0]:', 28, 212, 452);
+        rCtx.fillStyle = '#67e8f9';
+        rCtx.font = 'bold 14px "Courier New", monospace';
+        rCtx.fillText('SR = [MP (2 oct)] [PFN (3 oct)] [C (1 oct)]', 28, 240, 452);
+        rCtx.fillStyle = '#e2e8f0';
+        rCtx.font = '13.5px "Courier New", monospace';
+        rCtx.fillText('Check digit C = (sum of first 5 digits) mod 8', 28, 268, 452);
+
+        rCtx.strokeStyle = 'rgba(214, 168, 79, 0.38)';
+        rCtx.beginPath();
+        rCtx.moveTo(26, 288);
+        rCtx.lineTo(486, 288);
+        rCtx.stroke();
+
+        rCtx.textAlign = 'center';
+        rCtx.fillStyle = '#fde68a';
+        rCtx.font = 'italic 14px Georgia, serif';
+        rCtx.fillText('Probe [1] Port via [2] EXAM, set [3] SR, throw [4]', 256, 316, 452);
+        rCtx.fillStyle = '#94a3b8';
+        rCtx.font = 'bold 12px "Courier New", monospace';
+        rCtx.fillText('CARNEGIE MELLON C.mmp BAY · LEVEL A ROOM A55A', 256, 342, 452);
+      }
+      const ruleTex = new THREE.CanvasTexture(ruleCanv);
+      ruleTex.colorSpace = THREE.SRGBColorSpace;
+      const ruleFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.47, 0.335),
+        new THREE.MeshStandardMaterial({
+          map: ruleTex,
+          emissive: '#ffffff',
+          emissiveMap: ruleTex,
+          emissiveIntensity: 0.34,
+          roughness: 0.42,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      ruleFace.position.set(0, 1.21, 0.163); // +20 mm proud of brass frame front face (0.143)
+      rightWing.add(ruleFace);
+
+      let prevCertScope = false;
+      animators.push((t, dt = 0.016, boost = 1) => {
+        if (pState.probePulseTimer > 0) pState.probePulseTimer = Math.max(0, pState.probePulseTimer - dt);
+        if (pState.latchTimer > 0) pState.latchTimer = Math.max(0, pState.latchTimer - dt);
+        if (pState.faultFlashTimer > 0) pState.faultFlashTimer = Math.max(0, pState.faultFlashTimer - dt);
+
+        const cert = Boolean(pState.quorumLocked || isHydraNoteUnlocked(null));
+        if (cert !== prevCertScope) {
+          prevCertScope = cert;
+          drawCrossbarScope();
+        }
+
+        const port = PORT_SPECS[pState.portIdx];
+        const sr = SR_CHOICES[pState.srIdx];
+        const lerp = Math.min(1, dt * 14.0);
+
+        // Snap all 18 physical Switch Register paddles (SR17..SR00) to the selected 6-digit octal word!
+        for (let b = 0; b < 18; b++) {
+          const tgt = getTargetAngle(b, sr.val);
+          srPaddles[b].rotation.x += (tgt - srPaddles[b].rotation.x) * lerp;
+        }
+        knobs[0].rotation.z += (sr.knob - knobs[0].rotation.z) * lerp;
+        knobs[1].rotation.z += (-sr.knob * 0.7 - knobs[1].rotation.z) * lerp;
+        portKnobPivot.rotation.z += (port.knobAng - portKnobPivot.rotation.z) * lerp;
+
+        // Momentary control paddles: EXAM (1) during [2], LOAD ADRS (0) + START (3) during [4]
+        ctrlPaddles[1].rotation.x = 0.22 + (pState.probePulseTimer > 0.35 ? 0.46 : 0);
+        ctrlPaddles[0].rotation.x = 0.22 + (pState.latchTimer > 0.55 ? 0.46 : 0);
+        ctrlPaddles[3].rotation.x = 0.22 + (pState.latchTimer > 0.15 && pState.latchTimer <= 0.55 ? 0.48 : 0);
+        ctrlPaddles[2].rotation.x = cert ? 0.16 : 0.36;
+
+        quorumJewelMat.color.set(
+          pState.faultFlashTimer > 0 ? '#ef4444' : cert ? '#34d399' : '#d97706'
+        );
+
+        // Animate 4x4 Smp Crossbar Matrix LEDs on Left Console
+        for (const cell of xbarLedMats) {
+          const isTargetCol = cell.c === port.colIdx;
+          if (cert) {
+            const wave = ((Math.floor(t * 14) + cell.r + cell.c) % 4) === 0;
+            cell.mat.color.setHex(isTargetCol || wave ? 0x34d399 : 0x164e3a);
+          } else if (isTargetCol && (pState.probed[pState.portIdx] || pState.probePulseTimer > 0)) {
+            cell.mat.color.setHex(cell.r < port.dmas ? 0xf97316 : 0x38bdf8);
+          } else {
+            cell.mat.color.setHex(0x3a140e);
+          }
+        }
+
+        // Front-panel 18-bit ADDRESS & 16-bit DATA LEDs
+        let addrVal = sr.val;
+        let dataVal = 0;
+        if (cert) {
+          const step = Math.floor(t * 24 * boost);
+          addrVal = 0o135200 | (step & 0o77);
+          dataVal = ((1 << (step % 16)) | (0x8000 >> (step % 16)) | 0x0180) & 0xffff;
+        } else if (pState.probePulseTimer > 0) {
+          const step = Math.floor(t * 30);
+          dataVal = ((step * 0x5bd1) ^ port.tauNs) & 0xffff;
+        } else {
+          const pos = Math.floor(t * 8 * boost) % 28;
+          const shift = pos < 14 ? pos : 28 - pos;
+          dataVal = (0b11 << shift) & 0xffff;
+        }
+
+        for (let b = 0; b < 18; b++) {
+          const bit = 17 - b;
+          addrLedMats[b].color.setHex(((addrVal >> bit) & 1) ? 0xff3828 : 0x3a0c09);
+          if (b >= 2) {
+            const dBit = 15 - (b - 2);
+            dataLedMats[b - 2].color.setHex(((dataVal >> dBit) & 1) ? 0xff3828 : 0x3a0c09);
+          }
+        }
+        statusLedMats[0].color.setHex(cert ? 0x34d399 : 0xff3828);
+        statusLedMats[1].color.setHex(pState.faultFlashTimer > 0 ? 0xff3828 : 0x3a0c09);
+        statusLedMats[2].color.setHex(0xff3828);
+        statusLedMats[3].color.setHex(cert ? 0xffc648 : 0xcc281e);
+
+        // TU56 DECtape reels & RK05 disk seek
+        const tapeVel = cert
+          ? Math.sin(t * 4.2) * 8.0
+          : (pState.probePulseTimer > 0 || pState.latchTimer > 0 ? 6.2 : 0.35);
+        tapeReels[0].rotation.z += dt * tapeVel;
+        tapeReels[1].rotation.z += dt * tapeVel * 1.06;
+        tapeReels[2].rotation.z -= dt * tapeVel * 0.45;
+        tapeReels[3].rotation.z -= dt * tapeVel * 0.45;
+
+        const seekJit = (cert || pState.probePulseTimer > 0) ? Math.sin(t * 34) * 0.024 : Math.sin(t * 5) * 0.003;
+        rkPlatters[0].position.x = -0.07 + seekJit;
+        rkPlatters[1].position.x = -0.07 - (cert ? seekJit * 0.75 : 0);
+        rkLedMats[0].color.setHex(0xffc648);
+        rkLedMats[1].color.setHex(cert ? 0x34d399 : 0x4a3814);
+      });
+
+      const wulfBellMemoDoc = {
+        id: 'pdp11_a55a_wulf_bell_cmmp_memo',
+        from: 'Profs. William A. Wulf & C. Gordon Bell · CMU Computer Science (C.mmp / HYDRA Group)',
+        to: 'East Level A Crossbar Bay A55A Operators (Adjacent to A55B Smp Cabinet Archive)',
+        date: '1975 C.mmp Engineering Note · Orbit 41,208 Log Printout',
+        subject: 'MEMO CS-75-CMMP — Symmetry, Capability Protection & Shared Semaphore Deadlock on Smp',
+        salutation: 'Teletype Sheet Tucked Behind the KB11-A Programmer’s Console:',
+        body: [
+          '1. SIXTEEN MINICOMPUTERS AS ONE SYMMETRIC MULTIPROCESSOR: When we wired sixteen modified PDP-11 processors (Pc 0..15) to sixteen shared memory ports (Mp 0..15) across the Smp 16×16 crossbar switch—documented in the 1975 cabinet photograph hanging next door in Room A55B—skeptics insisted crossbar contention and operating-system locks would choke the machine past four CPUs.',
+          '2. WHY DMAP RELOCATION & HYDRA CAPABILITIES WORK: Instead of a monolithic master-slave supervisor, HYDRA treats every kernel object as an unforgeable capability descriptor relocated through Dmap ([MP][PFN][C]). Keeping shared semaphore pages off DMA-saturated banks (TAU_BUS <= 220 ns, like Bank Mp-13’s 165 ns path) and verifying longitudinal octal parity (SR = 135203) lets all sixteen processors cooperate symmetrically without a central dictator.',
+          '3. ORBIT 41,208 TELEMETRY FOOTNOTE (Pc-07 LOG): Until 03:30 Station Time, Processor Pc-07’s shared mailbox in Mp-13 logged rock-steady 4-of-4 acoustic trunk parity from Level A Room A27B down the hall. At 03:30:04—four seconds after Mestrovic clamped A4 for quarterly tine buffing—Pc-07 cleanly flagged a single local maintenance bit rather than an emergency, a flag nobody on the 03:49 Quorum checked before boarding Tug #3.',
+        ],
+        signoff: '— WILLIAM A. WULF & C. GORDON BELL, CARNEGIE-MELLON UNIVERSITY (1975) —',
+        postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] without re-keying SR.',
+        sourceTitle: 'Retrieved from the KB11-A console tray of the C.mmp PDP-11/45 rack in East Level A Machine Room A55A.',
+      };
+
+      const stepPort = (sound, game) => {
+        pState.gameRef = game || pState.gameRef;
+        pState.portIdx = (pState.portIdx + 1) % PORT_SPECS.length;
+        pState.quorumLocked = false;
+        const port = PORT_SPECS[pState.portIdx];
+        pState.statusMsg = pState.probed[pState.portIdx]
+          ? `${port.short}: TAU=${port.tauNs} ns, PFN=${port.pfn} — SET [3] SR`
+          : `SELECTED ${port.short} — PULSE [2] EXAM CROSSBAR`;
+        pState.statusCol = '#fde68a';
+        drawCrossbarScope();
+        sound?.playClockTick?.();
+        return `Smp 16×16 CROSSBAR SELECTOR -> ${port.title}. ${pState.probed[pState.portIdx] ? `Recorded on scope: TAU_BUS = ${port.tauNs} ns, PFN = ${port.pfn}.` : 'Pulse [2] EXAM Crossbar Probe to measure bus latency TAU_BUS and page frame PFN.'}`;
+      };
+
+      const pulseExamProbe = (sound, game) => {
+        pState.gameRef = game || pState.gameRef;
+        const port = PORT_SPECS[pState.portIdx];
+        pState.probed[pState.portIdx] = true;
+        pState.quorumLocked = false;
+        pState.probePulseTimer = 0.85;
+        pState.statusMsg = `PROBED ${port.short}: TAU=${port.tauNs} ns · PFN=${port.pfn} (OCT)`;
+        pState.statusCol = '#67e8f9';
+        drawCrossbarScope();
+        if (sound?.playPDP11Action) sound.playPDP11Action(1);
+        else sound?.playLeverClunk?.();
+        return `Smp CROSSBAR EXAM PROBE (${port.title}) — Measured crossbar access time TAU_BUS = ${port.tauNs} ns (${port.dmas} active DMA contenders) and octal Page Frame Base PFN = ${port.pfn}.`;
+      };
+
+      const stepSwitchReg = (sound, game) => {
+        pState.gameRef = game || pState.gameRef;
+        pState.srIdx = (pState.srIdx + 1) % SR_CHOICES.length;
+        pState.quorumLocked = false;
+        const sr = SR_CHOICES[pState.srIdx];
+        pState.statusMsg = `SR[17:0] = ${sr.oct} — THROW [4] LOAD ADRS+START`;
+        pState.statusCol = '#fde68a';
+        drawCrossbarScope();
+        sound?.playClockTick?.();
+        return `KB11-A 18-BIT SWITCH REGISTER -> SR = ${sr.oct} (octal).`;
+      };
+
+      const latchLoadAdrsStart = (sound, game) => {
+        pState.gameRef = game || pState.gameRef;
+        const port = PORT_SPECS[pState.portIdx];
+        const sr = SR_CHOICES[pState.srIdx];
+        pState.latchTimer = 0.95;
+
+        if (!pState.probed[pState.portIdx]) {
+          pState.faultFlashTimer = 0.7;
+          pState.statusMsg = `INTERLOCK: PULSE [2] EXAM ON ${port.short} FIRST!`;
+          pState.statusCol = '#fca5a5';
+          drawCrossbarScope();
+          sound?.playClockTick?.();
+          return `UNPROBED CROSSBAR PORT — Pulse [2] EXAM Crossbar Probe on ${port.title} first to read TAU_BUS and PFN before latching Dmap relocation!`;
+        }
+
+        if (sr.bank !== port.octBank || sr.pfn !== port.pfn) {
+          pState.quorumLocked = false;
+          pState.faultFlashTimer = 0.8;
+          pState.statusMsg = `DMAP FAULT: SR ${sr.bank}/${sr.pfn} != ${port.octBank}/${port.pfn}`;
+          pState.statusCol = '#fca5a5';
+          drawCrossbarScope();
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `DMAP RELOCATION MISMATCH (SR = ${sr.oct}) — High octal digits [${sr.bank}][${sr.pfn}] do not match selected ${port.short} bank [${port.octBank}] and probed PFN [${port.pfn}]!`;
+        }
+
+        const digits5 = (sr.bank + sr.pfn).split('').map((d) => parseInt(d, 10));
+        const sum5 = digits5.reduce((a, b) => a + b, 0);
+        const expectedChk = sum5 % 8;
+        if (sr.chk !== expectedChk) {
+          pState.quorumLocked = false;
+          pState.faultFlashTimer = 0.8;
+          pState.statusMsg = `PARITY TRAP: C=${sr.chk} != (${sum5} mod 8 = ${expectedChk})`;
+          pState.statusCol = '#fca5a5';
+          drawCrossbarScope();
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `DMAP CHECK-DIGIT PARITY TRAP (SR = ${sr.oct}) — Octal digit sum (${digits5.join('+')}) = ${sum5} ≡ ${expectedChk} (mod 8), rejecting check digit C = ${sr.chk}!`;
+        }
+
+        if (port.tauNs > 220) {
+          pState.quorumLocked = false;
+          pState.faultFlashTimer = 0.8;
+          pState.statusMsg = `BUS DEADLOCK: TAU=${port.tauNs} ns > 220 ns LIMIT`;
+          pState.statusCol = '#fb923c';
+          drawCrossbarScope();
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `Smp CROSSBAR SEMAPHORE TIMEOUT (${port.short} @ TAU_BUS = ${port.tauNs} ns > 220 ns) — ${port.dmas} active DMA channels stall HYDRA capability lock across the 16×16 crossbar!`;
+        }
+
+        pState.solved = true;
+        pState.quorumLocked = true;
+        pState.statusMsg = '★ CERTIFIED: MP-13 · PFN 520 · SR 135203 ★';
+        pState.statusCol = '#4ade80';
+        const newlyUnlocked = Boolean(game?.recordDiscovery?.('pdp11_a55a_hydra_note'));
+        drawCrossbarScope();
+        if (sound?.playDiscoveryMotif) sound.playDiscoveryMotif();
+        else if (sound?.playPDP11Action) sound.playPDP11Action(2);
+
+        if (game?.collab) {
+          const who = game.travelerName ? ` (${game.travelerName})` : '';
+          game.collab.triggerWorldEffect('pdp11_a55a_crossbar', {
+            preset: 'hydra_crimson',
+            level: 0.94,
+            durSec: 420,
+            mode: 1,
+            floor: 'A',
+            room: 'A55A',
+            label: 'C.mmp 16×16 Crossbar HYDRA Lock (A55A)',
+            toast: `Baker Level A Room A55A C.mmp PDP-11/45${who} latched HYDRA descriptor SR=135203 on Bank Mp-13 — warm ruby-ochre minicomputer glow hums across all 8 decks…`,
+            by: game.travelerName || '',
+          });
+        }
+        return `HYDRA CAPABILITY QUORUM LOCKED (PORT C · MP-13 · TAU = 165 ns · SR = 135203) — All 16 C.mmp crossbar lanes synchronize across KB11-A Processor Pc-07, bathing all 8 decks in warm ruby-ochre console light for 7 minutes AND${newlyUnlocked ? ' newly' : ''} releasing Wulf & Bell’s 1975 C.mmp Memo [5]!`;
+      };
+
+      const openWulfBellMemo = (sound, game) => {
+        pState.gameRef = game || pState.gameRef;
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        if (!isHydraNoteUnlocked(game) && !pState.solved) {
+          return 'Wulf & Bell’s 1975 C.mmp Memo is locked in the console tray — probe the Smp crossbar ports [2] and latch a valid HYDRA Dmap descriptor [4] first!';
+        }
+        if (game?.inspectState?.active) game.closeObjectInspect?.();
+        game?.openLetterModal?.(wulfBellMemoDoc);
+        return 'Opened William A. Wulf & C. Gordon Bell’s 1975 CMU C.mmp / HYDRA Engineering Memo (CS-75-CMMP).';
+      };
+
+      interactables.push({
+        x,
+        y: y + 1.22,
+        z,
+        radius: 2.8,
+        inspectObj: g,
+        label: 'Latch C.mmp 16×16 Crossbar & PDP-11/45 HYDRA Console (A55A)',
+        customInspect: {
+          fyOffset: 1.18,
+          pitch: -0.08,
+          dist: 1.50,
+          kicker: 'MULTIPROCESSOR CROSSBAR MINIGAME · BAKER A55A',
+          title: '1975 CMU C.mmp 16×16 Crossbar & PDP-11/45 HYDRA Console',
+          operateLabel: 'Throw LOAD ADRS + START [Space]',
+        },
+        minigame: {
+          id: 'pdp11_a55a',
+          fxId: 'pdp11_a55a_crossbar',
+          getControls: (game) => {
+            pState.gameRef = game || pState.gameRef;
+            const port = PORT_SPECS[pState.portIdx];
+            const sr = SR_CHOICES[pState.srIdx];
+            const fx = game?.collab?.getWorldEffect?.('pdp11_a55a_crossbar');
+            const fxActive = Boolean(fx?.active);
+            const noteReady = Boolean(pState.solved || isHydraNoteUnlocked(game));
+            const probedCount = pState.probed.filter(Boolean).length;
+            const buttons = [
+              {
+                key: '1',
+                label: `Smp Port: ${port.short}`,
+                onClick: (s, gm) => stepPort(s, gm),
+              },
+              {
+                key: '2',
+                label: pState.probed[pState.portIdx] ? `Re-Probe ${port.short} (Measured)` : 'Pulse EXAM Crossbar',
+                onClick: (s, gm) => pulseExamProbe(s, gm),
+              },
+              {
+                key: '3',
+                label: `SR[17:0]: ${sr.oct}`,
+                onClick: (s, gm) => stepSwitchReg(s, gm),
+              },
+              {
+                key: '4',
+                primary: true,
+                label: fxActive ? 'Re-Latch HYDRA Quorum' : 'Throw LOAD ADRS + START',
+                onClick: (s, gm) => latchLoadAdrsStart(s, gm),
+              },
+            ];
+            if (noteReady) {
+              buttons.push({
+                key: '5',
+                label: 'Read 1975 Wulf & Bell Memo',
+                onClick: (s, gm) => openWulfBellMemo(s, gm),
+              });
+            }
+            const rawLine = pState.probed[pState.portIdx]
+              ? `${port.short}: TAU=${port.tauNs} ns, PFN=${port.pfn}`
+              : `${port.short}: unprobed (press [2])`;
+            return {
+              status: fxActive
+                ? `HYDRA QUORUM ACTIVE (${Math.ceil(fx.remainingSec)}s) · MP-13 · SR 135203`
+                : `${rawLine} · SR ${sr.oct} (${probedCount}/3 ports probed)`,
+              meter: {
+                label: fxActive ? 'HYDRA QUORUM' : 'PORT SURVEY',
+                value: fxActive ? 1.0 : Number((0.14 + 0.18 * probedCount).toFixed(2)),
+              },
+              buttons,
+            };
+          },
+        },
+        action: (sound, game) => {
+          pState.gameRef = game || pState.gameRef;
+          const alreadyZoomed = Boolean(game?.inspectState?.active);
+          if (game?.inspectState && !alreadyZoomed) {
+            sound?.playClockTick?.();
+            return 'CMU C.mmp 16×16 CROSSBAR & PDP-11/45 CONSOLE (LEVEL A · ROOM A55A) — Read the 1975 Wulf & Bell HYDRA / Dmap Specification on the right console: survey [1] Smp Memory Ports with [2] EXAM Crossbar to measure raw TAU_BUS and octal PFN, set [3] 18-bit Switch Register SR = [MP][PFN][C] with check digit C = (sum of 5 digits) mod 8 on a port with TAU_BUS <= 220 ns, then [4] Throw LOAD ADRS + START!';
+          }
+          return latchLoadAdrsStart(sound, game);
+        },
+      });
+      group.add(g);
+      return;
+    }
+
     srPaddles.forEach((p, idx) => { p.rotation.x = getTargetAngle(idx, modeSpecs[0].sr); });
 
     animators.push((t, dt = 0.016, boost = 1) => {
