@@ -10599,7 +10599,8 @@ export class AntiquitySystem {
   // -------------------------------------------------------------------------
   // Y. EVACUATED BELL-JAR VACUUM PUMP & SPINNING CROOKES RADIOMETER
   // -------------------------------------------------------------------------
-  buildVacuumBellJarRig(x, y, z, yaw, group, animators, interactables) {
+  buildVacuumBellJarRig(x, y, z, yaw, group, animators, interactables, opts = null) {
+    const isLandmarkB52 = Boolean(opts && opts.isLandmarkB52);
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
@@ -10634,16 +10635,20 @@ export class AntiquitySystem {
     const pumpValve = makeStopcock(-0.02, 0.14);
     const ventValve = makeStopcock(-0.18, 0.21);
 
-    // Brass-cased Bourdon / Pirani Compound Vacuum Dial Gauge (+Z front center)
+    // Brass-cased Bourdon / Pirani Compound Vacuum Dial Gauge (+Z front center; +20 mm plane clearance + polygonOffset -2)
     const gaugeCase = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.028, 18), this.mats.brass);
     gaugeCase.rotation.x = Math.PI * 0.5;
     gaugeCase.position.set(0.04, 0.94, 0.16);
     g.add(gaugeCase);
-    const gaugeFace = new THREE.Mesh(new THREE.CircleGeometry(0.054, 18), this.vacGaugeMat);
-    gaugeFace.position.set(0.04, 0.94, 0.175);
+    const gaugeFaceMat = this.vacGaugeMat.clone();
+    gaugeFaceMat.polygonOffset = true;
+    gaugeFaceMat.polygonOffsetFactor = -2;
+    gaugeFaceMat.polygonOffsetUnits = -2;
+    const gaugeFace = new THREE.Mesh(new THREE.CircleGeometry(0.054, 18), gaugeFaceMat);
+    gaugeFace.position.set(0.04, 0.94, 0.194);
     g.add(gaugeFace);
     const gaugeNeedle = new THREE.Group();
-    gaugeNeedle.position.set(0.04, 0.94, 0.177);
+    gaugeNeedle.position.set(0.04, 0.94, 0.212);
     const gnBar = new THREE.Mesh(new THREE.BoxGeometry(0.0035, 0.042, 0.003), this.acornRedKey);
     gnBar.position.y = 0.016;
     gaugeNeedle.add(gnBar);
@@ -10654,10 +10659,10 @@ export class AntiquitySystem {
     manometerBoard.position.set(0.02, 0.97, -0.18);
     g.add(manometerBoard);
     const hgLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8), this.mats.mercury);
-    hgLeft.position.set(0.002, 0.95, -0.168);
+    hgLeft.position.set(0.002, 0.95, -0.160);
     g.add(hgLeft);
     const hgRight = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8), this.mats.mercury);
-    hgRight.position.set(0.038, 0.95, -0.168);
+    hgRight.position.set(0.038, 0.95, -0.160);
     g.add(hgRight);
 
     // 2. Tall Borosilicate Glass Bell Jar Enclosing Two-Sided Crookes Radiometer + Paschen Plasma Column!
@@ -10673,15 +10678,15 @@ export class AntiquitySystem {
       arm.rotation.y = -a;
       rotor.add(arm);
 
-      // True two-sided Crookes mica vane: lampblack absorbing face + mirror-silvered face back-to-back!
+      // True two-sided Crookes mica vane: lampblack absorbing face + mirror-silvered face separated across mica core!
       const vaneGrp = new THREE.Group();
       vaneGrp.position.set(Math.cos(a) * 0.092, 0.048, Math.sin(a) * 0.092);
       vaneGrp.rotation.y = -a;
-      const blackSide = new THREE.Mesh(new THREE.BoxGeometry(0.0025, 0.044, 0.036), this.charcoalKey);
-      blackSide.position.x = 0.0014;
+      const blackSide = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.044, 0.036), this.charcoalKey);
+      blackSide.position.x = 0.003;
       vaneGrp.add(blackSide);
-      const silverSide = new THREE.Mesh(new THREE.BoxGeometry(0.0025, 0.044, 0.036), this.mats.mercury);
-      silverSide.position.x = -0.0014;
+      const silverSide = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.044, 0.036), this.mats.mercury);
+      silverSide.position.x = -0.003;
       vaneGrp.add(silverSide);
       rotor.add(vaneGrp);
     }
@@ -10713,15 +10718,20 @@ export class AntiquitySystem {
     hvStem.position.set(-0.22, 1.34, 0);
     g.add(hvStem);
 
-    // Focused Tungsten Radiometer Illuminator Lamp on Far Left (-0.49)
+    // Focused Tungsten Radiometer Illuminator Lamp on Far Left (-0.49; lens +23 mm proud + polygonOffset -2)
     const spotLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.046, 0.11, 12), this.mats.brass);
     spotLamp.rotation.z = Math.PI * 0.5;
     spotLamp.position.set(-0.48, 1.03, 0.08);
     g.add(spotLamp);
-    const lampLensMat = new THREE.MeshBasicMaterial({ color: '#ffe498' });
+    const lampLensMat = new THREE.MeshBasicMaterial({
+      color: '#ffe498',
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
     const lampLens = new THREE.Mesh(new THREE.CircleGeometry(0.032, 12), lampLensMat);
     lampLens.rotation.y = Math.PI * 0.5;
-    lampLens.position.set(-0.422, 1.03, 0.08);
+    lampLens.position.set(-0.402, 1.03, 0.08);
     g.add(lampLens);
 
     // 3. Welch "Duo-Seal" Belt-Driven Rotary Oil Vacuum Pump (+X) with Spoked Flywheel & Motor Pulley!
@@ -10756,6 +10766,514 @@ export class AntiquitySystem {
       belt.position.set(0.35, by, 0.115);
       belt.rotation.z = rotZ;
       g.add(belt);
+    }
+
+    // -----------------------------------------------------------------------
+    // LANDMARK MODE B MINIGAME #16 (MEZZANINE B.5 · ROOM B52):
+    // 1903 Ernest Fox Nichols & Gordon Ferrie Hull Radiation-Pressure Torsion
+    // Balance & Otto Stern B6 Foreline Vacuum Hold-Off Calibration (?v=166)
+    // -----------------------------------------------------------------------
+    if (isLandmarkB52) {
+      const STAGE_SPECS = [
+        {
+          id: 'STAGE_A',
+          short: 'Stage A · Roughing',
+          title: 'Stage A · Rotary Roughing Valve',
+          pLabel: '5.0e-2 Torr',
+          pTorr: 0.05,
+          pdLabel: '1.00 Torr·cm',
+          hvLabel: '38.4 mA VIOLET GLOW',
+          rotorLabel: '+7.5 rad/s (BLACK-PUSH)',
+          vaneSpeed: 7.5,
+          pumpSpeed: 6.2,
+          gaugeRot: 0.58,
+          hgDiff: 0.012,
+          paschen: false,
+        },
+        {
+          id: 'STAGE_B',
+          short: 'Stage B · Booster',
+          title: 'Stage B · Ejector Booster Line',
+          pLabel: '4.0e-1 Torr',
+          pTorr: 0.40,
+          pdLabel: '8.00 Torr·cm',
+          hvLabel: '64.0 mA POSITIVE ARC',
+          rotorLabel: '+4.8 rad/s (BLACK-PUSH)',
+          vaneSpeed: 4.8,
+          pumpSpeed: 4.8,
+          gaugeRot: 0.12,
+          hgDiff: 0.025,
+          paschen: true,
+        },
+        {
+          id: 'STAGE_C',
+          short: 'Stage C · Cold-Trap',
+          title: 'Stage C · LN2 Cold-Trapped Diffusion',
+          pLabel: '1.0e-4 Torr',
+          pTorr: 0.0001,
+          pdLabel: '0.002 Torr·cm',
+          hvLabel: '0.00 µA DARK HOLD-OFF',
+          rotorLabel: '-1.65 rad/s (MIRROR-RECOIL)',
+          vaneSpeed: -1.65,
+          pumpSpeed: 8.4,
+          gaugeRot: 1.24,
+          hgDiff: 0.0,
+          paschen: false,
+        },
+      ];
+
+      const TORSION_CHOICES = [
+        { uPa: 2.50, label: '2.50 µPa' }, // I/c black-absorber decoy (forgets 1 + R = 2!)
+        { uPa: 5.00, label: '5.00 µPa' }, // Exact 2I/c = (2 * 750) / 3.00e8 = 5.00 µPa!
+        { uPa: 12.50, label: '12.50 µPa' },
+        { uPa: 25.00, label: '25.00 µPa' },
+      ];
+
+      const vState = {
+        stageIdx: 0,
+        torsionIdx: 0,
+        gauged: [false, false, false],
+        solved: false,
+        gameRef: null,
+      };
+      const isNoteUnlocked = (gm) => Boolean((gm || vState.gameRef)?.hasDiscovery?.('vacjar_b52_nichols_note'));
+
+      // Copper B52 -> B6 Foreline Crossover Riser & Brass Handwheel behind pump (+X)
+      const riserPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 1.45, 12), this.mats.copper);
+      riserPipe.position.set(0.46, 1.52, -0.22);
+      const crossoverWheel = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 18), this.mats.brass);
+      crossoverWheel.position.set(0.46, 1.24, -0.17);
+      const lockJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+      const lockJewel = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), lockJewelMat);
+      lockJewel.position.set(0.46, 1.35, -0.18);
+      g.add(riserPipe, crossoverWheel, lockJewel);
+
+      // Left Angled Metrology Stand: McLeod Gauge & Paschen HV Hold-Off Scope (x = -0.84, yaw = +0.30)
+      const leftStand = new THREE.Group();
+      leftStand.position.set(-0.84, 0, 0.08);
+      leftStand.rotation.y = 0.30;
+      const lFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.04, 14), this.mats.brass);
+      lFoot.position.y = 0.02;
+      const lCol = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.94, 12), this.mats.brass);
+      lCol.position.y = 0.49;
+      const lBack = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.39, 0.030), this.mats.mahogany);
+      lBack.position.set(0, 1.04, 0);
+      leftStand.add(lFoot, lCol, lBack);
+
+      const mCanv = document.createElement('canvas');
+      mCanv.width = 544;
+      mCanv.height = 384;
+      const mCtx = mCanv.getContext('2d');
+      const mTex = new THREE.CanvasTexture(mCanv);
+      mTex.colorSpace = THREE.SRGBColorSpace;
+      const mFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.50, 0.35),
+        new THREE.MeshStandardMaterial({
+          map: mTex,
+          emissive: '#ffffff',
+          emissiveMap: mTex,
+          emissiveIntensity: 0.34,
+          roughness: 0.44,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      mFace.position.set(0, 1.04, 0.037); // +22 mm proud of lBack front face (0.015)
+      leftStand.add(mFace);
+      g.add(leftStand);
+
+      // Right Angled Specification Stand: 1903 Nichols & Hull / Stern Foreline Law Plate (x = +0.86, yaw = -0.30)
+      const rightStand = new THREE.Group();
+      rightStand.position.set(0.86, 0, 0.08);
+      rightStand.rotation.y = -0.30;
+      const rFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.04, 14), this.mats.brass);
+      rFoot.position.y = 0.02;
+      const rCol = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.94, 12), this.mats.brass);
+      rCol.position.y = 0.49;
+      const rBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.030), this.mats.mahogany);
+      rBack.position.set(0, 1.04, 0);
+      rightStand.add(rFoot, rCol, rBack);
+
+      const rCanv = document.createElement('canvas');
+      rCanv.width = 512;
+      rCanv.height = 368;
+      const rCtx = rCanv.getContext('2d');
+      if (rCtx) {
+        rCtx.fillStyle = '#151b26';
+        rCtx.fillRect(0, 0, 512, 368);
+        rCtx.strokeStyle = '#d6a84f';
+        rCtx.lineWidth = 5;
+        rCtx.strokeRect(10, 10, 492, 348);
+
+        rCtx.textAlign = 'center';
+        rCtx.fillStyle = '#f8dfa4';
+        rCtx.font = 'bold 17px Georgia, serif';
+        rCtx.fillText('B52 FORELINE & RADIATION-PRESSURE SPEC', 256, 42, 460);
+        rCtx.fillStyle = '#7dd3fc';
+        rCtx.font = 'bold 12.5px "Courier New", monospace';
+        rCtx.fillText('NICHOLS & HULL (1903) · OTTO STERN B6 BACKING LINE', 256, 66, 460);
+
+        rCtx.textAlign = 'left';
+        rCtx.fillStyle = '#fde68a';
+        rCtx.font = 'bold 14px "Courier New", monospace';
+        rCtx.fillText('RULE 1 — KNUDSEN HV HOLD-OFF (2.4 kV, d=20 cm):', 26, 104, 460);
+        rCtx.fillStyle = '#e2e8f0';
+        rCtx.font = '13px "Courier New", monospace';
+        rCtx.fillText('• Require p <= 1.0e-3 Torr (0.00 µA dark hold-off', 32, 130, 452);
+        rCtx.fillText('  & mirror-recoil reversal; reject Paschen glow!).', 32, 152, 452);
+
+        rCtx.fillStyle = '#67e8f9';
+        rCtx.font = 'bold 14px "Courier New", monospace';
+        rCtx.fillText('RULE 2 — ELASTIC MIRROR PHOTON RECOIL (R = 1.00):', 26, 192, 460);
+        rCtx.fillStyle = '#e2e8f0';
+        rCtx.font = '13.5px "Courier New", monospace';
+        rCtx.fillText('• Lamp flux I = 750 W/m²,  c = 3.00e8 m/s', 32, 218, 452);
+        rCtx.fillStyle = '#bbf7d0';
+        rCtx.font = 'bold 14.5px "Courier New", monospace';
+        rCtx.fillText('• P_rad = (1 + R) · I / c  =  2 · I / c', 32, 246, 452);
+        rCtx.fillStyle = '#fca5a5';
+        rCtx.font = '12.5px "Courier New", monospace';
+        rCtx.fillText('  (Beware 1× blackbody trap I/c — silver reflects!)', 32, 272, 452);
+
+        rCtx.strokeStyle = 'rgba(214, 168, 79, 0.45)';
+        rCtx.lineWidth = 2;
+        rCtx.strokeRect(24, 294, 464, 50);
+        rCtx.textAlign = 'center';
+        rCtx.fillStyle = '#fde047';
+        rCtx.font = 'bold 12.5px "Courier New", monospace';
+        rCtx.fillText('[1] STAGE -> [2] GAUGE McLEOD -> [3] TORSION -> [4] LOCK', 256, 324, 444);
+      }
+      const rTex = new THREE.CanvasTexture(rCanv);
+      rTex.colorSpace = THREE.SRGBColorSpace;
+      const rFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.48, 0.34),
+        new THREE.MeshStandardMaterial({
+          map: rTex,
+          emissive: '#ffffff',
+          emissiveMap: rTex,
+          emissiveIntensity: 0.28,
+          roughness: 0.48,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      rFace.position.set(0, 1.04, 0.037);
+      rightStand.add(rFace);
+      g.add(rightStand);
+
+      const drawMcLeodScope = (gm) => {
+        if (!mCtx) return;
+        const stg = STAGE_SPECS[vState.stageIdx];
+        const tor = TORSION_CHOICES[vState.torsionIdx];
+        const isGauged = vState.gauged[vState.stageIdx];
+        const certified = Boolean(vState.solved || isNoteUnlocked(gm));
+
+        mCtx.fillStyle = '#0c1420';
+        mCtx.fillRect(0, 0, 544, 384);
+        mCtx.strokeStyle = certified ? '#34d399' : '#d6a84f';
+        mCtx.lineWidth = 5;
+        mCtx.strokeRect(10, 10, 524, 364);
+
+        mCtx.textAlign = 'center';
+        mCtx.fillStyle = '#f8dfa4';
+        mCtx.font = 'bold 17px Georgia, serif';
+        mCtx.fillText('McLEOD GAUGE & PASCHEN HV SCOPE · B52', 272, 42, 496);
+        mCtx.fillStyle = '#7dd3fc';
+        mCtx.font = 'bold 13px "Courier New", monospace';
+        mCtx.fillText(`ACTIVE MANIFOLD: ${stg.title.toUpperCase()}`, 272, 68, 496);
+
+        // Raw measurement rows for Stages A, B, C (zero verdict spoilers!)
+        STAGE_SPECS.forEach((sp, idx) => {
+          const ry = 110 + idx * 54;
+          const sel = idx === vState.stageIdx;
+          mCtx.fillStyle = sel ? 'rgba(56, 189, 248, 0.12)' : 'rgba(255, 255, 255, 0.035)';
+          mCtx.fillRect(24, ry - 22, 496, 44);
+          if (sel) {
+            mCtx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+            mCtx.lineWidth = 1.8;
+            mCtx.strokeRect(24, ry - 22, 496, 44);
+          }
+          mCtx.textAlign = 'left';
+          mCtx.fillStyle = sel ? '#fde047' : '#cbd5e1';
+          mCtx.font = 'bold 13px "Courier New", monospace';
+          mCtx.fillText(sp.short, 34, ry - 2, 168);
+          if (vState.gauged[idx]) {
+            mCtx.fillStyle = '#e2e8f0';
+            mCtx.font = '12.5px "Courier New", monospace';
+            mCtx.fillText(`p = ${sp.pLabel}  (p·d = ${sp.pdLabel})`, 212, ry - 4, 298);
+            mCtx.fillStyle = '#93c5fd';
+            mCtx.fillText(`${sp.hvLabel} · ${sp.rotorLabel}`, 212, ry + 14, 298);
+          } else {
+            mCtx.fillStyle = '#94a3b8';
+            mCtx.font = 'italic 13px Georgia, serif';
+            mCtx.fillText('Ungauged — select stage & press [2] to compress McLeod', 212, ry + 4, 298);
+          }
+        });
+
+        mCtx.strokeStyle = certified ? 'rgba(52, 211, 153, 0.72)' : 'rgba(214, 168, 79, 0.50)';
+        mCtx.lineWidth = 2;
+        mCtx.strokeRect(24, 272, 496, 86);
+        mCtx.textAlign = 'center';
+        mCtx.fillStyle = '#67e8f9';
+        mCtx.font = 'bold 14px "Courier New", monospace';
+        mCtx.fillText(
+          `TORSION FIBER SETPOINT: P_rad = ${tor.label}   (LAMP I = 750 W/m²)`,
+          272,
+          298,
+          472
+        );
+        mCtx.fillStyle = certified ? '#6ee7b7' : '#fde68a';
+        mCtx.font = 'bold 13px "Courier New", monospace';
+        mCtx.fillText(
+          certified
+            ? '★ B6 FORELINE CROSSOVER CERTIFIED: 1.0e-4 Torr · 5.00 µPa ★'
+            : (isGauged
+                ? `STAGE GAUGED: p = ${stg.pLabel} — VERIFY RULES 1 & 2 THEN PRESS [4]`
+                : 'PRESS [2] TO COMPRESS McLEOD COLUMN & PULSE 2.4 kV HV'),
+          272,
+          326,
+          472
+        );
+        mCtx.fillStyle = '#94a3b8';
+        mCtx.font = '12px "Courier New", monospace';
+        mCtx.fillText(
+          certified
+            ? 'PRESS [5] FOR 1903 NICHOLS–HULL & OTTO STERN FORELINE ASSAY'
+            : 'PORTER ROOM B6 MOLECULAR-BEAM BACKING INTERLOCK',
+          272,
+          346,
+          472
+        );
+        mTex.needsUpdate = true;
+      };
+
+      let targetVane = 0.45;
+      let targetPump = 0.0;
+      let targetGaugeRot = -1.12;
+      let targetHgDiff = 0.055;
+      let targetPaschen = false;
+      let targetPumpOpen = false;
+      let wheelSpinTimer = 0;
+
+      const syncRig3D = (gm) => {
+        const stg = STAGE_SPECS[vState.stageIdx];
+        const gauged = vState.gauged[vState.stageIdx];
+        if (gauged) {
+          targetVane = stg.vaneSpeed;
+          targetPump = stg.pumpSpeed;
+          targetGaugeRot = stg.gaugeRot;
+          targetHgDiff = stg.hgDiff;
+          targetPaschen = stg.paschen;
+          targetPumpOpen = true;
+        } else {
+          targetVane = 0.45;
+          targetPump = 1.6;
+          targetGaugeRot = -0.85;
+          targetHgDiff = 0.045;
+          targetPaschen = false;
+          targetPumpOpen = false;
+        }
+        drawMcLeodScope(gm);
+      };
+      syncRig3D(null);
+
+      const nicholsMemo = {
+        id: 'vacjar_b52_nichols_stern_foreline_memo',
+        from: 'Sub-Deck Vacuum Metrology Vault B52 · Otto Stern Backing-Foreline Log',
+        to: 'Basement Room B6 Molecular-Beam Laboratory & Mezzanine B50 Watch',
+        date: '1903 Nichols & Hull Assay / Orbit 41,208 Post-Severance Foreline Check',
+        subject: 'CERTIFICATION OF 10⁻⁴ TORR LN2 FORELINE & 2I/c PHOTON-RECOIL TORSION NULL',
+        salutation: 'Lacquered Brass Foreline Calibration Card Wired to Crossover Riser B52-B6:',
+        body: [
+          '1. MAXWELL THERMAL CREEP vs. NICHOLS & HULL PHOTON RECOIL (1903): At 50–400 mTorr (Stages A and B), residual gas molecules both break down under 2.4 kV along Friedrich Paschen’s p·d curve and drive thermal-transpiration creep toward the warm lampblack faces (+7.5 rad/s), overwhelming light pressure by three orders of magnitude. Evacuating past 10⁻⁴ Torr on the liquid-nitrogen cold-trapped diffusion stage (Stage C) drops p·d to 0.002 Torr·cm (zero HV current) and reverses the rotor (−1.65 rad/s) as pure photon recoil pushes the mirror-silvered faces at P_rad = 2I/c = (2 × 750 W/m²) / (3.00 × 10⁸ m/s) = 5.00 µPa.',
+          '2. CONTINUITY WITH BASEMENT B6 (ORBIT 41,208): This Mezzanine B52 Duo-Seal and diffusion foreline backs Otto Stern and O. Simpson-VI’s hyperfine molecular-beam manifold one half-deck above in Porter Room B6. Because Directive 219-Omega left B52’s cold trap sealed at 10⁻⁴ Torr, the B6 beam tube never vented during the 04:00 tug cast-off.',
+        ],
+        signoff: '— SUB-DECK VACUUM WATCH B52 (BACKING RISER TO PORTER B6 CERTIFIED) —',
+        postscript: 'Permanently logged in your personal investigation record.',
+        sourceTitle: 'Recovered from the Nichols & Hull Radiation-Pressure Bell-Jar & Foreline Manifold in Mezzanine Vault B52 (Level B.5).',
+      };
+
+      const stepStage = (sound, gm) => {
+        vState.gameRef = gm || vState.gameRef;
+        vState.stageIdx = (vState.stageIdx + 1) % STAGE_SPECS.length;
+        wheelSpinTimer = 0.45;
+        sound?.playLeverClunk?.() || sound?.playClockTick?.();
+        syncRig3D(gm);
+        return `Switched manifold stopcock to ${STAGE_SPECS[vState.stageIdx].title}. Press [2] to compress the McLeod gauge and pulse 2.4 kV HV.`;
+      };
+
+      const gaugeMcLeod = (sound, gm) => {
+        vState.gameRef = gm || vState.gameRef;
+        vState.gauged[vState.stageIdx] = true;
+        wheelSpinTimer = 0.75;
+        sound?.playVacuumPumpAction?.(vState.stageIdx) || sound?.playSteamHiss?.(0.08) || sound?.playClockTick?.();
+        syncRig3D(gm);
+        const stg = STAGE_SPECS[vState.stageIdx];
+        return `Gauged ${stg.short} — McLeod pressure p = ${stg.pLabel} (p·d = ${stg.pdLabel}), 2.4 kV electrode test: ${stg.hvLabel}, Crookes rotor: ${stg.rotorLabel}.`;
+      };
+
+      const stepTorsion = (sound, gm) => {
+        vState.gameRef = gm || vState.gameRef;
+        vState.torsionIdx = (vState.torsionIdx + 1) % TORSION_CHOICES.length;
+        wheelSpinTimer = 0.45;
+        sound?.playClockTick?.();
+        syncRig3D(gm);
+        return `Dialed quartz torsion-fiber radiation-pressure balance to P_rad = ${TORSION_CHOICES[vState.torsionIdx].label}.`;
+      };
+
+      const lockCrossover = (sound, gm) => {
+        vState.gameRef = gm || vState.gameRef;
+        const stg = STAGE_SPECS[vState.stageIdx];
+        const tor = TORSION_CHOICES[vState.torsionIdx];
+        if (!vState.gauged[vState.stageIdx]) {
+          sound?.playClockTick?.();
+          return `UNGAUGED VACUUM STAGE — Press [2] to compress the McLeod column and test 2.4 kV hold-off on ${stg.short} before opening the B6 foreline crossover!`;
+        }
+        if (stg.pTorr > 0.001) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `PASCHEN BREAKDOWN & THERMAL-CREEP TRAP — ${stg.short} measured p = ${stg.pLabel} (> 1.0e-3 Torr; ${stg.hvLabel} across d = 20 cm, and Maxwell thermal creep pushes the lampblack faces at ${stg.rotorLabel}). Pump to a deeper vacuum stage!`;
+        }
+        if (Math.abs(tor.uPa - 2.50) < 0.05) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return 'MIRROR RECOIL 2× FACTOR TRAP — Setting P_rad = 2.50 µPa (= I/c) accounts only for absorbed photon momentum! Elastic reflection (R = 1.00) off the mirror-silvered face reverses photon momentum and doubles P_rad to 2·I/c.';
+        }
+        if (Math.abs(tor.uPa - 5.00) > 0.05) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `TORSION TORQUE MISMATCH — At I = 750 W/m² and c = 3.00e8 m/s, P_rad = ${tor.label} over-torques the quartz suspension fiber by ${(tor.uPa - 5.00).toFixed(2)} µPa. Compute P_rad = 2 · I / c!`;
+        }
+
+        vState.solved = true;
+        const newlyUnlocked = Boolean(gm?.recordDiscovery?.('vacjar_b52_nichols_note'));
+        gm?.collab?.triggerWorldEffect?.('vacjar_b52_nichols', {
+          preset: 'nichols_silver',
+          durSec: 420,
+          label: 'Nichols & Hull Mirror-Recoil Vacuum Lock (B52)',
+        });
+        wheelSpinTimer = 1.1;
+        syncRig3D(gm);
+        sound?.playDiscoveryMotif?.() || sound?.playVacuumPumpAction?.(2) || sound?.playClockTick?.();
+        return `B6 FORELINE CROSSOVER & NICHOLS–HULL PHOTON RECOIL CERTIFIED${newlyUnlocked ? ' [Discovery Logged]' : ''} — At p = 1.0e-4 Torr (0.00 µA dark HV hold-off), balancing P_rad = 2I/c = 5.00 µPa nulls the reversed silver-vane recoil! Press [5] to read the 1903 Nichols & Stern foreline card.`;
+      };
+
+      const openNicholsMemo = (sound, gm) => {
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        gm?.openLetterModal?.(nicholsMemo);
+        return 'Opened the 1903 Nichols & Hull Radiation-Pressure & Otto Stern B6 Foreline Card (Room B52).';
+      };
+
+      let curVaneB52 = 0.45;
+      let curPumpB52 = 0.0;
+      animators.push((t, dt = 0.016, boost = 1) => {
+        if (wheelSpinTimer > 0) {
+          wheelSpinTimer = Math.max(0, wheelSpinTimer - dt);
+          crossoverWheel.rotation.z -= dt * 7.5;
+        }
+        curVaneB52 += (targetVane - curVaneB52) * Math.min(1, dt * 3.8);
+        curPumpB52 += (targetPump - curPumpB52) * Math.min(1, dt * 4.5);
+        rotor.rotation.y += dt * curVaneB52 * boost;
+        bigPulley.rotation.z -= dt * curPumpB52 * boost;
+        motorPulley.rotation.z -= dt * curPumpB52 * 2.75 * boost;
+        pumpValve.rotation.y += ((targetPumpOpen ? 0 : Math.PI * 0.5) - pumpValve.rotation.y) * Math.min(1, dt * 8.0);
+        ventValve.rotation.y += ((targetPumpOpen ? Math.PI * 0.5 : 0) - ventValve.rotation.y) * Math.min(1, dt * 8.0);
+        gaugeNeedle.rotation.z += (targetGaugeRot - gaugeNeedle.rotation.z) * Math.min(1, dt * 6.5);
+        hgLeft.scale.y = 1.0 - targetHgDiff * 4.5;
+        hgRight.scale.y = 1.0 + targetHgDiff * 4.5;
+        paschenGrp.visible = targetPaschen;
+        if (targetPaschen) {
+          paschenMat.opacity = 0.42 + 0.18 * Math.sin(t * 28.0);
+          cathodeMat.opacity = 0.40 + 0.16 * Math.cos(t * 22.0);
+        }
+        const certified = Boolean(vState.solved || isNoteUnlocked(null));
+        lockJewelMat.color.set(certified ? '#34d399' : '#d97706');
+        lampLensMat.color.setHex(targetVane < 0 ? 0xfff8d0 : 0xffdf88);
+      });
+
+      interactables.push({
+        x,
+        y: y + 1.05,
+        z,
+        radius: 2.6,
+        inspectObj: g,
+        label: 'Calibrate Nichols–Hull Radiation-Pressure & B6 Foreline Rig (B52)',
+        customInspect: {
+          fyOffset: 1.04,
+          pitch: -0.16,
+          dist: 1.32,
+          kicker: 'SUB-DECK VACUUM & PHOTON-RECOIL METROLOGY · VAULT B52',
+          title: '1903 Nichols & Hull Radiation-Pressure Bell Jar & B6 Foreline',
+          operateLabel: 'Open B6 Foreline Crossover [Space]',
+        },
+        minigame: {
+          id: 'vacjar_b52',
+          fxId: 'vacjar_b52_nichols',
+          getControls: (game) => {
+            vState.gameRef = game || vState.gameRef;
+            const stg = STAGE_SPECS[vState.stageIdx];
+            const tor = TORSION_CHOICES[vState.torsionIdx];
+            const fx = game?.collab?.getWorldEffect?.('vacjar_b52_nichols');
+            const fxActive = Boolean(fx?.active);
+            const noteReady = Boolean(vState.solved || isNoteUnlocked(game));
+            const gaugedCount = vState.gauged.filter(Boolean).length;
+            const buttons = [
+              {
+                key: '1',
+                label: `Manifold: ${stg.short}`,
+                onClick: (s, gm) => stepStage(s, gm),
+              },
+              {
+                key: '2',
+                label: vState.gauged[vState.stageIdx] ? `Re-Gauge ${stg.short} (Measured)` : 'Gauge McLeod & Pulse HV',
+                onClick: (s, gm) => gaugeMcLeod(s, gm),
+              },
+              {
+                key: '3',
+                label: `Torsion P_rad: ${tor.label}`,
+                onClick: (s, gm) => stepTorsion(s, gm),
+              },
+              {
+                key: '4',
+                primary: true,
+                label: fxActive ? 'Re-Certify B6 Crossover' : 'Open B6 Foreline Crossover',
+                onClick: (s, gm) => lockCrossover(s, gm),
+              },
+            ];
+            if (noteReady) {
+              buttons.push({
+                key: '5',
+                label: 'Read 1903 Nichols & Stern Note',
+                onClick: (s, gm) => openNicholsMemo(s, gm),
+              });
+            }
+            const rawLine = vState.gauged[vState.stageIdx]
+              ? `${stg.short}: p=${stg.pLabel}, ${stg.hvLabel}`
+              : `${stg.short}: ungauged (press [2])`;
+            return {
+              status: fxActive
+                ? `B6 FORELINE CERTIFIED (${Math.ceil(fx.remainingSec)}s) · 1.0e-4 Torr · P_rad = 5.00 µPa`
+                : `${rawLine} · P_rad ${tor.label} (${gaugedCount}/3 stages gauged)`,
+              meter: {
+                label: fxActive ? 'FORELINE LOCK' : 'VACUUM SURVEY',
+                value: fxActive ? 1.0 : Number((0.15 + 0.18 * gaugedCount).toFixed(2)),
+              },
+              buttons,
+            };
+          },
+        },
+        action: (sound, game) => {
+          vState.gameRef = game || vState.gameRef;
+          const alreadyZoomed = Boolean(game?.inspectState?.active);
+          if (game?.inspectState && !alreadyZoomed) {
+            sound?.playClockTick?.();
+            syncRig3D(game);
+            return 'NICHOLS & HULL RADIATION-PRESSURE & B6 FORELINE RIG (MEZZANINE B52) — Use [1] to select a foreline pump stage, [2] to compress the McLeod gauge and test 2.4 kV Paschen hold-off, [3] to set the torsion-fiber photon-recoil balance P_rad = 2I/c, and [4] to certify the Porter B6 crossover.';
+          }
+          return lockCrossover(sound, game);
+        },
+      });
+      group.add(g);
+      return;
     }
 
     const regimes = [

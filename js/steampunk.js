@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=165';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=166';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -897,6 +897,15 @@ export class SteampunkPropSystem {
         reservedPts.push([dx, dz]);
         this._buildChiefEngineerTrimDesk(dx, yAt(dx), dz, -1.25, group, animators, interactables);
         this._buildHornbostelInclinedAxisBlueprint(-98.182, yAt(-98.182), -17.20, -Math.PI * 0.5, group, interactables);
+      }
+      // 3) Room B52 (238 sf Sub-Deck Backing-Pump Vault) — 1903 Nichols & Hull / Otto Stern Foreline Vacuum & Radiation-Pressure Minigame (?v=166)
+      const roomB52 = flObj.rooms.find((r) => r.id === 'B52');
+      if (roomB52) {
+        landmarkRoomIds.add('B52');
+        const vx = -103.20;
+        const vz = -41.90;
+        reservedPts.push([vx, vz]);
+        this.antiquities.buildVacuumBellJarRig(vx, yAt(vx), vz, 0.0, group, animators, interactables, { isLandmarkB52: true });
       }
     } else if (floorId === '3') {
     // 1.15m -> 0.85m), while Floor 3's 319 Gallery sits cleanly open above!

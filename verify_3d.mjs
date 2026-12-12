@@ -2548,6 +2548,98 @@ props.setLiftFloor('porter_west', '1');
       props.setpieces.activeRelayIds = new Set();
     }
 
+    // --- Mode B Minigame #16 (?v=166): Mezzanine B.5 Room B52 Nichols & Hull Radiation-Pressure & B6 Foreline Rig ---
+    {
+      const fb5Obj = world.floors.find((f) => f.id === 'B.5');
+      const rB52 = fb5Obj?.rooms.find((r) => r.id === 'B52');
+      const fb5Props = props.builtFloors.get('B.5');
+      const vacItem = fb5Props?.interactables.find((it) => it.minigame?.id === 'vacjar_b52');
+      if (!rB52 || !vacItem) {
+        throw new Error('Missing Mode B Minigame #16 vacjar_b52 in Mezzanine B.5 Room B52!');
+      }
+      if (!building.pointInPoly(vacItem.x, vacItem.z, rB52.polygon)) {
+        throw new Error(`vacjar_b52 (${vacItem.x}, ${vacItem.z}) fell outside Room B52 polygon!`);
+      }
+      const walkB52 = checkWalkableSegment('B.5', -105.62, -38.45, vacItem.x, vacItem.z + 0.65);
+      if (!walkB52.ok) {
+        throw new Error(`Blocked walkable path from B52 north doorway to vacjar_b52: ${JSON.stringify(walkB52)}`);
+      }
+
+      const vDisc = new Set();
+      let vModal = null;
+      const vGame = {
+        collab,
+        inspectState: { active: true },
+        recordDiscovery: (id) => {
+          const fresh = !vDisc.has(id);
+          vDisc.add(id);
+          return fresh;
+        },
+        hasDiscovery: (id) => vDisc.has(id),
+        openLetterModal: (doc) => { vModal = doc; },
+      };
+
+      // 1) Physical interlock before gauging [2]
+      let ctl = vacItem.minigame.getControls(vGame);
+      const ungaugedMsg = ctl.buttons[3].onClick(sound, vGame);
+      if (!String(ungaugedMsg).includes('UNGAUGED VACUUM STAGE')) {
+        throw new Error(`Expected UNGAUGED VACUUM STAGE interlock on vacjar_b52, got: ${ungaugedMsg}`);
+      }
+
+      // 2) Gauge Stage A [2] -> verify zero C05 meter spoiler leaks across [3] Torsion choices
+      ctl.buttons[1].onClick(sound, vGame);
+      const mAfterA = vacItem.minigame.getControls(vGame).meter.value;
+      for (let k = 0; k < 4; k++) {
+        vacItem.minigame.getControls(vGame).buttons[2].onClick(sound, vGame);
+        const mv = vacItem.minigame.getControls(vGame).meter.value;
+        if (mv !== mAfterA) {
+          throw new Error(`C05 meter spoiler leak on vacjar_b52 across Torsion P_rad presets: ${mv} !== ${mAfterA}`);
+        }
+      }
+
+      // 3) Rule 1 Paschen breakdown & thermal-creep trap on Stage A (50 mTorr > 1e-3 Torr)
+      const paschenTrap = vacItem.minigame.getControls(vGame).buttons[3].onClick(sound, vGame);
+      if (!String(paschenTrap).includes('PASCHEN BREAKDOWN & THERMAL-CREEP TRAP') || vDisc.has('vacjar_b52_nichols_note')) {
+        throw new Error(`Expected PASCHEN BREAKDOWN & THERMAL-CREEP TRAP on Stage A, got: ${paschenTrap}`);
+      }
+
+      // 4) Advance to Stage C (1.0e-4 Torr), gauge [2], test 1x blackbody decoy 2.50 uPa (= I/c)
+      vacItem.minigame.getControls(vGame).buttons[0].onClick(sound, vGame); // -> Stage B
+      vacItem.minigame.getControls(vGame).buttons[0].onClick(sound, vGame); // -> Stage C
+      vacItem.minigame.getControls(vGame).buttons[1].onClick(sound, vGame); // gauge Stage C
+      const recoilTrap = vacItem.minigame.getControls(vGame).buttons[3].onClick(sound, vGame); // 2.50 uPa decoy
+      if (!String(recoilTrap).includes('MIRROR RECOIL 2× FACTOR TRAP') || vDisc.has('vacjar_b52_nichols_note')) {
+        throw new Error(`Expected MIRROR RECOIL 2x FACTOR TRAP on 2.50 uPa decoy, got: ${recoilTrap}`);
+      }
+
+      // 5) Strict C09 Isolation: simulated shared world effect from another player must NOT expose [5] Nichols note!
+      collab.triggerWorldEffect('vacjar_b52_nichols', { preset: 'nichols_silver', durSec: 420 });
+      if (vacItem.minigame.getControls(vGame).buttons.some((b) => b.key === '5')) {
+        throw new Error('C09 violation: shared vacjar_b52_nichols leaked [5] Nichols & Stern Note before personal solve!');
+      }
+      collab.effects?.clear?.();
+
+      // 6) Advance Torsion to 5.00 uPa (= 2I/c = 1500 / 3e8) and lock [4] -> Solve!
+      vacItem.minigame.getControls(vGame).buttons[2].onClick(sound, vGame); // -> 5.00 uPa
+      const winMsg = vacItem.minigame.getControls(vGame).buttons[3].onClick(sound, vGame);
+      if (!String(winMsg).includes('B6 FORELINE CROSSOVER & NICHOLS–HULL PHOTON RECOIL CERTIFIED') || !vDisc.has('vacjar_b52_nichols_note') || !collab.getWorldEffect('vacjar_b52_nichols')?.active) {
+        throw new Error(`Expected B6 FORELINE CROSSOVER & NICHOLS-HULL PHOTON RECOIL CERTIFIED, got: ${winMsg}`);
+      }
+      for (const fn of fb5Props.animators) fn(3.75, 0.016, 1.0);
+
+      // Clearing shared world effect must NOT hide personal [5] Nichols & Stern Note button (C09!)
+      collab.effects?.clear?.();
+      ctl = vacItem.minigame.getControls(vGame);
+      const btn5 = ctl.buttons.find((b) => b.key === '5');
+      if (!btn5) {
+        throw new Error('C09 violation: clearing shared vacjar_b52_nichols hid personal [5] Nichols & Stern Note button!');
+      }
+      btn5.onClick(sound, vGame);
+      if (!vModal || vModal.id !== 'vacjar_b52_nichols_stern_foreline_memo') {
+        throw new Error(`Expected vacjar_b52_nichols_stern_foreline_memo on [5], got: ${vModal?.id}`);
+      }
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }
