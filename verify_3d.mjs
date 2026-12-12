@@ -2458,6 +2458,96 @@ props.setLiftFloor('porter_west', '1');
       }
     }
 
+    // --- Mode A Narrative Ch. 12 (?v=165): Mezzanine B50 Severance Locker & Floor 3 Shaft 380 Pod Bay 4 Unlatch Console ---
+    {
+      const fb5Obj = world.floors.find((f) => f.id === 'B.5');
+      const rB50 = fb5Obj?.rooms.find((r) => r.id === 'B50');
+      const fb5Props = props.builtFloors.get('B.5');
+      const lockerItem = fb5Props?.interactables.find((it) => it.isB50SeveranceLocker);
+      const gyroItem = fb5Props?.interactables.find((it) => it.minigame?.id === 'gyrostat_b50');
+
+      const f3Obj = world.floors.find((f) => f.id === '3');
+      const r319H = f3Obj?.rooms.find((r) => r.id === '319H');
+      const f3Props = props.builtFloors.get('3');
+      const podUnlatchItem = f3Props?.interactables.find((it) => it.is380PodUnlatchDesk);
+
+      if (!lockerItem || !gyroItem || !rB50 || !podUnlatchItem || !r319H) {
+        throw new Error('Missing Narrative Ch. 12 B50 Severance Locker or Floor 3 Pod Bay 4 Unlatch Console!');
+      }
+      if (!building.pointInPoly(lockerItem.x, lockerItem.z, rB50.polygon)) {
+        throw new Error(`B50 Severance Locker (${lockerItem.x}, ${lockerItem.z}) fell outside Room B50 polygon!`);
+      }
+      if (!building.pointInPoly(podUnlatchItem.x, podUnlatchItem.z, r319H.polygon)) {
+        throw new Error(`Shaft 380 Pod Unlatch Console (${podUnlatchItem.x}, ${podUnlatchItem.z}) fell outside Room 319H polygon!`);
+      }
+      const walkB50 = checkWalkableSegment('B.5', gyroItem.x + 1.4, gyroItem.z, lockerItem.x, lockerItem.z + 0.55);
+      if (!walkB50.ok) {
+        throw new Error(`Blocked path between B50 Gyrostat and Severance Locker: ${JSON.stringify(walkB50)}`);
+      }
+      const walk319H = checkWalkableSegment('3', -103.64, -5.05, podUnlatchItem.x, podUnlatchItem.z + 0.45);
+      if (!walk319H.ok) {
+        throw new Error(`Blocked path between Shaft 380 door and Pod Bay 4 Unlatch Console: ${JSON.stringify(walk319H)}`);
+      }
+
+      const ch12Disc = new Set();
+      const ch12Relays = new Set(['relay_phil', 'relay_stat']);
+      let ch12Modal = null;
+      const ch12Game = {
+        collab,
+        activeRelays: ch12Relays,
+        inspectState: { active: false },
+        recordDiscovery: (id) => {
+          const fresh = !ch12Disc.has(id);
+          ch12Disc.add(id);
+          return fresh;
+        },
+        hasDiscovery: (id) => ch12Disc.has(id),
+        openLetterModal: (doc) => { ch12Modal = doc; },
+      };
+
+      // Shared multiplayer effect must NOT spoof personal 4/4 zero-strain / zero-drift state (C09!)
+      collab.triggerWorldEffect('orb_219_resonance', { preset: 'harmonic_gold', durSec: 360 });
+      const b50Pre = lockerItem.action(sound, ch12Game);
+      if (!String(b50Pre).includes('±0.14 mm/s') || !String(b50Pre).includes('NO SQUIBS!') || ch12Modal !== null || ch12Disc.has('b50_l4_zero_strain_verified')) {
+        throw new Error(`Expected observation-first ±0.14 mm/s libration in B50 at 2/4 relays, got: ${b50Pre}`);
+      }
+      ch12Game.inspectState.active = true;
+      lockerItem.action(sound, ch12Game);
+      if (!ch12Modal || ch12Modal.id !== 'b50_scaife_severance_locker_log') {
+        throw new Error(`Expected b50_scaife_severance_locker_log on [Space] in B50, got: ${ch12Modal?.id}`);
+      }
+
+      ch12Modal = null;
+      ch12Game.inspectState.active = false;
+      const podPre = podUnlatchItem.action(sound, ch12Game);
+      if (!String(podPre).includes('2/4 RELAYS') || !String(podPre).includes('CRANE PINS PULLED') || ch12Modal !== null || ch12Disc.has('shaft380_zero_drift_corridor_verified')) {
+        throw new Error(`Expected observation-first 2/4 state on Shaft 380 Pod Console, got: ${podPre}`);
+      }
+
+      // Restore all 4 personal relays with collab cleared -> both instruments lock onto 0.000 mm/s!
+      ch12Relays.add('relay_eng');
+      ch12Relays.add('relay_hist');
+      props.setpieces.activeRelayIds = ch12Relays;
+      collab.effects?.clear?.();
+      for (const fn of fb5Props.animators) fn(3.0, 0.016, 1.0);
+      for (const fn of f3Props.animators) fn(3.0, 0.016, 1.0);
+
+      const b50Post = lockerItem.action(sound, ch12Game);
+      if (!String(b50Post).includes('0.000 mm/s ZERO STRAIN') || !ch12Disc.has('b50_l4_zero_strain_verified')) {
+        throw new Error(`Expected 0.000 mm/s ZERO STRAIN in B50 at 4/4 personal relays, got: ${b50Post}`);
+      }
+      const podPost = podUnlatchItem.action(sound, ch12Game);
+      if (!String(podPost).includes('0.000 mm/s ZERO-DRIFT LOCK') || !ch12Disc.has('shaft380_zero_drift_corridor_verified')) {
+        throw new Error(`Expected 0.000 mm/s ZERO-DRIFT LOCK on Shaft 380 Pod Console at 4/4 personal relays, got: ${podPost}`);
+      }
+      ch12Game.inspectState.active = true;
+      podUnlatchItem.action(sound, ch12Game);
+      if (!ch12Modal || ch12Modal.id !== 'shaft380_pod4_quorum_unlatch_tag') {
+        throw new Error(`Expected shaft380_pod4_quorum_unlatch_tag on [Space], got: ${ch12Modal?.id}`);
+      }
+      props.setpieces.activeRelayIds = new Set();
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }

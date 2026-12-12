@@ -12309,6 +12309,9 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('bh145c_causal_cutout_observed') || game?.hasDiscovery?.('ph132_bayes_odds_observed')) {
             coopLines.push('“And checking the gravity-pendulum sustain cutouts beside D4 in Philosophy 145C and F#4 in Statistics 132 ties off the one loose end! Both Floor 1 forks kept singing right through our 03:49 vote—then the 2.4 g tug-severance jolt at 04:00 tripped their 2.0 g coil breakers so the tines rang down safely in forty seconds instead of slapping their pole-pieces. Glymour’s d-separation graph and DeGroot’s Bayesian log-odds scale on the same floor—that’s peak Baker–Porter!”');
           }
+          if (game?.hasDiscovery?.('b50_severance_locker_observed') || game?.hasDiscovery?.('shaft380_pod4_unlatch_observed')) {
+            coopLines.push('“Ha! You inspected Scaife’s twin-key firing locker down in B50 right over Tunnel C4 and the pulled crane pins outside Shaft 380? Notice the fourth bus in B50 is solid un-squibbed brass—the 04:00 bolts only ever cut Miami Tugs #1–3 loose for their Hohmann window, leaving Baker–Porter’s L5 orbit and Discovery Pod 4 completely intact!”');
+          }
           const allPool = [...coopLines, ...lines];
           const chosen = allPool[coopTurnIdx % allPool.length];
           coopTurnIdx++;

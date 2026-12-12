@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=164';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=165';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -880,8 +880,12 @@ export class SteampunkPropSystem {
       if (roomB50) {
         const gx = -102.60;
         const gz = -24.63;
-        reservedPts.push([gx, gz]);
+        const lx = -100.40;
+        const lz = -34.20;
+        reservedPts.push([gx, gz], [lx, lz]);
         this._buildStationAttitudeGyrostat(gx, yAt(gx), gz, 0.0, group, animators, interactables);
+        // Narrative Ch. 12 (Part 1): STA. 3+80 N Twin-Key Umbilical Severance Firing Locker (4.4m directly above Bulkhead C4!)
+        this._buildB50SeveranceFiringLocker(lx, yAt(lx), lz, 0.0, group, animators, interactables);
         soundBeacons.push({ x: gx, z: gz, kind: 'hydraulic', radius: 18, active: true });
       }
       // 2) Room B48 (178 sf Chief Watch-Engineer's Office) — Pneumatic Speaking-Tube, 2.65° Hornbostel Trim Desk & Inclined-Axis Blueprint
@@ -903,8 +907,10 @@ export class SteampunkPropSystem {
       const room319H = flObj.rooms.find((r) => r.id === '319H');
       if (room319H) {
         landmarkRoomIds.add('319H');
-        reservedPts.push([-101.60, -1.58]);
+        reservedPts.push([-101.60, -1.58], [-100.25, -4.56]);
         this._build319HQuorumTable(-101.60, yAt(-101.60), -1.58, 0, group, interactables);
+        // Narrative Ch. 12 (Part 2): Discovery Pod Bay 4 Magnetic Crane Unlatch & 2,400 PSI Pre-Flight Pedestal (Quorum Rider 5-0)
+        this._build380PodBayUmbilicalUnlatchPedestal(-100.25, yAt(-100.25), -4.56, 0.0, group, animators, interactables);
       }
       // Room 380 — Open Upper Elevator Hoistway Shaft (no 3rd-floor lift stop; drop through cab roof escape hatch to Floor 2!)
       const room380 = flObj.rooms.find((r) => r.id === '380');
@@ -22159,6 +22165,495 @@ export class SteampunkPropSystem {
       },
     };
     interactables.push(statItem);
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // NARRATIVE CHAPTER 12 (PART 1 — MEZZANINE B.5 · ROOM B50 SOUTH VAULT):
+  // STA. 3+80 N Twin-Key Pyrotechnic Tug-Severance Firing Locker & L4/L5
+  // Non-Pyrotechnic Bypass Bridge (4.4m directly above Sub-Basement Room C4!)
+  // -------------------------------------------------------------------------
+  _buildB50SeveranceFiringLocker(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'b50SeveranceFiringLocker';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    const countPersonalRelays = (game) => {
+      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      let n = 0;
+      for (const id of RELAY_IDS) {
+        if (set?.has?.(id)) n++;
+      }
+      return n;
+    };
+
+    // 1. Heavy Cast-Iron & Riveted-Brass Firing Pedestal + Twin Copper Deck-Risers plunging down to Room C4!
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.08, 0.56), this.mats.darkIron);
+    plinth.position.y = 0.04;
+    const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.86, 0.46), this.mats.darkIron);
+    cabinet.position.y = 0.51;
+    const brassBelt = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.036, 0.48), this.mats.brass);
+    brassBelt.position.y = 0.945;
+    g.add(plinth, cabinet, brassBelt);
+
+    for (const rx of [-0.28, 0.28]) {
+      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.04, 14), this.mats.brass);
+      flange.position.set(rx, 0.02, -0.30);
+      const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.92, 12), this.mats.copper);
+      riser.position.set(rx, 0.48, -0.30);
+      const elbow = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.14), this.mats.brass);
+      elbow.position.set(rx, 0.88, -0.25);
+      g.add(flange, riser, elbow);
+    }
+
+    // Engraved lower cabinet plate (+22 mm proud of cabinet front face z = 0.230 -> z = 0.252)
+    const tagCanv = document.createElement('canvas');
+    tagCanv.width = 512;
+    tagCanv.height = 128;
+    const tagCtx = tagCanv.getContext('2d');
+    if (tagCtx) {
+      tagCtx.fillStyle = '#1d1610';
+      tagCtx.fillRect(0, 0, 512, 128);
+      tagCtx.strokeStyle = '#d6a84f';
+      tagCtx.lineWidth = 4;
+      tagCtx.strokeRect(6, 6, 500, 116);
+      tagCtx.textAlign = 'center';
+      tagCtx.fillStyle = '#f8dfa4';
+      tagCtx.font = 'bold 17px Georgia, serif';
+      tagCtx.fillText('STA. 3+80 N · UMBILICAL SEVERANCE LOCKER', 256, 46, 472);
+      tagCtx.fillStyle = '#7dd3fc';
+      tagCtx.font = 'bold 13px "Courier New", monospace';
+      tagCtx.fillText('RISER DROP -> SUB-BASEMENT BULKHEAD C4 & PIER C-1', 256, 86, 472);
+    }
+    const tagTex = new THREE.CanvasTexture(tagCanv);
+    tagTex.colorSpace = THREE.SRGBColorSpace;
+    const tagPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.68, 0.17),
+      new THREE.MeshStandardMaterial({
+        map: tagTex,
+        roughness: 0.40,
+        metalness: 0.35,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    tagPlane.position.set(0, 0.56, 0.252);
+    g.add(tagPlane);
+
+    // 2. Sloped Upper Twin-Key Arming & Foundation Strain Console
+    const deskGrp = new THREE.Group();
+    deskGrp.position.set(0, 1.02, 0.01);
+    deskGrp.rotation.x = 0.34;
+    const deskBox = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.48), this.mats.woodDark);
+    deskGrp.add(deskBox);
+
+    const sCanv = document.createElement('canvas');
+    sCanv.width = 640;
+    sCanv.height = 368;
+    const sCtx = sCanv.getContext('2d');
+    const sTex = new THREE.CanvasTexture(sCanv);
+    sTex.colorSpace = THREE.SRGBColorSpace;
+
+    let prevRelays = -1;
+    const drawLockerSlate = (nRelays) => {
+      if (!sCtx) return;
+      const allFour = nRelays === 4;
+      sCtx.fillStyle = '#111823';
+      sCtx.fillRect(0, 0, 640, 368);
+      sCtx.strokeStyle = allFour ? '#34d399' : '#d6a84f';
+      sCtx.lineWidth = 5;
+      sCtx.strokeRect(10, 10, 620, 348);
+
+      sCtx.textAlign = 'center';
+      sCtx.fillStyle = '#f8dfa4';
+      sCtx.font = 'bold 17px Georgia, serif';
+      sCtx.fillText('QUORUM TWO-KEY SEVERANCE BATTERY · B50', 320, 42, 588);
+      sCtx.fillStyle = '#93c5fd';
+      sCtx.font = 'bold 12.5px "Courier New", monospace';
+      sCtx.fillText('ARMED 03:52 (HORNBOSTEL + SCAIFE) · AUTO-FIRED 04:00:00', 320, 68, 588);
+
+      const circuits = [
+        ['BUS 1–3: MIAMI TUGS #1–3 COLLARS', 'SQUIBS FIRED 04:00 (2.4 g)', '#fca5a5'],
+        ['BUS 4: L4 / L5 HARMONIC TETHER', 'SOLID BRASS — NO SQUIBS!', '#67e8f9'],
+        ['AUTO-ABORT INTERLOCK (<04:00)', `POST-04:00 CHORD: ${nRelays}/4`, allFour ? '#34d399' : '#fbbf24'],
+      ];
+      sCtx.textAlign = 'left';
+      circuits.forEach(([lhs, rhs, col], idx) => {
+        const ry = 114 + idx * 44;
+        sCtx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+        sCtx.fillRect(26, ry - 22, 588, 34);
+        sCtx.fillStyle = '#e2e8f0';
+        sCtx.font = 'bold 13px "Courier New", monospace';
+        sCtx.fillText(lhs, 36, ry, 316);
+        sCtx.fillStyle = col;
+        sCtx.font = 'bold 13px "Courier New", monospace';
+        sCtx.fillText(rhs, 366, ry, 238);
+      });
+
+      sCtx.strokeStyle = allFour ? 'rgba(52, 211, 153, 0.70)' : 'rgba(217, 119, 6, 0.55)';
+      sCtx.lineWidth = 2;
+      sCtx.strokeRect(26, 250, 588, 88);
+      sCtx.textAlign = 'center';
+      sCtx.fillStyle = allFour ? '#6ee7b7' : '#fde68a';
+      sCtx.font = 'bold 14px "Courier New", monospace';
+      sCtx.fillText(
+        allFour
+          ? 'STA. 3+80 N STRAIN BRIDGE: 0.000 mm/s (p6 = 13 L4 LOCK)'
+          : `STA. 3+80 N LIBRATION: ±0.14 mm/s (${nRelays}/4 RELAYS ACTIVE)`,
+        320,
+        284,
+        560
+      );
+      sCtx.fillStyle = '#cbd5e1';
+      sCtx.font = '12.5px "Courier New", monospace';
+      sCtx.fillText(
+        allFour
+          ? 'BULKHEAD C4 & L5 TROJAN WELL CERTIFIED ZERO DIFFERENTIAL STRAIN'
+          : 'TUGS #1–3 CAST OFF CLEANLY · RESTORE 4/4 FORKS FOR ZERO-DRIFT LOCK',
+        320,
+        314,
+        560
+      );
+      sTex.needsUpdate = true;
+    };
+    const initN = countPersonalRelays(null);
+    drawLockerSlate(initN);
+    prevRelays = initN;
+
+    const slateMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.78, 0.42),
+      new THREE.MeshStandardMaterial({
+        map: sTex,
+        emissive: '#ffffff',
+        emissiveMap: sTex,
+        emissiveIntensity: 0.34,
+        roughness: 0.44,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    slateMesh.rotation.x = -Math.PI * 0.5;
+    slateMesh.position.set(0, 0.052, 0); // +22 mm proud of deskBox top face (0.030)
+    deskGrp.add(slateMesh);
+
+    // 3D Twin Rotated Cast-Bronze Quorum Firing Keys + Non-Pyrotechnic Solid Brass Bypass Bar (+26 mm above slate)
+    for (const kx of [-0.28, -0.12]) {
+      const escutcheon = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.030, 0.016, 14), this.mats.brass);
+      escutcheon.position.set(kx, 0.062, 0.16);
+      const keyStem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.044, 8), this.mats.copper);
+      keyStem.position.set(kx, 0.088, 0.16);
+      const keyBow = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.020, 0.008), this.mats.brass);
+      keyBow.position.set(kx, 0.112, 0.16);
+      keyBow.rotation.y = Math.PI * 0.5; // Rotated 90 deg into ARMED position!
+      deskGrp.add(escutcheon, keyStem, keyBow);
+    }
+    const bypassBar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.016, 0.028), this.mats.brass);
+    bypassBar.position.set(0.12, 0.068, 0.16);
+    const strainNeedlePivot = new THREE.Group();
+    strainNeedlePivot.position.set(0.29, 0.072, 0.16);
+    const strainNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.008, 0.074), this.mats.copper);
+    strainNeedle.position.z = -0.024;
+    strainNeedlePivot.add(strainNeedle);
+    const strainJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+    const strainJewel = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), strainJewelMat);
+    strainJewel.position.set(0.35, 0.074, -0.16);
+    deskGrp.add(bypassBar, strainNeedlePivot, strainJewel);
+    g.add(deskGrp);
+
+    animators.push((t) => {
+      const n = countPersonalRelays(null);
+      if (n !== prevRelays) {
+        prevRelays = n;
+        drawLockerSlate(n);
+      }
+      const allFour = n === 4;
+      strainJewelMat.color.set(allFour ? '#34d399' : '#d97706');
+      strainNeedlePivot.rotation.y = allFour ? 0.0 : Math.sin(t * 1.9) * 0.22;
+    });
+
+    const scaifeLockerLog = {
+      id: 'b50_scaife_severance_locker_log',
+      from: 'M. K. Scaife-VII · Chief Hull-Trim Watch-Engineer (Mezzanine B48 / B50)',
+      to: 'Station Structural & Orbital Custody Record (STA. 3+80 N Severance Locker)',
+      date: 'Orbit 41,208 · 03:52–03:54 Station Time (T − 07m to Tug Cast-Off)',
+      subject: 'WHY WE ARMED TUG BUSES 1–3 ONLY — Bus 4 (L4 Harmonic Tether) Carries Zero Charges',
+      salutation: 'Carbon Engineering Slip Clipped Inside the Two-Key Severance Cover:',
+      body: [
+        '1. WHY I VOTED AYE AT 03:49 DESPITE MILLER’S PROOF: John Miller was very likely right at the 319H table that Pens 3 and 4 dropped from routine 03:30 tine buffing rather than an L4 failure. Even so, Miami Gaiasphere Tugs #1–3 hit the end of their Hohmann departure window at 04:00:00 sharp—if we held three loaded passenger tugs docked past 04:00 while searching eight decks for two un-struck bronze forks, all three tugs would miss the Miami transfer arc for nineteen months.',
+        '2. WHAT ACTUALLY FIRED AT 04:00:00 (LOOK AT BUS 4): Warden Hornbostel and I turned Keys A and B on Pyro Buses 1–3 ONLY—the explosive mooring collars holding Tugs #1–3 and the temporary Hamerschlag transfer umbilical at Sub-Basement Bulkhead C4 (4.4 meters directly beneath your boots). Look at Bus 4: it is a solid, un-squibbed brass bar! Baker–Porter’s Saturn L5 <-> L4 standing-wave tether is purely optical and acoustic—nothing in the 04:00 guillotine shot damaged our orbit or our hull.',
+        '3. AUTO-ABORT & POST-04:00 TRIM: Had anyone re-struck all four forks before 04:00:00, the harmonic interlock would have held Tug #3 ten extra minutes. After 04:00, re-striking D4, F#4, A4, and D5 restores p6 = 13 immediately and damps STA. 3+80 N foundation libration from ±0.14 mm/s to 0.000 mm/s.',
+      ],
+      signoff: '— M. K. SCAIFE-VII, CHIEF HULL-TRIM ENGINEER (BOARDING TUG #2) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Clipped beside Keys A & B on the STA. 3+80 N Umbilical Severance Firing Locker in Mezzanine Gallery B50 (Level B.5).',
+    };
+
+    const lockerItem = {
+      x,
+      y: y + 1.04,
+      z,
+      radius: 2.55,
+      isB50SeveranceLocker: true,
+      inspectObj: g,
+      label: 'Inspect Twin-Key Umbilical Severance Firing Locker (B50)',
+      customInspect: {
+        kicker: 'STA. 3+80 N PYROTECHNIC BATTERY · MEZZANINE B50',
+        title: 'Two-Key Tug Severance Locker & Non-Pyrotechnic L4 Bypass Bus',
+        fyOffset: 1.02,
+        pitch: -0.26,
+        dist: 0.96,
+        operateLabel: 'Read Chief Engineer Scaife’s 03:53 Firing Log [Space]',
+      },
+      action: (sound, game) => {
+        const n = countPersonalRelays(game);
+        if (n !== prevRelays) {
+          prevRelays = n;
+          drawLockerSlate(n);
+        }
+        const allFour = n === 4;
+        const freshObs = Boolean(game?.recordDiscovery?.('b50_severance_locker_observed'));
+        const freshZero = allFour ? Boolean(game?.recordDiscovery?.('b50_l4_zero_strain_verified')) : false;
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          if (allFour) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
+          else sound?.playClockTick?.();
+          return `OBSERVED ON B50 TWIN-KEY SEVERANCE LOCKER (${allFour ? '0.000 mm/s ZERO STRAIN' : '±0.14 mm/s LIBRATION'})${freshObs || freshZero ? ' [Discovery Logged]' : ''} — Directly above Sub-Basement Bulkhead C4, Bronze Keys A (Hornbostel) and B (Scaife) sit turned 90° to ARMED 03:52. Buses 1–3 (“MIAMI TUGS #1–3 COLLARS”) register SQUIBS FIRED 04:00 (2.4 g)—while Bus 4 (“L4 / L5 HARMONIC TETHER”) is a solid brass bar stamped “NO SQUIBS!”. Press [Space] to read Scaife’s 03:53 firing log.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(scaifeLockerLog);
+        return `STA. 3+80 N SEVERANCE LOCKER LOG (MEZZANINE B50)${freshObs || freshZero ? ' [Discovery Logged]' : ''} — Opened Chief Trim Engineer M. K. Scaife-VII’s 03:53 Firing Slip.`;
+      },
+    };
+    interactables.push(lockerItem);
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // NARRATIVE CHAPTER 12 (PART 2 — FLOOR 3 · ROOM 319H / SHAFT 380 THRESHOLD):
+  // Discovery Pod Bay 4 Magnetic Crane Unlatch & 2,400 PSI Cold-Gas Pre-Flight
+  // Pedestal (03:51 Unanimous 5–0 Quorum Rider Physically Executed!)
+  // -------------------------------------------------------------------------
+  _build380PodBayUmbilicalUnlatchPedestal(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'podBay4UmbilicalUnlatchPedestal';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    const countPersonalRelays = (game) => {
+      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      let n = 0;
+      for (const id of RELAY_IDS) {
+        if (set?.has?.(id)) n++;
+      }
+      return n;
+    };
+
+    const podWhite = new THREE.MeshStandardMaterial({ color: '#eef2f7', roughness: 0.28, metalness: 0.14 });
+    const crimsonPinMat = new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.34, metalness: 0.25 });
+
+    // Compact aerospace-white & turned-brass hoistway apron console (0.58m × 0.38m footprint)
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 0.40), this.mats.darkIron);
+    base.position.y = 0.03;
+    const column = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.88, 0.30), podWhite);
+    column.position.y = 0.50;
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.034, 0.36), this.mats.brass);
+    collar.position.y = 0.955;
+    g.add(base, column, collar);
+
+    const headGrp = new THREE.Group();
+    headGrp.position.set(0, 1.02, 0.01);
+    headGrp.rotation.x = 0.36;
+    const headBox = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.055, 0.40), this.mats.darkIron);
+    headGrp.add(headBox);
+
+    // Two pulled 3D Crimson-Anodized Magnetic Crane Safety Pins resting in an open brass tray on left!
+    const pinTray = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.018, 0.13), this.mats.brass);
+    pinTray.position.set(-0.17, 0.036, 0.10);
+    headGrp.add(pinTray);
+    for (const pz of [0.072, 0.126]) {
+      const pinShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.11, 10), this.mats.steel);
+      pinShaft.rotation.z = Math.PI * 0.5;
+      pinShaft.position.set(-0.18, 0.052, pz);
+      const pinRing = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 16), crimsonPinMat);
+      pinRing.rotation.x = Math.PI * 0.5;
+      pinRing.position.set(-0.115, 0.054, pz);
+      const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.003, 0.018), crimsonPinMat);
+      ribbon.position.set(-0.15, 0.056, pz + 0.012);
+      headGrp.add(pinShaft, pinRing, ribbon);
+    }
+
+    const pCanv = document.createElement('canvas');
+    pCanv.width = 512;
+    pCanv.height = 352;
+    const pCtx = pCanv.getContext('2d');
+    const pTex = new THREE.CanvasTexture(pCanv);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+
+    let prevPodKey = '';
+    const drawPodConsole = (nRelays, podStatus) => {
+      if (!pCtx) return;
+      const allFour = nRelays === 4;
+      pCtx.fillStyle = '#0f1722';
+      pCtx.fillRect(0, 0, 512, 352);
+      pCtx.strokeStyle = allFour ? '#34d399' : '#67e8f9';
+      pCtx.lineWidth = 5;
+      pCtx.strokeRect(10, 10, 492, 332);
+
+      pCtx.textAlign = 'center';
+      pCtx.fillStyle = '#f8fafc';
+      pCtx.font = 'bold 17px "Trebuchet MS", sans-serif';
+      pCtx.fillText('SHAFT 380 · DISCOVERY EVA POD 4 UMBILICAL', 256, 42, 464);
+      pCtx.fillStyle = '#fde047';
+      pCtx.font = 'bold 12.5px "Courier New", monospace';
+      pCtx.fillText('03:51 QUORUM RIDER 5–0 EXECUTED (VANCE · HORNBOSTEL · MILLER)', 256, 68, 464);
+
+      pCtx.textAlign = 'left';
+      pCtx.fillStyle = '#86efac';
+      pCtx.font = 'bold 13.5px "Courier New", monospace';
+      pCtx.fillText('• MAGNETIC CRANE PINS #1 & #2: PULLED FREE', 28, 108, 456);
+      pCtx.fillStyle = '#67e8f9';
+      pCtx.fillText('• COLD-GAS N2 / THRUSTER BANK: 2,400 PSI FULL', 28, 138, 456);
+      pCtx.fillStyle = '#fde68a';
+      pCtx.fillText('• LIFT CAR #1 ROOF BRIDGE: FLUSH @ FLOOR 1', 28, 168, 456);
+      pCtx.fillStyle = podStatus === 0 ? '#a7f3d0' : '#fdba74';
+      pCtx.fillText(
+        podStatus === 0
+          ? '• BAY 4 COLLAR: POD DOCKED & PRESSURIZED'
+          : '• BAY 4 COLLAR: POD ACTIVE ON EXTERIOR EVA',
+        28,
+        198,
+        456
+      );
+
+      pCtx.strokeStyle = allFour ? 'rgba(52, 211, 153, 0.75)' : 'rgba(251, 191, 36, 0.55)';
+      pCtx.lineWidth = 2;
+      pCtx.strokeRect(26, 224, 460, 96);
+      pCtx.textAlign = 'center';
+      pCtx.fillStyle = allFour ? '#34d399' : '#fbbf24';
+      pCtx.font = 'bold 13.5px "Courier New", monospace';
+      pCtx.fillText(
+        allFour
+          ? 'EXTERIOR HULL CORRIDOR: 0.000 mm/s ZERO-DRIFT LOCK'
+          : `EXTERIOR HULL CORRIDOR: ±0.14 mm/s (${nRelays}/4 RELAYS)`,
+        256,
+        256,
+        432
+      );
+      pCtx.fillStyle = '#cbd5e1';
+      pCtx.font = '12.5px "Courier New", monospace';
+      pCtx.fillText(
+        allFour
+          ? 'L4 COUNTER-PHASE VERIFIED · STEP NORTH INTO SHAFT 380'
+          : 'MANUAL EVA PERMITTED · STEP ONTO CAB ROOF IN SHAFT 380',
+        256,
+        284,
+        432
+      );
+      pCtx.fillStyle = '#93c5fd';
+      pCtx.fillText('TO WALK STRAIGHT ABOARD DISCOVERY POD 4', 256, 306, 432);
+      pTex.needsUpdate = true;
+    };
+
+    const initRel = countPersonalRelays(null);
+    const initPodSt = this.evaPodState?.status || 0;
+    drawPodConsole(initRel, initPodSt);
+    prevPodKey = `${initRel}:${initPodSt}`;
+
+    const screenMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.50, 0.33),
+      new THREE.MeshStandardMaterial({
+        map: pTex,
+        emissive: '#ffffff',
+        emissiveMap: pTex,
+        emissiveIntensity: 0.36,
+        roughness: 0.40,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    screenMesh.rotation.x = -Math.PI * 0.5;
+    screenMesh.position.set(0, 0.050, -0.01); // +22.5 mm proud of headBox top face (0.0275)
+    headGrp.add(screenMesh);
+
+    const readyJewelMat = new THREE.MeshBasicMaterial({ color: '#34d399' });
+    const readyJewel = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), readyJewelMat);
+    readyJewel.position.set(0.22, 0.068, 0.13);
+    headGrp.add(readyJewel);
+    g.add(headGrp);
+
+    animators.push(() => {
+      const n = countPersonalRelays(null);
+      const pst = this.evaPodState?.status || 0;
+      const pk = `${n}:${pst}`;
+      if (pk !== prevPodKey) {
+        prevPodKey = pk;
+        drawPodConsole(n, pst);
+      }
+      readyJewelMat.color.set(n === 4 ? '#34d399' : '#38bdf8');
+    });
+
+    const podUnlatchSlip = {
+      id: 'shaft380_pod4_quorum_unlatch_tag',
+      from: 'Chief Ops E. Vance, Chief Warden H. Hornbostel-IX & Prof. J. H. Miller',
+      to: 'Upper Hoistway 380 Apron · Discovery EVA Pod Bay 4 Pre-Flight Desk',
+      date: 'Orbit 41,208 · 03:51 Station Time (Executed Two Minutes After Quorum Vote)',
+      subject: 'QUORUM RIDER 5–0 EXECUTED — Crane Pins Pulled & Lift Car #1 Roof Bridge Set',
+      salutation: 'Joint Pre-Flight Sign-Off Tag Clipped Beside the Two Pulled Crane Pins:',
+      body: [
+        '1. MAGNETIC UMBILICAL UNLATCHED (E. VANCE · OPS): Per the unanimous 5–0 rider passed two minutes ago in Room 319H, I have pulled Magnetic Crane Pins #1 and #2, topped Discovery EVA Pod 4’s cold-gas N2/thruster manifold to 2,400 PSI, and left the Bay 4 airlock pressurized on automatic magnetic capture.',
+        '2. ROOF-BRIDGE ACCESS FROM FLOOR 3 (H. HORNBOSTEL-IX): Because Hoistway 380 has no third-floor passenger landing, we parked Porter West Lift Car #1 on Floor 1 so its railed copper cab roof sits flush with the Pod Bay 4 exterior collar one deck down. Step onto the cab roof from the Shaft 380 sill (keep Lift #1 on Floor 1) and walk straight north through the white pressure hatch into Pod 4’s cockpit.',
+        '3. MARGIN ADDENDUM (J. H. MILLER · 208D): Once you strike all four tuning-fork relays back into D-major phase, take Pod 4 out around the limestone cornice and look back at Baker–Porter suspended against Saturn’s rings with 0.000 mm/s drift. Sometimes the only cure for an academic committee panic is seeing the whole building intact from vacuum.',
+      ],
+      signoff: '— SIGNED 03:51: E. VANCE · H. V. HORNBOSTEL-IX · J. H. MILLER —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Clipped beside the two pulled crimson magnetic-crane pins at the Shaft 380 threshold in Room 319H (Floor 3).',
+    };
+
+    const podItem = {
+      x,
+      y: y + 1.04,
+      z,
+      radius: 2.35,
+      is380PodUnlatchDesk: true,
+      inspectObj: g,
+      label: 'Inspect EVA Pod 4 Umbilical Unlatch & Pre-Flight Console (380)',
+      customInspect: {
+        kicker: 'UPPER HOISTWAY 380 THRESHOLD · QUORUM RIDER 5–0',
+        title: 'Discovery Pod Bay 4 Magnetic Unlatch & 2,400 PSI Pre-Flight Console',
+        fyOffset: 1.02,
+        pitch: -0.28,
+        dist: 0.88,
+        operateLabel: 'Read 03:51 Joint Pod 4 Sign-Off Tag [Space]',
+      },
+      action: (sound, game) => {
+        const n = countPersonalRelays(game);
+        const pst = this.evaPodState?.status || 0;
+        const pk = `${n}:${pst}`;
+        if (pk !== prevPodKey) {
+          prevPodKey = pk;
+          drawPodConsole(n, pst);
+        }
+        const allFour = n === 4;
+        const freshObs = Boolean(game?.recordDiscovery?.('shaft380_pod4_unlatch_observed'));
+        const freshZero = allFour ? Boolean(game?.recordDiscovery?.('shaft380_zero_drift_corridor_verified')) : false;
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          if (allFour) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
+          else sound?.playClockTick?.();
+          return `OBSERVED AT SHAFT 380 POD BAY 4 CONSOLE (CRANE PINS PULLED · 2,400 PSI)${freshObs || freshZero ? ' [Discovery Logged]' : ''} — Two pulled crimson magnetic-crane safety pins lie in the brass tray beside “03:51 QUORUM RIDER 5–0 EXECUTED · LIFT CAR #1 ROOF BRIDGE FLUSH @ FLOOR 1”. Exterior flight-corridor telemetry reads “${allFour ? '0.000 mm/s ZERO-DRIFT LOCK (L4 COUNTER-PHASE VERIFIED)' : `±0.14 mm/s (${n}/4 RELAYS)`}”. Press [Space] to read Vance, Hornbostel, and Miller’s 03:51 sign-off tag.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(podUnlatchSlip);
+        return `SHAFT 380 POD BAY 4 SIGN-OFF TAG (QUORUM RIDER 5–0)${freshObs || freshZero ? ' [Discovery Logged]' : ''} — Opened 03:51 Joint Unlatch Certificate.`;
+      },
+    };
+    interactables.push(podItem);
     group.add(g);
   }
 
