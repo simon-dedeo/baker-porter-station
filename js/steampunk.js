@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=168';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=169';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -740,6 +740,15 @@ export class SteampunkPropSystem {
         this.setpieces.decorateRoomEnsemble(roomA55A, 115.55, yAt(115.55), 33.40, Math.PI * 0.5, group, rand);
         this.antiquities.buildPDP11Rack(px, yAt(px), pz, Math.PI, group, animators, interactables, { isLandmarkA55A: true });
       }
+      // Narrative Ch. 14 (Part 2): Room A60G (977 sf Dietrich Sub-Portico Ring-Mail & Baggage Vestibule directly below Foyer 176)
+      const roomA60G = flObj.rooms.find((r) => r.id === 'A60G');
+      if (roomA60G) {
+        const mx = 153.80;
+        const mz = -2.65;
+        reservedPts.push([mx, mz]);
+        this.setpieces.decorateRoomEnsemble(roomA60G, 147.60, yAt(147.60), 2.80, Math.PI, group, rand);
+        this._buildA60GSubPorticoMailDispatchBench(mx, yAt(mx), mz, -Math.PI * 0.5, group, animators, interactables);
+      }
       soundBeacons.push({ x: 20, z: 0, kind: 'hydraulic', radius: 55, active: true });
       soundBeacons.push({ x: -30, z: 0, kind: 'warning', radius: 48, active: true });
     } else if (floorId === '2') {
@@ -820,6 +829,14 @@ export class SteampunkPropSystem {
         this.setpieces.decorateRoomEnsemble(room225C, -53.60, yAt(-53.60), -13.60, 0.0, group, rand);
         this.setpieces.decorateRoomEnsemble(room225C, -44.40, yAt(-44.40), -13.60, 0.0, group, rand);
         this._buildPittsburghBessemerDiorama(hx, yAt(hx), hz, 0.0, group, animators, interactables);
+      }
+      // Narrative Ch. 14 (Part 1): Room BH 259 (463 sf Arched-Lunette East Pavilion Gallery directly above BH 161D / 161F)
+      const room259 = flObj.rooms.find((r) => r.id === '259');
+      if (room259) {
+        const bx = 148.10;
+        const bz = -8.95;
+        reservedPts.push([bx, bz]);
+        this._build259LunetteBolidePeriscopeTable(bx, yAt(bx), bz, Math.PI, group, animators, interactables);
       }
     } else if (floorId === 'C') {
       // Sub-Basement Level C (y = -17.6m) Landmarks:
@@ -23279,6 +23296,568 @@ export class SteampunkPropSystem {
       },
     };
     interactables.push(musterItem);
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // NARRATIVE CHAPTER 14 (PART 1 — FLOOR 2 · ROOM BH 259 ARCHED-LUNETTE HALL):
+  // 1947 Fred Whipple Ring-Dust Ballistic Periscope, Orbit 41,194 BH 161F
+  // Bolide Trajectory Plot & Azimuth 088° Electrostatic Skiff Glideslope Sweep
+  // -------------------------------------------------------------------------
+  _build259LunetteBolidePeriscopeTable(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'room259LunetteBolidePeriscope';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    const countPersonalRelays = (game) => {
+      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      let n = 0;
+      for (const id of RELAY_IDS) {
+        if (set?.has?.(id)) n++;
+      }
+      return n;
+    };
+
+    // 1. Quartersawn Oak Lunette Plotting Table (1.36m × 0.70m, y = 0.76m)
+    const tblTop = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.044, 0.70), this.mats.oak);
+    tblTop.position.y = 0.748;
+    const tblApron = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.070, 0.56), this.mats.woodDark);
+    tblApron.position.y = 0.692;
+    g.add(tblTop, tblApron);
+    for (const [lx, lz] of [[-0.58, -0.26], [0.58, -0.26], [-0.58, 0.26], [0.58, 0.26]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.024, 0.68, 10), this.mats.oak);
+      leg.position.set(lx, 0.34, lz);
+      const shoe = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.045, 10), this.mats.brass);
+      shoe.position.set(lx, 0.0225, lz);
+      g.add(leg, shoe);
+    }
+
+    // 2. Tall Dual-Prism Brass East-Facade Ballistic Periscope & Electrostatic Whipple Repeller Vane (+X)
+    const periBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 14), this.mats.brass);
+    periBase.position.set(0.36, 0.790, -0.10);
+    const periTube = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.044, 0.78, 14), this.mats.brass);
+    periTube.position.set(0.36, 1.19, -0.10);
+    const periHood = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.16), this.mats.copper);
+    periHood.position.set(0.36, 1.60, -0.12);
+    const eyepiece = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.14, 12), this.mats.darkIron);
+    eyepiece.rotation.x = Math.PI * 0.5;
+    eyepiece.position.set(0.36, 1.06, -0.01);
+
+    const whippleVanePivot = new THREE.Group();
+    whippleVanePivot.position.set(0.36, 1.70, -0.12);
+    const vaneMast = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 8), this.mats.brass);
+    const vaneGrid = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.010), this.mats.copper);
+    vaneGrid.position.y = 0.05;
+    whippleVanePivot.add(vaneMast, vaneGrid);
+
+    const sweepJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+    const sweepJewel = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), sweepJewelMat);
+    sweepJewel.position.set(0.36, 1.67, -0.03);
+    g.add(periBase, periTube, periHood, eyepiece, whippleVanePivot, sweepJewel);
+
+    // Recovered Ni-Fe Chondrule Witness-Foil Coupon ("161F-B") in brass specimen ring on right desktop
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.082, 0.018, 16), this.mats.brass);
+    dish.position.set(0.36, 0.780, 0.14);
+    const meteorMat = new THREE.MeshStandardMaterial({ color: '#3b3632', roughness: 0.78, metalness: 0.42 });
+    const chondrule = new THREE.Mesh(new THREE.DodecahedronGeometry(0.028, 0), meteorMat);
+    chondrule.position.set(0.36, 0.804, 0.14);
+    g.add(dish, chondrule);
+
+    // 3. Left Desktop: East-Facade Bolide & Azimuth 088° Glideslope Plotting Board (+22 mm proud, polygonOffset -2)
+    const chartBack = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.018, 0.44), this.mats.woodDark);
+    chartBack.position.set(-0.20, 0.779, 0.03);
+    g.add(chartBack);
+
+    const bCanv = document.createElement('canvas');
+    bCanv.width = 544;
+    bCanv.height = 384;
+    const bCtx = bCanv.getContext('2d');
+    const bTex = new THREE.CanvasTexture(bCanv);
+    bTex.colorSpace = THREE.SRGBColorSpace;
+
+    let prevCnt = -1;
+    const drawFacadePlot = (cnt) => {
+      if (!bCtx) return;
+      const allFour = cnt === 4;
+      bCtx.fillStyle = '#0d1622';
+      bCtx.fillRect(0, 0, 544, 384);
+      bCtx.strokeStyle = allFour ? '#34d399' : '#d6a84f';
+      bCtx.lineWidth = 5;
+      bCtx.strokeRect(10, 10, 524, 364);
+
+      bCtx.textAlign = 'center';
+      bCtx.fillStyle = '#f8dfa4';
+      bCtx.font = 'bold 17px Georgia, serif';
+      bCtx.fillText('DIETRICH EAST FACADE · RING-DUST & BOLIDE PLOT', 272, 40, 496);
+      bCtx.fillStyle = '#7dd3fc';
+      bCtx.font = 'bold 12px "Courier New", monospace';
+      bCtx.fillText('LUNETTE GALLERY BH 259 (DIRECTLY OVER BH 161D & 161F)', 272, 64, 496);
+
+      // Upper Radar/Periscope Sector Box (y = 80..254)
+      bCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      bCtx.lineWidth = 1.5;
+      bCtx.strokeRect(24, 80, 496, 174);
+
+      // East Pavilion cross-section & two plotted vectors
+      bCtx.fillStyle = 'rgba(214, 168, 79, 0.18)';
+      bCtx.fillRect(36, 102, 88, 134);
+      bCtx.strokeStyle = '#d6a84f';
+      bCtx.strokeRect(36, 102, 88, 134);
+      bCtx.textAlign = 'center';
+      bCtx.fillStyle = '#fde68a';
+      bCtx.font = 'bold 11.5px "Courier New", monospace';
+      bCtx.fillText('FL 2: 259', 80, 132, 76);
+      bCtx.fillText('FL 1: 176', 80, 174, 76);
+      bCtx.fillStyle = '#fca5a5';
+      bCtx.fillText('FL 1: 161F', 80, 214, 76);
+
+      // Vector 1 (Red dashed): Orbit 41,194 Bolide Impact into BH 161F below!
+      bCtx.strokeStyle = '#f87171';
+      bCtx.lineWidth = 2.2;
+      bCtx.setLineDash([7, 5]);
+      bCtx.beginPath();
+      bCtx.moveTo(498, 224);
+      bCtx.lineTo(124, 210);
+      bCtx.stroke();
+      bCtx.setLineDash([]);
+      bCtx.textAlign = 'left';
+      bCtx.fillStyle = '#fca5a5';
+      bCtx.font = 'bold 12px "Courier New", monospace';
+      bCtx.fillText('ORBIT 41,194 BOLIDE (AZ 094.2° · 1.84 kg)', 142, 204, 356);
+      bCtx.fillStyle = '#cbd5e1';
+      bCtx.font = '11.5px "Courier New", monospace';
+      bCtx.fillText('-> BH 161F SEALED IN 0.18 s (161D INTACT)', 142, 238, 356);
+
+      // Vector 2 (Cyan/Amber): Orbit 41,208 Azimuth 088.0° Skiff #7 Glideslope
+      bCtx.strokeStyle = allFour ? '#34d399' : '#fbbf24';
+      bCtx.lineWidth = 2.6;
+      bCtx.beginPath();
+      bCtx.moveTo(498, 146);
+      bCtx.lineTo(124, 170);
+      bCtx.stroke();
+      bCtx.fillStyle = allFour ? '#6ee7b7' : '#fde68a';
+      bCtx.font = 'bold 12.5px "Courier New", monospace';
+      bCtx.fillText(
+        allFour
+          ? 'AZ 088.0° SKIFF #7 LANE: SWEPT CLEAR (0 GRAINS)'
+          : `AZ 088.0° COLLAR LANE: UNSWEPT (${cnt}/4 FORKS)`,
+        142,
+        126,
+        356
+      );
+
+      // Bottom Whipple Electrostatic Curtain Status Box
+      bCtx.strokeStyle = allFour ? 'rgba(52, 211, 153, 0.72)' : 'rgba(217, 119, 6, 0.55)';
+      bCtx.lineWidth = 2;
+      bCtx.strokeRect(24, 268, 496, 88);
+      bCtx.textAlign = 'center';
+      bCtx.fillStyle = allFour ? '#6ee7b7' : '#fbbf24';
+      bCtx.font = 'bold 13.5px "Courier New", monospace';
+      bCtx.fillText(
+        allFour
+          ? '★ WHIPPLE ELECTROSTATIC CURTAIN LOCKED ON p5 = 11 ★'
+          : `ELECTROSTATIC RING-DUST CURTAIN STANDBY (${cnt}/4 RELAYS)`,
+        272,
+        298,
+        472
+      );
+      bCtx.fillStyle = '#cbd5e1';
+      bCtx.font = '12px "Courier New", monospace';
+      bCtx.fillText(
+        allFour
+          ? 'E-RING MICROMETEOROIDS DEFLECTED CLEAR OF COLLAR BERTH #1'
+          : 'RESTORE ALL 4 FORKS TO ENERGIZE FORECOURT DUST DEFLECTOR',
+        272,
+        326,
+        472
+      );
+      bTex.needsUpdate = true;
+    };
+    drawFacadePlot(countPersonalRelays(null));
+    prevCnt = countPersonalRelays(null);
+
+    const chartPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.58, 0.40),
+      new THREE.MeshStandardMaterial({
+        map: bTex,
+        emissive: '#ffffff',
+        emissiveMap: bTex,
+        emissiveIntensity: 0.34,
+        roughness: 0.44,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    chartPlane.rotation.x = -Math.PI * 0.5;
+    chartPlane.position.set(-0.20, 0.810, 0.03); // +22 mm proud of chartBack top (0.788)
+    g.add(chartPlane);
+
+    animators.push((t) => {
+      const n = countPersonalRelays(null);
+      if (n !== prevCnt) {
+        prevCnt = n;
+        drawFacadePlot(n);
+      }
+      const allFour = n === 4;
+      sweepJewelMat.color.set(allFour ? '#34d399' : '#d97706');
+      whippleVanePivot.rotation.y = allFour ? Math.sin(t * 1.4) * 0.42 : -0.55;
+    });
+
+    const whippleLog = {
+      id: 'bh259_whipple_bolide_ledger',
+      from: 'Dr. L. K. Whipple-IV · East-Facade Micrometeoroid & Glideslope Watch (Lunette BH 259)',
+      to: 'Philosophy Quarantine File (BH 161F) & Dietrich East Portico Harbor Desk (176)',
+      date: 'Orbits 41,194–41,208 · East Pavilion Ballistic Survey',
+      subject: 'BH 161F CHONDRULE BREACH ISOLATION & AZIMUTH 088° SKIFF DUST CURTAIN',
+      salutation: 'Ballistic Periscope Logbook Clipped Beside Specimen Coupon 161F-B:',
+      body: [
+        '1. THE BH 161F BOLIDE (ORBIT 41,194): Fourteen orbits prior to today’s evacuation alarm, a 1.84 kg iron-nickel E-ring chondrule entered on Azimuth 094.2° East below our electrostatic curtain cutoff and punctured the window mullion of Philosophy Office BH 161F directly beneath this gallery. Hornbostel’s balanced pressure-transom tripped shut in 0.18 seconds—holding Graduate Lounge BH 161D next door at a steady 1.00 atm while Prof. Glymour’s causal quarantine placard sealed the 161F threshold.',
+        '2. EAST FORECOURT DUST CURTAIN (AZIMUTH 088.0°): Packet skiffs docking at Collar Berth #1 descend along Azimuth 088.0° East through fine Saturnian ring-frost. Whenever Riser 219-0 feeds the p5 = 11 harmonic carrier down the Baker spine, the roof-lunette Whipple vane above this periscope sweeps micron-scale ice and silicate grains clear of the approach cone.',
+      ],
+      signoff: '— L. K. WHIPPLE-IV, EAST-PAVILION BALLISTICS WATCH (BH 259) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Logged at the 1947 Whipple East-Facade Ballistic Periscope in Arched-Lunette Gallery BH 259 (Floor 2 East).',
+    };
+
+    const periItem = {
+      x,
+      y: y + 1.04,
+      z,
+      radius: 2.45,
+      is259WhipplePeriscope: true,
+      inspectObj: g,
+      label: 'Inspect East-Facade Bolide Periscope & Skiff Glideslope Plot (259)',
+      customInspect: {
+        kicker: 'EAST-PAVILION LUNETTE BALLISTICS · ROOM BH 259',
+        title: '1947 Whipple Facade Periscope, 161F Bolide Plot & Dust Curtain',
+        fyOffset: 1.04,
+        pitch: -0.18,
+        dist: 1.16,
+        operateLabel: 'Read Whipple Facade Ballistics Log [Space]',
+      },
+      action: (sound, game) => {
+        const n = countPersonalRelays(game);
+        if (n !== prevCnt) {
+          prevCnt = n;
+          drawFacadePlot(n);
+        }
+        const allFour = n === 4;
+        const freshObs = Boolean(game?.recordDiscovery?.('bh259_whipple_periscope_observed'));
+        const freshClr = allFour ? Boolean(game?.recordDiscovery?.('bh259_glideslope_swept_clear')) : false;
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          if (allFour) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
+          else sound?.playClockTick?.();
+          return `OBSERVED AT LUNETTE 259 FACADE PERISCOPE (${allFour ? 'AZ 088.0° GLIDESLOPE SWEPT CLEAR!' : `${n}/4 RELAYS · DUST CURTAIN STANDBY`})${freshObs || freshClr ? ' [Discovery Logged]' : ''} — Sighting down the East Pavilion facade directly above BH 161D and BH 161F, the plotting sheet records Orbit 41,194’s 1.84 kg chondrule strike on BH 161F (“SEALED IN 0.18 s · 161D INTACT”) beside a recovered nickel-iron fragment. ${allFour ? 'Overhead, the copper Whipple vane sweeps smoothly under an emerald jewel (“AZ 088.0° SKIFF #7 LANE: SWEPT CLEAR — 0 GRAINS”)!' : 'The copper Whipple repeller vane rests parked on standby until all 4/4 harmonic forks energize the spine.'} Press [Space] to read Dr. Whipple’s log.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(whippleLog);
+        return `EAST-FACADE BALLISTICS LOG (LUNETTE BH 259)${freshObs || freshClr ? ' [Discovery Logged]' : ''} — Opened Whipple Periscope Survey.`;
+      },
+    };
+    interactables.push(periItem);
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // NARRATIVE CHAPTER 14 (PART 2 — LEVEL A · ROOM A60G SUB-PORTICO MAIL LOCK):
+  // 1914 Toledo Outbound Baggage Scale (J. H. Miller's 14.2 kg Canary Pads),
+  // Lamson Pneumatic Drop T-140F & Packet Skiff #7 Santa Fe Mail Rack
+  // -------------------------------------------------------------------------
+  _buildA60GSubPorticoMailDispatchBench(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'roomA60GSubPorticoMailBench';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    const getMailState = (game) => {
+      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      let cnt = 0;
+      for (const id of RELAY_IDS) {
+        if (set?.has?.(id)) cnt++;
+      }
+      const hasCharter = Boolean(game?.hasDiscovery?.('registrar_140f_charter_slip'));
+      return { cnt, allFour: cnt === 4, hasCharter };
+    };
+
+    // 1. Left: 1914 Cast-Iron & Brass Toledo Platform Baggage Scale + Miller's 14.2 kg Canary Pads Bundle!
+    const scaleBed = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.56), this.mats.darkIron);
+    scaleBed.position.set(-0.44, 0.04, 0.04);
+    const scaleNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.046, 0.96, 12), this.mats.darkIron);
+    scaleNeck.position.set(-0.44, 0.54, -0.18);
+    const dialDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.056, 22), this.mats.brass);
+    dialDrum.rotation.x = Math.PI * 0.5;
+    dialDrum.position.set(-0.44, 1.12, -0.18);
+    g.add(scaleBed, scaleNeck, dialDrum);
+
+    // Strapped bundle of J. H. Miller's 208D Canary Legal Pads & SFI Reprints (14.2 kg!) on the platform
+    const canaryPadMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.78 });
+    const leatherStrapMat = new THREE.MeshStandardMaterial({ color: '#5c2d16', roughness: 0.65 });
+    const padBundle = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.19, 0.28), canaryPadMat);
+    padBundle.position.set(-0.44, 0.175, 0.05);
+    const strapA = new THREE.Mesh(new THREE.BoxGeometry(0.376, 0.204, 0.028), leatherStrapMat);
+    strapA.position.set(-0.44, 0.175, 0.05);
+    const strapB = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.204, 0.296), leatherStrapMat);
+    strapB.position.set(-0.44, 0.175, 0.05);
+    g.add(padBundle, strapA, strapB);
+
+    // Toledo circular scale face (+22 mm proud of dialDrum front -0.152 -> -0.130, polygonOffset -2)
+    const tCanv = document.createElement('canvas');
+    tCanv.width = 256;
+    tCanv.height = 256;
+    const tCtx = tCanv.getContext('2d');
+    if (tCtx) {
+      tCtx.fillStyle = '#f8f1dd';
+      tCtx.beginPath();
+      tCtx.arc(128, 128, 120, 0, Math.PI * 2);
+      tCtx.fill();
+      tCtx.strokeStyle = '#292524';
+      tCtx.lineWidth = 6;
+      tCtx.beginPath();
+      tCtx.arc(128, 128, 114, 0, Math.PI * 2);
+      tCtx.stroke();
+      tCtx.textAlign = 'center';
+      tCtx.fillStyle = '#1e293b';
+      tCtx.font = 'bold 14px Georgia, serif';
+      tCtx.fillText('TOLEDO HONEST WEIGHT', 128, 86, 168);
+      tCtx.fillStyle = '#7c2d12';
+      tCtx.font = 'bold 16px "Courier New", monospace';
+      tCtx.fillText('14.2 kg', 128, 168, 140);
+      tCtx.fillStyle = '#334155';
+      tCtx.font = 'bold 11.5px "Courier New", monospace';
+      tCtx.fillText('TAG: PH 208D -> SFE', 128, 192, 152);
+    }
+    const tTex = new THREE.CanvasTexture(tCanv);
+    tTex.colorSpace = THREE.SRGBColorSpace;
+    const dialFace = new THREE.Mesh(
+      new THREE.CircleGeometry(0.168, 22),
+      new THREE.MeshStandardMaterial({
+        map: tTex,
+        roughness: 0.45,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    dialFace.position.set(-0.44, 1.12, -0.130);
+    const scaleNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.13, 0.005), this.mats.darkIron);
+    scaleNeedle.position.set(-0.41, 1.15, -0.110);
+    scaleNeedle.rotation.z = -0.64; // points steadily to 14.2 kg!
+    g.add(dialFace, scaleNeedle);
+
+    // 2. Right: Sub-Portico Ring-Mail Dispatch Counter, Lamson Drop T-140F & Outbound Manifest Slate
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.78, 0.64), this.mats.mahogany);
+    bench.position.set(0.36, 0.39, 0);
+    g.add(bench);
+
+    // Lamson Brass Pneumatic Drop-Tube T-140F descending from ceiling soffit (-30 mm clear!) into Wire Basket
+    const ceilH = Math.max(3.3, (this.world?.bounds?.ceilingHeight || 3.85));
+    const dropTop = ceilH - 0.045;
+    const dropBot = 1.12;
+    const dropLen = Math.max(1.6, dropTop - dropBot);
+    const lamsonTube = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.038, 0.038, dropLen, 14),
+      this.mats.brass
+    );
+    lamsonTube.position.set(0.66, dropBot + dropLen * 0.5, -0.16);
+    const basketRim = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.009, 8, 18), this.mats.copper);
+    basketRim.rotation.x = Math.PI * 0.5;
+    basketRim.position.set(0.66, 0.92, -0.12);
+    const basketBase = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.070, 0.14, 14), this.mats.darkIron);
+    basketBase.position.set(0.66, 0.85, -0.12);
+
+    // Gleaming Brass Lamson Custody Capsule (#7-SFE) — drops visibly into basket when 4/4 personal relays lock!
+    const sfeCapsule = new THREE.Group();
+    sfeCapsule.position.set(0.66, 0.95, -0.12);
+    const capCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.13, 12), this.mats.brass);
+    capCyl.rotation.z = 0.28;
+    const capBand = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.024, 12), leatherStrapMat);
+    capBand.rotation.z = 0.28;
+    sfeCapsule.add(capCyl, capBand);
+    sfeCapsule.visible = false;
+
+    const airlockJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+    const airlockJewel = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), airlockJewelMat);
+    airlockJewel.position.set(0.66, 1.12, -0.10);
+    g.add(lamsonTube, basketRim, basketBase, sfeCapsule, airlockJewel);
+
+    // Sloped Manifest Slate on dispatch counter (+22 mm proud, polygonOffset -2)
+    const easel = new THREE.Group();
+    easel.position.set(0.20, 0.82, 0.04);
+    easel.rotation.x = 0.38;
+    const easelBack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.032, 0.38), this.mats.woodDark);
+    easel.add(easelBack);
+
+    const mCanv = document.createElement('canvas');
+    mCanv.width = 544;
+    mCanv.height = 368;
+    const mCtx = mCanv.getContext('2d');
+    const mTex = new THREE.CanvasTexture(mCanv);
+    mTex.colorSpace = THREE.SRGBColorSpace;
+
+    let prevMailKey = '';
+    const drawMailSlate = (st) => {
+      if (!mCtx) return;
+      mCtx.fillStyle = '#121923';
+      mCtx.fillRect(0, 0, 544, 368);
+      mCtx.strokeStyle = st.allFour ? '#34d399' : '#d6a84f';
+      mCtx.lineWidth = 5;
+      mCtx.strokeRect(10, 10, 524, 348);
+
+      mCtx.textAlign = 'center';
+      mCtx.fillStyle = '#f8dfa4';
+      mCtx.font = 'bold 17px Georgia, serif';
+      mCtx.fillText('SUB-PORTICO RING-MAIL & BAGGAGE LOCK · A60G', 272, 40, 496);
+      mCtx.fillStyle = '#7dd3fc';
+      mCtx.font = 'bold 12px "Courier New", monospace';
+      mCtx.fillText('DIRECTLY BELOW FOYER 176 · LAMSON DROP T-140F', 272, 64, 496);
+
+      const rows = [
+        ['POUCH #1–3 (MIAMI TUGS)', 'CLOSED 03:55 · DEPARTED 04:00', '#cbd5e1'],
+        ['SCALE LOT 208D (14.2 kg)', 'J. MILLER PADS -> HOLD FOR SFE!', '#fde047'],
+        [
+          'POUCH #7-SFE (SANTA FE)',
+          st.allFour ? 'CAPSULE DROPPED · 2 BERTHS OPEN' : `QUARANTINE HOLD (${st.cnt}/4 FORKS)`,
+          st.allFour ? '#34d399' : '#fbbf24',
+        ],
+        [
+          'CHARTER 140F CUSTODY SEAL',
+          st.hasCharter ? 'CERTIFIED TRANSCRIPT ON FILE' : 'OPTIONAL — STAMP IN VAULT 140F',
+          st.hasCharter ? '#6ee7b7' : '#93c5fd',
+        ],
+      ];
+      mCtx.textAlign = 'left';
+      rows.forEach(([k, v, col], idx) => {
+        const ry = 104 + idx * 42;
+        mCtx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+        mCtx.fillRect(24, ry - 20, 496, 32);
+        mCtx.fillStyle = '#e2e8f0';
+        mCtx.font = 'bold 12px "Courier New", monospace';
+        mCtx.fillText(k, 34, ry + 1, 214);
+        mCtx.fillStyle = col;
+        mCtx.font = 'bold 12px "Courier New", monospace';
+        mCtx.fillText(v, 258, ry + 1, 252);
+      });
+
+      mCtx.strokeStyle = st.allFour ? 'rgba(52, 211, 153, 0.72)' : 'rgba(217, 119, 6, 0.55)';
+      mCtx.lineWidth = 2;
+      mCtx.strokeRect(24, 266, 496, 78);
+      mCtx.textAlign = 'center';
+      mCtx.fillStyle = st.allFour ? '#6ee7b7' : '#fbbf24';
+      mCtx.font = 'bold 13.5px "Courier New", monospace';
+      mCtx.fillText(
+        st.allFour
+          ? '★ EAST COLLAR BAGGAGE LOCK EQUALIZED (1.00 atm) ★'
+          : 'COLLAR BAGGAGE LOCK SEALED (0.00 atm QUARANTINE)',
+        272,
+        294,
+        472
+      );
+      mCtx.fillStyle = '#cbd5e1';
+      mCtx.font = '12px "Courier New", monospace';
+      mCtx.fillText(
+        st.allFour
+          ? 'PACKET SKIFF #7 (NEW SANTA FE) CLEARED FOR 161D & 208D'
+          : 'AWAITING GREEN HARBOR BEACON OVERHEAD IN FOYER 176',
+        272,
+        320,
+        472
+      );
+      mTex.needsUpdate = true;
+    };
+
+    const initMail = getMailState(null);
+    drawMailSlate(initMail);
+    prevMailKey = `${initMail.cnt}:${initMail.hasCharter ? 1 : 0}`;
+    sfeCapsule.visible = initMail.allFour;
+
+    const slateFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.51, 0.34),
+      new THREE.MeshStandardMaterial({
+        map: mTex,
+        emissive: '#ffffff',
+        emissiveMap: mTex,
+        emissiveIntensity: 0.34,
+        roughness: 0.44,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    slateFace.rotation.x = -Math.PI * 0.5;
+    slateFace.position.set(0, 0.038, 0); // +22 mm proud of easelBack top (0.016)
+    easel.add(slateFace);
+    g.add(easel);
+
+    animators.push(() => {
+      const st = getMailState(null);
+      const key = `${st.cnt}:${st.hasCharter ? 1 : 0}`;
+      if (key !== prevMailKey) {
+        prevMailKey = key;
+        drawMailSlate(st);
+      }
+      sfeCapsule.visible = st.allFour;
+      airlockJewelMat.color.set(st.allFour ? '#34d399' : '#d97706');
+    });
+
+    const delgadoManifest = {
+      id: 'a60g_delgado_santa_fe_mail_manifest',
+      from: 'P. R. Delgado · Sub-Portico Ring-Mail & Embarkation Clerk (Dietrich Room A60G)',
+      to: 'East Portico Harbor Desk (Foyer 176) & Packet Skiff #7 Purser (W5SFE/7)',
+      date: 'Orbit 41,208 · 03:55 Station Time (Closing Miami Pouch)',
+      subject: 'PROF. MILLER’S 14.2 kg SANTA FE BUNDLE & LAMSON AUTO-DROP #7-SFE',
+      salutation: 'Carbon Baggage Receipt Clipped to the 1914 Toledo Platform Scale:',
+      body: [
+        '1. LOT 208D-SFE (14.2 kg CANARY LEGAL PADS): At 03:52—three minutes after dissenting 4–1 in Lounge 319H—Prof. J. H. Miller sent a strapped 14.2 kg bundle of canary yellow legal pads and Santa Fe Institute preprints down the service lift with instructions underlined three times: “DO NOT LOAD ABOARD MIAMI TUGS #1–3 — HOLD FOR NEXT NEW SANTA FE PACKET SKIFF.”',
+        '2. AUTOMATIC LAMSON RELEASE (T-140F -> A60G): We locked Miami Pouches #1–3 at 03:55 and left Collar Vestibule A60G slaved to Apprentice Sato’s auto-clear relay upstairs in Foyer 176. As soon as all 4/4 tuning-fork trunks restore the green East Portico harbor lantern, Lamson Drop T-140F releases Brass Capsule #7-SFE into the catch-basket and equalizes the sub-portico collar for two outbound passengers (BH 161D and PH 208D).',
+      ],
+      signoff: '— P. R. DELGADO, DIETRICH SUB-PORTICO MAIL WATCH (A60G) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Clipped to the 1914 Toledo baggage scale in Dietrich Sub-Portico Mail Lock A60G (Level A East).',
+    };
+
+    const mailItem = {
+      x,
+      y: y + 1.02,
+      z,
+      radius: 2.55,
+      isA60GMailBench: true,
+      inspectObj: g,
+      label: 'Inspect Sub-Portico Toledo Baggage Scale & Santa Fe Mail Drop (A60G)',
+      customInspect: {
+        kicker: 'SUB-PORTICO RING-MAIL & BAGGAGE LOCK · LEVEL A60G',
+        title: '1914 Toledo Baggage Scale (14.2 kg Pads) & Lamson Drop T-140F',
+        fyOffset: 0.96,
+        pitch: -0.18,
+        dist: 1.24,
+        operateLabel: 'Read 03:55 Sub-Portico Mail Manifest [Space]',
+      },
+      action: (sound, game) => {
+        const st = getMailState(game);
+        const key = `${st.cnt}:${st.hasCharter ? 1 : 0}`;
+        if (key !== prevMailKey) {
+          prevMailKey = key;
+          drawMailSlate(st);
+        }
+        sfeCapsule.visible = st.allFour;
+        const freshObs = Boolean(game?.recordDiscovery?.('a60g_mail_scale_observed'));
+        const freshCap = st.allFour ? Boolean(game?.recordDiscovery?.('a60g_sfe_capsule_dropped')) : false;
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          if (st.allFour) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
+          else sound?.playClockTick?.();
+          return `OBSERVED IN SUB-PORTICO MAIL LOCK A60G (${st.allFour ? 'CAPSULE #7-SFE DROPPED · 1.00 atm!' : `${st.cnt}/4 RELAYS · QUARANTINE HOLD`})${freshObs || freshCap ? ' [Discovery Logged]' : ''} — Directly beneath Foyer 176, a 1914 Toledo platform scale weighs a strapped 14.2 kg bundle of canary legal pads tagged “PH 208D · J. MILLER -> HOLD FOR SFE!”. ${st.allFour ? 'Beside it, a gleaming brass Lamson custody capsule rests inside the #7-SFE wire catch-basket beneath an emerald airlock lamp!' : 'Beside it, Lamson Drop T-140F’s wire basket stands empty under an amber quarantine seal until Foyer 176 lights green overhead.'} Press [Space] to read Clerk Delgado’s 03:55 manifest.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(delgadoManifest);
+        return `SUB-PORTICO MAIL MANIFEST (ROOM A60G)${freshObs || freshCap ? ' [Discovery Logged]' : ''} — Opened Clerk Delgado’s 03:55 Santa Fe Baggage Receipt.`;
+      },
+    };
+    interactables.push(mailItem);
     group.add(g);
   }
 

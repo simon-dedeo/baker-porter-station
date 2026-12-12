@@ -2828,6 +2828,95 @@ props.setLiftFloor('porter_west', '1');
       }
     }
 
+    // --- Mode A Narrative Ch. 14 (?v=169): Floor 2 Lunette BH 259 Whipple Periscope & Level A Room A60G Sub-Portico Mail Lock ---
+    {
+      const f2Obj = world.floors.find((f) => f.id === '2');
+      const faObj = world.floors.find((f) => f.id === 'A');
+      const r259 = f2Obj?.rooms.find((r) => r.id === '259');
+      const rA60G = faObj?.rooms.find((r) => r.id === 'A60G');
+      const f2Props = props.builtFloors.get('2');
+      const faProps = props.builtFloors.get('A');
+      const periItem = f2Props?.interactables.find((it) => it.is259WhipplePeriscope);
+      const mailItem = faProps?.interactables.find((it) => it.isA60GMailBench);
+      if (!r259 || !rA60G || !periItem || !mailItem) {
+        throw new Error('Missing Narrative Ch. 14 BH 259 Whipple Periscope or Room A60G Sub-Portico Mail Bench!');
+      }
+      if (!building.pointInPoly(periItem.x, periItem.z, r259.polygon)) {
+        throw new Error(`BH 259 Whipple Periscope (${periItem.x}, ${periItem.z}) fell outside Room 259 polygon!`);
+      }
+      if (!building.pointInPoly(mailItem.x, mailItem.z, rA60G.polygon)) {
+        throw new Error(`A60G Mail Bench (${mailItem.x}, ${mailItem.z}) fell outside Room A60G polygon!`);
+      }
+      const walk259 = checkWalkableSegment('2', 150.80, -15.65, periItem.x + 0.55, periItem.z - 0.65);
+      if (!walk259.ok) {
+        throw new Error(`Blocked walkable path inside Lunette Room 259 to Whipple Periscope: ${JSON.stringify(walk259)}`);
+      }
+      const walkA60G = checkWalkableSegment('A', 143.10, -2.66, mailItem.x - 0.85, mailItem.z);
+      if (!walkA60G.ok) {
+        throw new Error(`Blocked walkable path from A60G west double doors to Toledo Mail Bench: ${JSON.stringify(walkA60G)}`);
+      }
+
+      const ch14Disc = new Set(['registrar_140f_charter_slip']);
+      const ch14Relays = new Set(['relay_phil', 'relay_stat']); // 2/4 relays -> standby despite shared collab!
+      let ch14Modal = null;
+      const ch14Game = {
+        collab,
+        activeRelays: ch14Relays,
+        inspectState: { active: false },
+        recordDiscovery: (id) => {
+          const fresh = !ch14Disc.has(id);
+          ch14Disc.add(id);
+          return fresh;
+        },
+        hasDiscovery: (id) => ch14Disc.has(id),
+        openLetterModal: (doc) => { ch14Modal = doc; },
+      };
+
+      collab.triggerWorldEffect('orb_219_resonance', { preset: 'harmonic_gold', durSec: 360 });
+      props.setpieces.activeRelayIds = ch14Relays;
+      for (const fn of f2Props.animators) fn(2.0, 0.016, 1.0);
+      for (const fn of faProps.animators) fn(2.0, 0.016, 1.0);
+
+      const periPre = periItem.action(sound, ch14Game);
+      if (!String(periPre).includes('2/4 RELAYS') || !String(periPre).includes('ORBIT 41,194') && !String(periPre).includes('41,194') || ch14Modal !== null || ch14Disc.has('bh259_glideslope_swept_clear')) {
+        throw new Error(`Expected observation-first 2/4 standby state on BH 259 Whipple Periscope, got: ${periPre}`);
+      }
+      ch14Game.inspectState.active = true;
+      periItem.action(sound, ch14Game);
+      if (!ch14Modal || ch14Modal.id !== 'bh259_whipple_bolide_ledger') {
+        throw new Error(`Expected bh259_whipple_bolide_ledger on [Space] in BH 259, got: ${ch14Modal?.id}`);
+      }
+
+      ch14Modal = null;
+      ch14Game.inspectState.active = false;
+      const mailPre = mailItem.action(sound, ch14Game);
+      if (!String(mailPre).includes('2/4 RELAYS') || !String(mailPre).includes('14.2 kg') || ch14Modal !== null || ch14Disc.has('a60g_sfe_capsule_dropped')) {
+        throw new Error(`Expected observation-first 2/4 quarantine hold in Room A60G despite shared collab, got: ${mailPre}`);
+      }
+
+      // Restore all 4 personal relays with shared collab cleared -> glideslope sweeps clear & Lamson capsule drops (C09)!
+      ch14Relays.add('relay_eng');
+      ch14Relays.add('relay_hist');
+      collab.effects?.clear?.();
+      for (const fn of f2Props.animators) fn(3.5, 0.016, 1.0);
+      for (const fn of faProps.animators) fn(3.5, 0.016, 1.0);
+
+      const periPost = periItem.action(sound, ch14Game);
+      if (!String(periPost).includes('AZ 088.0° GLIDESLOPE SWEPT CLEAR') || !ch14Disc.has('bh259_glideslope_swept_clear')) {
+        throw new Error(`Expected AZ 088.0 GLIDESLOPE SWEPT CLEAR in BH 259 at 4/4 personal relays, got: ${periPost}`);
+      }
+      const mailPost = mailItem.action(sound, ch14Game);
+      if (!String(mailPost).includes('CAPSULE #7-SFE DROPPED') || !ch14Disc.has('a60g_sfe_capsule_dropped')) {
+        throw new Error(`Expected CAPSULE #7-SFE DROPPED in Room A60G at 4/4 personal relays, got: ${mailPost}`);
+      }
+      ch14Game.inspectState.active = true;
+      mailItem.action(sound, ch14Game);
+      if (!ch14Modal || ch14Modal.id !== 'a60g_delgado_santa_fe_mail_manifest') {
+        throw new Error(`Expected a60g_delgado_santa_fe_mail_manifest on [Space] in A60G, got: ${ch14Modal?.id}`);
+      }
+      props.setpieces.activeRelayIds = new Set();
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }

@@ -13339,6 +13339,9 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('b33_subrotunda_riser_observed') || game?.hasDiscovery?.('bh360a_muster_board_observed')) {
             coopLines.push('“Wait—you found Milnes’s four-trunk coincidence riser down in Basement B33 directly under Suite 219 AND Hornbostel’s 141-of-142 Holtzer-Cabot muster board up in the Dietrich Dean’s Suite 360A?! That explains the red grease-pencil directive beside your mug: Lindqvist’s headcount came up one short on Tug #3, so Hornbostel sprinted back to 161D at 03:46 and left the spare sheet by your steaming cup!”');
           }
+          if (game?.hasDiscovery?.('bh259_whipple_periscope_observed') || game?.hasDiscovery?.('a60g_mail_scale_observed')) {
+            coopLines.push('“Haha—you spotted my 14.2-kilogram bundle of canary legal pads sitting on Delgado’s Toledo baggage scale down in Sub-Portico A60G?! I sent those down the dumbwaiter at 03:52 sharp marked HOLD FOR SANTA FE SKIFF so nobody tossed them onto the Miami barge! And Whipple’s ballistic periscope up in Lunette 259 shows the electrostatic ring-dust curtain has Azimuth 088° swept clean for our approach.”');
+          }
           const allPool = [...coopLines, ...lines];
           const chosen = allPool[coopTurnIdx % allPool.length];
           coopTurnIdx++;
