@@ -11193,6 +11193,12 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('w3vc_446g_skiff_ack_logged')) {
             coopLines.push('“Hold on—Lindqvist and Vance on Tug #3 copied your 4/4 all-clear up in 446G and flagged down the New Santa Fe ring-mail skiff?! Keep your voice down or everybody cramped onto that Miami Gaiasphere barge is going to demand a connecting ticket!”');
           }
+          if (game?.hasDiscovery?.('bh254_sato_clamp_stool')) {
+            coopLines.push('“And Sato’s oak library step-stool up in BH 254 seals the whole timeline! Two hundredths of a hertz of winter tarnish at 03:31, he unbuckles Clamp #4 at 03:41 when the klaxon sounds, bolts down East Stair E-2 past your warm frosted transom in 161D four minutes before Hornbostel’s sweep, and arms the East Portico beacon on his sprint to Tug #3.”');
+          }
+          if (game?.hasDiscovery?.('foyer_176_skiff_beacon_lit')) {
+            coopLines.push('“Wait—the Fresnel harbor lantern inside the East Portico glass in Foyer 176 is burning steady green on Azimuth 088° for Packet Skiff #7, with two berths logged for 161D and 208D?! Desert boots vindicated! We still have six hours before she ties up at the Dietrich East Forecourt, so roam the halls—I just need to bundle my legal pads.”');
+          }
           const allPool = [...coopLines, ...lines];
           const chosen = allPool[coopTurnIdx % allPool.length];
           coopTurnIdx++;

@@ -2085,6 +2085,101 @@ props.setLiftFloor('porter_west', '1');
     if (!akDraw.mw || akDraw.mw > 710 || akDraw.right > akDraw.bR) {
       throw new Error(`Akdeniz ACTIVE line overflowed CRT border: ${JSON.stringify(akDraw)}`);
     }
+
+    // 6) Narrative Ch. 10 (?v=161): Floor 2 BH 254 Sato Step-Stool & Floor 1 BH 176 East Portico Harbor Pedestal
+    {
+      const r254 = world.floors.find((f) => f.id === '2').rooms.find((r) => r.id === '254');
+      const r176 = world.floors.find((f) => f.id === '1').rooms.find((r) => r.id === '176');
+      const satoItem = props.builtFloors.get('2').interactables.find((it) => it.is254SatoStepStool);
+      const relay254 = props.builtFloors.get('2').interactables.find((it) => String(it.label).includes('Upper Archive Relay (D5)'));
+      const harborItem = props.builtFloors.get('1').interactables.find((it) => it.is176HarborPedestal);
+      const millerItem = props.builtFloors.get('2').interactables.find((it) => it.label === 'Talk to John Miller');
+      if (!satoItem || !relay254) {
+        throw new Error('Missing BH 254 Apprentice Sato Step-Stool or Upper Archive Relay (D5) on Floor 2!');
+      }
+      if (!harborItem) {
+        throw new Error('Missing BH 176 East Portico Harbor-Lantern & Skiff Berth Pedestal on Floor 1!');
+      }
+      if (!building.pointInPoly(satoItem.x, satoItem.z, r254.polygon)) {
+        throw new Error(`BH 254 Sato Step-Stool (${satoItem.x}, ${satoItem.z}) outside Room 254 polygon!`);
+      }
+      if (!building.pointInPoly(harborItem.x, harborItem.z, r176.polygon)) {
+        throw new Error(`BH 176 East Portico Harbor Pedestal (${harborItem.x}, ${harborItem.z}) outside Room 176 polygon!`);
+      }
+      const walk254 = checkWalkableSegment('2', relay254.x, relay254.z, satoItem.x, satoItem.z, 0.20);
+      if (!walk254.ok) {
+        throw new Error(`Unwalkable path between Relay D5 and Sato Step-Stool in BH 254: ${JSON.stringify(walk254)}`);
+      }
+      const walk176 = checkWalkableSegment('1', 149.55, -3.45, harborItem.x, harborItem.z, 0.20);
+      if (!walk176.ok) {
+        throw new Error(`Unwalkable path between Foyer Logbook Lectern and East Portico Harbor Pedestal in BH 176: ${JSON.stringify(walk176)}`);
+      }
+
+      const ch10Disc = new Set();
+      let ch10Modal = null;
+      const ch10Game = {
+        collab,
+        activeRelays: new Set(['relay_phil', 'relay_stat', 'relay_eng']), // 3/4 relays (< 4/4!)
+        inspectState: { active: false },
+        recordDiscovery: (id) => { const f = !ch10Disc.has(id); ch10Disc.add(id); return f; },
+        hasDiscovery: (id) => ch10Disc.has(id),
+        openLetterModal: (doc) => { ch10Modal = doc; },
+      };
+
+      // Part A: Two-stage C10 observation-first on BH 254 Sato Step-Stool
+      const satoObs = satoItem.action(sound, ch10Game);
+      if (!ch10Disc.has('bh254_sato_clamp_stool') || ch10Modal !== null || !String(satoObs).includes('OBSERVED ON OAK STEP-STOOL')) {
+        throw new Error(`Expected C10 observation-first zoom on BH 254 Sato Step-Stool [E], got modal=${ch10Modal?.id} msg=${satoObs}`);
+      }
+      ch10Game.inspectState.active = true;
+      satoItem.action(sound, ch10Game);
+      if (!ch10Modal || ch10Modal.id !== 'bh254_sato_east_stair_slip') {
+        throw new Error(`Expected bh254_sato_east_stair_slip modal on [Space], got: ${ch10Modal?.id}`);
+      }
+
+      // Part B: Strict C09 personal relay gating on BH 176 East Portico Harbor Pedestal
+      ch10Modal = null;
+      ch10Game.inspectState.active = false;
+      collab.triggerWorldEffect('chladni_107h_cymatic', { preset: 'chladni_gold', durSec: 420 });
+      const amberMsg = harborItem.action(sound, ch10Game);
+      if (!ch10Disc.has('foyer_176_berth_observed') || ch10Disc.has('foyer_176_skiff_beacon_lit') || ch10Modal !== null || !String(amberMsg).includes('3/4 ACTIVE')) {
+        throw new Error(`Strict C09 violation on BH 176 Harbor Pedestal at 3/4 relays: disc=${[...ch10Disc]} modal=${ch10Modal?.id} msg=${amberMsg}`);
+      }
+
+      // Restore 4th personal relay (relay_hist in BH 254) -> Green Harbor Lock!
+      ch10Game.activeRelays.add('relay_hist');
+      props.setpieces.activeRelayIds.add('relay_phil');
+      props.setpieces.activeRelayIds.add('relay_stat');
+      props.setpieces.activeRelayIds.add('relay_eng');
+      props.setpieces.activeRelayIds.add('relay_hist');
+      for (const fn of props.builtFloors.get('1').animators) fn(3.10, 0.016);
+      collab.effects?.clear?.(); // clearing shared multiplayer effects must NOT revert personal 4/4 harbor lock!
+
+      const greenObs = harborItem.action(sound, ch10Game);
+      if (!ch10Disc.has('foyer_176_skiff_beacon_lit') || ch10Modal !== null || !String(greenObs).includes('GREEN HARBOR LOCK')) {
+        throw new Error(`Expected C10 observation-first GREEN HARBOR LOCK on BH 176 Harbor Pedestal [E], got modal=${ch10Modal?.id} msg=${greenObs}`);
+      }
+      ch10Game.inspectState.active = true;
+      harborItem.action(sound, ch10Game);
+      if (!ch10Modal || ch10Modal.id !== 'foyer_176_east_forecourt_berth_card') {
+        throw new Error(`Expected foyer_176_east_forecourt_berth_card modal on [Space], got: ${ch10Modal?.id}`);
+      }
+
+      // Verify John Miller in Room 208D reacts to both Ch. 10 discoveries once 4/4 relays hum
+      let sawSato = false;
+      let sawHarbor = false;
+      for (let i = 0; i < 16; i++) {
+        const line = millerItem.action(sound, ch10Game);
+        if (String(line).includes('Sato’s oak library step-stool')) sawSato = true;
+        if (String(line).includes('Fresnel harbor lantern inside the East Portico')) sawHarbor = true;
+      }
+      if (!sawSato || !sawHarbor) {
+        throw new Error(`John Miller (208D) missing Ch. 10 discovery dialogue reactions: sawSato=${sawSato} sawHarbor=${sawHarbor}`);
+      }
+      props.setpieces.activeRelayIds.clear();
+      for (const fn of props.builtFloors.get('1').animators) fn(3.40, 0.016);
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }

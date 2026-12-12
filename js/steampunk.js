@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=160';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=161';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -631,6 +631,9 @@ export class SteampunkPropSystem {
       // Grad-Lounge Wake-Up Ensemble in BH 161D (panoramic North windows facing Saturn!) +
       // East Entrance Foyer (176) Visitor Logbook Lectern, Brass Station Directory Board & Shared Chalkboard (1:176)!
       this._buildEastFoyerWelcomeEnsemble(yAt, group, animators, interactables);
+      // Narrative Ch. 10: Baker East Portico Harbor-Lantern & Forecourt Skiff Berth Pedestal (centered inside East Portal x = 153.37)
+      reservedPts.push([152.72, -1.70]);
+      this._build176EastPorticoHarborPedestal(152.72, yAt(152.72), -1.70, -Math.PI * 0.5, group, animators, interactables);
       this._buildPhilosophy161FAsteroidBreach(yAt, group, animators, interactables);
       // Linking Book I — Pittsburgh Miracle (Philosophy room on Floor 1)
       const philBook = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('philosophy'), null, 1.20, 1.50);
@@ -756,6 +759,13 @@ export class SteampunkPropSystem {
       if (relayHist) {
         const { x: rx, z: rz } = relayHist.anchor;
         this.setpieces.buildHarmonicTuningForkRig(rx, yAt(rx), rz, 'relay_hist', 587.33, 'Upper Archive Relay (D5)', group, animators, interactables, soundBeacons);
+        if (relayHist.room.id === '254') {
+          // Narrative Ch. 10: Apprentice T. Sato's Abandoned 03:31 Oak Library Step-Stool, Unbuckled D5 Clamp & Stroboscope
+          const sx = 103.98;
+          const sz = 12.68;
+          reservedPts.push([rx, rz], [sx, sz]);
+          this._build254SatoArchiveStepStool(sx, yAt(sx), sz, 0.58, group, animators, interactables);
+        }
       }
       if (this.world.orb219) {
         const bx = this.world.orb219.x + 6.0;
@@ -20930,6 +20940,535 @@ export class SteampunkPropSystem {
       },
     };
     interactables.push(plotItem);
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // NARRATIVE CHAPTER 10 (PART 1 — FLOOR 2 · ROOM BH 254 UPPER ARCHIVE):
+  // Apprentice T. Sato's Abandoned 03:31 Oak Library Step-Stool, Unbuckled
+  // 587.33 Hz Tine Clamp, 12-Slot Pocket Stroboscope & East-Stairwell Pass
+  // -------------------------------------------------------------------------
+  _build254SatoArchiveStepStool(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    // Two-tread quartersawn oak library step-stool (butt-jointed treads between ±0.255m stringers)
+    for (const sx of [-0.255, 0.255]) {
+      const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.48, 0.44), this.mats.woodDark);
+      stringer.position.set(sx, 0.24, 0.0);
+      g.add(stringer);
+    }
+    const lowerTread = new THREE.Mesh(new THREE.BoxGeometry(0.476, 0.026, 0.21), this.mats.wood);
+    lowerTread.position.set(0, 0.22, 0.11);
+    const upperTread = new THREE.Mesh(new THREE.BoxGeometry(0.476, 0.028, 0.23), this.mats.wood);
+    upperTread.position.set(0, 0.46, -0.07);
+    const backRiser = new THREE.Mesh(new THREE.BoxGeometry(0.476, 0.20, 0.022), this.mats.woodDark);
+    backRiser.position.set(0, 0.34, -0.174);
+    const brassBrace = new THREE.Mesh(new THREE.BoxGeometry(0.474, 0.018, 0.024), this.mats.brass);
+    brassBrace.position.set(0, 0.428, 0.03);
+    g.add(lowerTread, upperTread, backRiser, brassBrace);
+
+    // 1. Upper Tread (y = 0.474m): Unbuckled brass & vulcanite tuning-fork clamp ("CLAMP #4 · D5")
+    const vulcaniteMat = new THREE.MeshStandardMaterial({ color: '#1e1b18', roughness: 0.86, metalness: 0.06 });
+    const rougeFeltMat = new THREE.MeshStandardMaterial({ color: '#8f2424', roughness: 0.90, metalness: 0.02 });
+    const clampHub = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.036, 12), this.mats.brass);
+    clampHub.position.set(-0.135, 0.492, -0.09);
+    g.add(clampHub);
+    for (const [ang, dz] of [[-0.40, -0.032], [0.40, 0.032]]) {
+      const jawGrp = new THREE.Group();
+      jawGrp.position.set(-0.135, 0.492, -0.09);
+      jawGrp.rotation.y = ang;
+      const jawArm = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.016, 0.020), this.mats.brass);
+      jawArm.position.set(0.058, 0, dz * 0.35);
+      const jawPad = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.014, 0.010), vulcaniteMat);
+      jawPad.position.set(0.066, 0, dz * 0.35 + (ang < 0 ? 0.016 : -0.016));
+      jawGrp.add(jawArm, jawPad);
+      g.add(jawGrp);
+    }
+
+    // Brashear jeweler's-rouge buffing paddle beside the unbuckled clamp
+    const paddleStick = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.010, 0.024), this.mats.wood);
+    paddleStick.position.set(-0.125, 0.480, 0.015);
+    paddleStick.rotation.y = 0.22;
+    const paddleFelt = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.008, 0.022), rougeFeltMat);
+    paddleFelt.position.set(-0.102, 0.490, 0.020);
+    paddleFelt.rotation.y = 0.22;
+    g.add(paddleStick, paddleFelt);
+
+    // 12-Slot Brass Pocket Stroboscope Disc & Sloped Calibration Card (+18 mm proud, polygonOffset -2)
+    const stroboDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.010, 20), this.mats.brass);
+    stroboDisc.position.set(-0.015, 0.484, -0.115);
+    const stroboKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.024, 10), this.mats.copper);
+    stroboKnob.position.set(-0.015, 0.501, -0.115);
+    g.add(stroboDisc, stroboKnob);
+
+    const cardGrp = new THREE.Group();
+    cardGrp.position.set(0.118, 0.494, -0.065);
+    cardGrp.rotation.x = 0.22;
+    const cardPlate = new THREE.Mesh(new THREE.BoxGeometry(0.214, 0.012, 0.146), this.mats.brass);
+    cardGrp.add(cardPlate);
+
+    const sCanv = document.createElement('canvas');
+    sCanv.width = 384;
+    sCanv.height = 256;
+    const sCtx = sCanv.getContext('2d');
+    if (sCtx) {
+      sCtx.fillStyle = '#151922';
+      sCtx.fillRect(0, 0, 384, 256);
+      sCtx.strokeStyle = '#d6a84f';
+      sCtx.lineWidth = 5;
+      sCtx.strokeRect(10, 10, 364, 236);
+      sCtx.fillStyle = '#f8dfa4';
+      sCtx.font = 'bold 17px Georgia, serif';
+      sCtx.textAlign = 'center';
+      sCtx.fillText('BH 254 · RELAY D5 STROBOSCOPE', 192, 44, 330);
+      sCtx.fillStyle = '#7dd3fc';
+      sCtx.font = 'bold 13.5px "Courier New", monospace';
+      sCtx.fillText('DATUM: 587.33 Hz · 12-SLOT DISC', 192, 74, 330);
+
+      sCtx.textAlign = 'left';
+      sCtx.fillStyle = '#fde68a';
+      sCtx.font = 'bold 14px "Courier New", monospace';
+      sCtx.fillText('03:31 READ: 587.31 Hz (-0.02 Hz)', 26, 116, 330);
+      sCtx.fillStyle = '#cbd5e1';
+      sCtx.font = '13.5px "Courier New", monospace';
+      sCtx.fillText('Q-FACTOR: 45,200 (WINTER OXIDE)', 26, 148, 330);
+      sCtx.fillStyle = '#34d399';
+      sCtx.font = 'bold 14px "Courier New", monospace';
+      sCtx.fillText('03:41 CLAMP #4: UNBUCKLED FREE', 26, 184, 330);
+      sCtx.fillStyle = '#fca5a5';
+      sCtx.font = 'bold 13px "Courier New", monospace';
+      sCtx.fillText('MALLET HELD — A27B STILL CLAMPED', 26, 218, 330);
+    }
+    const sTex = new THREE.CanvasTexture(sCanv);
+    sTex.colorSpace = THREE.SRGBColorSpace;
+    const sFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.194, 0.128),
+      new THREE.MeshStandardMaterial({
+        map: sTex,
+        emissive: '#ffffff',
+        emissiveMap: sTex,
+        emissiveIntensity: 0.28,
+        roughness: 0.52,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    sFace.rotation.x = -Math.PI * 0.5;
+    sFace.position.set(0, 0.024, 0);
+    cardGrp.add(sFace);
+    g.add(cardGrp);
+
+    // 2. Lower Tread (y = 0.233m): Olive-canvas satchel, stowed rawhide mallet & East-Stairwell Pass
+    const canvasBagMat = new THREE.MeshStandardMaterial({ color: '#4a523c', roughness: 0.88, metalness: 0.03 });
+    const rawhideMat = new THREE.MeshStandardMaterial({ color: '#d6bc90', roughness: 0.72, metalness: 0.04 });
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.092, 0.128), canvasBagMat);
+    bag.position.set(-0.095, 0.279, 0.11);
+    const malletShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.009, 0.19, 8), this.mats.wood);
+    malletShaft.rotation.z = -1.22;
+    malletShaft.position.set(-0.02, 0.328, 0.11);
+    const malletHead = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.064, 12), rawhideMat);
+    malletHead.rotation.x = Math.PI * 0.5;
+    malletHead.position.set(0.055, 0.358, 0.11);
+    g.add(bag, malletShaft, malletHead);
+
+    const passGrp = new THREE.Group();
+    passGrp.position.set(0.122, 0.244, 0.112);
+    passGrp.rotation.y = -0.14;
+    const passBack = new THREE.Mesh(new THREE.BoxGeometry(0.176, 0.010, 0.112), this.mats.brass);
+    passGrp.add(passBack);
+
+    const pCanv = document.createElement('canvas');
+    pCanv.width = 320;
+    pCanv.height = 196;
+    const pCtx = pCanv.getContext('2d');
+    if (pCtx) {
+      pCtx.fillStyle = '#f3e7c9';
+      pCtx.fillRect(0, 0, 320, 196);
+      pCtx.strokeStyle = '#5c4326';
+      pCtx.lineWidth = 5;
+      pCtx.strokeRect(8, 8, 304, 180);
+      pCtx.textAlign = 'center';
+      pCtx.fillStyle = '#7c2d12';
+      pCtx.font = 'bold 15px "Courier New", monospace';
+      pCtx.fillText('PASS E-2 -> E-1 -> FOYER 176', 160, 40, 276);
+      pCtx.fillStyle = '#1e293b';
+      pCtx.font = 'bold 14px Georgia, serif';
+      pCtx.fillText('TAG 41208-Q3B · T. SATO', 160, 78, 276);
+      pCtx.fillStyle = '#334155';
+      pCtx.font = '13.5px "Courier New", monospace';
+      pCtx.fillText('03:42: 161D TRANSOM QUIET', 160, 116, 276);
+      pCtx.fillStyle = '#0f766e';
+      pCtx.font = 'bold 13.5px "Courier New", monospace';
+      pCtx.fillText('176 HARBOR BEACON -> AUTO', 160, 152, 276);
+    }
+    const pTex = new THREE.CanvasTexture(pCanv);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const pFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.158, 0.096),
+      new THREE.MeshBasicMaterial({
+        map: pTex,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    pFace.rotation.x = -Math.PI * 0.5;
+    pFace.position.set(0, 0.023, 0);
+    passGrp.add(pFace);
+    g.add(passGrp);
+
+    const satoSlip = {
+      id: 'bh254_sato_east_stair_slip',
+      from: 'Apprentice T. Sato · Acoustic Maintenance Watch (Tag 41208-Q3B)',
+      to: 'K. V. Mestrovic (Level A Trunk Lead) & East Portico Harbor Desk (Room 176)',
+      date: 'Orbit 41,208 · 03:41–03:43 Station Time',
+      subject: 'RELAY D5 (BH 254) UNCLAMPED FREE · EAST FOYER HARBOR BEACON ARMED',
+      salutation: 'Carbon-Copy Apprentice Slip Clipped to East-Stairwell Keytag:',
+      body: [
+        '1. 03:31 STROBOSCOPE CHECK (UPPER ARCHIVE BH 254): Measured Upper Archive D5 at 587.31 Hz on the 12-slot disc (−0.02 Hz winter oxide drift, Q = 45,200—well inside Clarence Zener’s adiabatic bronze spec). Fitted vulcanite Clamp #4 at 03:31 sharp to buff the upper tines with Brashear rouge while Mestrovic buffed A4 down in PH A27B.',
+        '2. 03:41 DIRECTIVE 219-OMEGA (“ABANDON UPPER DECKS”): Unbuckled Clamp #4 immediately so the D5 tines stand mechanically free, but kept my rawhide mallet stowed—striking D5 alone while A4 was still clamped on Level A would have driven an asymmetric beat down the Baker spine.',
+        '3. 03:42 DESCENT VIA EAST STAIR E-2 -> E-1 -> FOYER 176: Cut down the Baker East stairwell toward Tug #3. Paused two seconds outside Suite 161 / BH 161D at 03:42: warm lamp glowing behind the frosted glass, quiet inside, no movement. Before crossing the Grand East Portico (176), I latched the Forecourt Harbor-Lantern Pedestal onto AUTO-CLEAR so the moment all 4/4 forks ring in phase again, the East Collar beacon turns green for the return skiff.',
+      ],
+      signoff: '— T. SATO, APPRENTICE ACOUSTICIAN (BOARDING MIAMI TUG #3 VIA EAST COLLAR) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Clipped to the brass East-Stairwell shortcut pass on the oak library step-stool beside Relay D5 (Floor 2 · Room BH 254).',
+    };
+
+    const stoolItem = {
+      x,
+      y: y + 0.46,
+      z,
+      radius: 2.35,
+      is254SatoStepStool: true,
+      inspectObj: g,
+      label: 'Inspect Apprentice’s Step-Stool & Unbuckled D5 Clamp (BH 254)',
+      customInspect: {
+        kicker: 'UPPER ARCHIVE RELAY MAINTENANCE · ROOM BH 254',
+        title: 'Oak Library Step-Stool, Unbuckled 587.33 Hz Clamp & Stroboscope',
+        fyOffset: 0.42,
+        pitch: -0.44,
+        dist: 0.84,
+        operateLabel: 'Read Apprentice Sato’s 03:41 Slip [Space]',
+      },
+      action: (sound, game) => {
+        const fresh = Boolean(game?.recordDiscovery?.('bh254_sato_clamp_stool'));
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playClockTick?.();
+          return `OBSERVED ON OAK STEP-STOOL BESIDE RELAY D5 (ROOM BH 254)${fresh ? ' [Discovery Logged]' : ''} — On the upper tread lie a wide-open rubber-lined brass tuning-fork clamp (“CLAMP #4 · D5”), a rouge-stained buffing stick, and a 12-slot brass stroboscope card reading “03:31 READ: 587.31 Hz (-0.02 Hz) · 03:41 CLAMP #4: UNBUCKLED FREE”. On the lower tread, a rawhide mallet rests inside an open canvas satchel beside a brass pass stamped “E-2 -> E-1 -> FOYER 176”. Press [Space] to read Apprentice Sato’s carbon slip.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(satoSlip);
+        return `APPRENTICE SATO’S 03:41 EAST-STAIR SLIP (ROOM BH 254)${fresh ? ' [Discovery Logged]' : ''} — Opened Maintenance Tag 41208-Q3B.`;
+      },
+    };
+    interactables.push(stoolItem);
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // NARRATIVE CHAPTER 10 (PART 2 — FLOOR 1 · ROOM BH 176 BAKER EAST PORTICO):
+  // 1914 Hornbostel Caged Fresnel Harbor-Lantern & Dietrich East Forecourt
+  // Skiff Berth Pedestal (strict C09 personal 4/4 relay payoff at East Portal)
+  // -------------------------------------------------------------------------
+  _build176EastPorticoHarborPedestal(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    const countPersonalRelays = (game) => {
+      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      let n = 0;
+      for (const id of RELAY_IDS) {
+        if (set?.has?.(id)) n++;
+      }
+      return n;
+    };
+
+    // Octagonal cast-bronze & turned-brass portico pedestal
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.065, 8), this.mats.brass);
+    plinth.position.y = 0.0325;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.070, 0.90, 12), this.mats.brass);
+    shaft.position.y = 0.515;
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.015, 8, 18), this.mats.copper);
+    collar.rotation.x = Math.PI * 0.5;
+    collar.position.y = 0.94;
+    g.add(plinth, shaft, collar);
+
+    // 1. Sloped Walnut-and-Brass East Forecourt Berth Telegraph Desk (faces West into Grand Foyer 176)
+    const deskGrp = new THREE.Group();
+    deskGrp.position.set(0, 1.02, 0.04);
+    deskGrp.rotation.x = 0.36;
+    const deskBody = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.040, 0.40), this.mats.woodDark);
+    const deskLip = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.026, 0.022), this.mats.brass);
+    deskLip.position.set(0, 0.024, 0.212);
+    deskGrp.add(deskBody, deskLip);
+
+    const bCanv = document.createElement('canvas');
+    bCanv.width = 512;
+    bCanv.height = 352;
+    const bCtx = bCanv.getContext('2d');
+    const bTex = new THREE.CanvasTexture(bCanv);
+    bTex.colorSpace = THREE.SRGBColorSpace;
+
+    let prevRelayCount = -1;
+    const drawBerthSlate = (lockedCount) => {
+      if (!bCtx) return;
+      const allFour = lockedCount === 4;
+      bCtx.fillStyle = '#0d1520';
+      bCtx.fillRect(0, 0, 512, 352);
+      bCtx.strokeStyle = allFour ? '#34d399' : '#d6a84f';
+      bCtx.lineWidth = 5;
+      bCtx.strokeRect(10, 10, 492, 332);
+      bCtx.strokeStyle = 'rgba(214, 168, 79, 0.34)';
+      bCtx.lineWidth = 2;
+      bCtx.strokeRect(18, 18, 476, 316);
+
+      bCtx.textAlign = 'center';
+      bCtx.fillStyle = '#f8dfa4';
+      bCtx.font = 'bold 18px Georgia, serif';
+      bCtx.fillText('DIETRICH EAST FORECOURT · BERTH #1', 256, 46, 444);
+      bCtx.fillStyle = '#7dd3fc';
+      bCtx.font = 'bold 12px "Courier New", monospace';
+      bCtx.fillText('1914 HORNBOSTEL PORTICO HOMING & SKIFF TELEGRAPH', 256, 72, 444);
+
+      // Left telemetry column (x = 30, maxWidth = 286 — clear of right azimuth ring at cx = 408)
+      bCtx.textAlign = 'left';
+      if (!allFour) {
+        bCtx.fillStyle = '#fbbf24';
+        bCtx.font = 'bold 14.5px "Courier New", monospace';
+        bCtx.fillText('STATUS: QUARANTINE HOLD', 30, 114, 286);
+        bCtx.fillStyle = '#fde68a';
+        bCtx.font = 'bold 14px "Courier New", monospace';
+        bCtx.fillText(`FORK INTERLOCK: ${lockedCount}/4 ACTIVE`, 30, 144, 286);
+        bCtx.fillStyle = '#cbd5e1';
+        bCtx.font = '13px "Courier New", monospace';
+        bCtx.fillText('L4 COUNTER-ECHO: AWAITING p6', 30, 174, 286);
+        bCtx.fillStyle = '#fdba74';
+        bCtx.fillText('COLLAR LANTERN: AMBER STBY', 30, 204, 286);
+        bCtx.fillStyle = '#94a3b8';
+        bCtx.font = '12.5px "Courier New", monospace';
+        bCtx.fillText('ARMED 03:43 BY T. SATO (E-1)', 30, 232, 286);
+      } else {
+        bCtx.fillStyle = '#34d399';
+        bCtx.font = 'bold 14.5px "Courier New", monospace';
+        bCtx.fillText('STATUS: GREEN HARBOR LOCK', 30, 114, 286);
+        bCtx.fillStyle = '#a7f3d0';
+        bCtx.font = 'bold 13.5px "Courier New", monospace';
+        bCtx.fillText('INTERLOCK: 4/4 FORKS + p6=13', 30, 144, 286);
+        bCtx.fillStyle = '#67e8f9';
+        bCtx.font = 'bold 14px "Courier New", monospace';
+        bCtx.fillText('VESSEL: PACKET SKIFF #7', 30, 174, 286);
+        bCtx.fillStyle = '#e0f2fe';
+        bCtx.font = '13px "Courier New", monospace';
+        bCtx.fillText('CIRCUIT: ENCELADUS->SANTA FE', 30, 204, 286);
+        bCtx.fillStyle = '#fde047';
+        bCtx.font = 'bold 13px "Courier New", monospace';
+        bCtx.fillText('ETA 06h 15m · 2 BERTHS LOGGED', 30, 232, 286);
+      }
+
+      // Right forecourt range-azimuth dial (cx = 408, cy = 160, r = 50)
+      const cx = 408;
+      const cy = 160;
+      bCtx.strokeStyle = allFour ? '#34d399' : '#d97706';
+      bCtx.lineWidth = 2.5;
+      bCtx.beginPath();
+      bCtx.arc(cx, cy, 48, 0, Math.PI * 2);
+      bCtx.stroke();
+      bCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      bCtx.lineWidth = 1.5;
+      bCtx.beginPath();
+      bCtx.arc(cx, cy, 28, 0, Math.PI * 2);
+      bCtx.stroke();
+      if (allFour) {
+        bCtx.strokeStyle = '#67e8f9';
+        bCtx.lineWidth = 2.5;
+        bCtx.beginPath();
+        bCtx.moveTo(cx + 44, cy - 8);
+        bCtx.quadraticCurveTo(cx + 22, cy - 2, cx, cy);
+        bCtx.stroke();
+      }
+      bCtx.textAlign = 'center';
+      bCtx.fillStyle = allFour ? '#67e8f9' : '#fbbf24';
+      bCtx.font = 'bold 12.5px "Courier New", monospace';
+      bCtx.fillText(allFour ? 'AZ 088° EAST' : 'COLLAR STBY', cx, 232, 118);
+
+      // Bottom full-width manifest box
+      bCtx.strokeStyle = allFour ? 'rgba(52, 211, 153, 0.65)' : 'rgba(217, 119, 6, 0.55)';
+      bCtx.lineWidth = 2;
+      bCtx.strokeRect(28, 256, 456, 62);
+      bCtx.fillStyle = allFour ? '#a7f3d0' : '#fde68a';
+      bCtx.font = 'bold 13px "Courier New", monospace';
+      bCtx.fillText(
+        allFour
+          ? 'MANIFEST CLEARED: SLEEPER (BH 161D) & PROF. MILLER (208D)'
+          : 'FORECOURT BERTH UNLIT — RESTORE ALL 4 HARMONIC RELAYS',
+        256,
+        282,
+        432
+      );
+      bCtx.fillStyle = '#cbd5e1';
+      bCtx.font = '12.5px "Courier New", monospace';
+      bCtx.fillText(
+        allFour
+          ? 'EAST PORTICO BEACON LIT — FREE ROAM UNTIL DOCKING BELL'
+          : 'TO CLEAR QUARANTINE & LIGHT EAST PORTICO HOMING LENS',
+        256,
+        304,
+        432
+      );
+      bTex.needsUpdate = true;
+    };
+    drawBerthSlate(countPersonalRelays(null));
+    prevRelayCount = countPersonalRelays(null);
+
+    const slateMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.50, 0.34),
+      new THREE.MeshStandardMaterial({
+        map: bTex,
+        emissive: '#ffffff',
+        emissiveMap: bTex,
+        emissiveIntensity: 0.38,
+        roughness: 0.44,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    slateMesh.rotation.x = -Math.PI * 0.5;
+    slateMesh.position.set(0, 0.042, 0);
+    deskGrp.add(slateMesh);
+
+    // 3D Raised Brass Azimuth Bezel & Rotating Pointer (+16 mm and +28 mm proud of slate!)
+    const azRing = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.006, 8, 24), this.mats.brass);
+    azRing.rotation.x = Math.PI * 0.5;
+    azRing.position.set(0.148, 0.058, -0.015);
+    const bearingPivot = new THREE.Group();
+    bearingPivot.position.set(0.148, 0.070, -0.015);
+    const needleBar = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.006, 0.092), this.mats.copper);
+    const needleCap = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 10), this.mats.brass);
+    bearingPivot.add(needleBar, needleCap);
+    deskGrp.add(azRing, bearingPivot);
+    g.add(deskGrp);
+
+    // 2. 1914 Hornbostel Caged Dioptric Fresnel Harbor Lantern (shining through East Portico glass!)
+    for (const sx of [-0.115, 0.115]) {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.36, 8), this.mats.brass);
+      strut.position.set(sx, 1.12, -0.18);
+      g.add(strut);
+    }
+    const lanBase = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.128, 0.040, 16), this.mats.brass);
+    lanBase.position.set(0, 1.29, -0.18);
+    const fresnelGlassMat = new THREE.MeshStandardMaterial({
+      color: '#d97706',
+      emissive: '#d97706',
+      emissiveIntensity: 0.42,
+      roughness: 0.22,
+      metalness: 0.10,
+      transparent: true,
+      opacity: 0.82,
+    });
+    const fresnelDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.094, 0.19, 16), fresnelGlassMat);
+    fresnelDrum.position.set(0, 1.405, -0.18);
+    for (const ry of [1.34, 1.405, 1.47]) {
+      const guardRing = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.0055, 6, 20), this.mats.brass);
+      guardRing.rotation.x = Math.PI * 0.5;
+      guardRing.position.set(0, ry, -0.18);
+      g.add(guardRing);
+    }
+    const lanRoof = new THREE.Mesh(new THREE.ConeGeometry(0.136, 0.088, 16), this.mats.copper);
+    lanRoof.position.set(0, 1.544, -0.18);
+    const lanFinial = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), this.mats.brass);
+    lanFinial.position.set(0, 1.60, -0.18);
+
+    const beaconCoreMat = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
+    const beaconCore = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), beaconCoreMat);
+    beaconCore.position.set(0, 1.405, -0.18);
+    const harborLight = new THREE.PointLight('#f59e0b', 0.28, 5.5);
+    harborLight.position.set(0, 1.42, -0.18);
+    g.add(lanBase, fresnelDrum, lanRoof, lanFinial, beaconCore, harborLight);
+
+    animators.push((t) => {
+      const n = countPersonalRelays(null);
+      if (n !== prevRelayCount) {
+        prevRelayCount = n;
+        drawBerthSlate(n);
+      }
+      const allFour = n === 4;
+      const hex = allFour ? '#34d399' : '#d97706';
+      beaconCoreMat.color.set(allFour ? '#6ee7b7' : '#f59e0b');
+      fresnelGlassMat.color.set(hex);
+      fresnelGlassMat.emissive.set(hex);
+      fresnelGlassMat.emissiveIntensity = allFour ? 0.68 + 0.10 * Math.sin(t * 2.2) : 0.34;
+      harborLight.color.set(hex);
+      harborLight.intensity = allFour ? 0.64 + 0.08 * Math.sin(t * 2.2) : 0.24;
+      bearingPivot.rotation.y = allFour ? 0.035 + Math.sin(t * 1.1) * 0.025 : -1.12;
+    });
+
+    const berthCard = {
+      id: 'foyer_176_east_forecourt_berth_card',
+      from: 'Dietrich East Portico Automatic Harbor Desk & Ring-Mail Packet Skiff #7 (Callsign W5SFE/7)',
+      to: 'Baker Hall Grand Entrance Foyer (Room 176 · Collar Berth #1)',
+      date: 'Orbit 41,208 · Automatic Harbor Lock Logged upon 4/4 Harmonic Phase',
+      subject: 'COLLAR BERTH #1 GREEN — Packet Skiff #7 Inbound (New Santa Fe Circuit)',
+      salutation: 'Automatic Harbor-Master Berth Slip Stamped at the East Portico Threshold:',
+      body: [
+        '1. EAST FORECOURT QUARANTINE CLEARED: With Philosophy D4 (BH 145C), Statistics F#4 (PH 132), Engineering A4 (PH A27B), and Upper Archive D5 (BH 254) locked back in D-major phase—and passive Counter-Anchor B out at Saturn L4 returning p6 = 13 with 0.000 mm/s hull drift—Apprentice T. Sato’s 03:43 auto-clear latch has shifted the East Portico Fresnel beacon from Amber Quarantine to Green Harbor Lock.',
+        '2. INBOUND BERTH ASSIGNMENT (AZIMUTH 088° EAST · ETA 06h 15m): Ring-Mail Packet Skiff #7 (Enceladus -> Baker–Porter -> New Santa Fe postal circuit, diverted by Tug #3 at 184,200 km) has locked onto the East Portico Fresnel lens. Two outbound passenger berths are reserved on the manifest: Resident #1 (Dietrich Graduate Lounge BH 161D) and Prof. John H. Miller (Porter Hall Room 208D).',
+        '3. STATION CUSTODY NOTE: Per University Registrar Charter 140F-09, Baker–Porter Station remains in certified self-stabilizing equilibrium at Saturn L5. Until Skiff #7 sounds her docking bell outside these east glass doors, all eight decks, laboratories, chalkboards, and observatories remain open under your watch.',
+      ],
+      signoff: '— DIETRICH EAST PORTICO HARBOR DESK · GREEN FRESNEL BEACON ACTIVE —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Printed at the 1914 Hornbostel East Portico Harbor-Lantern Pedestal inside the Grand East Entrance (Floor 1 · Room 176).',
+    };
+
+    const harborItem = {
+      x,
+      y: y + 1.18,
+      z,
+      radius: 2.55,
+      is176HarborPedestal: true,
+      inspectObj: g,
+      label: 'Inspect East Portico Harbor Lantern & Skiff Berth Telegraph (176)',
+      customInspect: {
+        kicker: 'DIETRICH EAST FORECOURT THRESHOLD · FOYER 176',
+        title: '1914 Hornbostel Fresnel Harbor Lantern & Collar Berth Telegraph',
+        fyOffset: 1.16,
+        pitch: -0.16,
+        dist: 0.96,
+        operateLabel: 'Check Forecourt Berth Status [Space]',
+      },
+      action: (sound, game) => {
+        const n = countPersonalRelays(game);
+        if (n !== prevRelayCount) {
+          prevRelayCount = n;
+          drawBerthSlate(n);
+        }
+        if (n < 4) {
+          harborItem.customInspect.operateLabel = 'Check Forecourt Berth Status [Space]';
+          const freshObs = Boolean(game?.recordDiscovery?.('foyer_176_berth_observed'));
+          sound?.playClockTick?.();
+          return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (AMBER QUARANTINE STANDBY)${freshObs ? ' [Discovery Logged]' : ''} — Standing just inside the East Entrance glass looking out toward Saturn’s rings, the caged dioptric Fresnel lantern glows dim amber while the brass azimuth pointer rests on COLLAR STBY. The telegraph slate reads “FORK INTERLOCK: ${n}/4 ACTIVE — ARMED 03:43 BY T. SATO (E-1) — RESTORE ALL 4 HARMONIC RELAYS TO CLEAR QUARANTINE & LIGHT EAST PORTICO HOMING LENS.”`;
+        }
+
+        harborItem.customInspect.operateLabel = 'Read East Forecourt Berth Card [Space]';
+        game?.recordDiscovery?.('foyer_176_berth_observed');
+        const freshLit = Boolean(game?.recordDiscovery?.('foyer_176_skiff_beacon_lit'));
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
+          return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (GREEN HARBOR LOCK!)${freshLit ? ' [Discovery Logged]' : ''} — The caged Fresnel harbor lantern shines steady cyan-emerald out through the East Portico glass toward Saturn’s rings! On the walnut telegraph desk, the 3D brass pointer locks onto AZ 088° EAST beside “VESSEL: PACKET SKIFF #7 (ENCELADUS->SANTA FE) · ETA 06h 15m · MANIFEST CLEARED: SLEEPER (BH 161D) & PROF. MILLER (208D)”. Press [Space] to read the East Forecourt Berth Card.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(berthCard);
+        return `EAST PORTICO HARBOR TELEGRAPH (COLLAR BERTH #1 GREEN · SKIFF #7 INBOUND)${freshLit ? ' [Discovery Logged]' : ''} — Opened East Forecourt Berth Card 176-10.`;
+      },
+    };
+    interactables.push(harborItem);
     group.add(g);
   }
 
