@@ -2275,6 +2275,93 @@ props.setLiftFloor('porter_west', '1');
       }
     }
 
+    // --- Mode A Narrative Ch. 11 (?v=163): BH 145C Causal-Screening Desk & PH 132 DeGroot–Kadane Bayesian Desk ---
+    {
+      const f1Obj = world.floors.find((f) => f.id === '1');
+      const r145C = f1Obj?.rooms.find((r) => r.id === '145C');
+      const r132 = f1Obj?.rooms.find((r) => r.id === '132');
+      const f1Props = props.builtFloors.get('1');
+      const philDesk = f1Props?.interactables.find((it) => it.is145CCausalDesk);
+      const statDesk = f1Props?.interactables.find((it) => it.is132BayesDesk);
+      const philRelay = f1Props?.interactables.find((it) => String(it.label || '').includes('Philosophy Relay (D4)'));
+      const statRelay = f1Props?.interactables.find((it) => String(it.label || '').includes('Statistics Relay (F#4)'));
+      if (!philDesk || !statDesk || !philRelay || !statRelay || !r145C || !r132) {
+        throw new Error('Missing Narrative Ch. 11 BH 145C Causal Desk or PH 132 Bayesian Desk on Floor 1!');
+      }
+      if (!building.pointInPoly(philDesk.x, philDesk.z, r145C.polygon)) {
+        throw new Error(`BH 145C Causal Desk (${philDesk.x}, ${philDesk.z}) fell outside Room 145C polygon!`);
+      }
+      if (!building.pointInPoly(statDesk.x, statDesk.z, r132.polygon)) {
+        throw new Error(`PH 132 Bayesian Desk (${statDesk.x}, ${statDesk.z}) fell outside Room 132 polygon!`);
+      }
+      const walk145 = checkWalkableSegment('1', philRelay.x, philRelay.z, philDesk.x, philDesk.z + 0.55);
+      if (!walk145.ok) {
+        throw new Error(`Blocked path between Philosophy Relay D4 and BH 145C Causal Desk: ${JSON.stringify(walk145)}`);
+      }
+      const walk132 = checkWalkableSegment('1', statRelay.x, statRelay.z, statDesk.x, statDesk.z - 0.55);
+      if (!walk132.ok) {
+        throw new Error(`Blocked path between Statistics Relay F#4 and PH 132 Bayesian Desk: ${JSON.stringify(walk132)}`);
+      }
+
+      // Test observation-first [E] -> [Space] and strict C09 personal relay gating (unaffected by shared collab effects)
+      const ch11Disc = new Set();
+      const ch11Relays = new Set();
+      let ch11Modal = null;
+      const ch11Game = {
+        collab,
+        activeRelays: ch11Relays,
+        inspectState: { active: false },
+        recordDiscovery: (id) => {
+          const fresh = !ch11Disc.has(id);
+          ch11Disc.add(id);
+          return fresh;
+        },
+        hasDiscovery: (id) => ch11Disc.has(id),
+        openLetterModal: (doc) => { ch11Modal = doc; },
+      };
+
+      collab.triggerWorldEffect('orb_219_resonance', { preset: 'harmonic_gold', durSec: 360 });
+      const obs145Pre = philDesk.action(sound, ch11Game);
+      if (!String(obs145Pre).includes('04:00 SHOCK TRIPPED') || ch11Modal !== null || ch11Disc.has('bh145c_d4_sustain_latched')) {
+        throw new Error(`Expected observation-first un-latched D4 state in BH 145C before personal relay_phil, got: ${obs145Pre}`);
+      }
+      ch11Game.inspectState.active = true;
+      philDesk.action(sound, ch11Game);
+      if (!ch11Modal || ch11Modal.id !== 'bh145c_lindqvist_screening_note') {
+        throw new Error(`Expected bh145c_lindqvist_screening_note on [Space] in BH 145C, got: ${ch11Modal?.id}`);
+      }
+
+      ch11Modal = null;
+      ch11Game.inspectState.active = false;
+      const obs132Pre = statDesk.action(sound, ch11Game);
+      if (!String(obs132Pre).includes('0/4 RELAYS') || !String(obs132Pre).includes('0.059') || ch11Modal !== null || ch11Disc.has('ph132_posterior_converged')) {
+        throw new Error(`Expected observation-first 0/4 Bayesian state in PH 132 despite shared collab effect, got: ${obs132Pre}`);
+      }
+
+      // Activate personal relay_phil & all 4 relays -> verify immediate C09 latch & posterior convergence
+      ch11Relays.add('relay_phil');
+      props.setpieces.activeRelayIds = ch11Relays;
+      for (const fn of f1Props.animators) fn(2.5, 0.016, 1.0);
+      const obs145Post = philDesk.action(sound, ch11Game);
+      if (!String(obs145Post).includes('D4 SUSTAIN LATCHED') || !ch11Disc.has('bh145c_d4_sustain_latched')) {
+        throw new Error(`Expected D4 SUSTAIN LATCHED in BH 145C once personal relay_phil is active, got: ${obs145Post}`);
+      }
+
+      for (const id of ['relay_stat', 'relay_eng', 'relay_hist']) ch11Relays.add(id);
+      collab.effects?.clear?.();
+      for (const fn of f1Props.animators) fn(3.5, 0.016, 1.0);
+      const obs132Post = statDesk.action(sound, ch11Game);
+      if (!String(obs132Post).includes('4/4 RELAYS') || !String(obs132Post).includes('0.99998') || !ch11Disc.has('ph132_fsharp_sustain_latched') || !ch11Disc.has('ph132_posterior_converged')) {
+        throw new Error(`Expected 4/4 Bayesian convergence P=0.99998 in PH 132 even with collab cleared, got: ${obs132Post}`);
+      }
+      ch11Game.inspectState.active = true;
+      statDesk.action(sound, ch11Game);
+      if (!ch11Modal || ch11Modal.id !== 'ph132_degroot_kadane_margin_slip') {
+        throw new Error(`Expected ph132_degroot_kadane_margin_slip on [Space] in PH 132, got: ${ch11Modal?.id}`);
+      }
+      props.setpieces.activeRelayIds = new Set();
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }

@@ -11828,6 +11828,9 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('foyer_176_skiff_beacon_lit')) {
             coopLines.push('“Wait—the Fresnel harbor lantern inside the East Portico glass in Foyer 176 is burning steady green on Azimuth 088° for Packet Skiff #7, with two berths logged for 161D and 208D?! Desert boots vindicated! We still have six hours before she ties up at the Dietrich East Forecourt, so roam the halls—I just need to bundle my legal pads.”');
           }
+          if (game?.hasDiscovery?.('bh145c_causal_cutout_observed') || game?.hasDiscovery?.('ph132_bayes_odds_observed')) {
+            coopLines.push('“And checking the gravity-pendulum sustain cutouts beside D4 in Philosophy 145C and F#4 in Statistics 132 ties off the one loose end! Both Floor 1 forks kept singing right through our 03:49 vote—then the 2.4 g tug-severance jolt at 04:00 tripped their 2.0 g coil breakers so the tines rang down safely in forty seconds instead of slapping their pole-pieces. Glymour’s d-separation graph and DeGroot’s Bayesian log-odds scale on the same floor—that’s peak Baker–Porter!”');
+          }
           const allPool = [...coopLines, ...lines];
           const chosen = allPool[coopTurnIdx % allPool.length];
           coopTurnIdx++;

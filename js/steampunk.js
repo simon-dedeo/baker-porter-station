@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=162';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=163';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -647,11 +647,26 @@ export class SteampunkPropSystem {
       if (relayPhil) {
         const { x: rx, z: rz } = relayPhil.anchor;
         this.setpieces.buildHarmonicTuningForkRig(rx, yAt(rx), rz, 'relay_phil', 293.66, 'Philosophy Relay (D4)', group, animators, interactables, soundBeacons);
+        if (relayPhil.room.id === '145C') {
+          // Narrative Ch. 11 (Part 1): CMU Philosophy Spirtes–Glymour–Scheines Causal-Screening Seminar & 04:00 D4 Seismic Sustain Cutout
+          const sx = 87.05;
+          const sz = -24.45;
+          reservedPts.push([rx, rz], [sx, sz]);
+          this.setpieces.decorateRoomEnsemble(relayPhil.room, 87.05, yAt(87.05), -16.35, Math.PI, group, rand);
+          this._build145CCausalScreeningSeminarDesk(sx, yAt(sx), sz, 0.0, group, animators, interactables);
+        }
       }
       const relayStat = pickLandmarkRoom((r) => (r.dept || '').toLowerCase().includes('statistics'), null, 1.45, 1.55);
       if (relayStat) {
         const { x: rx, z: rz } = relayStat.anchor;
         this.setpieces.buildHarmonicTuningForkRig(rx, yAt(rx), rz, 'relay_stat', 369.99, 'Statistics Relay (F#4)', group, animators, interactables, soundBeacons);
+        if (relayStat.room.id === '132') {
+          // Narrative Ch. 11 (Part 2): CMU Statistics DeGroot & Kadane Sequential Log-Odds Desk & 04:00 F#4 Ring-Down Cutout
+          const bx = 4.18;
+          const bz = 8.42;
+          reservedPts.push([rx, rz], [bx, bz]);
+          this._build132BayesianSequentialOddsDesk(bx, yAt(bx), bz, Math.PI, group, animators, interactables);
+        }
       }
       // Porter 100 Auditorium — Linking Book II (Riemannian Signal) + giant chalkboard facing the doors!
       const aud100 = flObj.rooms.find((r) => r.id === '100' || r.spaceType === 'auditorium');
@@ -21480,6 +21495,659 @@ export class SteampunkPropSystem {
       },
     };
     interactables.push(harborItem);
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // NARRATIVE CHAPTER 11 (PART 1 — FLOOR 1 · ROOM BH 145C PHILOSOPHY RELAY):
+  // 1993 Spirtes, Glymour & Scheines Causal-Screening Seminar Chalkboard,
+  // 04:00 Gravity-Pendulum D4 Sustain Cutout & M. Lindqvist's DAG Scratchpad
+  // -------------------------------------------------------------------------
+  _build145CCausalScreeningSeminarDesk(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'room145CCausalScreeningSeminar';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const isD4Personal = (game) => {
+      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      return Boolean(set?.has?.('relay_phil'));
+    };
+
+    // 1. Walnut Seminar Table (1.52m × 0.74m, y = 0.76m) + two angled seminar chairs
+    const tblTop = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.044, 0.74), this.mats.woodDark);
+    tblTop.position.y = 0.748;
+    const tblApron = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.072, 0.60), this.mats.mahogany);
+    tblApron.position.y = 0.692;
+    g.add(tblTop, tblApron);
+    for (const [lx, lz] of [[-0.66, -0.28], [0.66, -0.28], [-0.66, 0.28], [0.66, 0.28]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.025, 0.68, 10), this.mats.woodDark);
+      leg.position.set(lx, 0.34, lz);
+      const shoe = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.045, 10), this.mats.brass);
+      shoe.position.set(lx, 0.0225, lz);
+      g.add(leg, shoe);
+    }
+
+    // 2. Freestanding Double-Stanchion CMU Philosophy Seminar Chalkboard behind the table (local z = -0.56)
+    for (const sx of [-0.72, 0.72]) {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.44), this.mats.oak);
+      foot.position.set(sx, 0.02, -0.56);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.056, 1.94, 0.056), this.mats.oak);
+      post.position.set(sx, 0.99, -0.56);
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), this.mats.brass);
+      finial.position.set(sx, 1.98, -0.56);
+      g.add(foot, post, finial);
+    }
+    const boardBack = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.84, 0.036), this.mats.oak);
+    boardBack.position.set(0, 1.50, -0.56);
+    const chalkTray = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.024, 0.068), this.mats.brass);
+    chalkTray.position.set(0, 1.068, -0.528);
+    g.add(boardBack, chalkTray);
+
+    const cCanv = document.createElement('canvas');
+    cCanv.width = 768;
+    cCanv.height = 448;
+    const cCtx = cCanv.getContext('2d');
+    if (cCtx) {
+      cCtx.fillStyle = '#192721';
+      cCtx.fillRect(0, 0, 768, 448);
+      cCtx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
+      cCtx.lineWidth = 3;
+      cCtx.strokeRect(14, 14, 740, 420);
+
+      cCtx.textAlign = 'left';
+      cCtx.fillStyle = '#fde68a';
+      cCtx.font = 'bold 15px "Trebuchet MS", sans-serif';
+      cCtx.fillText('BH 145C · CAUSAL DISCOVERY SEMINAR · SPIRTES, GLYMOUR & SCHEINES (1993)', 30, 44, 704);
+
+      cCtx.fillStyle = 'rgba(248, 250, 252, 0.88)';
+      cCtx.font = 'italic 19px Georgia, serif';
+      cCtx.fillText('“In a faithful DAG, intermediate carrier p5 = 11 screens off upstream', 32, 82, 700);
+      cCtx.fillText('tine clamps from the passive L4 transponder p6 = 13.” — CPS, Ch. 3', 32, 110, 700);
+
+      cCtx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+      cCtx.lineWidth = 1.5;
+      cCtx.beginPath();
+      cCtx.moveTo(28, 130);
+      cCtx.lineTo(740, 130);
+      cCtx.stroke();
+
+      cCtx.font = 'bold 16px "Courier New", monospace';
+      cCtx.fillStyle = '#fda4af';
+      cCtx.fillText('G1 (L4 RUPTURE):   [L4 BROKEN] -> [p6 = 13 NIL]   (fails :30/:31 drops)', 32, 168, 700);
+      cCtx.fillStyle = '#67e8f9';
+      cCtx.fillText('G2 (SCREENED DAG): [CLAMPS :30/:31] -> [p5 = 11 NIL] -> [p6 = 13 NIL]', 32, 206, 700);
+      cCtx.fillStyle = '#bbf7d0';
+      cCtx.fillText('INTERVENTION do(2·3·5·7 = ON):  Restores p5 = 11 => tests p6 = 13!', 32, 246, 700);
+
+      cCtx.strokeStyle = 'rgba(251, 191, 36, 0.40)';
+      cCtx.lineWidth = 2;
+      cCtx.strokeRect(28, 276, 712, 134);
+      cCtx.fillStyle = '#fcd34d';
+      cCtx.font = 'bold 15px "Courier New", monospace';
+      cCtx.fillText('WHY RELAY D4 (293.66 Hz) FALLS QUIET AFTER 04:00 TUG SEVERANCE:', 44, 306, 680);
+      cCtx.fillStyle = '#e2e8f0';
+      cCtx.font = '14.5px "Courier New", monospace';
+      cCtx.fillText('• 03:22–03:59: Sustain coil (18.4 mA) holds D4 ringing on 319 chart.', 44, 338, 680);
+      cCtx.fillText('• 04:00:00: 2.4g tug-bolt jolt trips 2.0g gravity cutout -> coil 0 mA.', 44, 366, 680);
+      cCtx.fillStyle = '#a7f3d0';
+      cCtx.fillText('• Free Zener ring-down τ = Q/(π·f) = 45,450/(π·293.66) = 49.3 s.', 44, 394, 680);
+    }
+    const cTex = new THREE.CanvasTexture(cCanv);
+    cTex.colorSpace = THREE.SRGBColorSpace;
+    const slatePlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.30, 0.76),
+      new THREE.MeshStandardMaterial({
+        map: cTex,
+        emissive: '#ffffff',
+        emissiveMap: cTex,
+        emissiveIntensity: 0.16,
+        roughness: 0.84,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    slatePlane.position.set(0, 1.50, -0.518); // +24 mm proud of boardBack front face (-0.542)
+    g.add(slatePlane);
+
+    // 3. Left Desktop: 1914 Gravity-Pendulum Seismic Sustain Cutout & 293.66 Hz Ammeter
+    const boxX = -0.35;
+    const boxY = 0.885;
+    const boxZ = 0.04;
+    const cutCase = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.23, 0.24), this.mats.darkIron);
+    cutCase.position.set(boxX, boxY, boxZ);
+    const cutTrim = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.022, 0.26), this.mats.brass);
+    cutTrim.position.set(boxX, 1.006, boxZ);
+    const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 10), this.mats.copper);
+    conduit.rotation.x = Math.PI * 0.5;
+    conduit.position.set(boxX, 0.785, 0.24);
+    g.add(cutCase, cutTrim, conduit);
+
+    const dCanv = document.createElement('canvas');
+    dCanv.width = 448;
+    dCanv.height = 224;
+    const dCtx = dCanv.getContext('2d');
+    const dTex = new THREE.CanvasTexture(dCanv);
+    dTex.colorSpace = THREE.SRGBColorSpace;
+
+    let prevD4State = null;
+    const drawCutoutDial = (latched) => {
+      if (!dCtx) return;
+      dCtx.fillStyle = '#121822';
+      dCtx.fillRect(0, 0, 448, 224);
+      dCtx.strokeStyle = latched ? '#34d399' : '#d6a84f';
+      dCtx.lineWidth = 5;
+      dCtx.strokeRect(8, 8, 432, 208);
+
+      dCtx.textAlign = 'center';
+      dCtx.fillStyle = '#f8dfa4';
+      dCtx.font = 'bold 15px Georgia, serif';
+      dCtx.fillText('RELAY D4 · 2.0 g SEISMIC SUSTAIN CUTOUT', 224, 34, 404);
+
+      // Left pendulum drop-window frame & Right mA scale arc
+      dCtx.strokeStyle = 'rgba(214, 168, 79, 0.45)';
+      dCtx.lineWidth = 2;
+      dCtx.strokeRect(22, 50, 176, 114);
+      dCtx.strokeRect(214, 50, 212, 114);
+
+      dCtx.fillStyle = latched ? '#34d399' : '#fbbf24';
+      dCtx.font = 'bold 13.5px "Courier New", monospace';
+      dCtx.fillText(latched ? 'PENDULUM: LATCHED' : 'TRIPPED @ 04:00:00', 110, 74, 160);
+      dCtx.fillStyle = '#cbd5e1';
+      dCtx.font = '12.5px "Courier New", monospace';
+      dCtx.fillText(latched ? 'SHOCK LOCK ARMED' : 'PEAK: 2.4 g JOLT', 110, 148, 160);
+
+      dCtx.fillStyle = latched ? '#67e8f9' : '#fda4af';
+      dCtx.font = 'bold 14px "Courier New", monospace';
+      dCtx.fillText(latched ? 'COIL: 18.4 mA ON' : 'COIL: 0.0 mA OFF', 320, 74, 194);
+      dCtx.fillStyle = '#e2e8f0';
+      dCtx.font = '12.5px "Courier New", monospace';
+      dCtx.fillText(latched ? '293.66 Hz LOCKED' : 'τ = 49.3s -> REST', 320, 148, 194);
+
+      dCtx.fillStyle = latched ? '#a7f3d0' : '#fde68a';
+      dCtx.font = 'bold 12.5px "Courier New", monospace';
+      dCtx.fillText(
+        latched
+          ? 'REGENERATIVE SUSTAIN ACTIVE · FORK D4 IN PHASE'
+          : 'STRIKE PHILOSOPHY RELAY D4 TO RE-LATCH SUSTAIN',
+        224,
+        194,
+        408
+      );
+      dTex.needsUpdate = true;
+    };
+    drawCutoutDial(isD4Personal(null));
+    prevD4State = isD4Personal(null);
+
+    const dialMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.38, 0.185),
+      new THREE.MeshStandardMaterial({
+        map: dTex,
+        emissive: '#ffffff',
+        emissiveMap: dTex,
+        emissiveIntensity: 0.34,
+        roughness: 0.42,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    dialMesh.position.set(boxX, boxY, boxZ + 0.142); // +22 mm proud of cutCase front face (boxZ + 0.120)
+    g.add(dialMesh);
+
+    // 3D Pivoting Brass Seismic Drop-Flag & Copper Ammeter Pointer (+20 mm proud of dialMesh!)
+    const dropFlagPivot = new THREE.Group();
+    dropFlagPivot.position.set(boxX - 0.095, boxY + 0.005, boxZ + 0.162);
+    const flagArm = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.056, 0.006), this.mats.brass);
+    flagArm.position.y = -0.024;
+    const flagDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.006, 12), this.mats.copper);
+    flagDisc.rotation.x = Math.PI * 0.5;
+    flagDisc.position.y = -0.048;
+    dropFlagPivot.add(flagArm, flagDisc);
+
+    const ampNeedlePivot = new THREE.Group();
+    ampNeedlePivot.position.set(boxX + 0.095, boxY - 0.024, boxZ + 0.162);
+    const ampNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.054, 0.005), this.mats.copper);
+    ampNeedle.position.y = 0.024;
+    ampNeedlePivot.add(ampNeedle);
+
+    const coilJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+    const coilJewel = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), coilJewelMat);
+    coilJewel.position.set(boxX + 0.18, 1.026, boxZ + 0.08);
+    g.add(dropFlagPivot, ampNeedlePivot, coilJewel);
+
+    // 4. Right Desktop: M. Lindqvist's 03:38 Philosophy Causal-DAG Folio Pad
+    const padBack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.016, 0.34), this.mats.mahogany);
+    padBack.position.set(0.32, 0.778, 0.04);
+    g.add(padBack);
+
+    const pCanv = document.createElement('canvas');
+    pCanv.width = 448;
+    pCanv.height = 320;
+    const pCtx = pCanv.getContext('2d');
+    if (pCtx) {
+      pCtx.fillStyle = '#f6eed8';
+      pCtx.fillRect(0, 0, 448, 320);
+      pCtx.strokeStyle = '#6b4f2c';
+      pCtx.lineWidth = 4;
+      pCtx.strokeRect(10, 10, 428, 300);
+
+      pCtx.textAlign = 'left';
+      pCtx.fillStyle = '#7c2d12';
+      pCtx.font = 'bold 15px Georgia, serif';
+      pCtx.fillText('M. LINDQVIST · PHIL. WATCH (03:38)', 24, 42, 396);
+      pCtx.fillStyle = '#1e293b';
+      pCtx.font = 'bold 13.5px "Courier New", monospace';
+      pCtx.fillText('1. D4 CHECKED 03:22: 293.66 Hz (±0.00)', 24, 78, 396);
+      pCtx.fillText('2. 03:31: PEN 6 WENT NIL RIGHT AFTER', 24, 108, 396);
+      pCtx.fillText('   A27B & BH 254 BUFFING WINDOWS!', 24, 132, 396);
+      pCtx.fillStyle = '#0f766e';
+      pCtx.fillText('3. d-SEP: p5=11 SCREENS OFF L4 FROM', 24, 168, 396);
+      pCtx.fillText('   UPSTREAM TINE CLAMPS (SEE SLATE).', 24, 192, 396);
+      pCtx.fillStyle = '#991b1b';
+      pCtx.fillText('4. IF 04:00 TUG BOLTS FIRE (>2.0 g),', 24, 230, 396);
+      pCtx.fillText('   D4 & F#4 CUTOUTS WILL DROP TOO—', 24, 254, 396);
+      pCtx.fillText('   RE-STRIKE ALL 4 FORKS TO TEST!', 24, 278, 396);
+    }
+    const pTex = new THREE.CanvasTexture(pCanv);
+    pTex.colorSpace = THREE.SRGBColorSpace;
+    const padSheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.44, 0.30),
+      new THREE.MeshBasicMaterial({
+        map: pTex,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    padSheet.rotation.x = -Math.PI * 0.5;
+    padSheet.position.set(0.32, 0.808, 0.04); // +22 mm proud of padBack top (0.786)
+    g.add(padSheet);
+
+    animators.push((t) => {
+      const latched = isD4Personal(null);
+      if (latched !== prevD4State) {
+        prevD4State = latched;
+        drawCutoutDial(latched);
+      }
+      coilJewelMat.color.set(latched ? '#34d399' : '#d97706');
+      dropFlagPivot.rotation.z = latched ? 0.0 : -0.68;
+      ampNeedlePivot.rotation.z = latched ? -0.48 + Math.sin(t * 4.2) * 0.025 : 0.46;
+    });
+
+    const lindqvistNote = {
+      id: 'bh145c_lindqvist_screening_note',
+      from: 'M. Lindqvist · Doctoral Fellow in Logic & Methodology (CMU Philosophy, BH 145C)',
+      to: 'Prof. J. H. Miller (PH 208D) & Suite 161 Philosophy Watch',
+      date: 'Orbit 41,208 · 03:38–03:42 Station Time',
+      subject: 'CAUSAL SCREENING-OFF OF p6 = 13 & THE 04:00 SEISMIC SUSTAIN CUTOUTS',
+      salutation: 'Fountain-Pen Seminar Folio Left Beside Philosophy Relay D4:',
+      body: [
+        '1. COMMON-CAUSE & SCREENING-OFF (SPIRTES, GLYMOUR & SCHEINES 1993): Everyone shouting in the corridor assumes [L4 Anchor Broken] -> [Pen 6 = nil]. Look at the faithful causal chain on our chalkboard instead: [03:30 / 03:31 Maintenance Clamps] -> [Outbound Carrier p5 = 11 nil] -> [Passive L4 Reply p6 = 13 nil]. Conditioning on p5 = 11 d-separates the L4 cupola from the two clamped forks—if p5 = 11 went silent first, Station B cannot possibly echo 13 even when 100% intact!',
+        '2. WHY D4 (BH 145C) & F#4 (PH 132) WILL ALSO DROP AT 04:00: Right now D4 here in 145C (293.66 Hz) and F#4 over in Statistics 132 (369.99 Hz) are still singing on their 18 mA regenerative sustain coils. However, every tuning-fork pedestal carries a 2.0 g gravity-pendulum seismic cutout so an explosive umbilical separation (>2.2 g hull impulse) disconnects the drive coil rather than slamming the bronze tines against their pole-pieces. Once the 04:00 tug bolts fire, D4 and F#4 will ring down cleanly to rest in τ = Q/(π·f) ≈ 40–50 seconds.',
+        '3. DO-CALCULUS INTERVENTION: Warden Hornbostel is herding our seminar group out through Foyer 176 toward Tug #3, so I cannot run down to Level A myself. Whoever remains aboard after 04:01: strike all four unclamped forks (BH 145C, PH 132, PH A27B, BH 254) to re-latch their sustain coils and perform do(p5 = 11 ON). If Crimson Pen 6 springs back to 13, Glymour’s graph wins.',
+      ],
+      signoff: '— M. LINDQVIST (DEPARTING FOR MIAMI TUG #3; SAMOVAR LEFT LOW IN 161D) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Left beside the 2.0 g Gravity-Pendulum Sustain Cutout on the Philosophy Seminar table in Room BH 145C (Floor 1).',
+    };
+
+    const philItem = {
+      x,
+      y: y + 1.02,
+      z,
+      radius: 2.45,
+      is145CCausalDesk: true,
+      inspectObj: g,
+      label: 'Inspect Causal-Screening Slate & D4 Seismic Sustain Cutout (145C)',
+      customInspect: {
+        kicker: 'CMU PHILOSOPHY CAUSAL SEMINAR · ROOM BH 145C',
+        title: 'Spirtes–Glymour–Scheines DAG Slate & 2.0 g D4 Sustain Cutout',
+        fyOffset: 1.08,
+        pitch: -0.14,
+        dist: 1.16,
+        operateLabel: 'Read M. Lindqvist’s 03:38 Seminar Note [Space]',
+      },
+      action: (sound, game) => {
+        const latched = isD4Personal(game);
+        if (latched !== prevD4State) {
+          prevD4State = latched;
+          drawCutoutDial(latched);
+        }
+        const freshObs = Boolean(game?.recordDiscovery?.('bh145c_causal_cutout_observed'));
+        const freshLatch = latched ? Boolean(game?.recordDiscovery?.('bh145c_d4_sustain_latched')) : false;
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          sound?.playClockTick?.();
+          if (latched) {
+            return `OBSERVED ON BH 145C SUSTAIN CUTOUT & CAUSAL SLATE (D4 SUSTAIN LATCHED!)${freshObs || freshLatch ? ' [Discovery Logged]' : ''} — With Philosophy Relay D4 ringing across the room, the 3D brass seismic drop-flag stands upright (“PENDULUM: LATCHED”) and the copper ammeter needle holds 18.4 mA beneath an emerald lamp! Behind the table, a 1993 Spirtes–Glymour–Scheines chalkboard diagrams [CLAMPS :30/:31] -> [p5 = 11 NIL] -> [p6 = 13 NIL]. Press [Space] to read M. Lindqvist’s 03:38 note.`;
+          }
+          return `OBSERVED ON BH 145C SUSTAIN CUTOUT & CAUSAL SLATE (04:00 SHOCK TRIPPED)${freshObs ? ' [Discovery Logged]' : ''} — On the walnut table, a 1914 brass gravity-pendulum cutout sits tilted to TRIPPED @ 04:00:00 (“PEAK: 2.4 g JOLT · COIL: 0.0 mA OFF · τ = 49.3s -> REST”), physically showing why Relay D4 stayed singing through 03:49 yet rang down after the 04:00 tug bolts fired! Behind it stands a 1993 Spirtes–Glymour–Scheines causal-screening chalkboard. Press [Space] to read M. Lindqvist’s folio.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(lindqvistNote);
+        return `PHILOSOPHY CAUSAL SEMINAR FOLIO (ROOM BH 145C)${freshObs || freshLatch ? ' [Discovery Logged]' : ''} — Opened M. Lindqvist’s 03:38 Causal Screening & Sustain Cutout Note.`;
+      },
+    };
+    interactables.push(philItem);
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // NARRATIVE CHAPTER 11 (PART 2 — FLOOR 1 · ROOM PH 132 STATISTICS RELAY):
+  // 1980 DeGroot & Kadane Sequential Bayesian Log-Odds Desk, 04:00 F#4
+  // Seismic Sustain Cutout & 3D Brass Posterior Log-Likelihood Balance Scale
+  // -------------------------------------------------------------------------
+  _build132BayesianSequentialOddsDesk(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'room132BayesianOddsDesk';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    const getRelayState = (game) => {
+      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      let count = 0;
+      for (const id of RELAY_IDS) {
+        if (set?.has?.(id)) count++;
+      }
+      return { fSharpOn: Boolean(set?.has?.('relay_stat')), count };
+    };
+
+    // 1. Mahogany CMU Statistics Seminar Table (1.38m × 0.68m, y = 0.76m)
+    const tblTop = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.044, 0.68), this.mats.mahogany);
+    tblTop.position.y = 0.748;
+    const tblApron = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.072, 0.54), this.mats.woodDark);
+    tblApron.position.y = 0.692;
+    g.add(tblTop, tblApron);
+    for (const [lx, lz] of [[-0.60, -0.25], [0.60, -0.25], [-0.60, 0.25], [0.60, 0.25]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.024, 0.68, 10), this.mats.mahogany);
+      leg.position.set(lx, 0.34, lz);
+      const shoe = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.045, 10), this.mats.brass);
+      shoe.position.set(lx, 0.0225, lz);
+      g.add(leg, shoe);
+    }
+
+    // 2. Back-of-Desk Brass-Stanchion Slate: 1980 DeGroot & Kadane Sequential Log-Odds Ledger
+    for (const sx of [-0.58, 0.58]) {
+      const upright = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.86, 12), this.mats.brass);
+      upright.position.set(sx, 1.18, -0.28);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), this.mats.copper);
+      cap.position.set(sx, 1.62, -0.28);
+      g.add(upright, cap);
+    }
+    const ledgerBack = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.66, 0.032), this.mats.woodDark);
+    ledgerBack.position.set(0, 1.28, -0.28);
+    g.add(ledgerBack);
+
+    const sCanv = document.createElement('canvas');
+    sCanv.width = 704;
+    sCanv.height = 368;
+    const sCtx = sCanv.getContext('2d');
+    const sTex = new THREE.CanvasTexture(sCanv);
+    sTex.colorSpace = THREE.SRGBColorSpace;
+
+    const LOG_ODDS_BY_COUNT = ['-1.20', '+0.28', '+1.75', '+3.22', '+4.70'];
+    const POST_PROB_BY_COUNT = ['0.059', '0.656', '0.983', '0.9994', '0.99998'];
+
+    let prevKey = '';
+    const drawBayesianLedger = (fSharpOn, count) => {
+      if (!sCtx) return;
+      const allFour = count === 4;
+      sCtx.fillStyle = '#151e29';
+      sCtx.fillRect(0, 0, 704, 368);
+      sCtx.strokeStyle = allFour ? '#34d399' : '#d6a84f';
+      sCtx.lineWidth = 4;
+      sCtx.strokeRect(12, 12, 680, 344);
+
+      sCtx.textAlign = 'left';
+      sCtx.fillStyle = '#fde68a';
+      sCtx.font = 'bold 15px Georgia, serif';
+      sCtx.fillText('PH 132 · STATISTICS · M. H. DeGROOT & J. B. KADANE BAYESIAN ODDS', 28, 42, 648);
+
+      sCtx.fillStyle = '#93c5fd';
+      sCtx.font = 'bold 13.5px "Courier New", monospace';
+      sCtx.fillText('H1: L4 RUPTURE (03:49 PANIC PRIOR)   vs   H2: CLAMP + 04:00 CUTOUT', 28, 72, 648);
+
+      const rows = [
+        ['PRIOR (03:39 CORRIDOR ALARM)', 'log10 O0 = -1.20', '#fda4af'],
+        ['+ E1 (:30 & :31 EXACT MINUTE DROPS)', 'Δlog10 Λ1 = +1.48', '#fde68a'],
+        ['+ E2 (ZENER Q=45,450 + 04:00 2.4g CUTOUT)', 'Δlog10 Λ2 = +1.47', '#67e8f9'],
+        ['+ E3 (LIVE 4-FORK PHASE & p6=13 RETURN)', `ACTIVE: ${count}/4 FORKS`, allFour ? '#34d399' : '#fbbf24'],
+      ];
+      rows.forEach(([ev, val, col], idx) => {
+        const ry = 112 + idx * 42;
+        sCtx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+        sCtx.fillRect(26, ry - 22, 652, 32);
+        sCtx.fillStyle = '#e2e8f0';
+        sCtx.font = '13.5px "Courier New", monospace';
+        sCtx.fillText(ev, 36, ry, 424);
+        sCtx.fillStyle = col;
+        sCtx.font = 'bold 13.5px "Courier New", monospace';
+        sCtx.fillText(val, 476, ry, 192);
+      });
+
+      sCtx.strokeStyle = allFour ? 'rgba(52, 211, 153, 0.7)' : 'rgba(214, 168, 79, 0.55)';
+      sCtx.lineWidth = 2;
+      sCtx.strokeRect(26, 268, 652, 72);
+      sCtx.textAlign = 'center';
+      sCtx.fillStyle = allFour ? '#6ee7b7' : '#fde68a';
+      sCtx.font = 'bold 15px "Courier New", monospace';
+      sCtx.fillText(
+        `LIVE POSTERIOR (${count}/4 RELAYS): log10 O = ${LOG_ODDS_BY_COUNT[count]}  ·  P(H2 | E) = ${POST_PROB_BY_COUNT[count]}`,
+        352,
+        298,
+        628
+      );
+      sCtx.fillStyle = '#cbd5e1';
+      sCtx.font = '13px "Courier New", monospace';
+      sCtx.fillText(
+        fSharpOn
+          ? 'F#4 (369.99 Hz) SUSTAIN LATCHED (19.2 mA) — RING-DOWN CUTOUT RESET'
+          : 'F#4 CUTOUT TRIPPED AT 04:00:00 (τ = 39.1 s) — STRIKE F#4 RELAY NEARBY',
+        352,
+        324,
+        628
+      );
+      sTex.needsUpdate = true;
+    };
+
+    // 3. Left Desktop: 369.99 Hz Seismic Sustain Cutout & Ring-Down Chronometer
+    const cutX = -0.34;
+    const cutY = 0.875;
+    const cutZ = 0.04;
+    const cutBox = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.21, 0.22), this.mats.darkIron);
+    cutBox.position.set(cutX, cutY, cutZ);
+    const cutCap = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.020, 0.24), this.mats.brass);
+    cutCap.position.set(cutX, 0.988, cutZ);
+    g.add(cutBox, cutCap);
+
+    const fCanv = document.createElement('canvas');
+    fCanv.width = 416;
+    fCanv.height = 192;
+    const fCtx = fCanv.getContext('2d');
+    const fTex = new THREE.CanvasTexture(fCanv);
+    fTex.colorSpace = THREE.SRGBColorSpace;
+
+    const drawFSharpDial = (fSharpOn) => {
+      if (!fCtx) return;
+      fCtx.fillStyle = '#141923';
+      fCtx.fillRect(0, 0, 416, 192);
+      fCtx.strokeStyle = fSharpOn ? '#34d399' : '#d6a84f';
+      fCtx.lineWidth = 5;
+      fCtx.strokeRect(8, 8, 400, 176);
+
+      fCtx.textAlign = 'center';
+      fCtx.fillStyle = '#f8dfa4';
+      fCtx.font = 'bold 14.5px Georgia, serif';
+      fCtx.fillText('RELAY F#4 · 369.99 Hz SUSTAIN CUTOUT', 208, 34, 376);
+      fCtx.fillStyle = fSharpOn ? '#34d399' : '#fbbf24';
+      fCtx.font = 'bold 14px "Courier New", monospace';
+      fCtx.fillText(
+        fSharpOn ? 'SEMAPHORE: LATCHED · 19.2 mA' : '04:00:00 JOLT (2.4 g): TRIPPED',
+        208,
+        74,
+        376
+      );
+      fCtx.fillStyle = '#e2e8f0';
+      fCtx.font = '13px "Courier New", monospace';
+      fCtx.fillText(
+        fSharpOn ? 'ADIABATIC HOLD Q = 45,450' : 'RING-DOWN τ = 39.1s -> QUIET 04:00:39',
+        208,
+        112,
+        376
+      );
+      fCtx.fillStyle = fSharpOn ? '#a7f3d0' : '#fde68a';
+      fCtx.font = 'bold 12px "Courier New", monospace';
+      fCtx.fillText(
+        fSharpOn ? 'STATISTICS TRUNK p2 = 3 ONLINE' : 'STRIKE STATISTICS F#4 FORK TO RESET',
+        208,
+        156,
+        376
+      );
+      fTex.needsUpdate = true;
+    };
+
+    const initSt = getRelayState(null);
+    drawBayesianLedger(initSt.fSharpOn, initSt.count);
+    drawFSharpDial(initSt.fSharpOn);
+    prevKey = `${initSt.fSharpOn ? 1 : 0}:${initSt.count}`;
+
+    const ledgerMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.18, 0.58),
+      new THREE.MeshStandardMaterial({
+        map: sTex,
+        emissive: '#ffffff',
+        emissiveMap: sTex,
+        emissiveIntensity: 0.24,
+        roughness: 0.56,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    ledgerMesh.position.set(0, 1.28, -0.240); // +24 mm proud of ledgerBack front face (-0.264)
+    g.add(ledgerMesh);
+
+    const fDialMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.35, 0.165),
+      new THREE.MeshStandardMaterial({
+        map: fTex,
+        emissive: '#ffffff',
+        emissiveMap: fTex,
+        emissiveIntensity: 0.34,
+        roughness: 0.42,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    fDialMesh.position.set(cutX, cutY, cutZ + 0.132); // +22 mm proud of cutBox front face (cutZ + 0.110)
+    g.add(fDialMesh);
+
+    const semaPivot = new THREE.Group();
+    semaPivot.position.set(cutX - 0.11, cutY + 0.01, cutZ + 0.152);
+    const semaArm = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.011, 0.006), this.mats.brass);
+    semaArm.position.x = 0.024;
+    semaPivot.add(semaArm);
+    const statJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+    const statJewel = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), statJewelMat);
+    statJewel.position.set(cutX + 0.16, 1.006, cutZ + 0.07);
+    g.add(semaPivot, statJewel);
+
+    // 4. Right Desktop: 3D Brass Bayesian Log-Odds Balance Scale (tips toward H2 as relays lock!)
+    const scaleBase = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.028, 16), this.mats.brass);
+    scaleBase.position.set(0.32, 0.784, 0.05);
+    const scalePillar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.24, 12), this.mats.brass);
+    scalePillar.position.set(0.32, 0.915, 0.05);
+    const beamPivot = new THREE.Group();
+    beamPivot.position.set(0.32, 1.035, 0.05);
+    const beamBar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 0.014), this.mats.brass);
+    const riderWeight = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.022, 0.022), this.mats.copper);
+    riderWeight.position.set(-0.08, 0.012, 0);
+    beamPivot.add(beamBar, riderWeight);
+    for (const sx of [-0.155, 0.155]) {
+      const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.11, 6), this.mats.copper);
+      hanger.position.set(sx, -0.058, 0);
+      const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.036, 0.012, 14), this.mats.brass);
+      pan.position.set(sx, -0.115, 0);
+      beamPivot.add(hanger, pan);
+    }
+    g.add(scaleBase, scalePillar, beamPivot);
+
+    animators.push(() => {
+      const st = getRelayState(null);
+      const key = `${st.fSharpOn ? 1 : 0}:${st.count}`;
+      if (key !== prevKey) {
+        prevKey = key;
+        drawBayesianLedger(st.fSharpOn, st.count);
+        drawFSharpDial(st.fSharpOn);
+      }
+      statJewelMat.color.set(st.fSharpOn ? '#34d399' : '#d97706');
+      semaPivot.rotation.z = st.fSharpOn ? 0.0 : -0.64;
+      // Tilts from +0.20 rad (left H1 panic prior heavy at 0/4) to -0.24 rad (right H2 confirmed heavy at 4/4)
+      beamPivot.rotation.z = 0.20 - (st.count / 4) * 0.44;
+      riderWeight.position.x = -0.10 + (st.count / 4) * 0.22;
+    });
+
+    const chakrabortySlip = {
+      id: 'ph132_degroot_kadane_margin_slip',
+      from: 'Dr. N. Chakraborty · DeGroot–Kadane Bayesian Decision Seminar (CMU Statistics, PH 132)',
+      to: 'Prof. J. H. Miller (PH 208D) & Floor 1 Relay Custodians',
+      date: 'Orbit 41,208 · 03:44 Station Time (T − 16m to Umbilical Severance)',
+      subject: 'SEQUENTIAL BAYESIAN ODDS ON STATION B & 04:00 RING-DOWN OF F#4',
+      salutation: 'Statistical Watch Card Pinned Beneath the Brass Log-Odds Balance:',
+      body: [
+        '1. SEQUENTIAL BAYESIAN UPDATE (DeGROOT 1970 / KADANE 1986): Even granting the Evacuation Watch’s panicked 03:39 prior (log10 O0 = −1.20, ~16:1 in favor of an L4 tether failure), two likelihood ratios already flip the posterior past 98%: (a) Pens 3 and 4 dropped on the exact :30 and :31 quarterly maintenance marks rather than simultaneously, and (b) Clarence Zener’s Q = 45,450 bronze forks in PH 107H cannot step instantaneously to zero without a physical service clamp.',
+        '2. 04:00:00 SEISMIC CUTOUT PREDICTION (τ = 39.1 s): Statistics Relay F#4 (369.99 Hz) is still humming behind me as I pack my DeGroot lecture notes, just as Philosophy D4 is still humming over in BH 145C. When the explosive tug-severance bolts fire at 04:00:00, the 2.4 g hull impulse will trip both 2.0 g sustain-coil breakers; F#4 will decay exponentially to silence by 04:00:39 (τ = Q / πf = 39.1 s). Do not mistake four silent forks after 04:01 for four broken trunks—every one of them simply awaits a mallet stroke!',
+        '3. EMPIRICAL CONVERGENCE: Once all 4/4 forks are re-struck, the posterior odds climb to log10 O = +4.70 (P = 0.99998) as Station B’s passive cupola returns p6 = 13.',
+      ],
+      signoff: '— N. CHAKRABORTY, DEPT. OF STATISTICS & DATA SCIENCE (PORTER 132) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Clipped beneath the 3D brass log-odds balance scale on the DeGroot & Kadane seminar table in Room PH 132 (Floor 1).',
+    };
+
+    const statItem = {
+      x,
+      y: y + 1.02,
+      z,
+      radius: 2.45,
+      is132BayesDesk: true,
+      inspectObj: g,
+      label: 'Inspect DeGroot–Kadane Bayesian Log-Odds Scale & F#4 Cutout (132)',
+      customInspect: {
+        kicker: 'CMU STATISTICS SEQUENTIAL ODDS · ROOM PH 132',
+        title: 'DeGroot & Kadane Bayesian Log-Odds Ledger, Balance & F#4 Cutout',
+        fyOffset: 1.04,
+        pitch: -0.15,
+        dist: 1.12,
+        operateLabel: 'Read Dr. Chakraborty’s 03:44 Bayesian Note [Space]',
+      },
+      action: (sound, game) => {
+        const st = getRelayState(game);
+        const key = `${st.fSharpOn ? 1 : 0}:${st.count}`;
+        if (key !== prevKey) {
+          prevKey = key;
+          drawBayesianLedger(st.fSharpOn, st.count);
+          drawFSharpDial(st.fSharpOn);
+        }
+        const freshObs = Boolean(game?.recordDiscovery?.('ph132_bayes_odds_observed'));
+        const freshF = st.fSharpOn ? Boolean(game?.recordDiscovery?.('ph132_fsharp_sustain_latched')) : false;
+        const freshPost = st.count === 4 ? Boolean(game?.recordDiscovery?.('ph132_posterior_converged')) : false;
+        const anyFresh = freshObs || freshF || freshPost;
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          if (st.count === 4) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
+          else sound?.playClockTick?.();
+          return `OBSERVED ON PH 132 BAYESIAN LOG-ODDS DESK (${st.count}/4 RELAYS · P(H2|E) = ${POST_PROB_BY_COUNT[st.count]})${anyFresh ? ' [Discovery Logged]' : ''} — The DeGroot & Kadane sequential ledger registers log10 O = ${LOG_ODDS_BY_COUNT[st.count]} while the 3D brass balance beam tilts toward ${st.count >= 1 ? 'H2 (CLAMP + 04:00 CUTOUT)' : 'H1 (03:49 PANIC PRIOR)'}. Beside it, the 369.99 Hz sustain cutout reads “${st.fSharpOn ? 'SEMAPHORE: LATCHED · 19.2 mA' : '04:00:00 JOLT (2.4 g): TRIPPED · RING-DOWN τ = 39.1s -> QUIET 04:00:39'}”. Press [Space] to read Dr. Chakraborty’s 03:44 note.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(chakrabortySlip);
+        return `STATISTICS BAYESIAN LOG-ODDS SLIP (ROOM PH 132)${anyFresh ? ' [Discovery Logged]' : ''} — Opened Dr. N. Chakraborty’s 03:44 DeGroot–Kadane Margin Note.`;
+      },
+    };
+    interactables.push(statItem);
     group.add(g);
   }
 
