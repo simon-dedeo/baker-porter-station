@@ -12830,6 +12830,9 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('b50_severance_locker_observed') || game?.hasDiscovery?.('shaft380_pod4_unlatch_observed')) {
             coopLines.push('“Ha! You inspected Scaife’s twin-key firing locker down in B50 right over Tunnel C4 and the pulled crane pins outside Shaft 380? Notice the fourth bus in B50 is solid un-squibbed brass—the 04:00 bolts only ever cut Miami Tugs #1–3 loose for their Hohmann window, leaving Baker–Porter’s L5 orbit and Discovery Pod 4 completely intact!”');
           }
+          if (game?.hasDiscovery?.('b33_subrotunda_riser_observed') || game?.hasDiscovery?.('bh360a_muster_board_observed')) {
+            coopLines.push('“Wait—you found Milnes’s four-trunk coincidence riser down in Basement B33 directly under Suite 219 AND Hornbostel’s 141-of-142 Holtzer-Cabot muster board up in the Dietrich Dean’s Suite 360A?! That explains the red grease-pencil directive beside your mug: Lindqvist’s headcount came up one short on Tug #3, so Hornbostel sprinted back to 161D at 03:46 and left the spare sheet by your steaming cup!”');
+          }
           const allPool = [...coopLines, ...lines];
           const chosen = allPool[coopTurnIdx % allPool.length];
           coopTurnIdx++;

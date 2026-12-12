@@ -2640,6 +2640,94 @@ props.setLiftFloor('porter_west', '1');
       }
     }
 
+    // --- Mode A Narrative Ch. 13 (?v=167): Basement B33 Sub-Rotunda Riser 219-0 & Floor 3 Suite 360A Muster Desk ---
+    {
+      const fbObj = world.floors.find((f) => f.id === 'B');
+      const f3Obj = world.floors.find((f) => f.id === '3');
+      const rB33 = fbObj?.rooms.find((r) => r.id === 'B33');
+      const r360A = f3Obj?.rooms.find((r) => r.id === '360A');
+      const fbProps = props.builtFloors.get('B');
+      const f3Props = props.builtFloors.get('3');
+      const riserItem = fbProps?.interactables.find((it) => it.isB33SubRotundaRiser);
+      const musterItem = f3Props?.interactables.find((it) => it.is360AMusterDesk);
+      if (!rB33 || !r360A || !riserItem || !musterItem) {
+        throw new Error('Missing Narrative Ch. 13 B33 Sub-Rotunda Riser or 360A Muster Desk!');
+      }
+      if (!building.pointInPoly(riserItem.x, riserItem.z, rB33.polygon)) {
+        throw new Error(`B33 Sub-Rotunda Riser (${riserItem.x}, ${riserItem.z}) fell outside Room B33 polygon!`);
+      }
+      if (!building.pointInPoly(musterItem.x, musterItem.z, r360A.polygon)) {
+        throw new Error(`360A Muster Desk (${musterItem.x}, ${musterItem.z}) fell outside Room 360A polygon!`);
+      }
+      const walkB33 = checkWalkableSegment('B', -110.60, -5.80, riserItem.x + 0.65, riserItem.z + 0.65);
+      if (!walkB33.ok) {
+        throw new Error(`Blocked walkable path inside Basement Room B33 to Riser 219-0: ${JSON.stringify(walkB33)}`);
+      }
+      const walk360A = checkWalkableSegment('3', 136.45, -2.66, musterItem.x - 0.65, musterItem.z);
+      if (!walk360A.ok) {
+        throw new Error(`Blocked walkable path from 360A west double doors to Muster Desk: ${JSON.stringify(walk360A)}`);
+      }
+
+      const ch13Disc = new Set();
+      const ch13Relays = new Set(['relay_phil', 'relay_stat', 'relay_eng']); // 3/4 relays -> coincidence gate MUST remain inhibited!
+      let ch13Modal = null;
+      const ch13Game = {
+        collab,
+        activeRelays: ch13Relays,
+        inspectState: { active: false },
+        recordDiscovery: (id) => {
+          const fresh = !ch13Disc.has(id);
+          ch13Disc.add(id);
+          return fresh;
+        },
+        hasDiscovery: (id) => ch13Disc.has(id),
+        openLetterModal: (doc) => { ch13Modal = doc; },
+      };
+
+      collab.triggerWorldEffect('orb_219_resonance', { preset: 'harmonic_gold', durSec: 360 });
+      props.setpieces.activeRelayIds = ch13Relays;
+      for (const fn of fbProps.animators) fn(2.0, 0.016, 1.0);
+      for (const fn of f3Props.animators) fn(2.0, 0.016, 1.0);
+
+      const riserPre = riserItem.action(sound, ch13Game);
+      if (!String(riserPre).includes('3/4 TRUNKS') || !String(riserPre).includes('INHIBITED') || ch13Modal !== null || ch13Disc.has('b33_p11_coincidence_locked')) {
+        throw new Error(`Expected 3/4 inhibited coincidence gate in B33 despite shared collab effect, got: ${riserPre}`);
+      }
+      ch13Game.inspectState.active = true;
+      riserItem.action(sound, ch13Game);
+      if (!ch13Modal || ch13Modal.id !== 'b33_milnes_coincidence_gate_card') {
+        throw new Error(`Expected b33_milnes_coincidence_gate_card on [Space] in B33, got: ${ch13Modal?.id}`);
+      }
+
+      ch13Modal = null;
+      ch13Game.inspectState.active = false;
+      const musterPre = musterItem.action(sound, ch13Game);
+      if (!String(musterPre).includes('141 / 142') || ch13Modal !== null || ch13Disc.has('bh360a_roll_142_reconciled')) {
+        throw new Error(`Expected 141 / 142 discrepancy on 360A Muster Desk at 3/4 personal relays, got: ${musterPre}`);
+      }
+
+      // Restore 4th personal relay with shared collab cleared -> both lock cleanly (C09)!
+      ch13Relays.add('relay_hist');
+      collab.effects?.clear?.();
+      for (const fn of fbProps.animators) fn(3.0, 0.016, 1.0);
+      for (const fn of f3Props.animators) fn(3.0, 0.016, 1.0);
+
+      const riserPost = riserItem.action(sound, ch13Game);
+      if (!String(riserPost).includes('4/4 TRUNKS') || !String(riserPost).includes('p5 = 11 RISER ENERGIZED') || !ch13Disc.has('b33_p11_coincidence_locked')) {
+        throw new Error(`Expected 4/4 p5 = 11 RISER ENERGIZED in B33 even with collab cleared, got: ${riserPost}`);
+      }
+      const musterPost = musterItem.action(sound, ch13Game);
+      if (!String(musterPost).includes('142 / 142 CAMPUS ROLL RECONCILED') || !ch13Disc.has('bh360a_roll_142_reconciled')) {
+        throw new Error(`Expected 142 / 142 CAMPUS ROLL RECONCILED in 360A at 4/4 personal relays, got: ${musterPost}`);
+      }
+      ch13Game.inspectState.active = true;
+      musterItem.action(sound, ch13Game);
+      if (!ch13Modal || ch13Modal.id !== 'bh360a_hornbostel_muster_ledger') {
+        throw new Error(`Expected bh360a_hornbostel_muster_ledger on [Space] in 360A, got: ${ch13Modal?.id}`);
+      }
+      props.setpieces.activeRelayIds = new Set();
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }

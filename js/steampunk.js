@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=166';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=167';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -873,6 +873,15 @@ export class SteampunkPropSystem {
         this._buildThomasHydraulicFlume(fx, yAt(fx), fz, 0.0, group, animators, interactables);
         soundBeacons.push({ x: fx, z: fz, kind: 'hydraulic', radius: 22, active: true });
       }
+      // 3) Narrative Ch. 13 (Part 1): Room B33 (748 sf ECE Sub-Rotunda Hall directly under Suite 219 at (-114.34, -2.61)) —
+      //    1914 Four-Trunk Heterodyne Coincidence Gate & Vertical Optical-Waveguide Riser (RISER 219-0)
+      const roomB33 = flObj.rooms.find((r) => r.id === 'B33');
+      if (roomB33) {
+        const rx = -114.34;
+        const rz = -2.61;
+        reservedPts.push([rx, rz]);
+        this._buildB33SubRotundaSumCombColumn(rx, yAt(rx), rz, 0.0, group, animators, interactables);
+      }
     } else if (floorId === 'B.5') {
       // Mezzanine Level B.5 (y = -13.2m) Hull-Trim & Attitude Control Landmarks:
       // 1) Room B50 (963 sf Mezzanine Gallery) — 3-Axis Cardan-Gimballed Station Attitude Gyrostat
@@ -947,6 +956,15 @@ export class SteampunkPropSystem {
         this.setpieces.decorateRoomEnsemble(room332P, 1.40, yAt(1.40), 34.00, Math.PI, group, rand);
         this.setpieces.decorateRoomEnsemble(room332P, 9.40, yAt(9.40), 34.00, Math.PI, group, rand);
         this._buildPsychologyTachistoscopeRig(px, yAt(px), pz, Math.PI, group, animators, interactables);
+      }
+      // 3) Narrative Ch. 13 (Part 2): Room BH 360A (577 sf Dietrich College Dean's Reception Salon) —
+      //    1914 Holtzer-Cabot Wing-Warden Muster Annunciator & Directive 219-Omega Stamping Desk
+      const room360A = flObj.rooms.find((r) => r.id === '360A');
+      if (room360A) {
+        const mx = 139.35;
+        const mz = -2.66;
+        reservedPts.push([mx, mz]);
+        this._build360ADeansWatchMusterDesk(mx, yAt(mx), mz, -Math.PI * 0.5, group, animators, interactables);
       }
     } else if (floorId === '4') {
       // Floor 4 Observatory Attic (y = +13.2m) Landmarks:
@@ -22663,6 +22681,599 @@ export class SteampunkPropSystem {
       },
     };
     interactables.push(podItem);
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // NARRATIVE CHAPTER 13 (PART 1 — BASEMENT LEVEL B · ROOM B33 ECE SUB-ROTUNDA):
+  // 1914 Four-Trunk Heterodyne Coincidence Gate & Vertical Optical-Waveguide
+  // Riser (RISER 219-0) Plunging Up Directly Under Suite 219 (-114.34, -2.61)
+  // -------------------------------------------------------------------------
+  _buildB33SubRotundaSumCombColumn(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'roomB33SubRotundaSumComb';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const TRUNK_DEFS = [
+      { id: 'relay_phil', code: '2:D4',  room: 'BH 145C', ang: -Math.PI * 0.75, freq: 3.1 },
+      { id: 'relay_stat', code: '3:F#4', room: 'PH 132',  ang:  Math.PI * 0.75, freq: 3.9 },
+      { id: 'relay_eng',  code: '5:A4',  room: 'PH A27B', ang: -Math.PI * 0.25, freq: 4.7 },
+      { id: 'relay_hist', code: '7:D5',  room: 'BH 254',  ang:  Math.PI * 0.25, freq: 6.1 },
+    ];
+    const getRelayMask = (game) => {
+      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      let mask = 0;
+      for (let i = 0; i < 4; i++) {
+        if (set?.has?.(TRUNK_DEFS[i].id)) mask |= (1 << i);
+      }
+      return mask;
+    };
+
+    const ceilH = Math.max(3.4, (this.world?.bounds?.ceilingHeight || 3.85));
+
+    // 1. Octagonal Cast-Bronze Sub-Rotunda Plinth & Four-Quadrant Mixing Drum
+    const floorPlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.08, 8), this.mats.darkIron);
+    floorPlinth.position.y = 0.04;
+    const drumLower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.82, 8), this.mats.mahogany);
+    drumLower.position.y = 0.49;
+    const drumCap = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 8), this.mats.brass);
+    drumCap.position.y = 0.93;
+    g.add(floorPlinth, drumLower, drumCap);
+
+    // Four radial copper tuning-fork trunk conduits, 3D vibrating reed arms & individual trunk jewels
+    const trunkJewelMats = [];
+    const trunkReedPivots = [];
+    for (let i = 0; i < 4; i++) {
+      const ang = TRUNK_DEFS[i].ang;
+      const qGrp = new THREE.Group();
+      qGrp.rotation.y = ang;
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 10), this.mats.copper);
+      pipe.rotation.z = Math.PI * 0.5;
+      pipe.position.set(0.44, 0.14, 0);
+      const elbow = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.64, 10), this.mats.copper);
+      elbow.position.set(0.35, 0.46, 0);
+      const jMat = new THREE.MeshBasicMaterial({ color: '#64748b' });
+      const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), jMat);
+      jewel.position.set(0.35, 0.985, 0);
+
+      const reedPiv = new THREE.Group();
+      reedPiv.position.set(0.28, 0.96, 0);
+      const reedBar = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.006, 0.010), this.mats.brass);
+      reedBar.position.x = -0.024;
+      reedPiv.add(reedBar);
+
+      qGrp.add(pipe, elbow, jewel, reedPiv);
+      g.add(qGrp);
+      trunkJewelMats.push(jMat);
+      trunkReedPivots.push(reedPiv);
+    }
+
+    // 2. Vertical Borosilicate & Brass Optical-Waveguide Riser (RISER 219-0) up to ceiling soffit (-30 mm clear of slab!)
+    const riserBot = 0.96;
+    const riserTop = ceilH - 0.065;
+    const riserLen = Math.max(1.8, riserTop - riserBot);
+    const riserMidY = riserBot + riserLen * 0.5;
+
+    const glassTube = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.105, 0.105, riserLen, 20, 1, true),
+      this.mats.glassTube
+    );
+    glassTube.position.y = riserMidY;
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: '#d97706',
+      emissive: '#b45309',
+      emissiveIntensity: 0.36,
+      roughness: 0.25,
+      transparent: true,
+      opacity: 0.82,
+    });
+    const riserCore = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, riserLen - 0.04, 14), coreMat);
+    riserCore.position.y = riserMidY;
+
+    const ceilCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.040, 12), this.mats.brass);
+    ceilCollar.position.y = ceilH - 0.048; // top at ceilH - 0.028 (28 mm clear below ceiling slab!)
+    g.add(glassTube, riserCore, ceilCollar);
+
+    for (const frac of [0.22, 0.50, 0.78]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.116, 0.010, 8, 20), this.mats.brass);
+      ring.rotation.x = Math.PI * 0.5;
+      ring.position.y = riserBot + riserLen * frac;
+      g.add(ring);
+    }
+
+    // 3. Front Sloped Four-Quadrant Lissajous & Coincidence-Gate Slate (+22 mm proud, polygonOffset -2)
+    const deskGrp = new THREE.Group();
+    deskGrp.position.set(0, 1.00, 0.34);
+    deskGrp.rotation.x = 0.40;
+    const deskBack = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.034, 0.38), this.mats.woodDark);
+    const deskRim = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.024, 0.020), this.mats.brass);
+    deskRim.position.set(0, 0.022, 0.198);
+    deskGrp.add(deskBack, deskRim);
+
+    const lCanv = document.createElement('canvas');
+    lCanv.width = 544;
+    lCanv.height = 384;
+    const lCtx = lCanv.getContext('2d');
+    const lTex = new THREE.CanvasTexture(lCanv);
+    lTex.colorSpace = THREE.SRGBColorSpace;
+
+    let drawnMask = -1;
+    const drawLissajousSlate = (mask) => {
+      if (!lCtx) return;
+      const allFour = mask === 15;
+      const cnt = ((mask & 1) ? 1 : 0) + ((mask & 2) ? 1 : 0) + ((mask & 4) ? 1 : 0) + ((mask & 8) ? 1 : 0);
+
+      lCtx.fillStyle = '#0c1521';
+      lCtx.fillRect(0, 0, 544, 384);
+      lCtx.strokeStyle = allFour ? '#34d399' : '#d6a84f';
+      lCtx.lineWidth = 5;
+      lCtx.strokeRect(10, 10, 524, 364);
+
+      lCtx.textAlign = 'center';
+      lCtx.fillStyle = '#f8dfa4';
+      lCtx.font = 'bold 17px Georgia, serif';
+      lCtx.fillText('SUB-ROTUNDA RISER 219-0 · p5 = 11 MIXER', 272, 40, 496);
+      lCtx.fillStyle = '#7dd3fc';
+      lCtx.font = 'bold 12px "Courier New", monospace';
+      lCtx.fillText('PLUMB AXIS (-114.34, -2.61) DIRECTLY UNDER SUITE 219 ORB', 272, 64, 496);
+
+      // Left column: 4 departmental trunk coincidence inputs
+      lCtx.textAlign = 'left';
+      TRUNK_DEFS.forEach((td, idx) => {
+        const on = Boolean(mask & (1 << idx));
+        const ry = 104 + idx * 42;
+        lCtx.fillStyle = on ? 'rgba(52, 211, 153, 0.14)' : 'rgba(255, 255, 255, 0.04)';
+        lCtx.fillRect(24, ry - 20, 272, 32);
+        lCtx.fillStyle = on ? '#6ee7b7' : '#94a3b8';
+        lCtx.font = 'bold 13px "Courier New", monospace';
+        lCtx.fillText(`${td.code} (${td.room}): ${on ? 'LOCKED' : 'SILENT'}`, 34, ry + 1, 252);
+      });
+
+      // Right circular Lissajous scope (cx = 412, cy = 166, r = 74)
+      const cx = 412;
+      const cy = 166;
+      lCtx.strokeStyle = allFour ? '#34d399' : 'rgba(214, 168, 79, 0.55)';
+      lCtx.lineWidth = 2.5;
+      lCtx.beginPath();
+      lCtx.arc(cx, cy, 72, 0, Math.PI * 2);
+      lCtx.stroke();
+
+      lCtx.strokeStyle = allFour ? '#67e8f9' : '#fbbf24';
+      lCtx.lineWidth = allFour ? 2.4 : 1.8;
+      lCtx.beginPath();
+      for (let s = 0; s <= 180; s++) {
+        const u = (s / 180) * Math.PI * 2;
+        const ax = ((mask & 1) ? Math.sin(4 * u) * 0.5 : 0) + ((mask & 4) ? Math.sin(6 * u) * 0.5 : 0);
+        const ay = ((mask & 2) ? Math.cos(5 * u) * 0.5 : 0) + ((mask & 8) ? Math.cos(8 * u) * 0.5 : 0);
+        const px = cx + (cnt === 0 ? Math.cos(u) * 8 : ax * 58);
+        const py = cy + (cnt === 0 ? 0 : ay * 58);
+        if (s === 0) lCtx.moveTo(px, py);
+        else lCtx.lineTo(px, py);
+      }
+      lCtx.stroke();
+
+      // Bottom 4-of-4 Coincidence Gate Status Box
+      lCtx.strokeStyle = allFour ? 'rgba(52, 211, 153, 0.72)' : 'rgba(217, 119, 6, 0.58)';
+      lCtx.lineWidth = 2;
+      lCtx.strokeRect(24, 272, 496, 84);
+      lCtx.textAlign = 'center';
+      lCtx.fillStyle = allFour ? '#6ee7b7' : '#fbbf24';
+      lCtx.font = 'bold 14px "Courier New", monospace';
+      lCtx.fillText(
+        allFour
+          ? '★ 4-OF-4 COINCIDENCE CLOSED: p5 = 11 RISER LIVE ★'
+          : `COINCIDENCE GATE INHIBITED (${cnt}/4 TRUNKS ACTIVE)`,
+        272,
+        302,
+        472
+      );
+      lCtx.fillStyle = '#cbd5e1';
+      lCtx.font = '12.5px "Courier New", monospace';
+      lCtx.fillText(
+        allFour
+          ? 'SYMMETRIC D-MAJOR CHORD FEEDING SUITE 219 & 2.65° SPINE'
+          : 'p5 = 11 BLANKED WHEN <4 FORKS RING (PREVENTS SPINE TORQUE)',
+        272,
+        332,
+        472
+      );
+      lTex.needsUpdate = true;
+    };
+    drawLissajousSlate(0);
+    drawnMask = 0;
+
+    const slateMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.49, 0.34),
+      new THREE.MeshStandardMaterial({
+        map: lTex,
+        emissive: '#ffffff',
+        emissiveMap: lTex,
+        emissiveIntensity: 0.34,
+        roughness: 0.44,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    slateMesh.rotation.x = -Math.PI * 0.5;
+    slateMesh.position.set(0, 0.039, 0); // +22 mm proud of deskBack top (0.017)
+    deskGrp.add(slateMesh);
+    g.add(deskGrp);
+
+    animators.push((t) => {
+      const mask = getRelayMask(null);
+      if (mask !== drawnMask) {
+        drawnMask = mask;
+        drawLissajousSlate(mask);
+      }
+      const allFour = mask === 15;
+      for (let i = 0; i < 4; i++) {
+        const on = Boolean(mask & (1 << i));
+        trunkJewelMats[i].color.set(on ? '#34d399' : '#64748b');
+        trunkReedPivots[i].rotation.z = on ? Math.sin(t * TRUNK_DEFS[i].freq + i) * 0.14 : 0;
+      }
+      coreMat.color.set(allFour ? '#38bdf8' : '#d97706');
+      coreMat.emissive.set(allFour ? '#0284c7' : '#92400e');
+      coreMat.emissiveIntensity = allFour ? 0.72 + 0.14 * Math.sin(t * 4.0) : 0.28;
+    });
+
+    const milnesCard = {
+      id: 'b33_milnes_coincidence_gate_card',
+      from: 'Prof. A. G. Milnes · Sub-Rotunda Heterodyne & Waveguide Lab (CMU ECE, Room B33)',
+      to: 'Suite 219 Containment Custody & Level A Trunk Maintenance Watch',
+      date: '1968 Solid-State Coincidence Retrofit / Orbit 41,208 Standing Spec',
+      subject: 'WHY RISER 219-0 BLANKS p5 = 11 WHENEVER EVEN ONE FORK IS CLAMPED',
+      salutation: 'Engraved Brass Interlock Specification Bolted to Riser Plinth 219-0:',
+      body: [
+        '1. VERTICAL PLUMB AXIS (-114.34, -2.61): You are standing directly two decks beneath the Suite 219 Containment Orb and three decks beneath the Suite 319 six-pen harmonic chronograph. All four departmental bronze tuning-fork trunks—Philosophy D4 (BH 145C), Statistics F#4 (PH 132), Engineering A4 (PH A27B), and Upper Archive D5 (BH 254)—converge into this four-quadrant heterodyne drum before ascending Riser 219-0.',
+        '2. THE 4-OF-4 COINCIDENCE GATE: Driving Hornbostel’s 2.65° inclined Baker optical spine on an incomplete 2- or 3-fork triad injects an uncompensated torsional beat across the corridor waveguides. Therefore, Riser 219-0 contains a strict 4-of-4 coincidence gate: the instant Junior Tech Mestrovic fitted his rubber buffing clamp onto Relay A4 at 03:30:00, Riser 219-0 cleanly blanked the outbound p5 = 11 sum carrier to zero—which in turn silenced Station B’s passive p6 = 13 echo out at L4.',
+        '3. FULL RECOVERY: No circuit inside Riser 219-0 tripped or burned out. The moment all four trunks oscillate simultaneously again, the coincidence gate closes automatically and re-illuminates the Suite 219 riser.',
+      ],
+      signoff: '— A. G. MILNES, ELECTRICAL & COMPUTER ENGINEERING (PORTER BASEMENT B33) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Bolted to the four-trunk heterodyne plinth of Riser 219-0 in Porter Sub-Rotunda Lab B33 (Basement Level B).',
+    };
+
+    const riserItem = {
+      x,
+      y: y + 1.12,
+      z,
+      radius: 2.55,
+      isB33SubRotundaRiser: true,
+      inspectObj: g,
+      label: 'Inspect Sub-Rotunda p5 = 11 Coincidence Gate & Riser 219-0 (B33)',
+      customInspect: {
+        kicker: 'SUB-ROTUNDA HETERODYNE COMBINER · BASEMENT B33',
+        title: 'Four-Trunk Coincidence Gate & Vertical Optical Riser 219-0',
+        fyOffset: 1.08,
+        pitch: -0.18,
+        dist: 1.18,
+        operateLabel: 'Read Riser 219-0 Coincidence Spec [Space]',
+      },
+      action: (sound, game) => {
+        const mask = getRelayMask(game);
+        if (mask !== drawnMask) {
+          drawnMask = mask;
+          drawLissajousSlate(mask);
+        }
+        const allFour = mask === 15;
+        const cnt = ((mask & 1) ? 1 : 0) + ((mask & 2) ? 1 : 0) + ((mask & 4) ? 1 : 0) + ((mask & 8) ? 1 : 0);
+        const freshObs = Boolean(game?.recordDiscovery?.('b33_subrotunda_riser_observed'));
+        const freshLock = allFour ? Boolean(game?.recordDiscovery?.('b33_p11_coincidence_locked')) : false;
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          if (allFour) sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
+          else sound?.playClockTick?.();
+          return `OBSERVED AT SUB-ROTUNDA RISER 219-0 (${cnt}/4 TRUNKS · ${allFour ? 'p5 = 11 RISER ENERGIZED!' : 'COINCIDENCE GATE INHIBITED'})${freshObs || freshLock ? ' [Discovery Logged]' : ''} — Rising straight through the ceiling slab at (-114.34, -2.61) directly beneath Suite 219, four copper tuning-fork conduits feed a borosilicate optical column. ${allFour ? 'All four inlet lamps glow emerald, the Lissajous scope locks a closed D-major rose knot, and Riser 219-0 shimmers cyan-gold up into Suite 219!' : `Only ${cnt}/4 trunk inlets oscillate; the 4-of-4 coincidence gate holds p5 = 11 blanked to prevent asymmetric spine torque.`} Press [Space] to read Prof. Milnes’s interlock plate.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(milnesCard);
+        return `SUB-ROTUNDA RISER 219-0 INTERLOCK SPEC (ROOM B33)${freshObs || freshLock ? ' [Discovery Logged]' : ''} — Opened 4-of-4 Coincidence-Gate Plate.`;
+      },
+    };
+    interactables.push(riserItem);
+    group.add(g);
+  }
+
+  // -------------------------------------------------------------------------
+  // NARRATIVE CHAPTER 13 (PART 2 — FLOOR 3 · ROOM BH 360A DIETRICH DEAN'S SUITE):
+  // 1914 Holtzer-Cabot Eight-Window Wing Muster Annunciator, Directive 219-Omega
+  // Rubber-Stamp Carousel, Red Grease-Pencil & 141 -> 142 Campus Roll Ledger
+  // -------------------------------------------------------------------------
+  _build360ADeansWatchMusterDesk(x, y, z, yaw, group, animators, interactables) {
+    const g = new THREE.Group();
+    g.name = 'room360ADeansWatchMusterDesk';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+
+    const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    const countPersonalRelays = (game) => {
+      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      let n = 0;
+      for (const id of RELAY_IDS) {
+        if (set?.has?.(id)) n++;
+      }
+      return n;
+    };
+
+    // 1. Carved Mahogany Dietrich Dean's Watch Desk (1.44m × 0.74m, y = 0.76m)
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.046, 0.74), this.mats.mahogany);
+    deskTop.position.y = 0.748;
+    const deskPedL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.70, 0.64), this.mats.woodDark);
+    deskPedL.position.set(-0.48, 0.36, 0);
+    const deskPedR = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.70, 0.64), this.mats.woodDark);
+    deskPedR.position.set(0.48, 0.36, 0);
+    g.add(deskTop, deskPedL, deskPedR);
+
+    // 2. Back-of-Desk 1914 Holtzer-Cabot Brass Drop-Shutter Wing Muster Annunciator
+    for (const sx of [-0.48, 0.48]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.42, 12), this.mats.brass);
+      post.position.set(sx, 0.96, -0.22);
+      g.add(post);
+    }
+    const cabBody = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.58, 0.12), this.mats.mahogany);
+    cabBody.position.set(0, 1.24, -0.22);
+    const cabCrest = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.036, 0.14), this.mats.brass);
+    cabCrest.position.set(0, 1.545, -0.22);
+    const bellDome = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), this.mats.brass);
+    bellDome.position.set(0, 1.575, -0.22);
+    g.add(cabBody, cabCrest, bellDome);
+
+    const mCanv = document.createElement('canvas');
+    mCanv.width = 704;
+    mCanv.height = 352;
+    const mCtx = mCanv.getContext('2d');
+    const mTex = new THREE.CanvasTexture(mCanv);
+    mTex.colorSpace = THREE.SRGBColorSpace;
+
+    let prevCnt = -1;
+    const drawMusterBoard = (cnt) => {
+      if (!mCtx) return;
+      const allFour = cnt === 4;
+      mCtx.fillStyle = '#141a24';
+      mCtx.fillRect(0, 0, 704, 352);
+      mCtx.strokeStyle = allFour ? '#34d399' : '#d6a84f';
+      mCtx.lineWidth = 5;
+      mCtx.strokeRect(10, 10, 684, 332);
+
+      mCtx.textAlign = 'center';
+      mCtx.fillStyle = '#f8dfa4';
+      mCtx.font = 'bold 17px Georgia, serif';
+      mCtx.fillText('HOLTZER-CABOT WING MUSTER ANNUNCIATOR · DEAN’S WATCH 360A', 352, 40, 652);
+      mCtx.fillStyle = '#7dd3fc';
+      mCtx.font = 'bold 12px "Courier New", monospace';
+      mCtx.fillText('DIRECTIVE 219-OMEGA EVACUATION HEADCOUNT · ORBIT 41,208 (03:41–04:00)', 352, 62, 652);
+
+      const leftZones = [
+        ['1. TUG #1 (PORTER WEST)', '52 / 52 BOARDED (04:00)', '#cbd5e1'],
+        ['2. TUG #2 (CENTRAL SPINE)', '47 / 47 BOARDED (04:00)', '#cbd5e1'],
+        ['3. TUG #3 (DIETRICH EAST)', '41 / 42 BOARDED (-1 PHIL.)', '#fde68a'],
+        ['4. PORTER 208D (SDS)', '1 CUSTODIAN (CHARTER 140F)', '#93c5fd'],
+      ];
+      const rightZones = [
+        [
+          '5. LOUNGE BH 161D',
+          allFour ? '1 RESIDENT (B6-E RECONCILED)' : '03:46 SIGHT EMPTY? [1 UNACC.]',
+          allFour ? '#6ee7b7' : '#fda4af',
+        ],
+        ['6. SHAFT 380 (POD BAY 4)', 'UNLATCHED (5–0 QUORUM RIDER)', '#67e8f9'],
+        [
+          '7. L4 TETHER (STATION B)',
+          allFour ? 'p6 = 13 COUNTER-PHASE LOCK' : `p6 = 13 SILENT (${cnt}/4 FORKS)`,
+          allFour ? '#34d399' : '#fbbf24',
+        ],
+        [
+          '8. EAST PORTICO BERTH #1',
+          allFour ? 'SKIFF #7 GREEN (2 BERTHS)' : 'AMBER QUARANTINE STANDBY',
+          allFour ? '#34d399' : '#fbbf24',
+        ],
+      ];
+
+      mCtx.textAlign = 'left';
+      for (let r = 0; r < 4; r++) {
+        const ry = 98 + r * 44;
+        for (const [colX, arr] of [[24, leftZones[r]], [358, rightZones[r]]]) {
+          mCtx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+          mCtx.fillRect(colX, ry - 18, 322, 36);
+          mCtx.strokeStyle = 'rgba(214, 168, 79, 0.35)';
+          mCtx.lineWidth = 1.2;
+          mCtx.strokeRect(colX, ry - 18, 322, 36);
+          mCtx.fillStyle = '#f8dfa4';
+          mCtx.font = 'bold 11.5px "Courier New", monospace';
+          mCtx.fillText(arr[0], colX + 10, ry - 3, 302);
+          mCtx.fillStyle = arr[2];
+          mCtx.font = 'bold 12px "Courier New", monospace';
+          mCtx.fillText(arr[1], colX + 10, ry + 13, 302);
+        }
+      }
+
+      mCtx.strokeStyle = allFour ? 'rgba(52, 211, 153, 0.72)' : 'rgba(248, 113, 113, 0.60)';
+      mCtx.lineWidth = 2;
+      mCtx.strokeRect(24, 266, 656, 60);
+      mCtx.textAlign = 'center';
+      mCtx.fillStyle = allFour ? '#6ee7b7' : '#fca5a5';
+      mCtx.font = 'bold 14.5px "Courier New", monospace';
+      mCtx.fillText(
+        allFour
+          ? '★ CAMPUS ROLL RECONCILED: 142 / 142 SOULS ACCOUNTED ★'
+          : 'ROLL DISCREPANCY: 141 / 142 ACCOUNTED (1 MISSING IN SUITE 161)',
+        352,
+        292,
+        632
+      );
+      mCtx.fillStyle = '#e2e8f0';
+      mCtx.font = '12.5px "Courier New", monospace';
+      mCtx.fillText(
+        allFour
+          ? '140 ABOARD MIAMI TUGS #1–3  +  2 REGISTERED CUSTODIANS (BH 161D & PH 208D)'
+          : '03:46 STAMPED COPY LEFT BESIDE STEAMING MUG IN BH 161D BY WARDEN H.V.H.',
+        352,
+        314,
+        632
+      );
+      mTex.needsUpdate = true;
+    };
+    drawMusterBoard(countPersonalRelays(null));
+    prevCnt = countPersonalRelays(null);
+
+    const boardFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.08, 0.52),
+      new THREE.MeshStandardMaterial({
+        map: mTex,
+        emissive: '#ffffff',
+        emissiveMap: mTex,
+        emissiveIntensity: 0.32,
+        roughness: 0.44,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    boardFace.position.set(0, 1.24, -0.138); // +22 mm proud of cabBody front face (-0.160)
+    g.add(boardFace);
+
+    // Two live 3D pivoting brass mechanical drop-shutter flags beside Windows 7 & 8 (+20 mm proud of boardFace!)
+    const shutterPivots = [];
+    for (const sy of [1.15, 1.07]) {
+      const piv = new THREE.Group();
+      piv.position.set(0.51, sy, -0.118);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.014, 0.006), this.mats.brass);
+      flag.position.x = -0.014;
+      piv.add(flag);
+      g.add(piv);
+      shutterPivots.push(piv);
+    }
+
+    // 3. Right Desktop: DIRECTIVE 219-OMEGA Rubber-Stamp Carousel, Crimson Ink Pad & Red Grease-Pencil!
+    const carouselStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.055, 0.16, 12), this.mats.darkIron);
+    carouselStem.position.set(0.42, 0.85, 0.10);
+    const carouselWheel = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.008, 8, 16), this.mats.brass);
+    carouselWheel.rotation.x = Math.PI * 0.5;
+    carouselWheel.position.set(0.42, 0.91, 0.10);
+    const crimsonPadMat = new THREE.MeshStandardMaterial({ color: '#7f1d1d', roughness: 0.82 });
+    const inkPad = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.018, 0.075), crimsonPadMat);
+    inkPad.position.set(0.26, 0.780, 0.14);
+    const greasePencilMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.52 });
+    const greasePencil = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.15, 8), greasePencilMat);
+    greasePencil.rotation.z = Math.PI * 0.5;
+    greasePencil.rotation.y = 0.28;
+    greasePencil.position.set(0.12, 0.778, 0.18);
+    g.add(carouselStem, carouselWheel, inkPad, greasePencil);
+
+    // 4. Left Desktop: Warden Hornbostel-IX's 03:54 Carbon Muster Discrepancy Folio (+22 mm proud, polygonOffset -2)
+    const blotter = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.016, 0.34), this.mats.woodDark);
+    blotter.position.set(-0.30, 0.779, 0.10);
+    g.add(blotter);
+
+    const fCanv = document.createElement('canvas');
+    fCanv.width = 448;
+    fCanv.height = 320;
+    const fCtx = fCanv.getContext('2d');
+    if (fCtx) {
+      fCtx.fillStyle = '#f5ecd4';
+      fCtx.fillRect(0, 0, 448, 320);
+      fCtx.strokeStyle = '#7f1d1d';
+      fCtx.lineWidth = 4;
+      fCtx.strokeRect(10, 10, 428, 300);
+
+      fCtx.textAlign = 'left';
+      fCtx.fillStyle = '#7f1d1d';
+      fCtx.font = 'bold 15px Georgia, serif';
+      fCtx.fillText('WARDEN H.V.H. · 03:54 MUSTER LOG', 24, 42, 396);
+      fCtx.fillStyle = '#1e293b';
+      fCtx.font = 'bold 13px "Courier New", monospace';
+      fCtx.fillText('• CAMPUS ROLL: 142 REGISTERED SOULS', 24, 78, 396);
+      fCtx.fillText('• TUGS #1–3: 52 + 47 + 41 = 140', 24, 108, 396);
+      fCtx.fillText('• PH 208D: +1 (J. MILLER EXEMPT)', 24, 138, 396);
+      fCtx.fillStyle = '#991b1b';
+      fCtx.fillText('• SHORTFALL: 1 PHIL. FELLOW (161D)!', 24, 174, 396);
+      fCtx.fillStyle = '#334155';
+      fCtx.fillText('03:46 RAN DOWN E-3 TO 161D: SOFA', 24, 212, 396);
+      fCtx.fillText('EMPTY, MUG STEAMING! LEFT STAMPED', 24, 238, 396);
+      fCtx.fillText('219-Ω SHEET BY MUG IN RED PENCIL.', 24, 264, 396);
+    }
+    const fTex = new THREE.CanvasTexture(fCanv);
+    fTex.colorSpace = THREE.SRGBColorSpace;
+    const folioSheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.44, 0.30),
+      new THREE.MeshBasicMaterial({
+        map: fTex,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    folioSheet.rotation.x = -Math.PI * 0.5;
+    folioSheet.position.set(-0.30, 0.809, 0.10); // +22 mm proud of blotter top (0.787)
+    g.add(folioSheet);
+
+    animators.push(() => {
+      const cnt = countPersonalRelays(null);
+      if (cnt !== prevCnt) {
+        prevCnt = cnt;
+        drawMusterBoard(cnt);
+      }
+      const allFour = cnt === 4;
+      for (const piv of shutterPivots) {
+        piv.rotation.z = allFour ? 0.0 : -0.62;
+      }
+    });
+
+    const hornbostelLedger = {
+      id: 'bh360a_hornbostel_muster_ledger',
+      from: 'H. V. Hornbostel-IX · Chief Station Warden (Dietrich Dean’s Watch, Suite 360A)',
+      to: 'Station Evacuation Roll & Miami Gaiasphere Tug #3 Manifest',
+      date: 'Orbit 41,208 · 03:54 Station Time (T − 06m to Umbilical Severance)',
+      subject: 'UNEXPLAINED 141 / 142 MUSTER SHORTFALL IN SUITE 161 & SPARE DIRECTIVE COPY',
+      salutation: 'Carbon Muster Sheet Left Beside the Directive 219-Omega Stamp Carousel:',
+      body: [
+        '1. THE ONE-SOUL DISCREPANCY (141 OF 142): At 03:44, Tug #3’s gangway tally came up one short of the Registrar’s 142-person campus roll (52 on Tug #1, 47 on Tug #2, 41 on Tug #3, plus Prof. J. H. Miller logged in Porter 208D under Charter 140F). M. Lindqvist in Philosophy insisted a colleague had stayed behind in Graduate Lounge BH 161D for tea.',
+        '2. THE 03:46 RETURN SWEEP: I grabbed a freshly stamped Suite 161 copy of Directive 219-Omega and my red grease-pencil from this desk, sprinted two flights down East Stair E-3, and checked BH 161D at 03:46:00. Through the doorglass the cordovan settee was empty, though a ceramic mug was still steaming on the octagonal stand! Not knowing Porter B6’s coaxial tap was holding the lounge window light 18 minutes and 47 seconds behind hull time (03:27:13, while you stood over by the west samovar), I jotted my 03:46 grease-pencil postscript across the bottom margin and weighted the sheet beside the mug before sealing the East Pavilion.',
+        '3. AUTOMATIC ROLL RECONCILIATION: Once all 4/4 departmental forks re-lock Riser 219-0 and the East Portico beacon clears Packet Skiff #7 for two passengers (BH 161D and PH 208D), the Holtzer-Cabot annunciator automatically closes the roll at 142 / 142.',
+      ],
+      signoff: '— H. V. HORNBOSTEL-IX, CHIEF STATION WARDEN (BOARDING TUG #3 AT 03:56) —',
+      postscript: 'Permanently logged in your personal investigation record.',
+      sourceTitle: 'Left beside the Directive 219-Omega stamp carousel and red grease-pencil on the Dean’s Watch Desk in Suite 360A (Floor 3 East).',
+    };
+
+    const musterItem = {
+      x,
+      y: y + 1.12,
+      z,
+      radius: 2.55,
+      is360AMusterDesk: true,
+      inspectObj: g,
+      label: 'Inspect Holtzer-Cabot Wing Muster Board & 219-Omega Stamp Desk (360A)',
+      customInspect: {
+        kicker: 'DIETRICH DEAN’S WATCH & CHIEF WARDEN DESK · SUITE 360A',
+        title: '1914 Holtzer-Cabot Muster Annunciator & Directive 219-Omega Stamp',
+        fyOffset: 1.08,
+        pitch: -0.16,
+        dist: 1.16,
+        operateLabel: 'Read Warden Hornbostel’s 03:54 Muster Log [Space]',
+      },
+      action: (sound, game) => {
+        const cnt = countPersonalRelays(game);
+        if (cnt !== prevCnt) {
+          prevCnt = cnt;
+          drawMusterBoard(cnt);
+        }
+        const allFour = cnt === 4;
+        const freshObs = Boolean(game?.recordDiscovery?.('bh360a_muster_board_observed'));
+        const freshRec = allFour ? Boolean(game?.recordDiscovery?.('bh360a_roll_142_reconciled')) : false;
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game?.inspectState && !alreadyZoomed) {
+          if (allFour) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
+          else sound?.playClockTick?.();
+          return `OBSERVED ON DEAN’S WATCH MUSTER DESK (${allFour ? '142 / 142 CAMPUS ROLL RECONCILED!' : '141 / 142 ACCOUNTED · 1 MISSING IN 161D'})${freshObs || freshRec ? ' [Discovery Logged]' : ''} — Beside a rotary DIRECTIVE 219-Ω rubber-stamp carousel, crimson ink pad, and stubby red grease-pencil stands an 8-window Holtzer-Cabot brass drop-shutter board: Tugs #1–3 logged 52 + 47 + 41 = 140 souls plus J. H. Miller in 208D. ${allFour ? 'Windows 5, 7, and 8 have snapped emerald (“161D RECONCILED · p6 = 13 LOCK · SKIFF #7 GREEN — 142 / 142 ACCOUNTED”)!' : 'Window 5 reads “LOUNGE BH 161D: 03:46 SIGHT EMPTY? [1 UNACC.]” above “03:46 STAMPED COPY LEFT BESIDE STEAMING MUG”.'} Press [Space] to read Warden Hornbostel’s 03:54 log.`;
+        }
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.openLetterModal?.(hornbostelLedger);
+        return `DIETRICH DEAN’S WATCH MUSTER LEDGER (SUITE 360A)${freshObs || freshRec ? ' [Discovery Logged]' : ''} — Opened Warden Hornbostel-IX’s 03:54 Muster Discrepancy Log.`;
+      },
+    };
+    interactables.push(musterItem);
     group.add(g);
   }
 
