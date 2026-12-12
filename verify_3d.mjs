@@ -2362,6 +2362,102 @@ props.setLiftFloor('porter_west', '1');
       props.setpieces.activeRelayIds = new Set();
     }
 
+    // --- Mode B Minigame #15 (?v=164): Floor 4 Room 436D Brashear & Michelson Folded-Arm Interferometer ---
+    {
+      const f4Obj = world.floors.find((f) => f.id === '4');
+      const r436D = f4Obj?.rooms.find((r) => r.id === '436D');
+      const f4Props = props.builtFloors.get('4');
+      const ifmItem = f4Props?.interactables.find((it) => it.minigame?.id === 'interferometer_436d');
+      if (!ifmItem || !r436D) {
+        throw new Error('Missing Mode B Minigame #15 interferometer_436d in Attic Room 436D!');
+      }
+      if (!building.pointInPoly(ifmItem.x, ifmItem.z, r436D.polygon)) {
+        throw new Error(`interferometer_436d (${ifmItem.x}, ${ifmItem.z}) fell outside Room 436D polygon!`);
+      }
+      const walk436 = checkWalkableSegment('4', 32.10, -8.35, ifmItem.x, ifmItem.z + 0.72);
+      if (!walk436.ok) {
+        throw new Error(`Blocked path from Room 436D west entrance to interferometer_436d: ${JSON.stringify(walk436)}`);
+      }
+
+      const ifmDisc = new Set();
+      let ifmModal = null;
+      const ifmGame = {
+        collab,
+        inspectState: { active: true },
+        recordDiscovery: (id) => {
+          const fresh = !ifmDisc.has(id);
+          ifmDisc.add(id);
+          return fresh;
+        },
+        hasDiscovery: (id) => ifmDisc.has(id),
+        openLetterModal: (doc) => { ifmModal = doc; },
+      };
+
+      // 1) Sweep interlock before [2]
+      let ctl = ifmItem.minigame.getControls(ifmGame);
+      const unprobedMsg = ctl.buttons[3].onClick(sound, ifmGame);
+      if (!String(unprobedMsg).includes('UNSWEPT INTERFEROMETER ARM') || ifmDisc.has('interferometer_436d_brashear_note')) {
+        throw new Error(`Expected UNSWEPT INTERFEROMETER ARM before [2], got: ${unprobedMsg}`);
+      }
+
+      // 2) Sweep Lamp A (Na-D: V = 0.24) & verify C05 zero meter spoiler across all 4 micrometer settings
+      ifmItem.minigame.getControls(ifmGame).buttons[1].onClick(sound, ifmGame);
+      const mAfterSweepA = ifmItem.minigame.getControls(ifmGame).meter.value;
+      for (let k = 0; k < 4; k++) {
+        ifmItem.minigame.getControls(ifmGame).buttons[2].onClick(sound, ifmGame);
+        const mv = ifmItem.minigame.getControls(ifmGame).meter.value;
+        if (mv !== mAfterSweepA) {
+          throw new Error(`C05 meter spoiler leak on interferometer_436d across Δd presets: ${mv} !== ${mAfterSweepA}`);
+        }
+      }
+
+      // 3) Rule 1 Low Visibility Trap on Na-D (V = 0.24 < 0.80) even with +11.79 µm
+      const visTrapMsg = ifmItem.minigame.getControls(ifmGame).buttons[3].onClick(sound, ifmGame);
+      if (!String(visTrapMsg).includes('LOW FRINGE VISIBILITY') || ifmDisc.has('interferometer_436d_brashear_note')) {
+        throw new Error(`Expected Rule 1 LOW FRINGE VISIBILITY on Na-D (V=0.24), got: ${visTrapMsg}`);
+      }
+
+      // 4) Step to Lamp C (Cd-Red 643.85 nm, V = 0.94, ΔN = 50), sweep [2], test +32.19 µm 2x full-wave overshoot decoy!
+      ifmItem.minigame.getControls(ifmGame).buttons[0].onClick(sound, ifmGame); // -> Hg-198
+      ifmItem.minigame.getControls(ifmGame).buttons[0].onClick(sound, ifmGame); // -> Cd-Red
+      ifmItem.minigame.getControls(ifmGame).buttons[1].onClick(sound, ifmGame); // sweep Cd-Red
+      ifmItem.minigame.getControls(ifmGame).buttons[2].onClick(sound, ifmGame); // -> +12.01
+      ifmItem.minigame.getControls(ifmGame).buttons[2].onClick(sound, ifmGame); // -> +16.10
+      ifmItem.minigame.getControls(ifmGame).buttons[2].onClick(sound, ifmGame); // -> +32.19 (2x decoy!)
+      const decoy2xMsg = ifmItem.minigame.getControls(ifmGame).buttons[3].onClick(sound, ifmGame);
+      if (!String(decoy2xMsg).includes('FOLDED-ARM 2× OVERSHOOT TRAP') || ifmDisc.has('interferometer_436d_brashear_note')) {
+        throw new Error(`Expected Rule 2 FOLDED-ARM 2× OVERSHOOT TRAP on +32.19 µm, got: ${decoy2xMsg}`);
+      }
+
+      // 5) Strict C09 Isolation: Simulated multiplayer world effect must NOT leak [5] button before personal solve
+      collab.triggerWorldEffect('interferometer_436d_cadmium', { preset: 'cadmium_fringe', durSec: 420 });
+      if (ifmItem.minigame.getControls(ifmGame).buttons.some((b) => b.key === '5')) {
+        throw new Error('C09 violation: shared interferometer_436d_cadmium leaked [5] Brashear Flat Note before personal solve!');
+      }
+      collab.effects?.clear?.();
+
+      // 6) Dial back around to +16.10 µm ((50 * 0.64385) / 2) & lock [4] -> Solve!
+      ifmItem.minigame.getControls(ifmGame).buttons[2].onClick(sound, ifmGame); // -> +11.79
+      ifmItem.minigame.getControls(ifmGame).buttons[2].onClick(sound, ifmGame); // -> +12.01
+      ifmItem.minigame.getControls(ifmGame).buttons[2].onClick(sound, ifmGame); // -> +16.10
+      const winIfmMsg = ifmItem.minigame.getControls(ifmGame).buttons[3].onClick(sound, ifmGame);
+      if (!String(winIfmMsg).includes('ZERO-OPD ACHROMATIC CENTRAL FRINGE LOCKED') || !ifmDisc.has('interferometer_436d_brashear_note') || !collab.getWorldEffect('interferometer_436d_cadmium')?.active) {
+        throw new Error(`Expected ZERO-OPD ACHROMATIC CENTRAL FRINGE LOCKED on Cd-Red +16.10 µm, got: ${winIfmMsg}`);
+      }
+      for (const fn of f4Props.animators) fn(5.0, 0.016, 1.0);
+
+      // Clearing shared world effect must NOT hide personal [5] button (C09!)
+      collab.effects?.clear?.();
+      const btn5Ifm = ifmItem.minigame.getControls(ifmGame).buttons.find((b) => b.key === '5');
+      if (!btn5Ifm) {
+        throw new Error('C09 violation: clearing shared interferometer_436d_cadmium hid personal [5] Brashear Flat Note!');
+      }
+      btn5Ifm.onClick(sound, ifmGame);
+      if (!ifmModal || ifmModal.id !== 'interferometer_436d_brashear_michelson_memo') {
+        throw new Error(`Expected interferometer_436d_brashear_michelson_memo on [5], got: ${ifmModal?.id}`);
+      }
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }

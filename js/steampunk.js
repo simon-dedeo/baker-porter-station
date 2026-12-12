@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=163';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=164';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -963,6 +963,17 @@ export class SteampunkPropSystem {
         reservedPts.push([96.36, 5.10]);
         this._build446GTugTelemetryPlotter(96.36, yAt(96.36), 5.10, -Math.PI * 0.5, group, animators, interactables);
         soundBeacons.push({ x: wx, z: wz, kind: 'telegraph', radius: 22, active: true });
+      }
+      // 3) Room 436D (319 sf Panoramic North-East Observatory Optics Lab) —
+      //    1893 John A. Brashear & Albert A. Michelson Folded-Arm Fringe Interferometer Minigame (?v=164)
+      const room436D = flObj.rooms.find((r) => r.id === '436D');
+      if (room436D) {
+        landmarkRoomIds.add('436D');
+        const ix = 35.80;
+        const iz = -11.10;
+        reservedPts.push([ix, iz]);
+        this.setpieces.decorateRoomEnsemble(room436D, 39.40, yAt(39.40), -10.60, -Math.PI * 0.5, group, rand);
+        this.antiquities.buildInterferometerBench(ix, yAt(ix), iz, 0.0, group, animators, interactables, { isLandmark436D: true });
       }
     }
 

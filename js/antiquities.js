@@ -7096,7 +7096,8 @@ export class AntiquitySystem {
   // -------------------------------------------------------------------------
   // K. MICHELSON OPTICAL INTERFEROMETER BENCH
   // -------------------------------------------------------------------------
-  buildInterferometerBench(x, y, z, yaw, group, animators, interactables) {
+  buildInterferometerBench(x, y, z, yaw, group, animators, interactables, opts = null) {
+    const isLandmark436D = Boolean(opts && opts.isLandmark436D);
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
@@ -7241,18 +7242,496 @@ export class AntiquitySystem {
     screenHood.position.set(0, 1.01, 0.345);
     g.add(screenHood);
     const brassRing = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.008, 8, 24), this.mats.brass);
-    brassRing.position.set(0, 1.01, 0.365);
+    brassRing.position.set(0, 1.01, 0.388);
     g.add(brassRing);
-    const fringeDisc = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), this.fringeMats[0]);
-    fringeDisc.position.set(0, 1.01, 0.364);
+    const baseFringeMat = this.fringeMats[0].clone();
+    baseFringeMat.polygonOffset = true;
+    baseFringeMat.polygonOffsetFactor = -2;
+    baseFringeMat.polygonOffsetUnits = -2;
+    const fringeDisc = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), baseFringeMat);
+    fringeDisc.position.set(0, 1.01, 0.384); // +21 mm proud of screenHood front face (0.363)
     g.add(fringeDisc);
 
     const counterBox = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.08, 0.13), this.beigePlastic);
     counterBox.position.set(0.28, 0.92, 0.30);
     g.add(counterBox);
-    const counterGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.038), this.mats.plasmaAmber);
-    counterGlow.position.set(0.28, 0.928, 0.367);
+    const counterGlowMat = this.mats.plasmaAmber.clone();
+    counterGlowMat.polygonOffset = true;
+    counterGlowMat.polygonOffsetFactor = -2;
+    counterGlowMat.polygonOffsetUnits = -2;
+    const counterGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.038), counterGlowMat);
+    counterGlow.position.set(0.28, 0.928, 0.385); // +20 mm proud of counterBox front face (0.365)
     g.add(counterGlow);
+
+    let turnTimer = 0;
+    let targetM1X = 0.415;
+    let targetM2Tilt = 0.0;
+
+    if (isLandmark436D) {
+      // --- ATTIC ROOM 436D LANDMARK MINIGAME: 1893 BRASHEAR & MICHELSON INTERFEROMETER ---
+      // 1) Rotating 3-Tube Spectral Discharge Turret on left source stage (-0.46, 1.06, 0)
+      const turretPivot = new THREE.Group();
+      turretPivot.position.set(-0.46, 1.055, 0);
+      const turretHub = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.030, 14), this.mats.brass);
+      turretPivot.add(turretHub);
+      const lampColors = ['#ffb424', '#30f27c', '#ff2f38'];
+      for (let li = 0; li < 3; li++) {
+        const ang = (li * Math.PI * 2) / 3;
+        const tube = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.011, 0.011, 0.072, 10),
+          new THREE.MeshStandardMaterial({
+            color: lampColors[li],
+            emissive: lampColors[li],
+            emissiveIntensity: 0.48,
+            roughness: 0.25,
+          })
+        );
+        tube.position.set(Math.cos(ang) * 0.045, 0.024, Math.sin(ang) * 0.045);
+        turretPivot.add(tube);
+      }
+      const lockJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+      const lockJewel = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), lockJewelMat);
+      lockJewel.position.set(0, 1.168, 0.345);
+      g.add(turretPivot, lockJewel);
+
+      // 2) Left Angled Easel: Brashear Fringe Photometer & Visibility Scope (544×384)
+      const leftEasel = new THREE.Group();
+      leftEasel.position.set(-0.56, 1.16, -0.34);
+      leftEasel.rotation.set(-0.10, 0.28, 0);
+      const leftBack = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.36, 0.026), this.mats.brass);
+      const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.30, 10), this.mats.darkIron);
+      leftLeg.position.set(0, -0.22, -0.02);
+      leftEasel.add(leftBack, leftLeg);
+
+      const sCanv = document.createElement('canvas');
+      sCanv.width = 544;
+      sCanv.height = 384;
+      const sCtx = sCanv.getContext('2d');
+      const sTex = new THREE.CanvasTexture(sCanv);
+      sTex.colorSpace = THREE.SRGBColorSpace;
+      const sMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.46, 0.32),
+        new THREE.MeshStandardMaterial({
+          map: sTex,
+          emissive: '#ffffff',
+          emissiveMap: sTex,
+          emissiveIntensity: 0.34,
+          roughness: 0.42,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      sMesh.position.z = 0.035; // +22 mm proud of leftBack front face (+0.013)
+      leftEasel.add(sMesh);
+      g.add(leftEasel);
+
+      // 3) Right Angled Easel: 1893 Brashear & Michelson Optical Flat Assay Plate (512×368)
+      const rightEasel = new THREE.Group();
+      rightEasel.position.set(0.56, 1.16, -0.34);
+      rightEasel.rotation.set(-0.10, -0.28, 0);
+      const rightBack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.35, 0.026), this.mats.brass);
+      const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.30, 10), this.mats.darkIron);
+      rightLeg.position.set(0, -0.22, -0.02);
+      rightEasel.add(rightBack, rightLeg);
+
+      const rCanv = document.createElement('canvas');
+      rCanv.width = 512;
+      rCanv.height = 368;
+      const rCtx = rCanv.getContext('2d');
+      if (rCtx) {
+        rCtx.fillStyle = '#181410';
+        rCtx.fillRect(0, 0, 512, 368);
+        rCtx.strokeStyle = '#d6a84f';
+        rCtx.lineWidth = 5;
+        rCtx.strokeRect(10, 10, 492, 348);
+
+        rCtx.textAlign = 'center';
+        rCtx.fillStyle = '#f8dfa4';
+        rCtx.font = 'bold 17px Georgia, serif';
+        rCtx.fillText('BRASHEAR & MICHELSON · 1893 FLAT ASSAY', 256, 42, 464);
+        rCtx.fillStyle = '#93c5fd';
+        rCtx.font = 'bold 12.5px "Courier New", monospace';
+        rCtx.fillText('ALLEGHENY λ/20 SPLITTER & COMPENSATOR BENCH (436D)', 256, 68, 464);
+
+        rCtx.textAlign = 'left';
+        rCtx.fillStyle = '#fde68a';
+        rCtx.font = 'bold 14px "Courier New", monospace';
+        rCtx.fillText('RULE 1 — FRINGE VISIBILITY CONTRAST:', 26, 106, 460);
+        rCtx.fillStyle = '#e2e8f0';
+        rCtx.font = '13.5px "Courier New", monospace';
+        rCtx.fillText('• V = (Imax - Imin)/(Imax + Imin) >= 0.80', 30, 134, 452);
+        rCtx.fillText('  (eliminates doublet beat & dispersion wash)', 30, 156, 452);
+
+        rCtx.fillStyle = '#67e8f9';
+        rCtx.font = 'bold 14px "Courier New", monospace';
+        rCtx.fillText('RULE 2 — FOLDED-ARM ROUND-TRIP LAW:', 26, 198, 460);
+        rCtx.fillStyle = '#e2e8f0';
+        rCtx.font = '13.5px "Courier New", monospace';
+        rCtx.fillText('• East beam traverses Mirror M1 TWICE:', 30, 226, 452);
+        rCtx.fillStyle = '#bbf7d0';
+        rCtx.font = 'bold 15px "Courier New", monospace';
+        rCtx.fillText('  OPD = 2 · Δd = ΔN · λ  =>  Δd = (ΔN · λ) / 2', 30, 256, 452);
+
+        rCtx.strokeStyle = 'rgba(214, 168, 79, 0.45)';
+        rCtx.lineWidth = 2;
+        rCtx.strokeRect(24, 282, 464, 60);
+        rCtx.textAlign = 'center';
+        rCtx.fillStyle = '#fcd34d';
+        rCtx.font = 'bold 12.5px "Courier New", monospace';
+        rCtx.fillText('SWEEP [2] TO MEASURE V & RING COUNT ΔN;', 256, 306, 440);
+        rCtx.fillText('DIAL M1 TRAVEL Δd [3], THEN LOCK ZERO-OPD [4].', 256, 328, 440);
+      }
+      const rTex = new THREE.CanvasTexture(rCanv);
+      rTex.colorSpace = THREE.SRGBColorSpace;
+      const rMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.44, 0.31),
+        new THREE.MeshStandardMaterial({
+          map: rTex,
+          emissive: '#ffffff',
+          emissiveMap: rTex,
+          emissiveIntensity: 0.28,
+          roughness: 0.48,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      rMesh.position.z = 0.035;
+      rightEasel.add(rMesh);
+      g.add(rightEasel);
+
+      const LAMP_SPECS = [
+        {
+          short: 'Na-D (589.3 nm)',
+          title: 'Lamp A · Sodium-D Doublet (589.0 / 589.6 nm)',
+          lambdaNm: 589.3,
+          lambdaUm: 0.5893,
+          vis: 0.24,
+          deltaN: 40,
+          color: '#ffb424',
+          fringeIdx: 1,
+          m1Base: 0.448,
+        },
+        {
+          short: 'Hg-198 (546.1 nm)',
+          title: 'Lamp B · Mercury-198 Green (546.10 nm)',
+          lambdaNm: 546.1,
+          lambdaUm: 0.5461,
+          vis: 0.58,
+          deltaN: 44,
+          color: '#30f27c',
+          fringeIdx: 2,
+          m1Base: 0.428,
+        },
+        {
+          short: 'Cd-Red (643.85 nm)',
+          title: 'Lamp C · Michelson Cadmium-Red (643.85 nm)',
+          lambdaNm: 643.85,
+          lambdaUm: 0.64385,
+          vis: 0.94,
+          deltaN: 50,
+          color: '#ff2f38',
+          fringeIdx: 0,
+          m1Base: 0.412,
+        },
+      ];
+
+      // 4 Stage Travel Choices:
+      // +11.79 µm (40*0.5893/2 -> Na-D trap), +12.01 µm (44*0.5461/2 -> Hg-198 trap),
+      // +16.10 µm (50*0.64385/2 -> WINNING Cd-Red half-wave travel!),
+      // +32.19 µm (50*0.64385 -> Classic 2x full-wave overshoot decoy!)
+      const STAGE_CHOICES = [
+        { um: 11.79, label: '+11.79 µm' },
+        { um: 12.01, label: '+12.01 µm' },
+        { um: 16.10, label: '+16.10 µm' },
+        { um: 32.19, label: '+32.19 µm' },
+      ];
+
+      const iState = {
+        lampIdx: 0,
+        stageIdx: 0,
+        swept: [false, false, false],
+        solved: false,
+        gameRef: null,
+      };
+
+      const isNoteUnlocked = (gm) => Boolean((gm || iState.gameRef)?.hasDiscovery?.('interferometer_436d_brashear_note'));
+
+      const applyDiscMat = (idx) => {
+        const src = this.fringeMats[idx] || this.fringeMats[0];
+        baseFringeMat.map = src.map;
+        baseFringeMat.emissiveMap = src.emissiveMap || src.map;
+        baseFringeMat.needsUpdate = true;
+      };
+
+      const redrawPhotometerScope = (gm) => {
+        if (!sCtx) return;
+        const lamp = LAMP_SPECS[iState.lampIdx];
+        const stg = STAGE_CHOICES[iState.stageIdx];
+        const swept = iState.swept[iState.lampIdx];
+        const certified = Boolean(iState.solved || isNoteUnlocked(gm));
+
+        sCtx.fillStyle = '#0d1520';
+        sCtx.fillRect(0, 0, 544, 384);
+        sCtx.strokeStyle = certified ? '#34d399' : '#d6a84f';
+        sCtx.lineWidth = 5;
+        sCtx.strokeRect(10, 10, 524, 364);
+
+        sCtx.textAlign = 'center';
+        sCtx.fillStyle = '#f8dfa4';
+        sCtx.font = 'bold 17px Georgia, serif';
+        sCtx.fillText('FRINGE PHOTOMETER & VISIBILITY SCOPE', 272, 42, 496);
+        sCtx.fillStyle = lamp.color;
+        sCtx.font = 'bold 13.5px "Courier New", monospace';
+        sCtx.fillText(lamp.title.toUpperCase(), 272, 70, 496);
+
+        sCtx.textAlign = 'left';
+        if (!swept) {
+          sCtx.fillStyle = '#fbbf24';
+          sCtx.font = 'bold 15px "Courier New", monospace';
+          sCtx.fillText('PHOTODIODE COUNTER: UNSWEPT', 30, 122, 480);
+          sCtx.fillStyle = '#cbd5e1';
+          sCtx.font = '14px "Courier New", monospace';
+          sCtx.fillText('• Wavelength λ: ' + lamp.lambdaNm.toFixed(2) + ' nm (' + lamp.lambdaUm.toFixed(5) + ' µm)', 30, 158, 480);
+          sCtx.fillText('• Visibility V:  --.--  (press [2] to sweep)', 30, 190, 480);
+          sCtx.fillText('• Fringe Count ΔN:  --  rings to zero-OPD', 30, 222, 480);
+        } else {
+          // Raw measurements ONLY — zero pre-execution pass/fail verdict spoilers (C05)!
+          sCtx.fillStyle = '#67e8f9';
+          sCtx.font = 'bold 15px "Courier New", monospace';
+          sCtx.fillText('RAW INTERFEROGRAM READOUT (MEASURED):', 30, 118, 480);
+          sCtx.fillStyle = '#e2e8f0';
+          sCtx.font = 'bold 14.5px "Courier New", monospace';
+          sCtx.fillText(`• WAVELENGTH λ:      ${lamp.lambdaNm.toFixed(2)} nm (${lamp.lambdaUm.toFixed(5)} µm)`, 30, 154, 480);
+          sCtx.fillText(`• VISIBILITY V:      ${lamp.vis.toFixed(2)}`, 30, 188, 480);
+          sCtx.fillText(`• RING COUNT ΔN:     ${lamp.deltaN} Haidinger rings`, 30, 222, 480);
+        }
+
+        sCtx.fillStyle = '#fde68a';
+        sCtx.font = 'bold 14.5px "Courier New", monospace';
+        sCtx.fillText(`M1 MICROMETER DIAL [3]:  Δd = ${stg.label}`, 30, 266, 480);
+
+        sCtx.strokeStyle = certified ? 'rgba(52, 211, 153, 0.7)' : 'rgba(148, 163, 184, 0.4)';
+        sCtx.lineWidth = 2;
+        sCtx.strokeRect(26, 290, 492, 64);
+        sCtx.textAlign = 'center';
+        if (certified) {
+          sCtx.fillStyle = '#6ee7b7';
+          sCtx.font = 'bold 14px "Courier New", monospace';
+          sCtx.fillText('★ ZERO-OPD ACHROMATIC CENTRAL FRINGE CERTIFIED ★', 272, 316, 468);
+          sCtx.fillStyle = '#cbd5e1';
+          sCtx.font = '12.5px "Courier New", monospace';
+          sCtx.fillText('Cd-Red 643.85 nm · Δd = +16.10 µm · SPINE SHEAR 0.00 µm', 272, 340, 468);
+        } else {
+          const sweptN = iState.swept.filter(Boolean).length;
+          sCtx.fillStyle = '#cbd5e1';
+          sCtx.font = '13px "Courier New", monospace';
+          sCtx.fillText(`LAMPS SWEPT: ${sweptN}/3 · CHECK V >= 0.80 & Δd = (ΔN·λ)/2`, 272, 316, 468);
+          sCtx.fillStyle = '#94a3b8';
+          sCtx.fillText('PRESS [4] TO LOCK ZERO-OPD COMPENSATOR DATUM', 272, 340, 468);
+        }
+        sTex.needsUpdate = true;
+      };
+
+      const syncBench3D = (gm) => {
+        const lamp = LAMP_SPECS[iState.lampIdx];
+        const certified = Boolean(iState.solved || isNoteUnlocked(gm));
+        beamMat.color.set(certified ? '#fff4df' : lamp.color);
+        applyDiscMat(certified ? 3 : lamp.fringeIdx);
+        targetM1X = certified ? 0.388 : lamp.m1Base - iState.stageIdx * 0.008;
+        targetM2Tilt = iState.lampIdx === 1 && !certified ? 0.045 : 0.0;
+        redrawPhotometerScope(gm);
+      };
+      syncBench3D(null);
+
+      const brashearMemo = {
+        id: 'interferometer_436d_brashear_michelson_memo',
+        from: 'John A. Brashear Optical Works (Allegheny, Pa., 1893) · Station Optics Log 436D',
+        to: 'Attic Observatory Metrology Archive (Baker–Porter Station · Floor 4)',
+        date: '1893 BIPM Cadmium-Red Assay / Orbit 41,208 Post-Severance Check',
+        subject: 'CERTIFICATION OF λ/20 PARALLEL COMPENSATOR FLATS & ATTIC SPINE FLEXURE',
+        salutation: 'Engraved Optical-Shop Assay Card Fitted Inside the Compensator Case:',
+        body: [
+          '1. CADMIUM-RED COHERENCE & FOLDED-ARM PATH LAW (1893): Sodium’s 589.0/589.6 nm D-doublet washes out near its beat node (V = 0.24), whereas Michelson’s single-isotope 643.85 nm cadmium-red line holds V = 0.94 across all 50 Haidinger rings. Because the east arm reflects back off Mirror M1 (OPD = 2 · Δd), advancing M1 by Δd = (50 × 0.64385 µm) / 2 = +16.10 µm lands dead on the zero-OPD white-light central fringe.',
+          '2. BAKER–PORTER ATTIC SPINE CHECK (ORBIT 41,208): This Gaertner breadboard is bolted directly to the Floor 4 ridge girder halfway between the Brashear 9-inch refractor in West Pavilion 434 and the W3VC transmitter in 446H. Even after the 04:00 umbilical guillotine shock, the central achromatic fringe holds stationary within λ/20 (0.03 µm)—proving Hornbostel’s 2.65° Baker spine suffered zero structural warp.',
+        ],
+        signoff: '— J. A. BRASHEAR & A. A. MICHELSON (ALLEGHENY / SEVRES STANDARD METER FLATS) —',
+        postscript: 'Permanently logged in your personal investigation record.',
+        sourceTitle: 'Recovered from the 1893 Brashear & Michelson Folded-Arm Interferometer Bench in Attic Optics Lab 436D (Floor 4).',
+      };
+
+      const stepLamp = (sound, gm) => {
+        iState.gameRef = gm || iState.gameRef;
+        iState.lampIdx = (iState.lampIdx + 1) % LAMP_SPECS.length;
+        turnTimer = 0.45;
+        sound?.playLeverClunk?.() || sound?.playClockTick?.();
+        syncBench3D(gm);
+        const lamp = LAMP_SPECS[iState.lampIdx];
+        return `Swung spectral discharge turret to ${lamp.title}. Press [2] to sweep the photodiode fringe counter.`;
+      };
+
+      const sweepPhotometer = (sound, gm) => {
+        iState.gameRef = gm || iState.gameRef;
+        iState.swept[iState.lampIdx] = true;
+        turnTimer = 0.85;
+        sound?.playInterferometerAction?.(iState.lampIdx) || sound?.playClockTick?.();
+        syncBench3D(gm);
+        const lamp = LAMP_SPECS[iState.lampIdx];
+        return `Swept Haidinger interferogram on ${lamp.short} — λ = ${lamp.lambdaNm.toFixed(2)} nm, measured fringe visibility V = ${lamp.vis.toFixed(2)}, ring count to center ΔN = ${lamp.deltaN}.`;
+      };
+
+      const stepMicrometer = (sound, gm) => {
+        iState.gameRef = gm || iState.gameRef;
+        iState.stageIdx = (iState.stageIdx + 1) % STAGE_CHOICES.length;
+        turnTimer = 0.65;
+        sound?.playClockTick?.();
+        syncBench3D(gm);
+        return `Dialed movable mirror M1 differential micrometer screw to Δd = ${STAGE_CHOICES[iState.stageIdx].label}.`;
+      };
+
+      const lockZeroOpd = (sound, gm) => {
+        iState.gameRef = gm || iState.gameRef;
+        const lamp = LAMP_SPECS[iState.lampIdx];
+        const stg = STAGE_CHOICES[iState.stageIdx];
+        if (!iState.swept[iState.lampIdx]) {
+          sound?.playClockTick?.();
+          return `UNSWEPT INTERFEROMETER ARM — Press [2] to sweep the fringe photometer on ${lamp.short} before locking the zero-OPD compensator!`;
+        }
+        if (lamp.vis < 0.80) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `LOW FRINGE VISIBILITY CONTRAST — ${lamp.short} measured V = ${lamp.vis.toFixed(2)} (< 0.80 coherence threshold; ${iState.lampIdx === 0 ? 'Sodium D1/D2 doublet beats wash out the central fringe' : 'uncompensated dispersion blurs the zero-OPD packet'}). Survey another spectral lamp!`;
+        }
+        if (Math.abs(stg.um - 32.19) < 0.05) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return 'FOLDED-ARM 2× OVERSHOOT TRAP — Dialing Δd = +32.19 µm (= ΔN · λ) moves the folded round-trip path by 2 · Δd = +64.39 µm (100 fringes!), overshooting zero-OPD by +16.10 µm. Divide ΔN · λ by 2!';
+        }
+        if (Math.abs(stg.um - 16.10) > 0.05) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `RESIDUAL OPD MISMATCH — At λ = 643.85 nm and ΔN = 50 rings, Δd = ${stg.label} leaves ${Math.abs(50 - (2 * stg.um) / 0.64385).toFixed(1)} un-nulled Haidinger rings across the crosshair. Compute Δd = (ΔN · λ) / 2!`;
+        }
+
+        iState.solved = true;
+        const newlyUnlocked = Boolean(gm?.recordDiscovery?.('interferometer_436d_brashear_note'));
+        gm?.collab?.triggerWorldEffect?.('interferometer_436d_cadmium', {
+          preset: 'cadmium_fringe',
+          durSec: 420,
+          label: 'Brashear Cadmium-Red Zero-OPD Fringe Lock (436D)',
+        });
+        turnTimer = 1.1;
+        syncBench3D(gm);
+        sound?.playDiscoveryMotif?.() || sound?.playInterferometerAction?.(3) || sound?.playClockTick?.();
+        return `ZERO-OPD ACHROMATIC CENTRAL FRINGE LOCKED${newlyUnlocked ? ' [Discovery Logged]' : ''} — Advancing M1 by Δd = (50 × 0.64385 µm) / 2 = +16.10 µm under Cadmium-Red (V = 0.94) locks the central white-light fringe within λ/20! Press [5] to read the 1893 Brashear & Michelson flat assay.`;
+      };
+
+      const openBrashearMemo = (sound, gm) => {
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        gm?.openLetterModal?.(brashearMemo);
+        return 'Opened John A. Brashear & Albert A. Michelson’s 1893 λ/20 Optical Flat Assay & Attic Spine Log (436D).';
+      };
+
+      animators.push((t, dt = 0.016) => {
+        if (turnTimer > 0) {
+          turnTimer = Math.max(0, turnTimer - dt);
+          microDrum.rotation.x += dt * 11.0;
+        }
+        const goalTurret = -(iState.lampIdx * Math.PI * 2) / 3;
+        turretPivot.rotation.y += (goalTurret - turretPivot.rotation.y) * Math.min(1, dt * 8.0);
+        m1Stage.position.x += (targetM1X - m1Stage.position.x) * Math.min(1, dt * 7.5);
+        const lenE = Math.max(0.1, m1Stage.position.x - 0.01);
+        beamEast.scale.y = lenE / 0.41;
+        beamEast.position.x = lenE * 0.5;
+        m2Gimbal.rotation.y += (targetM2Tilt - m2Gimbal.rotation.y) * Math.min(1, dt * 8.0);
+        beamMat.opacity = 0.84 + 0.12 * Math.sin(t * 7.5 + x);
+        const certified = Boolean(iState.solved || isNoteUnlocked(null));
+        lockJewelMat.color.set(certified ? '#34d399' : '#d97706');
+      });
+
+      interactables.push({
+        x,
+        y: y + 1.06,
+        z,
+        radius: 2.6,
+        inspectObj: g,
+        label: 'Calibrate Brashear–Michelson Zero-OPD Interferometer (436D)',
+        customInspect: {
+          fyOffset: 1.04,
+          pitch: -0.16,
+          dist: 1.24,
+          kicker: 'FOLDED-ARM OPTICAL INTERFEROMETRY · ATTIC LAB 436D',
+          title: '1893 Brashear & Michelson λ/20 Fringe Interferometer',
+          operateLabel: 'Lock Zero-OPD Compensator [Space]',
+        },
+        minigame: {
+          id: 'interferometer_436d',
+          fxId: 'interferometer_436d_cadmium',
+          getControls: (game) => {
+            iState.gameRef = game || iState.gameRef;
+            const lamp = LAMP_SPECS[iState.lampIdx];
+            const stg = STAGE_CHOICES[iState.stageIdx];
+            const fx = game?.collab?.getWorldEffect?.('interferometer_436d_cadmium');
+            const fxActive = Boolean(fx?.active);
+            const noteReady = Boolean(iState.solved || isNoteUnlocked(game));
+            const sweptCount = iState.swept.filter(Boolean).length;
+            const buttons = [
+              {
+                key: '1',
+                label: `Lamp: ${lamp.short}`,
+                onClick: (s, gm) => stepLamp(s, gm),
+              },
+              {
+                key: '2',
+                label: iState.swept[iState.lampIdx] ? `Re-Sweep ${lamp.short} (Measured)` : 'Sweep Fringe Photometer',
+                onClick: (s, gm) => sweepPhotometer(s, gm),
+              },
+              {
+                key: '3',
+                label: `M1 Travel Δd: ${stg.label}`,
+                onClick: (s, gm) => stepMicrometer(s, gm),
+              },
+              {
+                key: '4',
+                primary: true,
+                label: fxActive ? 'Re-Lock Zero-OPD Fringe' : 'Lock Zero-OPD Compensator',
+                onClick: (s, gm) => lockZeroOpd(s, gm),
+              },
+            ];
+            if (noteReady) {
+              buttons.push({
+                key: '5',
+                label: 'Read 1893 Brashear Flat Note',
+                onClick: (s, gm) => openBrashearMemo(s, gm),
+              });
+            }
+            const rawLine = iState.swept[iState.lampIdx]
+              ? `${lamp.short}: V=${lamp.vis.toFixed(2)}, ΔN=${lamp.deltaN}`
+              : `${lamp.short}: unswept (press [2])`;
+            return {
+              status: fxActive
+                ? `ZERO-OPD FRINGE LOCKED (${Math.ceil(fx.remainingSec)}s) · Cd-Red · Δd = +16.10 µm`
+                : `${rawLine} · Δd ${stg.label} (${sweptCount}/3 lamps swept)`,
+              meter: {
+                label: fxActive ? 'ZERO-OPD LOCK' : 'LAMP SURVEY',
+                value: fxActive ? 1.0 : Number((0.15 + 0.18 * sweptCount).toFixed(2)),
+              },
+              buttons,
+            };
+          },
+        },
+        action: (sound, game) => {
+          iState.gameRef = game || iState.gameRef;
+          const alreadyZoomed = Boolean(game?.inspectState?.active);
+          if (game?.inspectState && !alreadyZoomed) {
+            sound?.playClockTick?.();
+            syncBench3D(game);
+            return 'BRASHEAR & MICHELSON FOLDED-ARM INTERFEROMETER (ATTIC 436D) — Use [1] to select a spectral discharge lamp, [2] to sweep raw fringe visibility V and Haidinger ring count ΔN, [3] to dial movable mirror M1 travel Δd = (ΔN · λ) / 2, and [4] to lock the zero-OPD central fringe.';
+          }
+          return lockZeroOpd(sound, game);
+        },
+      });
+      group.add(g);
+      return;
+    }
 
     const modes = [
       {
@@ -7280,10 +7759,6 @@ export class AntiquitySystem {
         msg: 'Michelson Interferometer [Zero-OPD `Δd = 0.00 µm` White-Light Lock]: Compensator plate equalizes dispersion — locking the central achromatic fringe flanked by Newton rainbows!',
       },
     ];
-
-    let turnTimer = 0;
-    let targetM1X = 0.415;
-    let targetM2Tilt = 0.0;
 
     animators.push((t, dt = 0.016) => {
       if (turnTimer > 0) {
@@ -7315,7 +7790,10 @@ export class AntiquitySystem {
       action: (sound) => {
         mode = (mode + 1) % this.fringeMats.length;
         const m = modes[mode];
-        fringeDisc.material = this.fringeMats[mode];
+        const src = this.fringeMats[mode];
+        baseFringeMat.map = src.map;
+        baseFringeMat.emissiveMap = src.emissiveMap || src.map;
+        baseFringeMat.needsUpdate = true;
         beamMat.color.set(m.color);
         targetM1X = m.m1X;
         targetM2Tilt = m.m2Tilt;
@@ -11827,9 +12305,6 @@ export class AntiquitySystem {
           }
           if (game?.hasDiscovery?.('foyer_176_skiff_beacon_lit')) {
             coopLines.push('“Wait—the Fresnel harbor lantern inside the East Portico glass in Foyer 176 is burning steady green on Azimuth 088° for Packet Skiff #7, with two berths logged for 161D and 208D?! Desert boots vindicated! We still have six hours before she ties up at the Dietrich East Forecourt, so roam the halls—I just need to bundle my legal pads.”');
-          }
-          if (game?.hasDiscovery?.('bh145c_causal_cutout_observed') || game?.hasDiscovery?.('ph132_bayes_odds_observed')) {
-            coopLines.push('“And did you see those 2.0-g seismic sustain cutouts beside the Floor 1 forks in Philosophy 145C and Statistics 132? That’s why D4 and F#4 were still singing on the 03:49 strip-chart yet quiet when you woke up—the 04:00 tug-severance jolt tripped their drive coils so the bronze tines could ring down safely in forty seconds! Between Glymour’s d-separation chalkboard and DeGroot’s Bayesian log-odds scale, Floor 1 basically proved my dissent from first principles.”');
           }
           if (game?.hasDiscovery?.('bh145c_causal_cutout_observed') || game?.hasDiscovery?.('ph132_bayes_odds_observed')) {
             coopLines.push('“And checking the gravity-pendulum sustain cutouts beside D4 in Philosophy 145C and F#4 in Statistics 132 ties off the one loose end! Both Floor 1 forks kept singing right through our 03:49 vote—then the 2.4 g tug-severance jolt at 04:00 tripped their 2.0 g coil breakers so the tines rang down safely in forty seconds instead of slapping their pole-pieces. Glymour’s d-separation graph and DeGroot’s Bayesian log-odds scale on the same floor—that’s peak Baker–Porter!”');
