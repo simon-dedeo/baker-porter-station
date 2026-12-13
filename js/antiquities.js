@@ -13497,9 +13497,9 @@ export class AntiquitySystem {
       // Empirical transition log (03:30 -> 03:49)
       pCtx.fillStyle = '#1e293b';
       pCtx.font = '13.5px Georgia, serif';
-      pCtx.fillText('03:30–31 A: C -> D (Pens 3 & 4 drop; 11 stops)', 60, 222, 434);
-      pCtx.fillText('03:31    B: L -> Q (13 stops; local 1420MHz hums)', 60, 248, 434);
-      pCtx.fillText('03:49    Quorum reads Q + 1420MHz as L4 threat.', 60, 274, 434);
+      pCtx.fillText('03:30  A: C -> D (Pen 3 A4 drops -> 11 stops)', 60, 222, 434);
+      pCtx.fillText('03:30  B: L -> Q (13 stops @ :30; D5 flat @ :31)', 60, 248, 434);
+      pCtx.fillText('03:49  Quorum reads Q + 1420MHz as L4 threat.', 60, 274, 434);
 
       pCtx.fillStyle = '#991b1b';
       pCtx.font = 'bold 13px "Courier New", monospace';
@@ -13756,7 +13756,7 @@ export class AntiquitySystem {
       salutation: 'Abstract Penciled Across Sheets 1–2 of Canary Legal Pad:',
       body: [
         '1. A TWO-STATE BEHAVIORAL MODEL (WRITTEN 03:58 IN PORTER 208D): Why did I dissent 4–1 in 319H and wave off Tug #3? Because at 03:34 I patched our corridor pickup into my bench counter and noticed the timing fits a coupled two-state Moore machine (cf. Miller 1996, JEBO). Whether our L4 counter-anchor is an automated relay or a purely passive mechanical mirror—I haven’t walked down to the sub-basement vaults to check its 1912 drawings—its observable transition rule is Tit-for-Tat: when Baker–Porter drives all four departmental forks (State C: 2 · 3 · 5 · 7 · 11), L4 returns 13 (State L).',
-        '2. BOUNDED RATIONALITY & THE 03:49 STAMPEDE: When Pens 3 and 4 dropped flat at 03:30–03:31, our outbound 11-carrier cut off (State D), L4’s 13-return went silent (State Q) in the same minute, and our own unloaded 1420.405 MHz spine reference began ringing unquenched through the masonry. Under a ten-minute tug-severance deadline, four specialized departments aggregated private uncertainty into a textbook El Farol coordination failure—reading simultaneous 13-silence and local 1420 MHz hum as an external L4 lock-on or tether break!',
+        '2. BOUNDED RATIONALITY & THE 03:49 STAMPEDE: When Pen 3 (A4) dropped flat at 03:30 (followed by Pen 4 D5 at 03:31), our outbound 11-carrier cut off immediately at 03:30 (State D), L4’s 13-return went silent (State Q) in that same minute, and our own unloaded 1420.405 MHz spine reference began ringing unquenched through the masonry. Under a ten-minute tug-severance deadline, four specialized departments aggregated private uncertainty into a textbook El Farol coordination failure—reading simultaneous 13-silence and local 1420 MHz hum as an external L4 lock-on or tether break!',
         '3. FALSIFIABLE INTERVENTION: My sketch on the pad could be wrong! Here is how to test it physically: return Agent A to State C by striking all four departmental tuning-fork relays (D4 · F#4 · A4 · D5). If L4 is ruptured or independent, nothing we do locally will bring 13 back (or toggle it when one fork is damped). If my coupled conjecture holds, restoring 4/4 forks will quench our 1420.405 MHz hash and lock Pen 6 straight back onto 13.',
       ],
       signoff: '— JOHN H. MILLER, PORTER 208D (STILL WAITING FOR THE SANTA FE CONNECTING SHUTTLE) —',

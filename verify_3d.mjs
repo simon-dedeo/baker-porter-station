@@ -2351,7 +2351,13 @@ props.setLiftFloor('porter_west', '1');
       for (const id of ['relay_stat', 'relay_eng', 'relay_hist']) ch11Relays.add(id);
       collab.effects?.clear?.();
       for (const fn of f1Props.animators) fn(3.5, 0.016, 1.0);
-      // With E2 (145C cutout) + E3 (4/4 relays) but WITHOUT E1 (:30/:31 clamps), posterior is 0.999 (< 0.99998)
+      // 4/4 relays alone (without Suite 319 causal intervention chronograph_319_hypothesis_tested) must NOT grant E3!
+      const obs132RelayOnly = statDesk.action(sound, ch11Game);
+      if (!String(obs132RelayOnly).includes('4/4 RELAYS') || !String(obs132RelayOnly).includes('0.651') || ch11Disc.has('ph132_posterior_converged')) {
+        throw new Error(`Expected 4/4 relays without Suite 319 gate test to withhold E3 (P=0.651), got: ${obs132RelayOnly}`);
+      }
+      // Once E3 (chronograph_319_hypothesis_tested) is logged, E2 + E3 yields ~0.999 (< 0.99998 without E1)
+      ch11Disc.add('chronograph_319_hypothesis_tested');
       const obs132PartialEv = statDesk.action(sound, ch11Game);
       if (!String(obs132PartialEv).includes('4/4 RELAYS') || !String(obs132PartialEv).includes('0.999')) {
         throw new Error(`Expected evidence-conditioned posterior (~0.999) before E1 clamp discovery, got: ${obs132PartialEv}`);
@@ -3138,13 +3144,20 @@ props.setLiftFloor('porter_west', '1');
       chrono.minigame.getControls(cGame).buttons[0].onClick(sound, cGame); // -> Model B
       const matchMsg = chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame); // clamp
       const confMsg = chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame);  // release
-      if (!String(matchMsg).includes('MATCH TO 03:31 TORN STRIP') || !String(confMsg).includes('MODEL B CONFIRMED BY INTERVENTION') || !cDisc.has('chronograph_319_hypothesis_tested')) {
-        throw new Error(`Expected Model B confirmation on Suite 319 D5 clamp cycle, got: ${matchMsg} / ${confMsg}`);
+      if (
+        !String(matchMsg).includes('ANALOGOUS 4-OF-4 GATE DROP OBSERVED') ||
+        !String(matchMsg).includes('A4 first silenced 11 & 13 at 03:30') ||
+        !String(confMsg).includes('MODEL B CONFIRMED BY INTERVENTION') ||
+        !String(confMsg).includes('A4 at 03:30') ||
+        !cDisc.has('chronograph_319_hypothesis_tested')
+      ) {
+        throw new Error(`Expected Model B analogous gate confirmation crediting A4 at 03:30 on Suite 319 D5 clamp cycle, got: ${matchMsg} / ${confMsg}`);
       }
       cGame.openLetterModal = (doc) => { cGame._lastDoc = doc; };
       chrono.minigame.getControls(cGame).buttons.find((b) => b.key === '3')?.onClick(sound, cGame);
-      if (!(cGame._lastDoc?.body || []).join(' ').includes('VERIFIED INTERVENTION LOGGED')) {
-        throw new Error('Expected Suite 319 Channel Card post-test text to append verified intervention outcome!');
+      const card319Body = (cGame._lastDoc?.body || []).join(' ');
+      if (!card319Body.includes('VERIFIED INTERVENTION LOGGED') || !card319Body.includes('Pen 3 (A4) dropped first at 03:30') || card319Body.includes('03:31 blackout')) {
+        throw new Error('Expected Suite 319 Channel Card post-test text to credit A4 at 03:30 and analogous 4-of-4 gate intervention!');
       }
       props.setpieces.activeRelayIds = new Set();
 
@@ -3203,6 +3216,147 @@ props.setLiftFloor('porter_west', '1');
       }
       if (aqSrc.includes('broadcasting a 1420.405 MHz acquisition comb')) {
         throw new Error('208D Miller working paper still attributed 1420.405 MHz radio transmission to unpowered Station B!');
+      }
+
+      // 6) ?v=174 Codex 04:30 EST Validation — 4-Tier Evidence-Conditioned Foyer 176 Ending + Save/Reload/Clear/Reload Persistence:
+      if (spSrc.includes('03:31 CLAMP REPLICATED') || spSrc.includes('03:31 blackout') || mainSrc.includes('03:30/03:31 maintenance clamps replicated on Suite 319')) {
+        throw new Error('Stale 03:31 clamp-replication or unconditioned Notebook synthesis text remained in source!');
+      }
+      const f1Harbor = props.builtFloors.get('1')?.interactables.find((it) => it.is176HarborPedestal);
+      if (!f1Harbor) throw new Error('Missing Foyer 176 Harbor Pedestal for ?v=174 evidence-tier test!');
+
+      const hRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+      const hDisc = new Set();
+      let hCard = null;
+      const hGame = {
+        activeRelays: hRelays,
+        inspectState: { active: true },
+        savedDocs: new Map(),
+        recordDiscovery: (id) => { const f = !hDisc.has(id); hDisc.add(id); return f; },
+        hasDiscovery: (id) => hDisc.has(id),
+        openLetterModal: (doc) => { hCard = doc; hGame.savedDocs.set(doc.id, doc); },
+        _saveInvestigationState: () => {},
+      };
+
+      // (a) Relay-only (4/4 relays, 0 prior investigation clues): must NOT claim mystery reconciled or spoil Mestrovic / Bragg!
+      f1Harbor.action(sound, hGame);
+      const relayOnlyBody = (hCard?.body || []).join(' ');
+      if (
+        !relayOnlyBody.includes('CAUSE UNINVESTIGATED') ||
+        !relayOnlyBody.includes('STILL OPEN') ||
+        relayOnlyBody.includes('MYSTERY RECONCILED') ||
+        relayOnlyBody.includes('Mestrovic') ||
+        relayOnlyBody.includes('Bragg') ||
+        !(hCard?.followLeads || []).some((l) => l.id === 'chronograph_319')
+      ) {
+        throw new Error(`Relay-only Foyer 176 ending leaked unobtained clues or missed Suite 319 followLead: ${relayOnlyBody}`);
+      }
+
+      // (b) Observed-lock + partial lounge (chronograph_319_p13_locked + w3vc_severance_log, still no D5 gate intervention):
+      hDisc.add('chronograph_319_p13_locked');
+      hDisc.add('w3vc_severance_log');
+      f1Harbor.action(sound, hGame);
+      const obsLockBody = (hCard?.body || []).join(' ');
+      if (!obsLockBody.includes('CAUSAL GATE UNTESTED') || !obsLockBody.includes('PARTIALLY TRACED')) {
+        throw new Error(`Expected CAUSAL GATE UNTESTED + PARTIALLY TRACED on observed-lock Foyer 176 state, got: ${obsLockBody}`);
+      }
+
+      // (c) Completed D5 gate intervention without historical clamp dockets:
+      hDisc.add('chronograph_319_hypothesis_tested');
+      f1Harbor.action(sound, hGame);
+      const testOnlyBody = (hCard?.body || []).join(' ');
+      if (!testOnlyBody.includes('03:30 ORIGIN UNINSPECTED') || testOnlyBody.includes('Mestrovic')) {
+        throw new Error(`Expected 03:30 ORIGIN UNINSPECTED without Mestrovic spoiler before A27B inspection, got: ${testOnlyBody}`);
+      }
+
+      // (d) Full verified investigation (D5 gate intervention + A27B docket + B6 + Suite 219):
+      hDisc.add('a27b_polishing_docket');
+      hDisc.add('b6_hyperfine_lag_plate');
+      hDisc.add('orb_219_aperture_witnessed');
+      f1Harbor.action(sound, hGame);
+      const fullBody = (hCard?.body || []).join(' ');
+      if (!fullBody.includes('VERIFIED GATE MECHANISM & 03:30 CAUSE') || !fullBody.includes('03:46 LOUNGE DISCREPANCY RECONCILED') || !String(hCard?.subject).includes('Investigation Verified')) {
+        throw new Error(`Expected full verified Foyer 176 conclusion once all threads are logged, got: ${hCard?.subject} / ${fullBody}`);
+      }
+
+      // (e) Reset persistence validation: collect verified doc -> save -> reload -> resetAllProgress -> reload -> 0 stale docs!
+      if (!mainSrc.includes("localStorage.removeItem('bp_investigation_docs_v1')") || !mainSrc.includes('if (this.savedDocs) this.savedDocs.clear();')) {
+        throw new Error('resetAllProgress() in main.js must clear this.savedDocs and remove bp_investigation_docs_v1!');
+      }
+      const memStore = new Map();
+      const prevLS = globalThis.localStorage;
+      globalThis.localStorage = {
+        getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+        setItem: (k, v) => { memStore.set(k, String(v)); },
+        removeItem: (k) => { memStore.delete(k); },
+      };
+      try {
+        const extractMethod = (name) => {
+          const idx = mainSrc.indexOf(`  ${name}(`);
+          const asyncIdx = mainSrc.indexOf(`  async ${name}(`);
+          const start = asyncIdx >= 0 ? asyncIdx : idx;
+          if (start < 0) throw new Error(`Could not locate method ${name} in main.js`);
+          let depth = 0;
+          let opened = false;
+          let end = start;
+          for (let i = start; i < mainSrc.length; i++) {
+            const ch = mainSrc[i];
+            if (ch === '{') { depth++; opened = true; }
+            else if (ch === '}') {
+              depth--;
+              if (opened && depth === 0) { end = i + 1; break; }
+            }
+          }
+          const rawFn = mainSrc.slice(start, end).trim();
+          const prefix = rawFn.startsWith('async ') ? 'async function ' + rawFn.slice(6) : 'function ' + rawFn;
+          return new Function('clearTravelerCookie', `return (${prefix});`)(() => {});
+        };
+        const loadFn = extractMethod('_loadInvestigationState');
+        const saveFn = extractMethod('_saveInvestigationState');
+        const resetFn = extractMethod('resetAllProgress');
+
+        const makeDummySession = () => ({
+          activeRelays: new Set(),
+          foundJournals: new Set(),
+          foundLetters: new Set(),
+          discoveries: new Set(),
+          savedDocs: new Map(),
+          pinnedHighlight: { id: 'chronograph_319' },
+          _visitedRooms: new Set(['161D']),
+          liftFloors: { baker_east: '1', porter_west: '1', adamson_lift: '1' },
+          achievements: { resetAll() {} },
+          sound: { setHarmonicCount() {} },
+          _syncNotebookTabCount() {},
+          _updateBreadcrumbHUD() {},
+          _syncReturningTravelerUI() {},
+          showToast() {},
+        });
+
+        // Session 1: collect verified card & save
+        const s1 = makeDummySession();
+        s1.discoveries.add('chronograph_319_hypothesis_tested');
+        s1.savedDocs.set(hCard.id, hCard);
+        saveFn.call(s1);
+
+        // Session 2 (ordinary reload): must retain discovery & verified document!
+        const s2 = makeDummySession();
+        loadFn.call(s2);
+        if (!s2.discoveries.has('chronograph_319_hypothesis_tested') || !s2.savedDocs.has(hCard.id)) {
+          throw new Error('Ordinary reload failed to restore persisted discoveries or savedDocs!');
+        }
+
+        // Trigger Clear / resetAllProgress on Session 2, then reload into Session 3:
+        await resetFn.call(s2);
+        if (s2.savedDocs.size !== 0 || s2.discoveries.size !== 0 || memStore.has('bp_investigation_docs_v1') || memStore.has('bp_investigation_v1')) {
+          throw new Error(`resetAllProgress() failed to clear in-memory savedDocs or localStorage keys: docs=${s2.savedDocs.size}, storeKeys=[${[...memStore.keys()]}]`);
+        }
+        const s3 = makeDummySession();
+        loadFn.call(s3);
+        if (s3.savedDocs.size !== 0 || s3.discoveries.size !== 0) {
+          throw new Error(`Fresh reload after resetAllProgress() still restored stale records: docs=${s3.savedDocs.size}, disc=${s3.discoveries.size}`);
+        }
+      } finally {
+        globalThis.localStorage = prevLS;
       }
     }
 
