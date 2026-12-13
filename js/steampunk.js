@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=174';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=174';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=178';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -6672,14 +6672,14 @@ export class SteampunkPropSystem {
       ctx.moveTo(256, 34); ctx.lineTo(256, 86);
       ctx.stroke();
 
-      // Crisp interferometer annotations (all maxWidth-guarded)
+      // Crisp etched 1914 Brashear interferometer reticle markings (all maxWidth-guarded; zero unmeasured B6/W3VC clock numbers!)
       ctx.textAlign = 'center';
       ctx.fillStyle = '#fde68a';
       ctx.font = 'bold 14px "Courier New", monospace';
-      ctx.fillText('AXIS: 219 ⇄ B50 ⇄ 161D · 1420.405 MHz', 256, 66, 332);
+      ctx.fillText('SPINE AXIS: 219 ⇄ B50 ⇄ BH 161D · 1420.405 MHz', 256, 66, 332);
       ctx.fillStyle = '#7bf2ff';
       ctx.font = 'bold 12.5px "Courier New", monospace';
-      ctx.fillText('STANDING-WAVE ECHO · 03:46 (−18m 47s)', 256, 88, 316);
+      ctx.fillText('MERIDIAN CAUSTIC · TWO-PATH FIELD RESOLVED', 256, 88, 316);
 
       ctx.fillStyle = '#fef08a';
       ctx.font = 'bold 12px "Courier New", monospace';
@@ -6689,7 +6689,7 @@ export class SteampunkPropSystem {
       ctx.fillText('RIM TICKS:   ••   •••   •••••   •••••••   •••••••••••', 256, 414, 350);
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '11.5px "Courier New", monospace';
-      ctx.fillText('RETICLE B-161D · COLLAR T0 = 04:00:02', 256, 438, 308);
+      ctx.fillText('1914 BRASHEAR RETICLE · TAP B6-E COAXIAL AXIS', 256, 438, 308);
       ctx.textAlign = 'left';
     }
     const tex = new THREE.CanvasTexture(canv);
@@ -10356,13 +10356,13 @@ export class SteampunkPropSystem {
       // Bay 5: Custodial & grounds stockpile — folded wooden step-ladder, spare fluorescent tubes carton, sacks & push-broom
       for (const lx of [-0.18, 0.18]) {
         const rail = new THREE.Mesh(new THREE.BoxGeometry(0.036, 1.72, 0.065), this.mats.oak);
-        rail.position.set(-0.34 + lx, 0.84, -0.048);
+        rail.position.set(-0.37 + lx, 0.84, -0.048);
         rail.rotation.x = 0.15;
         g.add(rail);
       }
       for (let r = 0; r < 5; r++) {
         const rung = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.025, 0.055), this.mats.oak);
-        rung.position.set(-0.34, 0.28 + r * 0.30, -0.04 - r * 0.045);
+        rung.position.set(-0.37, 0.28 + r * 0.30, -0.04 - r * 0.045);
         rung.rotation.x = 0.15;
         g.add(rung);
       }
@@ -13537,7 +13537,7 @@ export class SteampunkPropSystem {
       salutation: 'Recorded Beside the Ramsey Dual-Chronometer Comparator in Room B6:',
       body: [
         '1. WHERE THE 1420.405751 MHz CARRIER COMES FROM: The 21-cm line humming through the masonry spine is not an external weapon—it is our own Hydrogen-I hyperfine reference beam here in Otto Stern’s basement vault, feeding the Suite 219 -> B50 -> BH 161D optical interferometer that ranges our L4 counter-anchor.',
-        '2. THE −18m 47s BRAGG POCKET ON TAP B6-E (BH 161D): After two departmental tuning-fork dampers (A4 and D5) dropped off the trunk at 03:30–03:31, the unquenched 219 standing wave slipped into high-Q Bragg mode p_137 = 773 against BH 161D’s leaded North Mall window bay. Compare the twin clocks on this bench right now: when Hull Master Clock A reads 03:46:00, coaxial end-tap B6-E inside BH 161D reads 03:27:13—a group-velocity retardation of 1,127.4 seconds (18m 47s). Any corridor check through BH 161D’s south doorglass is currently looking at light that left the lounge eighteen minutes and forty-seven seconds earlier (whereas grazing reflections off the exterior North Mall windowpane bypass the interior Bragg stack).',
+        '2. THE −18m 47s BRAGG POCKET ON TAP B6-E (BH 161D): After two departmental tuning-fork channels (A4 and D5) dropped off the trunk at 03:30–03:31, the unquenched 219 standing wave slipped into high-Q Bragg mode p_137 = 773 against BH 161D’s leaded North Mall window bay. Compare the twin clocks on this bench right now: when Hull Master Clock A reads 03:46:00, coaxial end-tap B6-E inside BH 161D reads 03:27:13—a group-velocity retardation of 1,127.4 seconds (18m 47s). Any corridor check through BH 161D’s south doorglass is currently looking at light that left the lounge eighteen minutes and forty-seven seconds earlier (whereas grazing reflections off the exterior North Mall windowpane bypass the interior Bragg stack).',
         '3. PRE-CASTOFF FORECAST (T − 13m): When the 04:00:00 severance timer fires the north-collar bolts (+2.0 s pyrotechnic train), the mechanical hull impulse should shock BH 161D out of the unlatched Bragg pocket—registering on outbound tug telemetry as an abrupt −1,127-second Doppler step. Residual waveguide dispersion will still stutter Tap B6-E until all four departmental tuning-fork relays (D4 · F#4 · A4 · D5) are struck back into unison to lock Δt = 0.000 s.',
       ],
       signoff: '— O. C. SIMPSON-VI · PORTER B6 HYPERFINE METROLOGY VAULT —',
@@ -23332,7 +23332,7 @@ export class SteampunkPropSystem {
       salutation: 'Engraved Brass Interlock Specification Bolted to Riser Plinth 219-0:',
       body: [
         '1. VERTICAL PLUMB AXIS (-114.34, -2.61): You are standing directly two decks beneath the Suite 219 Containment Orb and three decks beneath the Suite 319 six-pen harmonic chronograph. All four departmental bronze tuning-fork trunks—Philosophy D4 (BH 145C), Statistics F#4 (PH 132), Engineering A4 (PH A27B), and Upper Archive D5 (BH 254)—converge into this four-quadrant heterodyne drum before ascending Riser 219-0.',
-        '2. THE 4-OF-4 COINCIDENCE GATE: Driving Hornbostel’s 2.65° inclined Baker optical spine on an incomplete 2- or 3-fork triad injects an uncompensated torsional beat across the corridor waveguides. Therefore, Riser 219-0 contains a strict 4-of-4 coincidence gate: the instant Junior Tech Mestrovic fitted his rubber buffing clamp onto Relay A4 at 03:30:00, Riser 219-0 cleanly blanked the outbound p5 = 11 sum carrier to zero—which in turn silenced Station B’s passive p6 = 13 echo out at L4.',
+        '2. THE 4-OF-4 COINCIDENCE GATE: Driving Hornbostel’s 2.65° inclined Baker optical spine on an incomplete 2- or 3-fork triad injects an uncompensated torsional beat across the corridor waveguides. Therefore, Riser 219-0 contains a strict 4-of-4 coincidence gate: whenever even one of the four departmental tuning-fork trunks drops below threshold, Riser 219-0 cleanly blanks the outbound p5 = 11 sum carrier to zero—which in turn silences any passive p6 = 13 echo out at L4.',
         '3. FULL RECOVERY: No circuit inside Riser 219-0 tripped or burned out. The moment all four trunks oscillate simultaneously again, the coincidence gate closes automatically and re-illuminates the Suite 219 riser.',
       ],
       signoff: '— A. G. MILNES, ELECTRICAL & COMPUTER ENGINEERING (PORTER BASEMENT B33) —',

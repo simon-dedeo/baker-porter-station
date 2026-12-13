@@ -5964,24 +5964,25 @@ export class AntiquitySystem {
       g.add(tray);
     }
 
-    // Outer carved walnut frame + brass liner + cream museum mat + silver-gelatin portrait (stepped >= 6mm per layer!)
+    // Outer carved walnut frame + front-mounted brass liner + cream museum mat + silver-gelatin portrait
+    // (brassTrim mounted on front face of frame so easel backs stay >= 37mm separated with zero back-face Z-fighting!)
     const frame = new THREE.Mesh(new THREE.BoxGeometry(W + 0.16, H + 0.16, 0.042), this.mats.mahogany);
     frame.position.set(0, cy, 0.023);
     frame.rotation.x = tilt;
     g.add(frame);
 
-    const brassTrim = new THREE.Mesh(new THREE.BoxGeometry(W + 0.09, H + 0.09, 0.046), this.mats.brass);
-    brassTrim.position.set(0, cy, 0.028);
+    const brassTrim = new THREE.Mesh(new THREE.BoxGeometry(W + 0.09, H + 0.09, 0.014), this.mats.brass);
+    brassTrim.position.set(0, cy, 0.046);
     brassTrim.rotation.x = tilt;
     g.add(brassTrim);
 
     const passePartout = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.06, H + 0.06), this.manilaMat);
-    passePartout.position.set(0, cy, 0.056);
+    passePartout.position.set(0, cy, 0.059);
     passePartout.rotation.x = tilt;
     g.add(passePartout);
 
     const photo = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.04, H - 0.04), artMat);
-    photo.position.set(0, cy, 0.063);
+    photo.position.set(0, cy, 0.066);
     photo.rotation.x = tilt;
     g.add(photo);
 
@@ -6816,7 +6817,7 @@ export class AntiquitySystem {
         body: [
           '1. SIXTEEN MINICOMPUTERS AS ONE SYMMETRIC MULTIPROCESSOR: When we wired sixteen modified PDP-11 processors (Pc 0..15) to sixteen shared memory ports (Mp 0..15) across the Smp 16×16 crossbar switch—documented in the 1975 cabinet photograph hanging next door in Room A55B—skeptics insisted crossbar contention and operating-system locks would choke the machine past four CPUs.',
           '2. WHY DMAP RELOCATION & HYDRA CAPABILITIES WORK: Instead of a monolithic master-slave supervisor, HYDRA treats every kernel object as an unforgeable capability descriptor relocated through Dmap ([MP][PFN][C]). Keeping shared semaphore pages off DMA-saturated banks (TAU_BUS <= 220 ns, like Bank Mp-13’s 165 ns path) and verifying longitudinal octal parity (SR = 135203) lets all sixteen processors cooperate symmetrically without a central dictator.',
-          '3. ORBIT 41,208 TELEMETRY FOOTNOTE (Pc-07 LOG): Until 03:30 Station Time, Processor Pc-07’s shared mailbox in Mp-13 logged rock-steady 4-of-4 acoustic trunk parity from Level A Room A27B down the hall. At 03:30:04—four seconds after Mestrovic clamped A4 for quarterly tine buffing—Pc-07 cleanly flagged a single local maintenance bit rather than an emergency, a flag nobody on the 03:49 Quorum checked before boarding Tug #3.',
+          '3. ORBIT 41,208 TELEMETRY FOOTNOTE (Pc-07 LOG): Until 03:30 Station Time, Processor Pc-07’s shared mailbox in Mp-13 logged rock-steady 4-of-4 acoustic trunk parity from Level A Room A27B down the hall. At 03:30:04, when Trunk A4 in Room A27B went quiet, Pc-07 flagged a single local A27B maintenance-access bit rather than an emergency—pointing straight down the Level A corridor to Room A27B, a flag nobody on the 03:49 Quorum checked before boarding Tug #3.',
         ],
         signoff: '— WILLIAM A. WULF & C. GORDON BELL, CARNEGIE-MELLON UNIVERSITY (1975) —',
         postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] without re-keying SR.',
@@ -13903,7 +13904,10 @@ export class AntiquitySystem {
             coopLines.push('“And seeing both red crane pins pulled on the Shaft 380 umbilical pedestal proves Hornbostel honored our unanimous 5–0 rider—Discovery Pod 4 sits fuelled at 2,400 PSI whenever you feel like taking a spacewalk around the masonry!”');
           }
           if (game?.hasDiscovery?.('b33_subrotunda_riser_observed')) {
-            coopLines.push('“You traced all four tuning-fork conduits down into Milnes’s Sub-Rotunda Riser 219-0 in Basement B33?! That 4-of-4 coincidence gate is the exact mechanical reason Mestrovic’s 03:30 A4 clamp blanked outbound eleven and silenced L4’s thirteen return.”');
+            const a4Cause = game?.hasDiscovery?.('a27b_polishing_docket')
+              ? 'Mestrovic’s 03:30 A4 clamp'
+              : 'losing Trunk A4 at 03:30';
+            coopLines.push(`“You traced all four tuning-fork conduits down into Milnes’s Sub-Rotunda Riser 219-0 in Basement B33?! That 4-of-4 coincidence gate is the exact mechanical reason ${a4Cause} blanked outbound eleven and silenced L4’s thirteen return.”`);
           }
           if (game?.hasDiscovery?.('bh360a_muster_board_observed')) {
             coopLines.push('“And Hornbostel’s 141-of-142 Holtzer-Cabot muster board up in the Dietrich Dean’s Suite 360A explains the red grease-pencil directive beside your mug: Tug #3’s gangway tally came up one short, so Hornbostel sprinted back to 161D at 03:46 and left the spare sheet by your steaming cup!”');

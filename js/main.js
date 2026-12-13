@@ -4,8 +4,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=174';
-import { SteampunkPropSystem } from './steampunk.js?v=177';
+import { BuildingEngine } from './building.js?v=178';
+import { SteampunkPropSystem } from './steampunk.js?v=178';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -27,10 +27,10 @@ const STATION_HIGHLIGHTS = [
     id: 'w3vc_446h',
     floor: '4',
     room: '446H',
-    shortTitle: 'W3VC 04:00 Evacuation Tape',
-    title: 'W3VC Attic Radio Studio — Recorded 04:00:02 Tug-3 Tape',
+    shortTitle: 'W3VC Attic Radio Shack',
+    title: 'W3VC Attic Radio Studio — Carnegie Tech Club Shack (446G/H)',
     badge: 'LEAD · FLOOR 4 · ROOM 446G/H',
-    desc: 'Inspect the punched Creed teleprinter tape logged as Tug #3 cast off, and tune W3VC’s pi-network to strip 1420.405 MHz interference.',
+    desc: 'Climb to the fourth-floor attic radio room where a punched Creed teleprinter tape and Collins tube receiver are still humming.',
     pinX: 91.67,
     pinZ: 4.10,
     jumpX: 90.01,
@@ -42,9 +42,9 @@ const STATION_HIGHLIGHTS = [
     floor: '3',
     room: '319',
     shortTitle: 'Suite 319 Chronograph',
-    title: 'Suite 319 Overlook — Six-Pen Harmonic Strip-Chart & 319H Ballot',
+    title: 'Suite 319 Overlook — Six-Pen Strip-Chart Bridge',
     badge: 'LEAD · FLOOR 3 · SUITE 319 / 319H',
-    desc: 'Compare the live six-pen prime recorder overlooking the Orb against the torn 03:25–03:49 chart and 4–1 evacuation ballot next door in 319H.',
+    desc: 'Overlook the western rotunda from Floor 3’s glass bridge, where a six-pen Leeds & Northrup strip-chart recorder and adjacent lounge sit open.',
     pinX: -109.72,
     pinZ: -2.04,
     jumpX: -107.60,
@@ -55,10 +55,10 @@ const STATION_HIGHLIGHTS = [
     id: 'stern_b6',
     floor: 'B',
     room: 'B6',
-    shortTitle: 'Porter B6 Chronometer Tap',
-    title: 'Porter B6 — 1420.405 MHz Maser & Coaxial Tap B6-E to BH 161D',
+    shortTitle: 'Porter B6 Chronometer Vault',
+    title: 'Porter B6 — Molecular-Beam & Dual-Chronometer Vault',
     badge: 'LEAD · BASEMENT B · ROOM B6',
-    desc: 'Trace the copper coaxial clock line from BH 161D’s east wall down to Otto Stern and O. Simpson’s dual-chronometer bench.',
+    desc: 'Descend to Otto Stern and O. C. Simpson’s shielded basement vault housing the station’s paired master and slave chronometers.',
     pinX: -114.60,
     pinZ: 10.42,
     jumpX: -114.60,
@@ -70,9 +70,9 @@ const STATION_HIGHLIGHTS = [
     floor: 'A',
     room: 'A27B',
     shortTitle: 'Level A Trunk & Reed Board',
-    title: 'Room A27B — 1914 Frahm Four-Relay Reed Board & Service Trolley',
+    title: 'Room A27B — 1914 Frahm Vibrating-Reed Trunk Alcove',
     badge: 'LEAD · LEVEL A · ROOM A27B',
-    desc: 'Check the four-room vibrating-reed trunk monitor (BH 145C, PH 132, PH A27B, BH 254) and the 03:30 acoustic maintenance trolley.',
+    desc: 'Inspect the brass vibrating-reed frequency monitor and acoustic maintenance alcove along Porter Level A’s main corridor.',
     pinX: -58.35,
     pinZ: -8.20,
     jumpX: -58.35,
@@ -98,9 +98,9 @@ const STATION_HIGHLIGHTS = [
     floor: '2',
     room: '208D',
     shortTitle: 'John Miller’s Lab',
-    title: 'John Miller’s Workshop — The Sole Dissenting Quorum Voter',
+    title: 'Porter 208D — Prof. John H. Miller’s SDS Workshop',
     badge: 'FLOOR 2 · ROOM 208D',
-    desc: 'Talk with Prof. John H. Miller in Social & Decision Sciences and inspect his coupled-automaton conjecture pad.',
+    desc: 'Visit Social & Decision Sciences’ south wing where a warm brass desk lamp and cellular-automaton CRT are still running.',
     pinX: -79.32,
     pinZ: 38.42,
     jumpX: -77.66,
@@ -188,7 +188,7 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   flume_b7_flood_commission_memo: { badge: 'LV B · RM B7', floor: 'B', room: 'B7', pinX: -136.00, pinZ: 26.20, docId: 'flume_b7_harold_thomas_flood_memo', title: 'Harold A. Thomas Hydraulic Flume Standing Jump (B7)', summary: 'Stabilized the Froude hydraulic jump inside the glass-walled Monongahela weir channel.' },
   vacjar_b52_nichols_note: { badge: 'LV B.5 · RM B52', floor: 'B.5', room: 'B52', pinX: -103.20, pinZ: -41.90, docId: 'vacjar_b52_nichols_stern_foreline_memo', title: 'Nichols & Hull Foreline Torsion-Vane Assay (B52)', summary: 'Verified Knudsen molecular-vacuum hold-off and photon-recoil torsion balance on the B6 backing line.' },
   pluto_a7c_sonar_log: { badge: 'LV A · RM A7C', floor: 'A', room: 'A7C', pinX: -152.60, pinZ: 36.80, docId: 'pluto_a7c_custodian_occupancy_log', title: '1983 CMU “Pluto” Rover Occupancy-Grid Log (A7C)', summary: 'Reconciled 49 kHz Polaroid sonar range echoes against 34 cm sliding stereo disparity.' },
-  pdp11_a55a_hydra_note: { badge: 'LV A · RM A55A', floor: 'A', room: 'A55A', pinX: 119.10, pinZ: 35.10, docId: 'pdp11_a55a_wulf_bell_cmmp_memo', title: 'C.mmp / PDP-11/45 HYDRA Relocation Memo (A55A)', summary: 'Verified Pc-07’s 03:30:04 local maintenance-bit mailbox log across Wulf & Bell’s 16×16 crossbar.' },
+  pdp11_a55a_hydra_note: { badge: 'LV A · RM A55A', floor: 'A', room: 'A55A', pinX: 119.10, pinZ: 35.10, docId: 'pdp11_a55a_wulf_bell_cmmp_memo', title: 'C.mmp / PDP-11/45 HYDRA Relocation Memo (A55A)', summary: 'Verified Pc-07’s 03:30:04 local A27B maintenance-access bit in shared mailbox Mp-13 across Wulf & Bell’s 16×16 crossbar.' },
   chladni_107h_zener_note: { badge: 'FL 1 · RM 107H', floor: '1', room: '107H', pinX: -117.76, pinZ: 27.08, docId: 'chladni_107h_clarence_zener_assay', title: 'Clarence Zener Internal-Friction & Chladni Assay (107H)', summary: 'Matched Chladni sand-node eigenmodes on the phosphor-bronze tuning-fork alloy plate.' },
   registrar_140f_charter_slip: { badge: 'FL 1 · RM 140F', floor: '1', room: '140F', pinX: 51.88, pinZ: 30.80, docId: 'registrar_140f_twin_campus_custody_slip', title: 'Registrar Lamson Twin-Campus Custody Receipt (140F)', summary: 'Routed pneumatic carrier #19 and recovered the stamped Baker–Porter / Hamerschlag custody receipt.' },
   moniac_222d_gsia_memo: { badge: 'FL 2 · RM 222D', floor: '2', room: '222D', pinX: -70.00, pinZ: 33.48, docId: 'moniac_222d_gsia_stabilization_memo', title: 'MONIAC-IX GSIA Hydraulic Stabilization Memo (222D)', summary: 'Balanced Phillips’s water-integrator sluices to hold macroeconomic equilibrium head.' },
@@ -287,6 +287,47 @@ const RECORD_FOLLOW_LEADS = {
     { id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 },
     { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
     { id: 'lead_foyer_176', floor: '1', room: '176', shortTitle: 'Foyer 176 Harbor Lantern', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 },
+  ],
+  b33_milnes_coincidence_gate_card: [
+    { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+    { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Reed Board', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+  ],
+  brashear_434_keeler_plate_envelope: [
+    { id: 'lead_c2_cupola', floor: 'C', room: 'C2', shortTitle: 'Vault C2 1912 Cupola Section', badge: 'LV C · RM C2', pinX: -86.42, pinZ: -15.48 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  bh259_whipple_bolide_ledger: [
+    { id: 'lead_foyer_176', floor: '1', room: '176', shortTitle: 'Foyer 176 Harbor Lantern', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 },
+    { id: 'lead_a60g_mail', floor: 'A', room: 'A60G', shortTitle: 'Sub-Portico A60G Mail Scale', badge: 'LV A · RM A60G', pinX: 153.80, pinZ: -2.65 },
+  ],
+  a60g_delgado_santa_fe_mail_manifest: [
+    { id: 'miller_208d', floor: '2', room: '208D', shortTitle: 'John Miller’s Lab', badge: 'FL 2 · PH 208D', pinX: -79.32, pinZ: 38.42 },
+    { id: 'lead_foyer_176', floor: '1', room: '176', shortTitle: 'Foyer 176 Harbor Lantern', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 },
+  ],
+  shaft380_pod4_quorum_unlatch_tag: [
+    { id: 'lead_319h_quorum', floor: '3', room: '319H', shortTitle: 'Room 319H Quorum Ballot', badge: 'FL 3 · RM 319H', pinX: -101.60, pinZ: -1.58 },
+    { id: 'lead_b50_locker', floor: 'B.5', room: 'B50', shortTitle: 'Mezzanine B50 Severance Locker', badge: 'LV B.5 · RM B50', pinX: -100.40, pinZ: -34.20 },
+  ],
+  lt_321_ipl_v_orbital_subgoal_trace: [
+    { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  lisp_340a_anderson_fahlman_memo: [
+    { id: 'lead_c2_cupola', floor: 'C', room: 'C2', shortTitle: 'Vault C2 1912 Cupola Section', badge: 'LV C · RM C2', pinX: -86.42, pinZ: -15.48 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  pdp11_a55a_wulf_bell_cmmp_memo: [
+    { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Reed Board', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  albion_233a_porter_garnett_colophon: [
+    { id: 'lead_c2_cupola', floor: 'C', room: 'C2', shortTitle: 'Vault C2 1912 Cupola Section', badge: 'LV C · RM C2', pinX: -86.42, pinZ: -15.48 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  registrar_140f_twin_campus_custody_slip: [
+    { id: 'lead_a60g_mail', floor: 'A', room: 'A60G', shortTitle: 'Sub-Portico A60G Mail Scale', badge: 'LV A · RM A60G', pinX: 153.80, pinZ: -2.65 },
+    { id: 'lead_c2_cupola', floor: 'C', room: 'C2', shortTitle: 'Vault C2 1912 Cupola Section', badge: 'LV C · RM C2', pinX: -86.42, pinZ: -15.48 },
   ],
 };
 
@@ -791,6 +832,108 @@ class BakerPorterGame {
       };
     }
     return null;
+  }
+
+  _isFollowLeadResolved(lead) {
+    if (!lead) return false;
+    if (lead.relayId) return Boolean(this.activeRelays?.has?.(lead.relayId));
+    const has = (id) => this.hasDiscovery(id);
+    switch (lead.id) {
+      case 'stern_b6':
+        return has('b6_hyperfine_lag_plate') || has('b6_chronometer_equalized');
+      case 'w3vc_446h':
+        return has('w3vc_severance_log');
+      case 'chronograph_319':
+        return has('chronograph_319_hypothesis_tested');
+      case 'a27b_trunk':
+        return has('a27b_polishing_docket');
+      case 'suite_219':
+        return has('orb_219_aperture_witnessed');
+      case 'miller_208d':
+        return has('miller_208d_automaton_pad') || has('miller_208d_coop_verified');
+      case 'lead_319h_quorum':
+        return has('quorum_319h_ballot_plate');
+      case 'lead_b33_riser':
+        return has('b33_subrotunda_riser_observed') || has('b33_p11_coincidence_locked');
+      case 'lead_c2_cupola':
+        return has('c2_cupola_blueprint_observed') || has('c2_sympathetic_jar_verified');
+      case 'lead_b50_locker':
+        return has('b50_severance_locker_observed') || has('b50_l4_zero_strain_verified');
+      case 'lead_434_refractor':
+        return has('brashear_434_l4_silhouette') || has('brashear_434_blink_plates');
+      case 'lead_a60g_mail':
+        return has('a60g_mail_scale_observed') || has('a60g_sfe_capsule_dropped');
+      case 'lead_foyer_176':
+        return has('foyer_176_skiff_beacon_lit') || has('chapter1_custody_complete');
+      default:
+        return false;
+    }
+  }
+
+  _getDirectoryHighlightView(h) {
+    const has = (id) => this.hasDiscovery(id);
+    const visited = Boolean(this._visitedRooms?.has?.(`${h.floor}:${h.room}`) || this._visitedRooms?.has?.(h.room));
+    let title = h.title;
+    let desc = h.desc;
+    let statusPill = '';
+
+    if (h.id === 'w3vc_446h') {
+      if (has('w3vc_severance_log')) {
+        statusPill = '✓ Tape Decoded';
+        title = 'W3VC Attic Radio Studio — Decoded 04:00:02 Tug-3 Tape';
+        desc = 'Decoded Tug #3’s 04:00:02 cast-off log, −1,127 s Doppler step, and 04:02:08 aft IR scan on the Creed teleprinter.';
+      } else if (visited) {
+        statusPill = '○ Tune Pi-Network';
+      }
+    } else if (h.id === 'chronograph_319') {
+      if (has('chronograph_319_hypothesis_tested')) {
+        statusPill = '✓ Gate Verified';
+        title = 'Suite 319 Overlook — Six-Pen Chronograph (4-of-4 Gate Verified)';
+        desc = 'Verified via the spring-return D5 test-clamp that damping any single local fork blanks Pen 5 (11) and silences Pen 6 (13).';
+      } else if (has('chronograph_319_observed') || has('quorum_319h_ballot_plate')) {
+        statusPill = '○ Gate Test Open';
+        if (has('quorum_319h_ballot_plate')) {
+          title = 'Suite 319 Overlook — Six-Pen Strip-Chart & 319H Quorum Table';
+          desc = 'Compare the live six-pen recorder overlooking the Orb against the torn 03:25–03:49 strip in 319H, and test the D5 clamp under 4/4 lock.';
+        }
+      }
+    } else if (h.id === 'stern_b6') {
+      if (has('b6_hyperfine_lag_plate') || has('b6_chronometer_equalized')) {
+        statusPill = '✓ Delay Logged';
+        title = 'Porter B6 — 1420.405 MHz Maser & Coaxial Tap B6-E (−18m 47s)';
+        desc = 'Logged Dr. Simpson-VI’s −18m 47s Bragg group-delay comparison between Hull Master Clock A and BH 161D Coaxial Tap B6-E.';
+      } else if (has('wakeup_161d_discrepancy') || has('b6_161d_clock_reconciled')) {
+        desc = 'Trace the copper coaxial clock line stamped “PORTER B6” on BH 161D’s east wall down to Otto Stern and O. C. Simpson’s basement bench.';
+      }
+    } else if (h.id === 'a27b_trunk') {
+      if (has('a27b_polishing_docket')) {
+        statusPill = '✓ Docket Logged';
+        title = 'Room A27B — 1914 Frahm Four-Relay Reed Board & 03:30 Trolley';
+        desc = 'Logged Work Order 41208-Q3 (03:30 A4 & 03:31 D5 tine-polishing clamps) beside the four-relay Frahm vibrating-reed trunk board.';
+      } else if (has('a27b_reed_board_complete')) {
+        statusPill = '✓ Reeds Locked';
+      }
+    } else if (h.id === 'suite_219') {
+      if (has('orb_219_aperture_witnessed')) {
+        statusPill = (has('b6_hyperfine_lag_plate') || has('b6_chronometer_equalized')) ? '✓ Echo Reconciled' : '✓ Sightline Logged';
+      } else if (this.activeRelays?.size === 4) {
+        statusPill = '○ Ready to Inspect';
+      }
+    } else if (h.id === 'miller_208d') {
+      if (has('miller_208d_coop_verified')) {
+        statusPill = '✓ Equilibrium Verified';
+        title = 'John Miller’s Workshop — Coupled-Automaton Equilibrium';
+        desc = 'Verified 11 ⇄ 13 cooperative phase lock with Prof. John H. Miller in Social & Decision Sciences.';
+      } else if (has('miller_208d_automaton_pad') || has('quorum_319h_ballot_plate')) {
+        statusPill = has('miller_208d_automaton_pad') ? '✓ Pad Logged' : '○ Dissenting Voter';
+        title = 'John Miller’s Workshop — The Dissenting 319H Quorum Voter';
+        desc = 'Talk with Prof. John H. Miller in Social & Decision Sciences and inspect his coupled-automaton working paper.';
+      }
+    } else if (h.id === 'moniac_222d' && has('moniac_222d_gsia_memo')) {
+      statusPill = '✓ Balanced';
+    }
+    if (!statusPill && visited) statusPill = 'Visited';
+    return { title, desc, statusPill };
   }
 
   isChapter1InvestigationVerified() {
@@ -4137,6 +4280,7 @@ class BakerPorterGame {
 
     for (const h of STATION_HIGHLIGHTS) {
       const isPinned = this.pinnedHighlight?.id === h.id;
+      const view = this._getDirectoryHighlightView(h);
       const card = document.createElement('div');
       card.className = 'guide-item' + (isPinned ? ' pinned' : '');
 
@@ -4146,6 +4290,13 @@ class BakerPorterGame {
       const badgeSpan = document.createElement('span');
       badgeSpan.textContent = h.badge;
       metaRow.appendChild(badgeSpan);
+
+      if (view.statusPill) {
+        const sp = document.createElement('span');
+        sp.className = 'guide-ghost-pill';
+        sp.textContent = view.statusPill;
+        metaRow.appendChild(sp);
+      }
 
       const gc = Number(floorCounts?.[h.floor] || 0);
       if (gc > 0) {
@@ -4157,11 +4308,11 @@ class BakerPorterGame {
 
       const titleEl = document.createElement('div');
       titleEl.className = 'guide-item-title';
-      titleEl.textContent = h.title;
+      titleEl.textContent = view.title;
 
       const descEl = document.createElement('div');
       descEl.className = 'guide-item-desc';
-      descEl.textContent = h.desc;
+      descEl.textContent = view.desc;
 
       top.append(metaRow, titleEl, descEl);
 
@@ -4807,13 +4958,14 @@ class BakerPorterGame {
         ? letter.followLeads
         : (RECORD_FOLLOW_LEADS[letter?.id] || []);
       if (!isHistoricalLetter && followList.length > 0) {
-        for (const lead of followList) {
+        const orderedLeads = [...followList].sort((a, b) => Number(this._isFollowLeadResolved(a)) - Number(this._isFollowLeadResolved(b)));
+        for (const lead of orderedLeads) {
           const isPinned = this.pinnedHighlight?.id === lead.id;
-          const ringing = lead.relayId ? Boolean(this.activeRelays?.has?.(lead.relayId)) : false;
+          const resolved = this._isFollowLeadResolved(lead);
           const pinBtn = document.createElement('button');
           pinBtn.type = 'button';
           pinBtn.className = 'brass-btn guide-pin-btn' + (isPinned ? ' active' : '');
-          const prefix = lead.relayId ? (ringing ? '✓ ' : '✦ Pin ') : (isPinned ? '✦ Pinned: ' : '✦ Pin ');
+          const prefix = isPinned ? '✦ Pinned: ' : (resolved ? '✓ ' : '✦ Pin ');
           pinBtn.textContent = `${prefix}${lead.shortTitle} (${lead.badge})`;
           pinBtn.addEventListener('click', () => this._pinCompassTarget(lead));
           leadsActions.appendChild(pinBtn);

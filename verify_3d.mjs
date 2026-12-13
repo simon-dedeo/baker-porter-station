@@ -3615,6 +3615,53 @@ props.setLiftFloor('porter_west', '1');
         ) {
           throw new Error(`Post-B6 Suite 219 card or document failed to upgrade with B6 measurement: card=${JSON.stringify(card219Post)} | doc=${doc219Post.subject}`);
         }
+
+        // ?v=178 Witness-Boundary (219 3D reticle, B33 engraved plate, A55A Pc-07 log, 208D pre-A27B B33 dialogue),
+        // Non-Spoiling Progressive [G] Directory, & Live Follow-Lead Completion Status:
+        if (/STANDING-WAVE ECHO · 03:46|COLLAR T0 = 04:00:02/.test(spSrc)) {
+          throw new Error('Suite 219 1914 3D reticle texture still contained anachronistic −18m 47s / 04:00:02 HUD text!');
+        }
+        if (/Junior Tech Mestrovic fitted his rubber buffing clamp/.test(spSrc) || /four seconds after Mestrovic clamped A4/.test(aqSrc)) {
+          throw new Error('B33 1968 coincidence plate or A55A Pc-07 mailbox log still omnisciently named Mestrovic before A27B inspection!');
+        }
+        for (let t = 0; t < 16; t++) {
+          const line = millerTalk.action({ playClockTick() {} }, gMillerPartial);
+          if (/Mestrovic/i.test(line)) {
+            throw new Error(`Miller credited Mestrovic when only B33 (not A27B) was discovered: ${line}`);
+          }
+        }
+
+        const hlStart = mainSrc.indexOf('const STATION_HIGHLIGHTS = [');
+        const hlEnd = mainSrc.indexOf('\n];\n', hlStart);
+        if (hlStart < 0 || hlEnd < 0) throw new Error('Could not locate STATION_HIGHLIGHTS in js/main.js');
+        const highlightsArr = new Function(`${mainSrc.slice(hlStart, hlEnd + 3)}; return STATION_HIGHLIGHTS;`)();
+        const dirViewFn = extractMethod('_getDirectoryHighlightView');
+        const leadResFn = extractMethod('_isFollowLeadResolved');
+
+        const freshDirGame = makeFullStub();
+        freshDirGame.activeRelays.clear();
+        freshDirGame._visitedRooms.clear();
+        for (const h of highlightsArr) {
+          const v = dirViewFn.call(freshDirGame, h);
+          const combined = `${v.title} ${v.desc}`;
+          if (/4–1|Dissenting|03:30|BH 145C, PH 132/i.test(combined) || v.statusPill) {
+            throw new Error(`Fresh [G] Directory card "${h.id}" leaked pre-discovery spoilers or stale pill: ${JSON.stringify(v)}`);
+          }
+        }
+
+        freshDirGame.recordDiscovery('chronograph_319_hypothesis_tested');
+        freshDirGame.recordDiscovery('b6_hyperfine_lag_plate');
+        const h319 = highlightsArr.find((x) => x.id === 'chronograph_319');
+        const hB6 = highlightsArr.find((x) => x.id === 'stern_b6');
+        if (
+          dirViewFn.call(freshDirGame, h319).statusPill !== '✓ Gate Verified' ||
+          dirViewFn.call(freshDirGame, hB6).statusPill !== '✓ Delay Logged' ||
+          !leadResFn.call(freshDirGame, { id: 'chronograph_319' }) ||
+          !leadResFn.call(freshDirGame, { id: 'stern_b6' }) ||
+          leadResFn.call(freshDirGame, { id: 'suite_219' })
+        ) {
+          throw new Error('Directory status pills or _isFollowLeadResolved failed to track verified vs. open leads accurately!');
+        }
       } finally {
         globalThis.localStorage = prevLS;
       }

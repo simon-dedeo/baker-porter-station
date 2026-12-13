@@ -1885,17 +1885,17 @@ export class BuildingEngine {
                     fixtureSlot++;
                     if (isCork) {
                       wallFixtures.push({ x: fx, z: fz, nx: inx, nz: inz, halfSpan: 1.05, kind: 'corkboard' });
-                      addGeo('woodTrim', makeOrientedBox(fx, fy, fz, 1.88, 1.12, 0.06, angleY));
-                      addGeo('corkBoard', makeOrientedBox(fx + inx * 0.025, fy, fz + inz * 0.025, 1.74, 0.98, 0.04, angleY));
+                      addGeo('woodTrim', makeOrientedBox(fx + inx * 0.008, fy, fz + inz * 0.008, 1.88, 1.12, 0.032, angleY));
+                      addGeo('corkBoard', makeOrientedBox(fx + inx * 0.022, fy, fz + inz * 0.022, 1.74, 0.98, 0.016, angleY));
                       for (let ci = 0; ci < 3; ci++) {
                         const off = [-0.54, 0.0, 0.54][ci];
                         const fm = nextFlyerMat();
                         const fmMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.56), fm);
                         const yJit = ci === 1 ? 0.045 : (ci === 0 ? -0.035 : -0.015);
                         fmMesh.position.set(
-                          fx + dx * off + inx * (0.055 + ci * 0.001),
+                          fx + dx * off + inx * (0.042 + ci * 0.002),
                           fy + yJit,
-                          fz + dz * off + inz * (0.055 + ci * 0.001)
+                          fz + dz * off + inz * (0.042 + ci * 0.002)
                         );
                         fmMesh.rotation.y = faceYaw;
                         fmMesh.rotation.z = (off * 0.07) + (((flyerCursor + ci) % 5) - 2) * 0.022;
@@ -2825,7 +2825,7 @@ export class BuildingEngine {
         pushBucket(
           edgeBuckets,
           'radiatorIron',
-          makeOrientedBox(sMidX + outNx * 0.25, midY0 - fndH - 0.11, sMidZ + outNz * 0.25, sLen + 0.14, 0.22, 0.50, sAngleY)
+          makeOrientedBox(sMidX + outNx * 0.285, midY0 - fndH - 0.11, sMidZ + outNz * 0.285, sLen + 0.14, 0.22, 0.45, sAngleY)
         );
         pushBucket(
           edgeBuckets,
@@ -3069,9 +3069,9 @@ export class BuildingEngine {
             const lBulb = new THREE.SphereGeometry(0.085, 8, 6);
             lBulb.translate(cX + 0.32, fyC + 1.04, cZ - 0.10);
             pushBucket(targetBuckets, 'milkGlassGlobe', lBulb);
-            if (room.spaceType === 'classroom' && minWallD >= 1.45) {
-              pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(cX - 0.85, fyC + 1.38, cZ, 0.08, 1.15, 1.55, deskYaw));
-              pushBucket(targetBuckets, 'slateWall', makeOrientedBox(cX - 0.83, fyC + 1.52, cZ, 0.10, 0.82, 1.42, deskYaw));
+            if (room.spaceType === 'classroom' && minWallD >= 1.85) {
+              pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(cX - 0.85, fyC + 1.38, cZ, 0.06, 1.15, 1.55, deskYaw));
+              pushBucket(targetBuckets, 'slateWall', makeOrientedBox(cX - 0.80, fyC + 1.52, cZ, 0.03, 0.82, 1.42, deskYaw));
             }
           }
         }
