@@ -1216,7 +1216,19 @@ export class SetpieceBuilder {
 
     let active = Boolean(this.activeRelayIds && this.activeRelayIds.has(relayId));
     if (active) coreMat.color.set('#7bf2ff');
+    const beacon = { x, z, kind: 'harmonica', radius: 30, active };
+    soundBeacons.push(beacon);
+
     animators.push((t, dt) => {
+      const nowActive = this.activeRelayIds ? Boolean(this.activeRelayIds.has(relayId)) : active;
+      if (nowActive !== active) {
+        active = nowActive;
+        beacon.active = nowActive;
+        coreMat.color.set(nowActive ? '#7bf2ff' : '#6b7e8c');
+        if (!nowActive) {
+          forks.forEach((f) => { f.scale.x = 1; });
+        }
+      }
       crystal.rotation.y += dt * (active ? 2.4 : 0.45);
       crystal.position.y = 1.65 + Math.sin(t * (active ? 3.5 : 1.2)) * 0.06;
       if (active) {
@@ -1225,9 +1237,6 @@ export class SetpieceBuilder {
         });
       }
     });
-
-    const beacon = { x, z, kind: 'harmonica', radius: 30, active };
-    soundBeacons.push(beacon);
 
     interactables.push({
       x, y: y + 1.5, z, radius: 3.1,

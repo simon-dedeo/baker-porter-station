@@ -1127,12 +1127,13 @@ export class BuildingEngine {
         }
       }
 
-      // Distinct elevation tiers across corridor / suite-gallery / utility / room slabs so overlapping CAD thresholds never Z-fight
+      // Distinct elevation tiers across corridor / stairway / suite-gallery / utility / room slabs so overlapping CAD thresholds never Z-fight
       const isSuiteGallerySlab = Boolean(room.is219Suite || room.id === '319');
-      const isCorrSlab = room.spaceType === 'corridor' || room.spaceType === 'stairway' || room.spaceType === 'food';
+      const isStairSlab = room.spaceType === 'stairway';
+      const isCorrSlab = room.spaceType === 'corridor' || room.spaceType === 'food';
       const isLabSlab = room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'restroom' || room.spaceType === 'utility';
-      const floorBias = isSuiteGallerySlab ? 0.014 : (isCorrSlab ? 0.010 : (room.spaceType === 'elevator' ? 0.006 : (isLabSlab ? 0.004 : 0.0)));
-      const ceilBias = isSuiteGallerySlab ? -0.016 : ((room.spaceType === 'corridor' || room.spaceType === 'stairway') ? -0.012 : 0.0);
+      const floorBias = isStairSlab ? 0.018 : (isSuiteGallerySlab ? 0.014 : (isCorrSlab ? 0.010 : (room.spaceType === 'elevator' ? 0.006 : (isLabSlab ? 0.004 : 0.0))));
+      const ceilBias = isStairSlab ? -0.022 : (isSuiteGallerySlab ? -0.016 : (room.spaceType === 'corridor' ? -0.012 : 0.0));
 
       // Floor slab
       const floorGeo = new THREE.ShapeGeometry(shape);
@@ -2932,7 +2933,7 @@ export class BuildingEngine {
       // Skip roof caps on the open Porter West hoistway shaft (279, 175, A49) so looking down from Floor 3 (380)
       // sees straight down the lit 3-story shaft to wherever the elevator cab is parked!
       if (!isPorterWestShaft) {
-        const roofBias = room.spaceType === 'corridor' ? -0.080 : -0.072;
+        const roofBias = room.spaceType === 'stairway' ? -0.098 : (room.spaceType === 'corridor' ? -0.080 : -0.072);
         const roofGeo = new THREE.ShapeGeometry(shape);
         roofGeo.rotateX(-Math.PI / 2);
         const rPos = roofGeo.attributes.position;
@@ -2973,9 +2974,12 @@ export class BuildingEngine {
       if (hasShellWindows) {
         const isSuiteGalleryShell = Boolean(room.is219Suite || room.id === '319');
         const isLunetteSuiteShell = floorId === '2' && (room.id === '259' || room.id === '260');
-        const inFloorBias = isLunetteSuiteShell
-          ? 0.023
-          : (isSuiteGalleryShell ? 0.020 : (room.spaceType === 'corridor' ? 0.016 : (room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'utility' ? 0.011 : 0.007)));
+        const isStairShell = room.spaceType === 'stairway';
+        const inFloorBias = isStairShell
+          ? 0.032
+          : (isLunetteSuiteShell
+              ? 0.023
+              : (isSuiteGalleryShell ? 0.020 : (room.spaceType === 'corridor' ? 0.016 : (room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'utility' ? 0.011 : 0.007))));
         const inFloorGeo = new THREE.ShapeGeometry(shape);
         inFloorGeo.rotateX(-Math.PI / 2);
         const ifPos = inFloorGeo.attributes.position;
@@ -3012,7 +3016,7 @@ export class BuildingEngine {
               this.getSlopeY(vx) +
               innerH -
               0.034 -
-              (isLunetteSuiteShell ? 0.016 : (isSuiteGalleryShell ? 0.010 : (room.spaceType === 'corridor' ? 0.006 : 0.0)))
+              (isStairShell ? 0.024 : (isLunetteSuiteShell ? 0.016 : (isSuiteGalleryShell ? 0.010 : (room.spaceType === 'corridor' ? 0.006 : 0.0))))
           );
           icUv.setXY(i, vx * 0.32, vz * 0.32);
         }
@@ -3084,7 +3088,7 @@ export class BuildingEngine {
           const vx = sPos.getX(i);
           const vz = -sPos.getZ(i);
           sPos.setZ(i, vz);
-          sPos.setY(i, baseY + this.getSlopeY(vx) - 0.062);
+          sPos.setY(i, baseY + this.getSlopeY(vx) - (room.spaceType === 'stairway' ? 0.082 : 0.062));
           sUv.setXY(i, vx * 0.25, vz * 0.25);
           nArrS[i * 3 + 1] = -1;
         }
@@ -3206,15 +3210,32 @@ export class BuildingEngine {
               }
               if (len - curS > 0.005) iSpans.push({ s: curS, e: len, solid: true });
 
+              let shellZeroBias = 0;
+              if (neighborRoom) {
+                for (const ne of (neighborRoom.edges || [])) {
+                  if (ne.nx * edge.nx + ne.nz * edge.nz < -0.95) {
+                    const perp = Math.abs((ne.x1 - x1) * edge.nx + (ne.z1 - z1) * edge.nz);
+                    const ov0 = Math.min((ne.x1 - x1) * dx + (ne.z1 - z1) * dz, (ne.x2 - x1) * dx + (ne.z2 - z1) * dz);
+                    const ov1 = Math.max((ne.x1 - x1) * dx + (ne.z1 - z1) * dz, (ne.x2 - x1) * dx + (ne.z2 - z1) * dz);
+                    if (perp < 0.024 && Math.min(len, ov1) - Math.max(0, ov0) > 0.08) {
+                      shellZeroBias = 0.011;
+                      break;
+                    }
+                  }
+                }
+              }
+
               for (const sp of iSpans) {
                 const ts = sp.s / len, te = sp.e / len;
                 const sx = x1 + dx * sp.s, sz = z1 + dz * sp.s;
                 const ex = x1 + dx * sp.e, ez = z1 + dz * sp.e;
+                const wsx = sx + inx * shellZeroBias, wsz = sz + inz * shellZeroBias;
+                const wex = ex + inx * shellZeroBias, wez = ez + inz * shellZeroBias;
                 if (sp.solid) {
                   pushBucket(
                     intWallBuckets,
                     baseWallMat,
-                    makeSlopedQuad(sx, sz, yAt(ts), yAt(ts) + innerH, ex, ez, yAt(te), yAt(te) + innerH, inx, inz, 0.26, 1.0 / innerH)
+                    makeSlopedQuad(wsx, wsz, yAt(ts), yAt(ts) + innerH, wex, wez, yAt(te), yAt(te) + innerH, inx, inz, 0.26, 1.0 / innerH)
                   );
                 } else if (sp.kind === 'seamless') {
                   continue;
@@ -3230,7 +3251,7 @@ export class BuildingEngine {
                   pushBucket(
                     targetBuckets,
                     baseWallMat,
-                    makeSlopedQuad(sx, sz, yAt(ts) + openH, yAt(ts) + innerH, ex, ez, yAt(te) + openH, yAt(te) + innerH, inx, inz, 0.26, 1.0 / innerH, 0, openH / innerH)
+                    makeSlopedQuad(wsx, wsz, yAt(ts) + openH, yAt(ts) + innerH, wex, wez, yAt(te) + openH, yAt(te) + innerH, inx, inz, 0.26, 1.0 / innerH, 0, openH / innerH)
                   );
                   const shJambH = Math.max(0.40, openH - 0.01);
                   pushBucket(targetBuckets, 'woodTrim', makeOrientedBox(mx + outNx * 0.09, my + openH + 0.04, mz + outNz * 0.09, ow + 0.14, 0.14, 0.22, angleY));
@@ -5183,43 +5204,46 @@ export class BuildingEngine {
       gFl1.computeVertexNormals();
       addGeo('bakerQuarryFloor', gFl1);
 
-      // Terrazzo spine continuation + Guastavino ceiling & receding west bulkhead west of X_BRIDGE_W (131.5..135.33)
-      const spMidX = (X_LOOK_W + X_BRIDGE_W) * 0.5;
-      const gSpFlr = new THREE.PlaneGeometry(X_BRIDGE_W - X_LOOK_W + 0.06, Z_SOUTH - Z_NORTH + 0.4, 2, 1);
-      gSpFlr.rotateX(-Math.PI * 0.5);
-      const pSpF = gSpFlr.attributes.position;
-      for (let i = 0; i < pSpF.count; i++) {
-        const wx = pSpF.getX(i) + spMidX;
-        const wz = pSpF.getZ(i) + Z_MID;
-        pSpF.setXYZ(i, wx, y1(wx), wz);
-      }
-      gSpFlr.computeVertexNormals();
-      addGeo('terrazzoFloor', gSpFlr);
+      // Terrazzo spine continuation + Guastavino ceiling & receding west bulkhead west of X_BRIDGE_W (skip on Floor 2 where ExteriorShell_1 already renders x < 135.33!)
+      const spineStartX = floorId === '2' ? X_BRIDGE_W : X_LOOK_W;
+      if (floorId !== '2') {
+        const spMidX = (X_LOOK_W + X_BRIDGE_W) * 0.5;
+        const gSpFlr = new THREE.PlaneGeometry(X_BRIDGE_W - X_LOOK_W + 0.06, Z_SOUTH - Z_NORTH + 0.4, 2, 1);
+        gSpFlr.rotateX(-Math.PI * 0.5);
+        const pSpF = gSpFlr.attributes.position;
+        for (let i = 0; i < pSpF.count; i++) {
+          const wx = pSpF.getX(i) + spMidX;
+          const wz = pSpF.getZ(i) + Z_MID;
+          pSpF.setXYZ(i, wx, y1(wx), wz);
+        }
+        gSpFlr.computeVertexNormals();
+        addGeo('terrazzoFloor', gSpFlr);
 
-      const gSpCeil = new THREE.PlaneGeometry(X_BRIDGE_W - X_LOOK_W + 0.08, Z_SOUTH - Z_NORTH + 0.4, 2, 1);
-      gSpCeil.rotateX(Math.PI * 0.5);
-      const pSpC = gSpCeil.attributes.position;
-      for (let i = 0; i < pSpC.count; i++) {
-        const wx = pSpC.getX(i) + spMidX;
-        const wz = pSpC.getZ(i) + Z_MID;
-        pSpC.setXYZ(i, wx, y1(wx) + 4.22, wz);
-      }
-      gSpCeil.computeVertexNormals();
-      addGeo('guastavinoCeiling', gSpCeil);
+        const gSpCeil = new THREE.PlaneGeometry(X_BRIDGE_W - X_LOOK_W + 0.08, Z_SOUTH - Z_NORTH + 0.4, 2, 1);
+        gSpCeil.rotateX(Math.PI * 0.5);
+        const pSpC = gSpCeil.attributes.position;
+        for (let i = 0; i < pSpC.count; i++) {
+          const wx = pSpC.getX(i) + spMidX;
+          const wz = pSpC.getZ(i) + Z_MID;
+          pSpC.setXYZ(i, wx, y1(wx) + 4.22, wz);
+        }
+        gSpCeil.computeVertexNormals();
+        addGeo('guastavinoCeiling', gSpCeil);
 
-      addGeo(
-        'plasterWall',
-        makeSlopedQuad(X_LOOK_W, Z_NORTH - 0.15, y1(X_LOOK_W) - 0.05, y1(X_LOOK_W) + 4.26, X_LOOK_W, Z_SOUTH + 0.15, y1(X_LOOK_W) - 0.05, y1(X_LOOK_W) + 4.26, 1, 0, 0.26, 0.24)
-      );
+        addGeo(
+          'plasterWall',
+          makeSlopedQuad(X_LOOK_W, Z_NORTH - 0.15, y1(X_LOOK_W) - 0.05, y1(X_LOOK_W) + 4.26, X_LOOK_W, Z_SOUTH + 0.15, y1(X_LOOK_W) - 0.05, y1(X_LOOK_W) + 4.26, 1, 0, 0.26, 0.24)
+        );
+      }
 
       // Lower North & South glazed-brick piers (y1 .. y1 + 4.20m) + glowing BH 161 (Philosophy) & BH 160 (Advising) storefronts!
-      // Stepped +24 mm inward along the X_LOOK_W..X_BRIDGE_W corridor spine so it never Z-fights ExteriorShell_1 at z = 1.77!
+      // Stepped +38 mm inward along the Atrium wall line so it never Z-fights ExteriorShell_1 at z = 1.755!
       for (const side of [-1, 1]) {
         const wz = side < 0 ? Z_NORTH : Z_SOUTH;
         const inNz = side < 0 ? 1 : -1;
-        const wzLiner = wz + inNz * 0.024;
-        for (const [xa, xb] of [[X_LOOK_W, 144.45], [149.65, X_EAST]]) {
-          const zUse = xa < X_BALCONY ? wzLiner : wz;
+        const wzLiner = wz + inNz * 0.038;
+        for (const [xa, xb] of [[spineStartX, 144.45], [149.65, X_EAST]]) {
+          const zUse = xa < 144.5 ? wzLiner : wz;
           addGeo(
             'creamGlazedBrick',
             makeSlopedQuad(xa, zUse, y1(xa), y1(xa) + 4.20, xb, zUse, y1(xb), y1(xb) + 4.20, 0, inNz, 0.32, 0.32)
@@ -5229,27 +5253,27 @@ export class BuildingEngine {
           'creamGlazedBrick',
           makeSlopedQuad(144.45, wz, y1(144.45) + 3.88, y1(144.45) + 4.20, 149.65, wz, y1(149.65) + 3.88, y1(149.65) + 4.20, 0, inNz, 0.32, 0.32)
         );
-        const backZ = wz - inNz * 1.40;
+        const backZ = wz - inNz * 1.32;
         addGeo(
           'lunetteGlowGlass',
-          makeSlopedQuad(144.40, backZ, y1(144.40), y1(144.40) + 4.05, 149.70, backZ, y1(149.70), y1(149.70) + 4.05, 0, inNz, 1, 1)
+          makeSlopedQuad(144.40, backZ, y1(144.40) + 0.035, y1(144.40) + 3.92, 149.70, backZ, y1(149.70) + 0.035, y1(149.70) + 3.92, 0, inNz, 1, 1)
         );
         // Side & ceiling shadow-box returns on the Floor 1 storefront alcoves so diagonal Balcony sightlines are 100% enclosed!
         addGeo(
           'creamGlazedBrick',
-          makeSlopedQuad(144.42, wz, y1(144.42), y1(144.42) + 4.05, 144.42, backZ, y1(144.42), y1(144.42) + 4.05, 1, 0, 0.32, 0.32)
+          makeSlopedQuad(144.42, wz, y1(144.42) + 0.035, y1(144.42) + 3.92, 144.42, backZ, y1(144.42) + 0.035, y1(144.42) + 3.92, 1, 0, 0.32, 0.32)
         );
         addGeo(
           'creamGlazedBrick',
-          makeSlopedQuad(149.68, wz, y1(149.68), y1(149.68) + 4.05, 149.68, backZ, y1(149.68), y1(149.68) + 4.05, -1, 0, 0.32, 0.32)
+          makeSlopedQuad(149.68, wz, y1(149.68) + 0.035, y1(149.68) + 3.92, 149.68, backZ, y1(149.68) + 0.035, y1(149.68) + 3.92, -1, 0, 0.32, 0.32)
         );
         addGeo(
           'roomCeiling',
-          makeOrientedBox(147.05, y1(147.05) + 3.96, (wz + backZ) * 0.5, 5.36, 0.06, 1.48, 0)
+          makeOrientedBox(147.05, y1(147.05) + 3.91, (wz + backZ) * 0.5, 5.36, 0.06, 1.38, 0)
         );
         addGeo(
           'parquetFloor',
-          makeOrientedBox(147.05, y1(147.05) + 0.01, (wz + backZ) * 0.5, 5.36, 0.02, 1.48, 0)
+          makeOrientedBox(147.05, y1(147.05) + 0.042, (wz + backZ) * 0.5, 5.36, 0.02, 1.38, 0)
         );
         const sfY = y1(147.05);
         addGeo('darkBronzeMullion', makeOrientedBox(147.05, sfY + 0.18, wz, 5.20, 0.36, 0.14, 0));

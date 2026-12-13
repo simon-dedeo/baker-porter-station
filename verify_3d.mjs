@@ -3355,6 +3355,126 @@ props.setLiftFloor('porter_west', '1');
         if (s3.savedDocs.size !== 0 || s3.discoveries.size !== 0) {
           throw new Error(`Fresh reload after resetAllProgress() still restored stale records: docs=${s3.savedDocs.size}, disc=${s3.discoveries.size}`);
         }
+
+        // ?v=175 Order-of-Discovery & Dynamic Notebook Saved-Doc Refresh Test:
+        // Simulate a Relay-First player who opens Foyer 176, Suite 319 Channel Card, and Suite 219 Ocular BEFORE
+        // inspecting Porter B6 / W3VC / A27B or running the D5 gate intervention, then gathers evidence + reloads!
+        const dynDocFn = extractMethod('_buildDynamicStationDoc');
+        const refreshDynFn = extractMethod('_refreshDynamicSavedDocs');
+        const recDiscFn = extractMethod('recordDiscovery');
+
+        const sRelayFirst = makeDummySession();
+        sRelayFirst.hasDiscovery = (id) => sRelayFirst.discoveries.has(id);
+        sRelayFirst._buildDynamicStationDoc = function (id) { return dynDocFn.call(this, id); };
+        sRelayFirst._refreshDynamicSavedDocs = function () { return refreshDynFn.call(this); };
+        sRelayFirst._saveInvestigationState = function () { return saveFn.call(this); };
+        sRelayFirst.recordDiscovery = function (id) { return recDiscFn.call(this, id); };
+
+        const init176 = sRelayFirst._buildDynamicStationDoc('foyer_176_east_forecourt_berth_card');
+        const init319 = sRelayFirst._buildDynamicStationDoc('chronograph_319_l4_reply_ledger');
+        const init219 = sRelayFirst._buildDynamicStationDoc('orb_219_standing_wave_sightline_record');
+        if (!init176 || !init319 || !init219) {
+          throw new Error('Missing _buildDynamicStationDoc builders for 176, 319, or 219!');
+        }
+        // Relay-first Suite 219 observation note must NOT leak unvisited B6 (-18m 47s / 03:27:13) or W3VC (04:02:08) numbers!
+        const init219Txt = `${init219.subject}\n${init219.body.join('\n')}`;
+        if (/18m 47s|03:27:13|04:02:08|1,127/.test(init219Txt)) {
+          throw new Error(`Relay-first Suite 219 observation record leaked unmeasured B6/W3VC values: ${init219Txt}`);
+        }
+        sRelayFirst.savedDocs.set(init176.id, init176);
+        sRelayFirst.savedDocs.set(init319.id, init319);
+        sRelayFirst.savedDocs.set(init219.id, init219);
+        sRelayFirst.savedDocs.set('w3vc_severance_tape_garbled', { id: 'w3vc_severance_tape_garbled', subject: 'GARBLED' });
+        sRelayFirst.savedDocs.set('w3vc_severance_tape_decoded', { id: 'w3vc_severance_tape_decoded', subject: 'DECODED' });
+
+        // Now player performs D5 gate test + reads A27B + B6 + W3VC WITHOUT re-walking back to Foyer 176 or Suite 219:
+        sRelayFirst.recordDiscovery('chronograph_319_hypothesis_tested');
+        sRelayFirst.recordDiscovery('a27b_polishing_docket');
+        sRelayFirst.recordDiscovery('b6_hyperfine_lag_plate');
+        sRelayFirst.recordDiscovery('orb_219_aperture_witnessed');
+        sRelayFirst.recordDiscovery('w3vc_severance_log');
+
+        // Simulate browser reload into a brand-new session object:
+        const sReloaded = makeDummySession();
+        sReloaded.hasDiscovery = (id) => sReloaded.discoveries.has(id);
+        sReloaded._buildDynamicStationDoc = function (id) { return dynDocFn.call(this, id); };
+        sReloaded._refreshDynamicSavedDocs = function () { return refreshDynFn.call(this); };
+        loadFn.call(sReloaded);
+
+        const rel176 = sReloaded.savedDocs.get('foyer_176_east_forecourt_berth_card');
+        const rel319 = sReloaded.savedDocs.get('chronograph_319_l4_reply_ledger');
+        const rel219 = sReloaded.savedDocs.get('orb_219_standing_wave_sightline_record');
+        if (!rel176 || !/CHAPTER I CONCLUSION/.test(rel176.subject) || (rel176.followLeads && rel176.followLeads.length !== 0)) {
+          throw new Error(`Reloaded Foyer 176 savedDoc did not auto-upgrade to verified Chapter I conclusion: ${JSON.stringify(rel176)}`);
+        }
+        if (!rel319 || !/VERIFIED INTERVENTION LOGGED/.test(rel319.body.join(' '))) {
+          throw new Error(`Reloaded Suite 319 savedDoc did not auto-upgrade to verified intervention: ${JSON.stringify(rel319)}`);
+        }
+        if (!rel219 || !/18m 47s/.test(rel219.body.join(' ')) || !/04:02:08/.test(rel219.body.join(' '))) {
+          throw new Error(`Reloaded Suite 219 savedDoc did not integrate B6/W3VC observations: ${JSON.stringify(rel219)}`);
+        }
+        if (sReloaded.savedDocs.has('w3vc_severance_tape_garbled')) {
+          throw new Error('Decoded W3VC tape failed to retire duplicate garbled W3VC tape from savedDocs!');
+        }
+
+        // ?v=175 Relay-First 446G & Miller 208D Non-Spoiler + In-Session resetSessionState() Verification:
+        const fl4Obj = props.builtFloors.get('4');
+        const plot446G = fl4Obj?.interactables?.find((it) => it.is446GEphemerisPlotter);
+        if (!plot446G) throw new Error('Missing 446G ephemeris plotter interactable');
+        let doc446G = null;
+        const g446 = {
+          activeRelays: new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']),
+          discoveries: new Set(),
+          hasDiscovery(id) { return this.discoveries.has(id); },
+          recordDiscovery(id) { const f = !this.discoveries.has(id); this.discoveries.add(id); return f; },
+          inspectState: { active: true },
+          openLetterModal(d) { doc446G = d; },
+        };
+        plot446G.action(null, g446);
+        if (!doc446G || /knocked A4 and D5 offline|only soul in 319H/i.test(doc446G.body.join(' '))) {
+          throw new Error(`446G relay-first CW slip leaked unvisited A4/D5 or 319H plot details: ${JSON.stringify(doc446G)}`);
+        }
+
+        const fl2Obj = props.builtFloors.get('2');
+        const millerTalk = fl2Obj?.interactables?.find((it) => it.label === 'Talk to John Miller');
+        if (!millerTalk) throw new Error('Missing Talk to John Miller interactable on Floor 2');
+        const gMillerPartial = {
+          activeRelays: new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']),
+          discoveries: new Set(['b33_subrotunda_riser_observed']),
+          hasDiscovery(id) { return this.discoveries.has(id); },
+          recordDiscovery(id) { const f = !this.discoveries.has(id); this.discoveries.add(id); return f; },
+        };
+        for (let t = 0; t < 12; t++) {
+          const line = millerTalk.action({ playClockTick() {} }, gMillerPartial);
+          if (/360A|Holtzer-Cabot/i.test(line)) {
+            throw new Error(`Miller credited unvisited Room 360A when only B33 was discovered: ${line}`);
+          }
+        }
+
+        // Verify props.resetSessionState() clears in-memory instrument closure state (e.g. lt_321 & Suite 319):
+        const fl3Obj = props.builtFloors.get('3');
+        const lt321 = fl3Obj?.interactables?.find((it) => it.minigame?.id === 'lt_321');
+        if (!lt321) throw new Error('Missing lt_321 minigame on Floor 3');
+        const gInMem = {
+          discoveries: new Set(),
+          hasDiscovery(id) { return this.discoveries.has(id); },
+          recordDiscovery(id) { this.discoveries.add(id); return true; },
+        };
+        // Step lt_321 to Chaining (1) + *2.06 (1) + *1.3 (1) and solve:
+        let cLt = lt321.minigame.getControls(gInMem);
+        while (!/CHAIN/.test(cLt.buttons[0].label)) { cLt.buttons[0].onClick(null, gInMem); cLt = lt321.minigame.getControls(gInMem); }
+        while (!/2\.06/.test(cLt.buttons[1].label)) { cLt.buttons[1].onClick(null, gInMem); cLt = lt321.minigame.getControls(gInMem); }
+        while (!/1\.3/.test(cLt.buttons[2].label)) { cLt.buttons[2].onClick(null, gInMem); cLt = lt321.minigame.getControls(gInMem); }
+        cLt.buttons[3].onClick(null, gInMem);
+        if (lt321.minigame.getControls(gInMem).meter.value < 0.99) {
+          throw new Error('Expected lt_321 solved meter = 1.0 before resetSessionState()');
+        }
+        gInMem.discoveries.clear();
+        props.resetSessionState();
+        const postResetLt = lt321.minigame.getControls(gInMem);
+        if (postResetLt.meter.value >= 0.99 || /Q\.E\.D\./i.test(postResetLt.status)) {
+          throw new Error(`props.resetSessionState() failed to clear in-memory ltState.solved: ${JSON.stringify(postResetLt)}`);
+        }
       } finally {
         globalThis.localStorage = prevLS;
       }

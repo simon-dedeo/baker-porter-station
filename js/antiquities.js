@@ -1019,19 +1019,19 @@ export const DROPPED_LETTERS = [
     id: 'letter_warden_grad_lounge_evac',
     verbatim: false,
     inUniverse: true,
-    sourceTitle: 'In-universe Baker–Porter Station evacuation log (Ten Thousand Years AD).',
-    from: 'Evacuation Warden, Dietrich Pod 4',
-    to: 'Whoever Left Their Coat on the Grad Lounge Sofa',
-    date: 'Evacuation Hour −00:12 · Final Sweep Log, Baker Hall 1st Floor',
+    sourceTitle: 'In-universe Baker–Porter Station Floor 1 East sweep slip (Ten Thousand Years AD).',
+    from: 'M. K., Floor 1 Wing Warden · Tug #3 Boarding Detail',
+    to: 'Chief Warden H. V. Hornbostel-IX (Dietrich East Pavilion Sweep)',
+    date: 'Orbit 41,208 · 03:44 Station Time · Baker Hall 1st Floor East',
     locationHint: 'Floor 1 Baker Grad Lounge Corridor',
-    subject: 'Last Shuttle Boarding for the Miami Gaiasphere!',
-    salutation: 'Hey —',
+    subject: '03:44 Floor 1 East Corridor Sweep Prior to 04:00:00 Tug Cast-Off',
+    salutation: 'Warden Hornbostel —',
     body: [
-      'I banged on the doors of 152, 155, and the Philosophy seminar room twice, shut off the espresso burner before the china rattled off the counter, and checked the corridor toward Porter. Somebody left a wool coat and an open notebook on the grad lounge cushions, so I assume you already walked down to Dock C with the Statistics crowd.',
-      'If by some miracle anyone ever comes back aboard: the four departmental tuning relays (Philosophy, Statistics, Level A Engineering, and Floor 2 History) are latched on standby to keep the Suite 219 containment orb calm. Don’t oversleep!',
+      'I knocked twice on 152, 155, and Philosophy Seminar BH 145C at 03:44 on my way toward East Collar Tug #3. Philosophy D4 in 145C and Statistics F#4 down in Porter 132 are both still humming on their sustain coils, and Lindqvist’s seminar group already headed out through Foyer 176.',
+      'One wool coat is still draped near the Suite 161 / BH 161D alcove, though the corridor transom was quiet when I passed—if our Tug #3 gangway headcount comes up one short, double-check 161D through the south doorglass before sealing the East Pavilion!',
     ],
-    signoff: '— M.K., Floor Warden\nDietrich Evacuation Pod 4',
-    postscript: 'Scrawled in haste at 00:03: “AIRLOCK SEALING NOW — SEE YOU ALL ON THE GAIASPHERE.”',
+    signoff: '— M. K., Floor 1 Sweep\nMiami Gaiasphere Tug #3 Detail',
+    postscript: 'Penciled at 03:55 near Foyer 176: “EAST COLLAR CLOSING FOR 04:00:00 TIMER — SEE YOU ON THE GAIASPHERE.”',
   },
 ];
 
@@ -4968,6 +4968,7 @@ export class AntiquitySystem {
     this.mats = mats;
     this.loader = new THREE.TextureLoader();
     this.placedPortraits = new Set();
+    this._resetHooks = [];
 
     // Vintage plastic & instrument housing materials
     this.beigePlastic = new THREE.MeshStandardMaterial({ color: '#d8cfb8', roughness: 0.58, metalness: 0.06 });
@@ -4977,7 +4978,14 @@ export class AntiquitySystem {
     this.tekBlue = new THREE.MeshStandardMaterial({ color: '#2c4d63', roughness: 0.44, metalness: 0.48 });
     this.hollingerTan = new THREE.MeshStandardMaterial({ color: '#c4b08b', roughness: 0.86, metalness: 0.02 });
     this.hollingerGrey = new THREE.MeshStandardMaterial({ color: '#7d8280', roughness: 0.84, metalness: 0.04 });
-    this.manilaMat = new THREE.MeshStandardMaterial({ color: '#e3cf9e', roughness: 0.88, metalness: 0.01 });
+    this.manilaMat = new THREE.MeshStandardMaterial({
+      color: '#e3cf9e',
+      roughness: 0.88,
+      metalness: 0.01,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
     this.crimsonSeal = new THREE.MeshStandardMaterial({ color: '#981e1e', roughness: 0.42, metalness: 0.12 });
 
     const poScreen = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
@@ -6022,32 +6030,32 @@ export class AntiquitySystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Cream/manila correspondence envelope
+    // Cream/manila correspondence envelope (+24 mm clear of sloped floor + polygonOffset -2)
     const env = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.19), this.manilaMat);
     env.rotation.x = -Math.PI / 2;
     env.rotation.z = -0.22;
-    env.position.set(-0.08, 0.014, -0.04);
+    env.position.set(-0.08, 0.024, -0.04);
     g.add(env);
 
     // Crimson seal / postmark disc on envelope
     const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.006, 10), this.crimsonSeal);
-    seal.position.set(-0.05, 0.018, -0.02);
+    seal.position.set(-0.05, 0.028, -0.02);
     g.add(seal);
 
     // Unfolded typewritten/signed letter page lying beside the envelope
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.32), this.letterSheetMat);
     sheet.rotation.x = -Math.PI / 2;
     sheet.rotation.z = 0.19;
-    sheet.position.set(0.07, 0.017, 0.03);
+    sheet.position.set(0.07, 0.027, 0.03);
     g.add(sheet);
 
     // Tiny subtle warm brass paperweight/clip glint so watchful walkers notice dropped letters on terrazzo
     const clip = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.010, 0.016), this.mats.brass);
-    clip.position.set(0.01, 0.021, -0.08);
+    clip.position.set(0.01, 0.031, -0.08);
     clip.rotation.y = 0.3;
     g.add(clip);
     const glint = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), this.mats.plasmaAmber);
-    glint.position.set(0.01, 0.032, -0.08);
+    glint.position.set(0.01, 0.042, -0.08);
     g.add(glint);
 
     interactables.push({
@@ -6431,6 +6439,16 @@ export class AntiquitySystem {
         statusCol: '#fde68a',
         gameRef: null,
       };
+      this._resetHooks.push(() => {
+        pState.portIdx = 0;
+        pState.srIdx = 0;
+        pState.probed = [false, false, false];
+        pState.quorumLocked = false;
+        pState.solved = false;
+        pState.statusMsg = 'SELECT [1] MP PORT & PULSE [2] EXAM CROSSBAR';
+        pState.statusCol = '#fde68a';
+        drawCrossbarScope();
+      });
 
       const isHydraNoteUnlocked = (gm) => {
         const ref = gm || pState.gameRef;
@@ -7467,6 +7485,13 @@ export class AntiquitySystem {
         solved: false,
         gameRef: null,
       };
+      this._resetHooks.push(() => {
+        iState.lampIdx = 0;
+        iState.stageIdx = 0;
+        iState.swept = [false, false, false];
+        iState.solved = false;
+        syncBench3D(null);
+      });
 
       const isNoteUnlocked = (gm) => Boolean((gm || iState.gameRef)?.hasDiscovery?.('interferometer_436d_brashear_note'));
 
@@ -9051,6 +9076,16 @@ export class AntiquitySystem {
       statusCol: '#fde68a',
       gameRef: null,
     };
+    this._resetHooks.push(() => {
+      cState.pinIdx = 0;
+      cState.freqIdx = 0;
+      cState.bowed = [false, false, false];
+      cState.solved = false;
+      cState.transducerActive = false;
+      cState.statusMsg = 'SELECT [1] NODAL PIN & DRAW [2] BOW TEST STROKE';
+      cState.statusCol = '#fde68a';
+      drawStrobeSlate();
+    });
 
     const isZenerNoteUnlocked = (game) => Boolean(game?.hasDiscovery?.('chladni_107h_zener_note'));
     const isPersonallyCertified = () => Boolean(cState.solved || isZenerNoteUnlocked(cState.gameRef));
@@ -9689,6 +9724,13 @@ export class AntiquitySystem {
         solved: false,
         gameRef: null,
       };
+      this._resetHooks.push(() => {
+        wState.loopIdx = 1;
+        wState.decadeIdx = 0;
+        wState.tested = [false, false, false];
+        wState.solved = false;
+        syncBridge3D(null);
+      });
       const isNoteUnlocked = (gm) => Boolean((gm || wState.gameRef)?.hasDiscovery?.('wheatstone_c1_ln_note'));
 
       // Three armoured copper sub-tunnel trunk cables rising into a brass knife-switch selector behind table
@@ -9884,7 +9926,7 @@ export class AntiquitySystem {
         sCtx.font = 'bold 13px "Courier New", monospace';
         sCtx.fillText(
           certified
-            ? '★ D’ARSONVAL ZERO-CURRENT NULL CERTIFIED: Loop C · 1,420 Ω ★'
+            ? '★ D’ARSONVAL ZERO-CURRENT NULL CERTIFIED: Loop A · 1,420 Ω ★'
             : (isTested
                 ? `LOOP MEASURED: R_x = ${lp.rxLabel} — COMPUTE R_s = R_x / (A/B) & PRESS [4]`
                 : 'PRESS [2] TO TAP BA+GA KEYS & MEASURE MEGGER HOLD-OFF'),
@@ -11360,6 +11402,13 @@ export class AntiquitySystem {
         solved: false,
         gameRef: null,
       };
+      this._resetHooks.push(() => {
+        vState.stageIdx = 0;
+        vState.torsionIdx = 0;
+        vState.gauged = [false, false, false];
+        vState.solved = false;
+        syncRig3D(null);
+      });
       const isNoteUnlocked = (gm) => Boolean((gm || vState.gameRef)?.hasDiscovery?.('vacjar_b52_nichols_note'));
 
       // Copper B52 -> B6 Foreline Crossover Riser & Brass Handwheel behind pump (+X)
@@ -12087,6 +12136,13 @@ export class AntiquitySystem {
         solved: false,
         gameRef: null,
       };
+      this._resetHooks.push(() => {
+        lState.chunkIdx = 0;
+        lState.latIdx = 0;
+        lState.traced = [false, false, false];
+        lState.solved = false;
+        syncLisp3D(null);
+      });
       const isNoteUnlocked = (gm) => Boolean((gm || lState.gameRef)?.hasDiscovery?.('lisp_340a_actr_note'));
 
       const lockJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
@@ -13814,8 +13870,10 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('a27b_polishing_docket')) {
             coopLines.push('“You even spotted Mestrovic’s abandoned jeweler’s-rouge trolley beside the A4 fork down on Level A?! Routine quarterly tine polishing at 03:30—two apprentices buffing tarnish off bronze forks so the chord wouldn’t drift two hundredths of a hertz, and twenty minutes later the whole campus evacuates to Miami!”');
           }
-          if (game?.hasDiscovery?.('chronograph_319_p13_locked')) {
-            coopLines.push('“And you watched Pen 6 on the Leeds & Northrup chronograph upstairs in Suite 319 ink thirteen live below the 03:49 tear bar, didn’t you?! Zero-point-zero millimeter drift! Nothing beats an empirical strip-chart rolling right past a panicked committee’s tear line.”');
+          if (game?.hasDiscovery?.('chronograph_319_hypothesis_tested')) {
+            coopLines.push('“Wait—you even pulled the spring-return D5 gate clamp on the Leeds & Northrup recorder in Suite 319 to test my conjecture causally?! Watching Pens 5 and 6 drop together when one local fork is damped—and snap right back to thirteen on release—falsifies an independent L4 transmitter on the spot!”');
+          } else if (game?.hasDiscovery?.('chronograph_319_p13_locked')) {
+            coopLines.push('“And you watched Pen 6 on the Leeds & Northrup chronograph upstairs in Suite 319 ink thirteen live below the 03:49 tear bar, didn’t you?! Zero-point-zero millimeter drift! Pull its D5 test-clamp lever if you want to test the 4-of-4 gate directly.”');
           }
           if (game?.hasDiscovery?.('quorum_319h_ballot_plate')) {
             coopLines.push('“Seeing that 4–1 ballot sheet we left on the 319H seminar table right under Condorcet’s 1785 slate still cracks me up. Four brilliant colleagues, zero independent signals—every one of them conditioned on Pen 6 going quiet under an 04:00 tug clock! At least they passed my 5–0 rider to leave Discovery Pod 4 fuelled in Shaft 380.”');
@@ -13832,17 +13890,29 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('foyer_176_skiff_beacon_lit')) {
             coopLines.push('“Wait—the Fresnel harbor lantern inside the East Portico glass in Foyer 176 is burning steady green on Azimuth 088° for Packet Skiff #7, with two berths logged for 161D and 208D?! Desert boots vindicated! We still have six hours before she ties up at the Dietrich East Forecourt, so roam the halls—I just need to bundle my legal pads.”');
           }
-          if (game?.hasDiscovery?.('bh145c_causal_cutout_observed') || game?.hasDiscovery?.('ph132_bayes_odds_observed')) {
-            coopLines.push('“And checking the gravity-pendulum sustain cutouts beside D4 in Philosophy 145C and F#4 in Statistics 132 ties off the one loose end! Both Floor 1 forks kept singing right through our 03:49 vote—then the 2.4 g tug-severance jolt at 04:00 tripped their 2.0 g coil breakers so the tines rang down safely in forty seconds instead of slapping their pole-pieces. Glymour’s d-separation graph and DeGroot’s Bayesian log-odds scale on the same floor—that’s peak Baker–Porter!”');
+          if (game?.hasDiscovery?.('bh145c_causal_cutout_observed')) {
+            coopLines.push('“And checking the 2.0 g gravity-pendulum sustain cutout beside D4 in Philosophy 145C ties off why Floor 1 went quiet after 04:00! D4 kept singing right through our 03:49 vote—then the 2.4 g collar detonation tripped its breaker so the bronze tines rang down safely under Glymour’s causal-screening chalkboard.”');
           }
-          if (game?.hasDiscovery?.('b50_severance_locker_observed') || game?.hasDiscovery?.('shaft380_pod4_unlatch_observed')) {
-            coopLines.push('“Ha! You inspected Scaife’s twin-key firing locker down in B50 right over Tunnel C4 and the pulled crane pins outside Shaft 380? Notice the fourth bus in B50 is solid un-squibbed brass—the 04:00 bolts only ever cut Miami Tugs #1–3 loose for their Hohmann window, leaving Baker–Porter’s L5 orbit and Discovery Pod 4 completely intact!”');
+          if (game?.hasDiscovery?.('ph132_bayes_odds_observed')) {
+            coopLines.push('“And Chakraborty’s DeGroot–Kadane log-odds scale over in Statistics 132 puts honest numbers on it—starting from the 03:39 corridor panic prior and updating strictly on verified physical evidence plus F#4’s 39-second ring-down!”');
           }
-          if (game?.hasDiscovery?.('b33_subrotunda_riser_observed') || game?.hasDiscovery?.('bh360a_muster_board_observed')) {
-            coopLines.push('“Wait—you found Milnes’s four-trunk coincidence riser down in Basement B33 directly under Suite 219 AND Hornbostel’s 141-of-142 Holtzer-Cabot muster board up in the Dietrich Dean’s Suite 360A?! That explains the red grease-pencil directive beside your mug: Lindqvist’s headcount came up one short on Tug #3, so Hornbostel sprinted back to 161D at 03:46 and left the spare sheet by your steaming cup!”');
+          if (game?.hasDiscovery?.('b50_severance_locker_observed')) {
+            coopLines.push('“Ha! You inspected Scaife’s twin-key firing locker down in B50 right over Tunnel C4? Notice the fourth bus in B50 is solid un-squibbed brass—the 04:00:02 bolts only ever cut Miami Tugs #1–3 loose for their Hohmann window, leaving Baker–Porter’s L5 chord intact!”');
           }
-          if (game?.hasDiscovery?.('bh259_whipple_periscope_observed') || game?.hasDiscovery?.('a60g_mail_scale_observed')) {
-            coopLines.push('“Haha—you spotted my 14.2-kilogram bundle of canary legal pads sitting on Delgado’s Toledo baggage scale down in Sub-Portico A60G?! I sent those down the dumbwaiter at 03:52 sharp marked HOLD FOR SANTA FE SKIFF so nobody tossed them onto the Miami barge! And Whipple’s ballistic periscope up in Lunette 259 shows the electrostatic ring-dust curtain has Azimuth 088° swept clean for our approach.”');
+          if (game?.hasDiscovery?.('shaft380_pod4_unlatch_observed')) {
+            coopLines.push('“And seeing both red crane pins pulled on the Shaft 380 umbilical pedestal proves Hornbostel honored our unanimous 5–0 rider—Discovery Pod 4 sits fuelled at 2,400 PSI whenever you feel like taking a spacewalk around the masonry!”');
+          }
+          if (game?.hasDiscovery?.('b33_subrotunda_riser_observed')) {
+            coopLines.push('“You traced all four tuning-fork conduits down into Milnes’s Sub-Rotunda Riser 219-0 in Basement B33?! That 4-of-4 coincidence gate is the exact mechanical reason Mestrovic’s 03:30 A4 clamp blanked outbound eleven and silenced L4’s thirteen return.”');
+          }
+          if (game?.hasDiscovery?.('bh360a_muster_board_observed')) {
+            coopLines.push('“And Hornbostel’s 141-of-142 Holtzer-Cabot muster board up in the Dietrich Dean’s Suite 360A explains the red grease-pencil directive beside your mug: Tug #3’s gangway tally came up one short, so Hornbostel sprinted back to 161D at 03:46 and left the spare sheet by your steaming cup!”');
+          }
+          if (game?.hasDiscovery?.('bh259_whipple_periscope_observed')) {
+            coopLines.push('“And Whipple’s ballistic periscope up in Lunette 259 directly over 161D shows the electrostatic ring-dust curtain has Azimuth 088° swept clean of E-ring grains for Packet Skiff #7’s approach!”');
+          }
+          if (game?.hasDiscovery?.('a60g_mail_scale_observed')) {
+            coopLines.push('“Haha—you spotted my 14.2-kilogram bundle of canary legal pads sitting on Delgado’s Toledo baggage scale down in Sub-Portico A60G?! I sent those down the service lift at 03:52 sharp marked HOLD FOR SANTA FE SKIFF so nobody tossed them onto the Miami barge!”');
           }
           const allPool = [...coopLines, ...lines];
           const chosen = allPool[coopTurnIdx % allPool.length];
@@ -13884,7 +13954,7 @@ export class AntiquitySystem {
         const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playClockTick?.();
-          return `OBSERVED ON CANARY LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Beside a terracotta coffee-mug ring, black marker circles sketch a testable 2-state Moore-automaton conjecture: “AGENT A: BAKER-PORTER” (State C: 4/4 forks -> 2·3·5·7·11; State D: <4 forks -> nil) coupled to “AGENT B: L4 TRANSPONDER” (State L -> 13-reply; State P -> 1420 MHz). Below a 03:30 -> 03:49 trace, red ink asks: “CONJECTURE: COUPLED TIT-FOR-TAT MIRROR? TEST: DRIVE A -> STATE C (4/4 FORKS), WATCH B!” Press [Space] to read Miller’s working paper draft.`;
+          return `OBSERVED ON CANARY LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Beside a terracotta coffee-mug ring, black marker circles sketch a testable 2-state Moore-automaton conjecture: “AGENT A: BAKER-PORTER” (State C: 4/4 forks -> 2·3·5·7·11; State D: <4 forks -> unloaded 1420 MHz spine hum) coupled to “AGENT B: L4 REFLECTOR” (State L -> 13-reply; State P -> silent / nil). Below a 03:30 -> 03:49 trace, red ink asks: “CONJECTURE: COUPLED TIT-FOR-TAT MIRROR? TEST: DRIVE A -> STATE C (4/4 FORKS), WATCH B!” Press [Space] to read Miller’s working paper draft.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(millerWorkingPaper);
@@ -14445,6 +14515,20 @@ export class AntiquitySystem {
       statusLine: 'PROBE CH-B & CH-C [1], SET G [2] & T [3], LATCH [4]',
       statusCol: '#fde68a',
     };
+    this._resetHooks.push(() => {
+      mState.probeIdx = 0;
+      mState.gIdx = 3;
+      mState.tIdx = 0;
+      mState.probedPump = false;
+      mState.probedWeir = false;
+      mState.solved = false;
+      mState.latchedHead = null;
+      mState.cavitation = false;
+      mState.statusLine = 'PROBE CH-B & CH-C [1], SET G [2] & T [3], LATCH [4]';
+      mState.statusCol = '#fde68a';
+      applyValvePreviewOffsets();
+      drawVenturiSlate();
+    });
 
     const isGsiaMemoUnlocked = (game) => Boolean(game?.hasDiscovery?.('moniac_222d_gsia_memo'));
 
@@ -14923,5 +15007,11 @@ export class AntiquitySystem {
     });
 
     group.add(g);
+  }
+
+  resetSessionState() {
+    for (const fn of this._resetHooks) {
+      try { fn(); } catch (_) { /* ignore */ }
+    }
   }
 }

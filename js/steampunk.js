@@ -402,6 +402,7 @@ export class SteampunkPropSystem {
     this.textures = textures;
     this.collabStore = collabStore;
     this.builtFloors = new Map();
+    this._resetHooks = [];
     this.liftFloors = {
       baker_east: '1',
       porter_west: '1',
@@ -7042,23 +7043,49 @@ export class SteampunkPropSystem {
     this._orb219Updaters.push(applyMode);
 
     const buildOrb219SightlineRecord = (game) => {
+      const dyn = game?._buildDynamicStationDoc?.('orb_219_standing_wave_sightline_record');
+      if (dyn) return dyn;
       const has321 = Boolean(game?.hasDiscovery?.('lt_321_l4_subgoal'));
+      const hasB6 = Boolean(game?.hasDiscovery?.('b6_hyperfine_lag_plate') || game?.hasDiscovery?.('b6_chronometer_equalized'));
+      const hasW3vc = Boolean(game?.hasDiscovery?.('w3vc_severance_log'));
+      let pathPara = '';
+      if (hasB6 && hasW3vc) {
+        pathPara = '2. TWO-PATH OPTICAL RECONCILIATION (03:46:00 → 04:00:02 → 04:02:08): Combining this ocular plate with Porter B6’s dual chronometers and W3VC’s 04:00 tape resolves both paths in BH 161D. Through the south corridor doorglass—fed along the Bragg-dispersed spine carrier (−18m 47s group delay logged in B6, showing 03:27:13)—the cordovan sofa still looks empty while tea was being poured at the west samovar. Simultaneously, five meters behind the sofa, direct grazing reflection in the North Mall windowpane holds the curled sleeper on the cushions, matching Tug #3’s 04:00:19 (−1,127 s) Doppler step and 04:02:08 aft IR scan.';
+      } else if (hasB6) {
+        pathPara = '2. TWO-PATH OPTICAL RECONCILIATION (COMBINED WITH PORTER B6): Pairing this ocular image with Porter B6’s −18m 47s coaxial group-delay measurement explains the split BH 161D sightline: the south corridor doorbeam carries the delayed 03:27:13 empty-sofa image, whereas direct grazing reflection in the North Mall windowpane behind the couch shows the curled sleeper in real time. (Check W3VC’s 04:00 tape in Attic 446H to trace what happened when the tug collars fired.)';
+      } else if (hasW3vc) {
+        pathPara = '2. TWO-PATH OPTICAL FIELD (COMBINED WITH W3VC 04:00 TAPE): Inside the ocular reticle, two images coexist in BH 161D: an amber corridor flashlight beam falls across empty sofa cushions beside a steaming crimson mug, while grazing cyan fringes in the North Mall windowpane behind the couch outline a curled sleeper—matching the −1,127 s Doppler step and 04:02:08 sleeper appearance on W3VC’s severance tape. (Trace coaxial clock line B6-E down to Porter B6 to measure the exact corridor delay.)';
+      } else {
+        pathPara = '2. SPLIT OPTICAL FIELD OBSERVED IN BH 161D (CLOCK LAG UNMEASURED): Inside the resolved reticle, two contradictory views coexist in the same room: an amber corridor beam from the south doorway illuminates empty sofa cushions beside a steaming crimson mug, while grazing cyan fringes in the dark North Mall windowpane behind the sofa outline a curled sleeper’s reflection! Trace BH 161D’s coaxial clock line down to Porter B6 (Basement B) or check W3VC’s 04:00 tape (Attic 446H) to measure why the doorway beam lagged behind the window reflection.';
+      }
+      const followLeads = [];
+      if (!hasB6) {
+        followLeads.push({ id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 });
+      }
+      if (!hasW3vc) {
+        followLeads.push({ id: 'w3vc_446h', floor: '4', room: '446H', shortTitle: 'W3VC 04:00 Tape', badge: 'FL 4 · RM 446H', pinX: 91.67, pinZ: 4.10 });
+      }
+      followLeads.push({ id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 });
+      followLeads.push({ id: 'lead_foyer_176', floor: '1', room: '176', shortTitle: 'Foyer 176 Harbor Lantern', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 });
       return {
         id: 'orb_219_standing_wave_sightline_record',
         from: 'Meridian Interferometer Ocular · Suite 219 / 319 Containment Axis',
         to: 'Station Harmonic Survey Log (Personal Observation Plate)',
         date: 'Orbit 41,208 · Four-Relay Phase Coincidence (D4 · F#4 · A4 · D5)',
-        subject: 'EAST–WEST STANDING-WAVE CAUSTIC — Axis 219 ⇄ B50 ⇄ BH 161D (Δt = −18m 47s)',
+        subject: hasB6
+          ? 'EAST–WEST STANDING-WAVE CAUSTIC — Axis 219 ⇄ B50 ⇄ BH 161D (Δt = −18m 47s)'
+          : 'EAST–WEST STANDING-WAVE CAUSTIC — Split Corridor vs. Window Sightline in BH 161D',
         salutation: 'Optical Meridian Transit Survey Note (4/4 Departmental Relays Locked):',
         body: [
-          '1. OBSERVED OPTICAL FIELD (03:46 ECHO): With Philosophy (D4), Statistics (F#4), Level A Engineering (A4), and Upper Archive History (D5) humming in unison, the four equatorial rings damp flat and hold a stationary 1420.405 MHz lens down the East–West spine into BH 161D.',
-          '2. TWO-PATH OPTICAL RECONCILIATION (03:46:00 → 04:00:02 → 04:02:08): In the resolved 03:46:00 frame, two optical paths coexist in the same room. Through the south corridor doorglass—fed along the Bragg-dispersed spine carrier (−18m 47s group delay, showing 03:27:13)—the cordovan sofa is still empty while tea was being poured at the west samovar before lying down at 03:29. Simultaneously, five meters behind the sofa, direct grazing specular reflection in the dark-green North Mall windowpane (bypassing the corridor waveguide, invisible from the doorway angle) already holds the curled sleeper on the cushions. At 04:00:02 pyrotechnic collar detonation, the standing-wave pocket collapsed (−18m 47s Doppler step at 04:00:19), making the sleeper directly visible on Tug #3’s 04:02:08 aft infrared scan.',
+          '1. OBSERVED OPTICAL FIELD: With Philosophy (D4), Statistics (F#4), Level A Engineering (A4), and Upper Archive History (D5) humming in unison, the four equatorial rings damp flat and hold a stationary lens down the East–West spine into BH 161D.',
+          pathPara,
           has321
             ? '3. RIM TICKS & EASTERN BEARING: Etched along the lower caustic are grouped vernier ticks (2 · 3 · 5 · 7 · 11)—matching the prime-spaced IPL-V pointer cadence you recovered in Sky-Gallery 321. Past BH 161D’s window glass, a faint collimated ray continues outward toward a crosshaired coordinate at Saturn L4 (λ + 60.00°).'
             : '3. UNEXPLAINED RIM MARKINGS & EASTERN BEARING: Etched along the lower caustic are unfamiliar grouped vernier ticks (••  •••  •••••  •••••••  ••••••••••• — counts of 2, 3, 5, 7, 11). Past BH 161D’s window glass, a faint collimated ray continues outward toward an unlabeled crosshair at Saturn L4 (λ + 60.00°).',
         ],
+        followLeads,
         signoff: '— END OF MERIDIAN OCULAR SURVEY NOTE (AXIS LOCKED · 4 / 4 RELAYS) —',
-        postscript: 'Permanently logged in your personal investigation record.',
+        postscript: 'Saved in your Evidence Notebook [J] and updated automatically as you cross-check Porter B6 and W3VC.',
         sourceTitle: 'Recorded at the Brass Meridian Sightline Ocular in Suite 219 / 319 with all four Departmental Harmonic Relays active.',
       };
     };
@@ -8724,7 +8751,7 @@ export class SteampunkPropSystem {
         new THREE.CylinderGeometry(0.045 + rand() * 0.05, 0.035 + rand() * 0.04, 0.016, 4 + (i % 3)),
         i % 4 === 0 ? this.mats.brass : this.mats.porcelain
       );
-      shard.position.set(Math.cos(ang) * dist, 0.010 + (i % 3) * 0.002, Math.sin(ang) * dist);
+      shard.position.set(Math.cos(ang) * dist, 0.024 + (i % 3) * 0.003, Math.sin(ang) * dist);
       shard.rotation.set((rand() - 0.5) * 0.18, rand() * Math.PI * 2, (rand() - 0.5) * 0.18);
       g.add(shard);
     }
@@ -10156,17 +10183,17 @@ export class SteampunkPropSystem {
 
     if (bayKind === 0) {
       // Bay 0: 4-tier slotted-steel industrial shelving rack crammed with spare valves, boxes, copper coils & carboys
-      const rw = 1.14, rh = 1.84, rd = 0.42;
+      const rw = 1.10, rh = 1.84, rd = 0.40;
       for (const sx of [-rw * 0.48, rw * 0.48]) {
         for (const sz of [-rd * 0.46, rd * 0.46]) {
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.036, rh, 0.036), this.mats.darkIron);
-          post.position.set(sx, rh * 0.5, sz - 0.10);
+          post.position.set(sx, rh * 0.5, sz - 0.055);
           g.add(post);
         }
       }
       for (const sy of [0.16, 0.68, 1.22, 1.76]) {
         const shelf = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.028, rd), this.mats.darkIron);
-        shelf.position.set(0, sy, -0.10);
+        shelf.position.set(0, sy, -0.055);
         g.add(shelf);
       }
       // Spare parts clutter across the 4 shelves
@@ -10302,8 +10329,8 @@ export class SteampunkPropSystem {
       g.add(core);
     } else if (bayKind === 4) {
       // Bay 4: Skidded wooden pallet carrying a torn-down cast-iron volute pump, copper motor stator & sheet-metal HVAC ducting
-      const pallet = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.11, 0.78), this.mats.crateWood);
-      pallet.position.set(0, 0.055, 0.04);
+      const pallet = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.11, 0.74), this.mats.crateWood);
+      pallet.position.set(0, 0.055, 0.105);
       g.add(pallet);
 
       // Torn-down centrifugal pump volute + motor housing + detached brass impeller
@@ -10329,7 +10356,7 @@ export class SteampunkPropSystem {
       // Bay 5: Custodial & grounds stockpile — folded wooden step-ladder, spare fluorescent tubes carton, sacks & push-broom
       for (const lx of [-0.18, 0.18]) {
         const rail = new THREE.Mesh(new THREE.BoxGeometry(0.036, 1.72, 0.065), this.mats.oak);
-        rail.position.set(-0.34 + lx, 0.84, -0.14);
+        rail.position.set(-0.34 + lx, 0.84, -0.048);
         rail.rotation.x = 0.15;
         g.add(rail);
       }
@@ -10455,11 +10482,11 @@ export class SteampunkPropSystem {
       new THREE.BoxGeometry(compact ? 0.52 : 0.68, 0.44, compact ? 0.40 : 0.48),
       this.mats.crateWood
     );
-    crate.position.set(compact ? 0 : -0.14, 0.22, -0.06);
+    crate.position.set(compact ? 0 : -0.14, 0.242, -0.06);
     g.add(crate);
 
     const toolChest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.20, 0.22), this.mats.suitAccent);
-    toolChest.position.set(compact ? 0.02 : -0.12, 0.54, -0.04);
+    toolChest.position.set(compact ? 0.02 : -0.12, 0.562, -0.04);
     toolChest.rotation.y = 0.24;
     g.add(toolChest);
 
@@ -10774,6 +10801,17 @@ export class SteampunkPropSystem {
       speedBoost: 1.0,
       gameRef: null,
     };
+    this._resetHooks.push(() => {
+      sState.pierIdx = 0;
+      sState.scaleIdx = 0;
+      sState.gateIdx = 1;
+      sState.inspectedMicro = [false, false, false];
+      sState.solved = false;
+      sState.testedProgress = 0.18;
+      sState.verdict = 'SELECT PIER [1] & MICRO 0.05s/div [2] TO MEASURE P/S LAG';
+      sState.verdictCol = '#78350f';
+      drawSeismoChart();
+    });
 
     const isSeismoUnlocked = (game) => Boolean(game?.hasDiscovery?.('seismo_c1_guillotine_trace'));
 
@@ -12125,6 +12163,12 @@ export class SteampunkPropSystem {
       keyFlash: 0,
       gameRef: null,
     };
+    this._resetHooks.push(() => {
+      wState.plateTap = 1;
+      wState.loadTap = 6;
+      wState.locked = false;
+      drawWaterfallScreen(false);
+    });
 
     const calcSwr = () => {
       const dP = Math.min(Math.abs(wState.plateTap - wState.targetPlate), 8 - Math.abs(wState.plateTap - wState.targetPlate));
@@ -12782,6 +12826,13 @@ export class SteampunkPropSystem {
       curNeedle: -0.24,
       gameRef: null,
     };
+    this._resetHooks.push(() => {
+      sState.rpmTap = 2;
+      sState.gradTap = 1;
+      sState.isoIdx = 0;
+      sState.solved = false;
+      renderGalvanometer(false);
+    });
 
     const calcDoublet = () => {
       const iso = isotopes[sState.isoIdx % isotopes.length];
@@ -13704,6 +13755,16 @@ export class SteampunkPropSystem {
       verdict: 'SET GRADE [1], DROP HOOK-GAUGE [2], SET WEIR [3], RELEASE [4]',
       verdictCol: '#fde68a',
     };
+    this._resetHooks.push(() => {
+      fState.slopeIdx = 0;
+      fState.weirIdx = 1;
+      fState.probed = [false, false, false];
+      fState.solved = false;
+      fState.flowRegime = 'idle';
+      fState.verdict = 'SET GRADE [1], DROP HOOK-GAUGE [2], SET WEIR [3], RELEASE [4]';
+      fState.verdictCol = '#fde68a';
+      drawHookGaugeSlate();
+    });
 
     const isFlumeNoteUnlocked = (game) => Boolean(game?.hasDiscovery?.('flume_b7_flood_commission_memo'));
 
@@ -14302,6 +14363,16 @@ export class SteampunkPropSystem {
       qedFlash: 0,
       gameRef: null,
     };
+    this._resetHooks.push(() => {
+      ltState.methodIdx = 2;
+      ltState.pivotIdx = 0;
+      ltState.axiomIdx = 0;
+      ltState.solved = false;
+      ltState.testedProgress = 0.22;
+      ltState.lastVerdict = 'SELECT HEURISTIC BRANCH [1-3], THEN [4] EXECUTE PROOF';
+      ltState.verdictColor = '#93c5fd';
+      drawLogicCrt(false);
+    });
 
     const getActiveTreePath = () => {
       const mNode = 1 + ltState.methodIdx;
@@ -14862,6 +14933,15 @@ export class SteampunkPropSystem {
       verdict: 'STEP DRUM [1], SET SHUTTER GATE [2], FLASH & CERTIFY [3]',
       verdictCol: '#fde68a',
     };
+    this._resetHooks.push(() => {
+      tState.cardIdx = 0;
+      tState.gateIdx = 3;
+      tState.seenCards = [true, false, false, false];
+      tState.solved = false;
+      tState.verdict = 'STEP DRUM [1], SET SHUTTER GATE [2], FLASH & CERTIFY [3]';
+      tState.verdictCol = '#fde68a';
+      drawTachistoScope();
+    });
 
     const isPsychSlipUnlocked = (game) => Boolean(game?.hasDiscovery?.('tachisto_332p_chunking_slip'));
 
@@ -15378,6 +15458,12 @@ export class SteampunkPropSystem {
       boost: 0,
       gameRef: null,
     };
+    this._resetHooks.push(() => {
+      gState.pitchTap = 1;
+      gState.rollTap = 6;
+      gState.solved = false;
+      renderClinometer(false);
+    });
 
     const calcTrim = () => {
       const dp = gState.pitchTap - gState.targetPitch;
@@ -16127,6 +16213,17 @@ export class SteampunkPropSystem {
       wheelSpin: 0,
       gameRef: null,
     };
+    this._resetHooks.push(() => {
+      pState.sectorIdx = 0;
+      pState.stereoIdx = 0;
+      pState.fused = [false, false, false];
+      pState.halfCheckedSouth = false;
+      pState.solved = false;
+      pState.testedProgress = 0.18;
+      pState.verdict = 'COMPARE SONAR ECHO vs. STEREO DISPARITY [1-2], THEN DRIVE [3]';
+      pState.verdictCol = '#7dd3fc';
+      drawPlutoCrt(false);
+    });
 
     const mCanvas = document.createElement('canvas');
     mCanvas.width = 512;
@@ -17124,6 +17221,16 @@ export class SteampunkPropSystem {
       shotMode: 'idle', // 'rebound' | 'stall' | 'bounce' | 'deliver'
       gameRef: null,
     };
+    this._resetHooks.push(() => {
+      rState.trunkIdx = 1;
+      rState.pressIdx = 1;
+      rState.inspectedTrunks = [false, true, false, false];
+      rState.solved = false;
+      rState.testedProgress = 0.20;
+      rState.verdict = 'INDEX KARDEX TRUNKS [1] & SET LAUNCH REGULATOR [2]';
+      rState.verdictCol = '#fde68a';
+      drawRegistrarScreen();
+    });
 
     const isRegSlipUnlocked = (game) => Boolean(game?.hasDiscovery?.('registrar_140f_charter_slip'));
 
@@ -17585,6 +17692,16 @@ export class SteampunkPropSystem {
       gaugeAnim: 0,
       gameRef: null,
     };
+    this._resetHooks.push(() => {
+      aState.formeIdx = 0;
+      aState.packIdx = 1;
+      aState.gauged = [false, false, false];
+      aState.solved = false;
+      aState.verdict = 'DROP [2] TYPE-HIGH MICROMETER BEFORE PULLING BAR';
+      aState.verdictCol = '#fde68a';
+      drawGaugeSlate();
+      drawBroadsideProof(false);
+    });
 
     const isAlbionColophonUnlocked = (game) => Boolean(game?.hasDiscovery?.('albion_233a_garnett_colophon'));
 
@@ -18853,10 +18970,10 @@ export class SteampunkPropSystem {
         '“03:46 — 161D CHECKED BY SIGHT THROUGH SOUTH DOORGLASS: CORDOVAN SOFA EMPTY, CRIMSON MUG STILL STEAMING ON SIDE STAND. ASSUMED DEPARTED WITH PHILOSOPHY GROUP. SEALING EAST PAVILION FOR 04:00:00 TUG CAST-OFF. — H.V.H.”',
         'PRINTED DIRECTIVE 219-OMEGA (ISSUED 03:41): All manual shutdown checklists across Baker and Porter Halls are ABORTED. At 03:39 Station Time, the outbound prime-harmonic carrier into Suite 219 collapsed, driving uncompensated libration down the sloped Baker spine. Rather than risk missing the 04:12 Miami Gaiasphere Hohmann burn, explosive tug-collar bolts are armed for 04:00:00 (detonation 04:00:02).',
         'SYSTEMS ABANDONED LIVE UNDER LOAD:\n• SUITE 219 ROTUNDA & 319 OVERLOOK (Floors 2–3 West): Primary Orb and Six-Pen Harmonic Chronograph left energized.\n• SUB-DECKS (Rooms B6 & B50): Otto Stern 1420.405 MHz hyperfine clock tap (wired to BH 161D’s east wall) and Sperry Attitude Gyrostat left running.\n• ATTIC & HOISTWAY (Rooms 446H & 380): W3VC guard-band teleprinter recording collar telemetry; Discovery EVA Pod 4 left fuelled in Upper Shaft 380.',
-        'Suite 161 personnel: step east out of 161D and south into the Grand East Foyer (176). (Press [G] anytime to pin an investigation lead or review your collected Evidence Notebook.)',
+        'Suite 161 personnel: step east out of 161D and south into the Grand East Foyer (176). (Press [J] anytime to open your Evidence Notebook or [G] for the Station Directory.)',
       ],
       signoff: 'By order of the Evacuation Watch,\nH. V. Hornbostel-IX, Chief Station Warden',
-      postscript: 'First discrepancy logged in your Investigation Notebook [G]: You just woke up on this exact sofa, and the secondary wall-clock on the east wall behind you is wired to Porter B6 (“03:46 ECHO: 3:27:13”).',
+      postscript: 'First discrepancy logged in your Evidence Notebook [J]: You just woke up on this exact sofa, and the secondary wall-clock on the east wall behind you is wired to Porter B6 (“03:46 ECHO: 3:27:13”).',
       sourceTitle: 'Stamped copy of Directive 219-Omega left beside the steaming coffee mug on the BH 161D Graduate Lounge table.',
     };
 
@@ -20062,6 +20179,12 @@ export class SteampunkPropSystem {
       sawClampedDrop: false,
       gameRef: null,
     };
+    this._resetHooks.push(() => {
+      c319State.predIdx = 0;
+      c319State.d5TestClamped = false;
+      c319State.sawClampedDrop = false;
+      drawnMask = -1;
+    });
     const PREDICTIONS = [
       {
         id: 'HYP_A',
@@ -20661,10 +20784,10 @@ export class SteampunkPropSystem {
     };
 
     // 1. East-Wall Cutaway Cyanotype Blueprint (Room C2 east brick wall sits at world x = -85.312 -> local x = +1.108)
-    //    Oak frame sits 26 mm proud of east wall; blueprint plane sits 18 mm proud of oak frame (+68 mm from wall, polygonOffset -2)
+    //    Oak frame & blueprint plane stepped proud of the east wall's projecting 60 mm brass trim so zero building+prop Z-fighting occurs!
     const eastWallLocalX = -85.312 - x; // +1.108
     const bpFrame = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.84, 1.24), this.mats.oak);
-    bpFrame.position.set(eastWallLocalX - 0.038, 1.58, -0.68);
+    bpFrame.position.set(eastWallLocalX - 0.082, 1.58, -0.68);
     g.add(bpFrame);
 
     const bpCanv = document.createElement('canvas');
@@ -20770,7 +20893,7 @@ export class SteampunkPropSystem {
       })
     );
     bpPlane.rotation.y = -Math.PI * 0.5;
-    bpPlane.position.set(eastWallLocalX - 0.068, 1.58, -0.68);
+    bpPlane.position.set(eastWallLocalX - 0.114, 1.58, -0.68);
     g.add(bpPlane);
 
     // 2. Heavy Soapstone & Cast-Iron Steam-Tunnel Watchman's Bench (1.34m × 0.72m)
@@ -21158,9 +21281,9 @@ export class SteampunkPropSystem {
       subject: 'ALL-CLEAR COPIED (4/4 FORKS & p6 = 13) — Ring-Mail Skiff #7 Diverted',
       salutation: 'Automatic CW Burst Logged on 1420.405 MHz Guard Receiver:',
       body: [
-        '1. TELEMETRY CONFIRMATION (VANCE · TUG-3 HELM): “Baker–Porter W3VC, we just copied your automatic all-clear beacon across the Cassini gap! All four departmental tuning-fork trunks are back in D-major phase and Station B out at L4 has resumed its p6 = 13 counter-phase hold (hull drift 0.000 mm/s). Whatever knocked A4 and D5 offline at 03:30, you fixed it from the inside.”',
-        '2. TRANSFER TRAJECTORY & SKIFF #7 DIVERSION: “Tugs #1–3 are already committed to our Hohmann coast into the Miami Gaiasphere (zero propellant margin to reverse course, arrival in eleven hours). We have relayed your green quarantine clearance to Ring-Mail Packet Skiff #7—inbound on the Enceladus -> New Santa Fe postal circuit—to dock at the Dietrich East Forecourt in 06h 15m for the sleeper in BH 161D and Prof. Miller in PH 208D.”',
-        '3. POSTSCRIPT (M. LINDQVIST · PHILOSOPHY): “Keep the samovar warm in 161D until Skiff #7 ties up—and tell Miller he owes the entire Philosophy department coffee in New Santa Fe for being the only soul in 319H who read the strip-chart timestamps instead of panicking. — 73 de K4MIA/M.”',
+      '1. TELEMETRY CONFIRMATION (VANCE · TUG-3 HELM): “Baker–Porter W3VC, we just copied your automatic all-clear beacon across the Cassini gap! Guard-band telemetry reports all 4/4 departmental tuning-fork trunks back in D-major phase and Station B’s p6 = 13 counter-phase return locked at 0.000 mm/s hull drift—meaning our 03:49 Watch misdiagnosed a local carrier dropout as an L4 anchor failure.”',
+        '2. TRANSFER TRAJECTORY & SKIFF #7 DIVERSION: “Tugs #1–3 are already committed to our Hohmann coast into the Miami Gaiasphere (zero propellant margin to reverse course, arrival in eleven hours). We have relayed your green quarantine clearance to Ring-Mail Packet Skiff #7—inbound on the Enceladus -> New Santa Fe postal circuit—to dock at the Dietrich East Forecourt (Foyer 176) in 06h 15m for the sleeper in BH 161D and Prof. Miller in PH 208D.”',
+        '3. POSTSCRIPT (M. LINDQVIST · PHILOSOPHY): “Keep the samovar warm in 161D until Skiff #7 ties up—and check Suite 319’s recorder and Miller’s lab in 208D if you want to pin down why the carrier cut out at 03:30 before we bolted. — 73 de K4MIA/M.”',
       ],
       signoff: '— K4MIA/TUG-3 SIGNED OFF · SKIFF #7 INBOUND ON GREEN BEACON —',
       postscript: 'Permanently logged in your personal investigation record.',
@@ -22416,7 +22539,7 @@ export class SteampunkPropSystem {
         '3. FALSIFICATION CRITERION: Probability models do not prove physical state—a causal intervention does. Re-strike all four forks and pull the spring-return D5 gate clamp on the Suite 319 recorder: if Crimson Pen 6 fails to wake under 4/4 lock—or keeps pulsing independently when one local fork is damped—H2 is FALSIFIED outright.',
       ],
       signoff: '— N. CHAKRABORTY, DEPT. OF STATISTICS & DATA SCIENCE (PORTER 132) —',
-      postscript: 'Permanently logged in your Investigation Notebook [G].',
+      postscript: 'Permanently logged in your Evidence Notebook [J].',
       sourceTitle: 'Clipped beneath the 3D brass log-odds balance scale on the DeGroot & Kadane seminar table in Room PH 132 (Floor 1).',
     };
 
@@ -24110,5 +24233,12 @@ export class SteampunkPropSystem {
 
   _pointInPoly(x, z, pts) {
     return this.building.pointInPoly(x, z, pts);
+  }
+
+  resetSessionState() {
+    for (const fn of this._resetHooks) {
+      try { fn(); } catch (_) { /* ignore */ }
+    }
+    this.antiquities?.resetSessionState?.();
   }
 }

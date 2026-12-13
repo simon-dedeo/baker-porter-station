@@ -150,7 +150,7 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   bh145c_d4_sustain_latched: { badge: 'FL 1 · BH 145C', floor: '1', room: '145C', pinX: 87.05, pinZ: -24.45, docId: 'bh145c_lindqvist_screening_note', title: 'Philosophy Relay D4 Sustain Re-Latched (18.4 mA)', summary: 'Striking D4 reset its 2.0 g seismic drop-flag and restored 293.66 Hz regenerative hold.' },
   ph132_bayes_odds_observed: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'PH 132 DeGroot–Kadane Odds Model & F#4 Cutout', summary: 'Inspected Statistics Relay F#4’s 04:00:02 seismic cutout (τ = 39.1 s) and Chakraborty’s falsifiable log-odds model (H1 rupture vs. H2 clamp + passive mirror).' },
   ph132_fsharp_sustain_latched: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'Statistics Relay F#4 Sustain Re-Latched (19.2 mA)', summary: 'Striking F#4 reset its 04:00:02 seismic drop-flag and restored 369.99 Hz regenerative hold on trunk p2 = 3.' },
-  ph132_posterior_converged: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'PH 132 Empirical Test Passed (H2 Unfalsified)', summary: 'Restoring 4/4 relays woke p6 = 13 rather than falsifying H2, tipping the brass log-odds balance firmly to H2.' },
+  ph132_posterior_converged: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'PH 132 Empirical Test Passed (H2 Unfalsified)', summary: 'Suite 319’s single-fork D5 gate intervention (+2.95 log-odds) passed Chakraborty’s falsification test, tipping the PH 132 log-odds balance firmly to H2.' },
   b33_subrotunda_riser_observed: { badge: 'LV B · RM B33', floor: 'B', room: 'B33', pinX: -114.34, pinZ: -2.61, docId: 'b33_milnes_coincidence_gate_card', title: 'Sub-Rotunda Riser 219-0 (4-of-4 Coincidence Gate)', summary: 'Directly beneath Suite 219, Milnes’s 4-of-4 coincidence gate blanks outbound carrier p5 = 11 whenever fewer than 4 forks oscillate.' },
   b33_p11_coincidence_locked: { badge: 'LV B · RM B33', floor: 'B', room: 'B33', pinX: -114.34, pinZ: -2.61, docId: 'b33_milnes_coincidence_gate_card', title: 'Riser 219-0 Outbound Carrier p5 = 11 Restored', summary: 'All four tuning-fork conduits closed the D-major Lissajous knot and re-energized p5 = 11 into the Orb above.' },
   chronograph_319_observed: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: 'Suite 319 Six-Pen Harmonic Strip-Chart Observed', summary: 'Below the jagged 03:49 tear bar, the six-pen chart tracks D4 (2), F#4 (3), A4 (5), D5 (7), Sum (11), and L4 Reply (13).' },
@@ -217,6 +217,11 @@ const RECORD_FOLLOW_LEADS = {
     { id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 },
     { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
     { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Reed Board', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+  ],
+  w3vc_446g_tug3_all_clear_ack: [
+    { id: 'lead_foyer_176', floor: '1', room: '176', shortTitle: 'Foyer 176 Harbor Lantern', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+    { id: 'miller_208d', floor: '2', room: '208D', shortTitle: 'John Miller’s Lab', badge: 'FL 2 · PH 208D', pinX: -79.32, pinZ: 38.42 },
   ],
   b6_simpson_hyperfine_group_delay_log: [
     { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
@@ -621,10 +626,187 @@ class BakerPorterGame {
       if (this.sound && this.activeRelays.size > 0) {
         this.sound.setHarmonicCount(this.activeRelays.size);
       }
+      this._refreshDynamicSavedDocs?.();
       this._syncNotebookTabCount?.();
     } catch (_) {
       /* ignore unavailable storage */
     }
+  }
+
+  _buildDynamicStationDoc(docId) {
+    const has = (id) => this.hasDiscovery(id);
+    if (docId === 'foyer_176_east_forecourt_berth_card') {
+      const hasTest319 = has('chronograph_319_hypothesis_tested');
+      const hasObsLock = has('chronograph_319_p13_locked') || has('c2_sympathetic_jar_verified') || has('miller_208d_coop_verified');
+      const hasClamps = has('a27b_polishing_docket') || has('bh254_sato_clamp_stool') || has('quorum_319h_ballot_plate');
+      const hasB6 = has('b6_hyperfine_lag_plate') || has('b6_chronometer_equalized');
+      const hasW3vc = has('w3vc_severance_log');
+      const has219 = has('orb_219_aperture_witnessed');
+
+      let l4Para = '';
+      if (hasTest319 && hasClamps) {
+        l4Para = '1. VERIFIED GATE MECHANISM & 03:30 CAUSE: Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13—explaining why Mestrovic’s 03:30 A4 polishing clamp in PH A27B first cut off L4’s reply (followed by Sato’s 03:31 D5 clamp in BH 254) and triggered the 03:49 4–1 evacuation vote.';
+      } else if (hasTest319) {
+        l4Para = '1. VERIFIED 4-OF-4 GATE MECHANISM (03:30 ORIGIN UNINSPECTED): Your live D5 gate intervention in Suite 319 proved that L4’s p6 = 13 return depends on our 4-of-4 local fork gate rather than an active transmitter—though you have not yet inspected the maintenance records (such as Level A Room A27B or Lounge 319H) showing which fork first dropped at 03:30.';
+      } else if (hasObsLock || hasClamps) {
+        l4Para = '1. HARMONIC LOCK RESTORED (CAUSAL GATE UNTESTED): Restoring all 4/4 departmental forks cleared hull libration and brought p6 = 13 back online, though you have not yet run the spring-return D5 gate intervention on Suite 319’s Six-Pen Chronograph to test competing L4 models directly.';
+      } else {
+        l4Para = '1. HARBOR CLEARANCE BY EQUIPMENT RESET (CAUSE UNINVESTIGATED): Striking all four departmental tuning-fork relays restored 0.000 mm/s hull trim and switched Collar Berth #1 green for Packet Skiff #7. Why the prime carrier failed at 03:30—and whether L4 is an active source or a passive mirror—remains open to investigate on Suite 319’s Six-Pen Chronograph.';
+      }
+
+      let loungePara = '';
+      if (has219 && hasB6) {
+        loungePara = '2. 03:46 LOUNGE DISCREPANCY RECONCILED: Comparing Porter B6’s dual chronometers with Suite 219’s Meridian Ocular established that BH 161D’s corridor doorlight lagged Hull Time by 18m 47s (showing the 03:27:13 empty sofa during Warden Hornbostel’s 03:46 sweep) while the North Mall pane reflected the real-time room.';
+      } else if (hasB6 || hasW3vc) {
+        loungePara = `2. 03:46 LOUNGE DISCREPANCY (PARTIALLY TRACED): You logged ${hasB6 ? 'Porter B6’s −18m 47s coaxial group delay into BH 161D' : 'W3VC’s 04:00:19 −1,127 s Doppler step and 04:02:08 aft IR scan'}; inspect ${hasB6 ? 'Suite 219’s Meridian Ocular (Fl. 2)' : 'Porter B6’s Chronometer Vault (Lv. B)'} to complete the optical account.`;
+      } else {
+        loungePara = '2. 03:46 LOUNGE DISCREPANCY (STILL OPEN): Why Warden Hornbostel saw an empty sofa beside a steaming mug in BH 161D at 03:46 remains uninvestigated—trace coaxial clock line B6-E to Porter B6 (Basement B) or check W3VC’s 04:00 tape (Floor 4 · 446H).';
+      }
+
+      const followLeads = [];
+      if (!hasTest319) {
+        followLeads.push({ id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph (Gate Test)', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 });
+      }
+      if (!hasClamps) {
+        followLeads.push({ id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B 03:30 Service Cart', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 });
+      }
+      if (!hasB6) {
+        followLeads.push({ id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 });
+      } else if (!has219) {
+        followLeads.push({ id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 });
+      }
+
+      const fullyVerified = hasTest319 && hasClamps && hasB6;
+      return {
+        id: 'foyer_176_east_forecourt_berth_card',
+        from: 'Dietrich East Portico Automatic Harbor Desk & Ring-Mail Packet Skiff #7 (Callsign W5SFE/7)',
+        to: 'Baker Hall Grand Entrance Foyer (Room 176 · Collar Berth #1)',
+        date: fullyVerified
+          ? 'Orbit 41,208 · Chapter I Investigation Verified (4/4 Harmonic Phase Restored)'
+          : 'Orbit 41,208 · Collar Berth #1 Green Readiness (4/4 Harmonic Phase Restored)',
+        subject: fullyVerified
+          ? 'CHAPTER I CONCLUSION — Investigation Verified & Collar Berth #1 Green'
+          : 'CHAPTER I HARBOR CLEARANCE — Collar Berth #1 Green (Open Threads Remain)',
+        salutation: 'Harbor-Master Berth Manifest & Personal Investigation Summary (East Portico Threshold):',
+        body: [
+          l4Para,
+          loungePara,
+          '3. PACKET SKIFF #7 MANIFEST & FREE CUSTODIAN ROAM: Ring-Mail Packet Skiff #7 (Enceladus -> Baker–Porter -> New Santa Fe postal circuit) is locked onto this green Fresnel lens for Resident #1 (BH 161D) and Prof. John H. Miller (PH 208D, whose 14.2 kg bundle of canary legal pads sits staged in Sub-Portico A60G; 6h 15m is in-world orbital coast time—zero real-time wait). Close this record anytime to explore all eight decks, pin remaining leads below, or fly Discovery EVA Pod 4 from Shaft 380.',
+        ],
+        followLeads,
+        signoff: fullyVerified
+          ? '— CHAPTER I VERIFIED · GREEN HARBOR LOCK ACTIVE AT BAKER EAST PORTICO —'
+          : '— GREEN HARBOR LOCK ACTIVE · OPEN INVESTIGATION LEADS PINNABLE BELOW —',
+        postscript: 'Saved in your Evidence Notebook [J] and updated automatically as you verify additional leads.',
+        sourceTitle: 'Printed at the 1914 Hornbostel East Portico Harbor-Lantern Pedestal inside the Grand East Entrance (Floor 1 · Room 176).',
+      };
+    }
+
+    if (docId === 'chronograph_319_l4_reply_ledger') {
+      const tested = has('chronograph_319_hypothesis_tested');
+      return {
+        id: 'chronograph_319_l4_reply_ledger',
+        from: 'Leeds & Northrup Six-Pen Harmonic Chronograph · Card 319-E (Inside Recorder Lid)',
+        to: 'Station Harmonic Governance & Orbital Trim Record',
+        date: tested
+          ? 'Orbit 41,208 · Operator Channel Card + Verified 4-of-4 Gate Intervention'
+          : '1914 / Orbit 41,208 · Operator Channel Card & Bench Test Procedure',
+        subject: tested
+          ? 'CHANNEL CARD 319-E & VERIFIED 4-OF-4 COINCIDENCE GATE TEST'
+          : 'CHANNEL CARD 319-E — Six-Pen Prime Assignments & D5 Gate-Test Procedure',
+        salutation: 'Factory Channel Key & Diagnostic Procedure Mounted Inside Recorder Lid:',
+        body: tested
+          ? [
+              '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
+              '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Historically on the torn 319H strip, Pen 3 (A4) dropped first at 03:30—taking the gate from 4/4 to 3/4 and silencing Pen 5 (11) and Pen 6 (13) at 03:30—before Pen 4 (D5) also dropped at 03:31 (3/4 to 2/4). From a restored 4/4 baseline, pulling the local D5 Test-Clamp Lever [2] performs an analogous 4/4 -> 3/4 single-fork test at this bridge without walking down to A27B or BH 254.',
+              '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together—demonstrating the same 4-of-4 gate dependence by which clamping A4 first extinguished L4’s reply at 03:30—and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift), falsifying Model A.',
+            ]
+          : [
+              '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
+              '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Compare the live chart below the jagged 03:49 tear bar against the torn 03:25–03:49 sheet next door in Lounge 319H (where Pen 3 A4, Pen 5, and Pen 6 dropped at 03:30, followed by Pen 4 D5 at 03:31). Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test an analogous 4/4 -> 3/4 single-fork drop locally at this bridge.',
+              '3. COMPETING PREDICTIONS TO OBSERVE ON PENS 5 & 6: Model A (Independent Active L4 Source) predicts only Pen 4 drops while external Pen 6 (13) continues pulsing; Model B (Passive L4 Mirror gated by 4-of-4 Coincidence) predicts damping any single fork drops both Cyan Pen 5 (11) and Crimson Pen 6 (13) until the clamp is released.',
+            ],
+        signoff: tested
+          ? '— SUITE 319 HARMONIC CHRONOGRAPH (4-OF-4 GATE VERIFIED · CHANNELS 2 · 3 · 5 · 7 · 11 ⇄ 13) —'
+          : '— SUITE 319 HARMONIC CHRONOGRAPH · OPERATOR CHANNEL CARD 319-E —',
+        postscript: 'Saved in your Evidence Notebook [J] and updated automatically upon completing the D5 gate intervention.',
+        sourceTitle: 'Mounted inside the lid of the six-pen Leeds & Northrup strip-chart chronograph on the Suite 319 East Overlook (Floor 3).',
+      };
+    }
+
+    if (docId === 'orb_219_standing_wave_sightline_record') {
+      const has321 = has('lt_321_l4_subgoal');
+      const hasB6 = has('b6_hyperfine_lag_plate') || has('b6_chronometer_equalized');
+      const hasW3vc = has('w3vc_severance_log');
+      let pathPara = '';
+      if (hasB6 && hasW3vc) {
+        pathPara = '2. TWO-PATH OPTICAL RECONCILIATION (03:46:00 → 04:00:02 → 04:02:08): Combining this ocular plate with Porter B6’s dual chronometers and W3VC’s 04:00 tape resolves both paths in BH 161D. Through the south corridor doorglass—fed along the Bragg-dispersed spine carrier (−18m 47s group delay logged in B6, showing 03:27:13)—the cordovan sofa still looks empty while tea was being poured at the west samovar. Simultaneously, five meters behind the sofa, direct grazing reflection in the North Mall windowpane holds the curled sleeper on the cushions, matching Tug #3’s 04:00:19 (−1,127 s) Doppler step and 04:02:08 aft IR scan.';
+      } else if (hasB6) {
+        pathPara = '2. TWO-PATH OPTICAL RECONCILIATION (COMBINED WITH PORTER B6): Pairing this ocular image with Porter B6’s −18m 47s coaxial group-delay measurement explains the split BH 161D sightline: the south corridor doorbeam carries the delayed 03:27:13 empty-sofa image, whereas direct grazing reflection in the North Mall windowpane behind the couch shows the curled sleeper in real time. (Check W3VC’s 04:00 tape in Attic 446H to trace what happened when the tug collars fired.)';
+      } else if (hasW3vc) {
+        pathPara = '2. TWO-PATH OPTICAL FIELD (COMBINED WITH W3VC 04:00 TAPE): Inside the ocular reticle, two images coexist in BH 161D: an amber corridor flashlight beam falls across empty sofa cushions beside a steaming crimson mug, while grazing cyan fringes in the North Mall windowpane behind the couch outline a curled sleeper—matching the −1,127 s Doppler step and 04:02:08 sleeper appearance on W3VC’s severance tape. (Trace coaxial clock line B6-E down to Porter B6 to measure the exact corridor delay.)';
+      } else {
+        pathPara = '2. SPLIT OPTICAL FIELD OBSERVED IN BH 161D (CLOCK LAG UNMEASURED): Inside the resolved reticle, two contradictory views coexist in the same room: an amber corridor beam from the south doorway illuminates empty sofa cushions beside a steaming crimson mug, while grazing cyan fringes in the dark North Mall windowpane behind the sofa outline a curled sleeper’s reflection! Trace BH 161D’s coaxial clock line down to Porter B6 (Basement B) or check W3VC’s 04:00 tape (Attic 446H) to measure why the doorway beam lagged behind the window reflection.';
+      }
+      const followLeads = [];
+      if (!hasB6) {
+        followLeads.push({ id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 });
+      }
+      if (!hasW3vc) {
+        followLeads.push({ id: 'w3vc_446h', floor: '4', room: '446H', shortTitle: 'W3VC 04:00 Tape', badge: 'FL 4 · RM 446H', pinX: 91.67, pinZ: 4.10 });
+      }
+      followLeads.push({ id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 });
+      followLeads.push({ id: 'lead_foyer_176', floor: '1', room: '176', shortTitle: 'Foyer 176 Harbor Lantern', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 });
+      return {
+        id: 'orb_219_standing_wave_sightline_record',
+        from: 'Meridian Interferometer Ocular · Suite 219 / 319 Containment Axis',
+        to: 'Station Harmonic Survey Log (Personal Observation Plate)',
+        date: 'Orbit 41,208 · Four-Relay Phase Coincidence (D4 · F#4 · A4 · D5)',
+        subject: hasB6
+          ? 'EAST–WEST STANDING-WAVE CAUSTIC — Axis 219 ⇄ B50 ⇄ BH 161D (Δt = −18m 47s)'
+          : 'EAST–WEST STANDING-WAVE CAUSTIC — Split Corridor vs. Window Sightline in BH 161D',
+        salutation: 'Optical Meridian Transit Survey Note (4/4 Departmental Relays Locked):',
+        body: [
+          '1. OBSERVED OPTICAL FIELD: With Philosophy (D4), Statistics (F#4), Level A Engineering (A4), and Upper Archive History (D5) humming in unison, the four equatorial rings damp flat and hold a stationary lens down the East–West spine into BH 161D.',
+          pathPara,
+          has321
+            ? '3. RIM TICKS & EASTERN BEARING: Etched along the lower caustic are grouped vernier ticks (2 · 3 · 5 · 7 · 11)—matching the prime-spaced IPL-V pointer cadence you recovered in Sky-Gallery 321. Past BH 161D’s window glass, a faint collimated ray continues outward toward a crosshaired coordinate at Saturn L4 (λ + 60.00°).'
+            : '3. UNEXPLAINED RIM MARKINGS & EASTERN BEARING: Etched along the lower caustic are unfamiliar grouped vernier ticks (••  •••  •••••  •••••••  ••••••••••• — counts of 2, 3, 5, 7, 11). Past BH 161D’s window glass, a faint collimated ray continues outward toward an unlabeled crosshair at Saturn L4 (λ + 60.00°).',
+        ],
+        followLeads,
+        signoff: '— END OF MERIDIAN OCULAR SURVEY NOTE (AXIS LOCKED · 4 / 4 RELAYS) —',
+        postscript: 'Saved in your Evidence Notebook [J] and updated automatically as you cross-check Porter B6 and W3VC.',
+        sourceTitle: 'Recorded at the Brass Meridian Sightline Ocular in Suite 219 / 319 with all four Departmental Harmonic Relays active.',
+      };
+    }
+    return null;
+  }
+
+  _refreshDynamicSavedDocs() {
+    if (!this.savedDocs || this.savedDocs.size === 0) return false;
+    let changed = false;
+    for (const dynId of [
+      'foyer_176_east_forecourt_berth_card',
+      'chronograph_319_l4_reply_ledger',
+      'orb_219_standing_wave_sightline_record',
+    ]) {
+      if (this.savedDocs.has(dynId)) {
+        const fresh = this._buildDynamicStationDoc(dynId);
+        if (fresh) {
+          this.savedDocs.set(dynId, fresh);
+          changed = true;
+        }
+      }
+    }
+    if (
+      this.hasDiscovery('w3vc_severance_log') &&
+      this.savedDocs.has('w3vc_severance_tape_decoded') &&
+      this.savedDocs.has('w3vc_severance_tape_garbled')
+    ) {
+      this.savedDocs.delete('w3vc_severance_tape_garbled');
+      changed = true;
+    }
+    return changed;
   }
 
   _saveInvestigationState() {
@@ -657,6 +839,7 @@ class BakerPorterGame {
     if (!id || typeof id !== 'string') return false;
     const isNew = !this.discoveries.has(id);
     this.discoveries.add(id);
+    this._refreshDynamicSavedDocs?.();
     this._saveInvestigationState();
     if (isNew) {
       this.telemetry?.send?.('discovery_unlock', {
@@ -702,9 +885,14 @@ class BakerPorterGame {
       const fid = this.savedTraveler?.f || this.activeFloorId || '1';
       const rm = this.savedTraveler?.r ? ` (Room ${this.savedTraveler.r})` : '';
       const badgeCnt = this.achievements ? this.achievements.unlocked.size : 0;
+      const relayCnt = this.activeRelays ? this.activeRelays.size : 0;
+      const clueCnt = this.discoveries ? this.discoveries.size : 0;
+      const invTag = (relayCnt > 0 || clueCnt > 0)
+        ? ` · ${relayCnt}/4 Relays · ${clueCnt} Clue${clueCnt === 1 ? '' : 's'} in Notebook [J]`
+        : '';
       const greet = this.travelerName ? `Welcome back, ${this.travelerName}` : 'Welcome back';
       if (sumEl) {
-        sumEl.textContent = `${greet} · Saved at Floor ${fid}${rm} · ${badgeCnt}/32 Badges`;
+        sumEl.textContent = `${greet} · Saved at Floor ${fid}${rm}${invTag} · ${badgeCnt}/32 Badges`;
       }
     } else {
       panel.classList.add('hidden');
@@ -766,13 +954,14 @@ class BakerPorterGame {
     this.liftFloors = { baker_east: '1', porter_west: '1', adamson_lift: '1' };
     if (this.props) {
       this.props.liftFloors = { ...this.liftFloors };
+      this.props.resetSessionState?.();
     }
     this.sound.setHarmonicCount(0);
     this._syncReturningTravelerUI();
     if (this.world?.spawn) {
       await this.setFloor(this.world.spawn.floor, this.world.spawn.x, this.world.spawn.z, this.world.spawn.yaw, true, 'spawn');
     }
-    this.showToast('Cleared saved location, name, and achievements.');
+    this.showToast('Cleared saved location, investigation notebook, relays, and achievements.');
   }
 
   _initFloatingDust() {
@@ -3633,6 +3822,7 @@ class BakerPorterGame {
     if (!box) return;
     box.innerHTML = '';
     if (!this.savedDocs) this.savedDocs = new Map();
+    this._refreshDynamicSavedDocs?.();
 
     const activeRelayCount = this.activeRelays ? this.activeRelays.size : 0;
     const hasB6 = this.hasDiscovery('b6_hyperfine_lag_plate') || this.hasDiscovery('b6_chronometer_equalized');
@@ -4450,6 +4640,11 @@ class BakerPorterGame {
     this._closeModals();
     document.exitPointerLock?.();
     if (!this.savedDocs) this.savedDocs = new Map();
+    const dynResolved = letter?.id ? this._buildDynamicStationDoc?.(letter.id) : null;
+    if (dynResolved) letter = dynResolved;
+    if (letter?.id === 'w3vc_severance_tape_decoded' && this.savedDocs.has('w3vc_severance_tape_garbled')) {
+      this.savedDocs.delete('w3vc_severance_tape_garbled');
+    }
     const isHistoricalLetter = Boolean(letter?.sourceUrl || letter?.verbatim);
     if (letter?.id) {
       this.savedDocs.set(letter.id, {
