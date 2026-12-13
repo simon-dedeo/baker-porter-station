@@ -2917,6 +2917,100 @@ props.setLiftFloor('porter_west', '1');
       props.setpieces.activeRelayIds = new Set();
     }
 
+    // --- Mode B Minigame #18 (?v=170): Floor 3 Room BH 340A Anderson ACT-R & Fahlman SPICE Lisp Space-Cadet Console ---
+    {
+      const f3Obj = world.floors.find((f) => f.id === '3');
+      const r340A = f3Obj?.rooms.find((r) => r.id === '340A');
+      const f3Props = props.builtFloors.get('3');
+      const lispItem = f3Props?.interactables.find((it) => it.minigame?.id === 'lisp_340a');
+      if (!r340A || !lispItem) {
+        throw new Error('Missing Mode B Minigame #18 lisp_340a in Floor 3 Room BH 340A!');
+      }
+      if (!building.pointInPoly(lispItem.x, lispItem.z, r340A.polygon)) {
+        throw new Error(`lisp_340a (${lispItem.x}, ${lispItem.z}) fell outside Room 340A polygon!`);
+      }
+      const walk340A = checkWalkableSegment('3', 57.58, 28.50, lispItem.x, lispItem.z - 0.75);
+      if (!walk340A.ok) {
+        throw new Error(`Blocked walkable path inside Room 340A to lisp_340a: ${JSON.stringify(walk340A)}`);
+      }
+
+      const lDisc = new Set();
+      let lModal = null;
+      const lGame = {
+        collab,
+        inspectState: { active: true },
+        recordDiscovery: (id) => {
+          const fresh = !lDisc.has(id);
+          lDisc.add(id);
+          return fresh;
+        },
+        hasDiscovery: (id) => lDisc.has(id),
+        openLetterModal: (doc) => { lModal = doc; },
+      };
+
+      // 1) Physical interlock before Hyper-Meta-Trace [2]
+      let ctl = lispItem.minigame.getControls(lGame);
+      const untracedMsg = ctl.buttons[3].onClick(sound, lGame);
+      if (!String(untracedMsg).includes('UNTRACED DECLARATIVE CHUNK')) {
+        throw new Error(`Expected UNTRACED DECLARATIVE CHUNK interlock on lisp_340a, got: ${untracedMsg}`);
+      }
+
+      // 2) Trace Chunk A [2] -> verify zero C05 meter spoiler leaks across [3] Latency presets
+      ctl.buttons[1].onClick(sound, lGame);
+      const mAfterA = lispItem.minigame.getControls(lGame).meter.value;
+      for (let k = 0; k < 4; k++) {
+        lispItem.minigame.getControls(lGame).buttons[2].onClick(sound, lGame);
+        const mv = lispItem.minigame.getControls(lGame).meter.value;
+        if (mv !== mAfterA) {
+          throw new Error(`C05 meter spoiler leak on lisp_340a across Latency presets: ${mv} !== ${mAfterA}`);
+        }
+      }
+
+      // 3) Rule 1 Retrieval threshold failure on Chunk A (A = 0.693 < 1.00)
+      const threshFail = lispItem.minigame.getControls(lGame).buttons[3].onClick(sound, lGame);
+      if (!String(threshFail).includes('RETRIEVAL THRESHOLD FAILURE') || lDisc.has('lisp_340a_actr_note')) {
+        throw new Error(`Expected RETRIEVAL THRESHOLD FAILURE on Chunk A, got: ${threshFail}`);
+      }
+
+      // 4) Advance to Chunk C (DM-29: A = 1.386, exp(-A) = 0.250), trace [2], test sign-flip trap 2,400 ms (= F * exp(+A))
+      lispItem.minigame.getControls(lGame).buttons[0].onClick(sound, lGame); // -> Chunk B
+      lispItem.minigame.getControls(lGame).buttons[0].onClick(sound, lGame); // -> Chunk C
+      lispItem.minigame.getControls(lGame).buttons[1].onClick(sound, lGame); // trace Chunk C
+      const signTrap = lispItem.minigame.getControls(lGame).buttons[3].onClick(sound, lGame); // 2,400 ms decoy
+      if (!String(signTrap).includes('INVERTED ACTIVATION SIGN TRAP') || lDisc.has('lisp_340a_actr_note')) {
+        throw new Error(`Expected INVERTED ACTIVATION SIGN TRAP on 2,400 ms decoy, got: ${signTrap}`);
+      }
+
+      // 5) Strict C09 Isolation: simulated shared world effect must NOT expose [5] Anderson & Fahlman Memo!
+      collab.triggerWorldEffect('lisp_340a_actr', { preset: 'spice_ivory', durSec: 420 });
+      if (lispItem.minigame.getControls(lGame).buttons.some((b) => b.key === '5')) {
+        throw new Error('C09 violation: shared lisp_340a_actr leaked [5] Anderson & Fahlman Memo before personal solve!');
+      }
+      collab.effects?.clear?.();
+
+      // 6) Advance T_ret to 150 ms (= 600 * 0.250) and Eval [4] -> Solve!
+      lispItem.minigame.getControls(lGame).buttons[2].onClick(sound, lGame); // -> 433 ms
+      lispItem.minigame.getControls(lGame).buttons[2].onClick(sound, lGame); // -> 300 ms
+      lispItem.minigame.getControls(lGame).buttons[2].onClick(sound, lGame); // -> 150 ms
+      const winMsg = lispItem.minigame.getControls(lGame).buttons[3].onClick(sound, lGame);
+      if (!String(winMsg).includes('ACT-R DECLARATIVE RETRIEVAL & SPICE LISP PRODUCTION LOCKED') || !lDisc.has('lisp_340a_actr_note') || !collab.getWorldEffect('lisp_340a_actr')?.active) {
+        throw new Error(`Expected ACT-R DECLARATIVE RETRIEVAL & SPICE LISP PRODUCTION LOCKED, got: ${winMsg}`);
+      }
+      for (const fn of f3Props.animators) fn(3.15, 0.016, 1.0);
+
+      // Clearing shared world effect must NOT hide personal [5] Anderson & Fahlman Memo button (C09!)
+      collab.effects?.clear?.();
+      ctl = lispItem.minigame.getControls(lGame);
+      const btn5 = ctl.buttons.find((b) => b.key === '5');
+      if (!btn5) {
+        throw new Error('C09 violation: clearing shared lisp_340a_actr hid personal [5] Anderson & Fahlman Memo button!');
+      }
+      btn5.onClick(sound, lGame);
+      if (!lModal || lModal.id !== 'lisp_340a_anderson_fahlman_memo') {
+        throw new Error(`Expected lisp_340a_anderson_fahlman_memo on [5], got: ${lModal?.id}`);
+      }
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }

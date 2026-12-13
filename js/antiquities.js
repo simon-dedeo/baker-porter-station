@@ -11879,7 +11879,8 @@ export class AntiquitySystem {
   // -------------------------------------------------------------------------
   // Z. SYMBOLICS 3600 / SPICE LISP MACHINE CONSOLE (Portrait CRT + Space-Cadet KB)
   // -------------------------------------------------------------------------
-  buildLispMachineConsole(x, y, z, yaw, group, animators, interactables) {
+  buildLispMachineConsole(x, y, z, yaw, group, animators, interactables, opts = null) {
+    const isLandmark340A = Boolean(opts && opts.isLandmark340A);
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = yaw;
@@ -11898,11 +11899,11 @@ export class AntiquitySystem {
     sidecar.position.set(0.33, 0.345, -0.02);
     g.add(sidecar);
     const fepPanel = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.14, 0.015), this.charcoalKey);
-    fepPanel.position.set(0.33, 0.58, 0.272);
+    fepPanel.position.set(0.33, 0.58, 0.282);
     g.add(fepPanel);
     for (let lv = 0; lv < 5; lv++) {
       const louver = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.012, 0.012), this.mats.darkIron);
-      louver.position.set(0.33, 0.18 + lv * 0.048, 0.272);
+      louver.position.set(0.33, 0.18 + lv * 0.048, 0.280);
       g.add(louver);
     }
     const fepLedMats = [
@@ -11912,12 +11913,12 @@ export class AntiquitySystem {
       new THREE.MeshBasicMaterial({ color: '#ff4840' }), // EPHEMERAL GC
     ];
     for (let li = 0; li < 4; li++) {
-      const led = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.008, 0.008), fepLedMats[li]);
-      led.position.set(0.23 + li * 0.065, 0.595, 0.281);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.008, 0.010), fepLedMats[li]);
+      led.position.set(0.23 + li * 0.065, 0.595, 0.298);
       g.add(led);
     }
 
-    // 2. Tall Portrait-Orientation Paper-White 1-Bit CRT Monitor on Tilt/Swivel Pedestal!
+    // 2. Tall Portrait-Orientation Paper-White 1-Bit CRT Monitor on Tilt/Swivel Pedestal (+21 mm plane clearance)!
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.135, 0.07, 12), this.charcoalKey);
     neck.position.set(-0.10, 0.81, -0.06);
     g.add(neck);
@@ -11936,26 +11937,26 @@ export class AntiquitySystem {
 
     let pane = 0;
     const crt = new THREE.Mesh(new THREE.PlaneGeometry(0.308, 0.400), this.lispScreenMats[0]);
-    crt.position.set(0, 0.004, 0.191);
+    crt.position.set(0, 0.004, 0.210);
     crt.rotation.x = -0.06;
     monPivot.add(crt);
 
     // Physical glowing Ephemeral-GC / Run indicator strip tucked into lower portrait bezel
     const gcBarMat = new THREE.MeshBasicMaterial({ color: '#2ac864' });
-    const gcBar = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.006, 0.006), gcBarMat);
-    gcBar.position.set(0.10, -0.208, 0.202);
+    const gcBar = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.006, 0.008), gcBarMat);
+    gcBar.position.set(0.10, -0.214, 0.218);
     gcBar.rotation.x = -0.06;
     monPivot.add(gcBar);
 
     // 3. Legendary Symbolics / Knight "Space-Cadet" Keyboard (Sculpted Blue Main + 8 Individual Bucky Keys!)
     const kb = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.036, 0.195), this.beigePlastic);
-    kb.position.set(-0.10, 0.795, 0.21);
+    kb.position.set(-0.10, 0.798, 0.21);
     kb.rotation.x = 0.11;
     g.add(kb);
 
     // Top-row Lisp interrupt/control strip (ABORT / SUSPEND / RESUME / RUBOUT)
     const lispCtrlRow = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.013, 0.018), this.pdpOchre);
-    lispCtrlRow.position.set(-0.10, 0.822, 0.140);
+    lispCtrlRow.position.set(-0.10, 0.825, 0.140);
     lispCtrlRow.rotation.x = 0.11;
     g.add(lispCtrlRow);
 
@@ -11966,7 +11967,7 @@ export class AntiquitySystem {
         new THREE.BoxGeometry(r === 3 ? 0.25 : 0.34, 0.014, 0.021),
         this.tekBlue
       );
-      rowMesh.position.set(-0.10, 0.819 - r * 0.0025, 0.168 + r * 0.028);
+      rowMesh.position.set(-0.10, 0.822 - r * 0.0025, 0.168 + r * 0.028);
       rowMesh.rotation.x = 0.11;
       g.add(rowMesh);
       alphaRows.push(rowMesh);
@@ -11979,7 +11980,7 @@ export class AntiquitySystem {
       for (let b = 0; b < 4; b++) {
         const bx = -0.10 + side * (0.205 + (b % 2) * 0.032);
         const bz = 0.175 + Math.floor(b / 2) * 0.044;
-        const baseY = 0.820 - Math.floor(b / 2) * 0.004;
+        const baseY = 0.823 - Math.floor(b / 2) * 0.004;
         const bKey = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.016, 0.034), buckyColors[b]);
         bKey.position.set(bx, baseY, bz);
         bKey.rotation.x = 0.11;
@@ -11988,13 +11989,13 @@ export class AntiquitySystem {
       }
     }
 
-    // 4. Etched Aluminum Optical Mousepad + 3-Button Symbolics Optical Mouse!
-    const optPad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.005, 0.20), this.mats.mercury);
-    optPad.position.set(0.28, 0.777, 0.21);
+    // 4. Etched Aluminum Optical Mousepad (+8 mm proud of oak top) + 3-Button Symbolics Optical Mouse!
+    const optPad = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.008, 0.20), this.mats.mercury);
+    optPad.position.set(0.28, 0.785, 0.21);
     g.add(optPad);
 
     const mouseGrp = new THREE.Group();
-    mouseGrp.position.set(0.28, 0.792, 0.215);
+    mouseGrp.position.set(0.28, 0.800, 0.215);
     mouseGrp.rotation.y = -0.12;
     const mBody = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.022, 0.102), this.beigePlastic);
     mouseGrp.add(mBody);
@@ -12006,6 +12007,485 @@ export class AntiquitySystem {
       mBtns.push(btn);
     }
     g.add(mouseGrp);
+
+    // -----------------------------------------------------------------------
+    // LANDMARK MODE B MINIGAME #18 (FLOOR 3 · ROOM BH 340A COGNITIVE LAB):
+    // 1984 John R. Anderson ACT-R Declarative Retrieval Latency & Scott E.
+    // Fahlman CMU SPICE Lisp 36-Bit Space-Cadet Console (?v=170)
+    // -----------------------------------------------------------------------
+    if (isLandmark340A) {
+      const CHUNK_SPECS = [
+        {
+          id: 'DM_11',
+          short: 'Chunk A · DM-11',
+          title: 'Chunk A · DM-11 (:CORRIDOR-RUMOR)',
+          baseB: '0.293',
+          spreadS: '+0.400',
+          actA: 0.693,
+          actLabel: '0.693',
+          expNegA: 0.500,
+          expLabel: '0.500',
+          crtPane: 1,
+        },
+        {
+          id: 'DM_13',
+          short: 'Chunk B · DM-13',
+          title: 'Chunk B · DM-13 (:TUG-PANIC-PRIOR)',
+          baseB: '0.605',
+          spreadS: '-0.200',
+          actA: 0.405,
+          actLabel: '0.405',
+          expNegA: 0.667,
+          expLabel: '0.667',
+          crtPane: 3,
+        },
+        {
+          id: 'DM_29',
+          short: 'Chunk C · DM-29',
+          title: 'Chunk C · DM-29 (:PASSIVE-L4-SCHEMA)',
+          baseB: '0.536',
+          spreadS: '+0.850',
+          actA: 1.386,
+          actLabel: '1.386',
+          expNegA: 0.250,
+          expLabel: '0.250',
+          crtPane: 2,
+        },
+      ];
+
+      const LATENCY_CHOICES = [
+        { ms: 2400, label: '2,400 ms' }, // Sign-flip trap: F * exp(+A) = 600 / 0.250 = 2,400 ms!
+        { ms: 433,  label: '433 ms' },   // Linear division decoy: F / A = 600 / 1.386 = 433 ms
+        { ms: 300,  label: '300 ms' },   // Chunk A sub-threshold decoy: 600 * 0.500 = 300 ms
+        { ms: 150,  label: '150 ms' },   // Exact ACT-R latency: T = F * exp(-A) = 600 * 0.250 = 150 ms!
+      ];
+
+      const lState = {
+        chunkIdx: 0,
+        latIdx: 0,
+        traced: [false, false, false],
+        solved: false,
+        gameRef: null,
+      };
+      const isNoteUnlocked = (gm) => Boolean((gm || lState.gameRef)?.hasDiscovery?.('lisp_340a_actr_note'));
+
+      const lockJewelMat = new THREE.MeshBasicMaterial({ color: '#d97706' });
+      const lockJewel = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), lockJewelMat);
+      lockJewel.position.set(0.33, 0.785, -0.22);
+      g.add(lockJewel);
+
+      // Left Angled Stand: ACT-R Working-Memory & Spreading-Activation Trace Scope (x = -0.86, yaw = +0.30)
+      const leftStand = new THREE.Group();
+      leftStand.position.set(-0.86, 0, 0.08);
+      leftStand.rotation.y = 0.30;
+      const lFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.04, 14), this.mats.brass);
+      lFoot.position.y = 0.02;
+      const lCol = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.94, 12), this.mats.brass);
+      lCol.position.y = 0.49;
+      const lBack = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.39, 0.030), this.mats.mahogany);
+      lBack.position.set(0, 1.04, 0);
+      leftStand.add(lFoot, lCol, lBack);
+
+      const sCanv = document.createElement('canvas');
+      sCanv.width = 544;
+      sCanv.height = 384;
+      const sCtx = sCanv.getContext('2d');
+      const sTex = new THREE.CanvasTexture(sCanv);
+      sTex.colorSpace = THREE.SRGBColorSpace;
+      const sFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.50, 0.35),
+        new THREE.MeshStandardMaterial({
+          map: sTex,
+          emissive: '#ffffff',
+          emissiveMap: sTex,
+          emissiveIntensity: 0.34,
+          roughness: 0.44,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      sFace.position.set(0, 1.04, 0.037); // +22 mm proud of lBack front face (0.015)
+      leftStand.add(sFace);
+      g.add(leftStand);
+
+      // Right Angled Stand: 1984 Anderson ACT-R & Scott Fahlman SPICE Lisp Retrieval Rules (x = +0.86, yaw = -0.30)
+      const rightStand = new THREE.Group();
+      rightStand.position.set(0.86, 0, 0.08);
+      rightStand.rotation.y = -0.30;
+      const rFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.04, 14), this.mats.brass);
+      rFoot.position.y = 0.02;
+      const rCol = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.94, 12), this.mats.brass);
+      rCol.position.y = 0.49;
+      const rBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.38, 0.030), this.mats.mahogany);
+      rBack.position.set(0, 1.04, 0);
+      rightStand.add(rFoot, rCol, rBack);
+
+      const rCanv = document.createElement('canvas');
+      rCanv.width = 512;
+      rCanv.height = 368;
+      const rCtx = rCanv.getContext('2d');
+      if (rCtx) {
+        rCtx.fillStyle = '#141926';
+        rCtx.fillRect(0, 0, 512, 368);
+        rCtx.strokeStyle = '#d6a84f';
+        rCtx.lineWidth = 5;
+        rCtx.strokeRect(10, 10, 492, 348);
+
+        rCtx.textAlign = 'center';
+        rCtx.fillStyle = '#f8dfa4';
+        rCtx.font = 'bold 17px Georgia, serif';
+        rCtx.fillText('CMU ACT-R & SPICE LISP RETRIEVAL SPEC', 256, 42, 460);
+        rCtx.fillStyle = '#7dd3fc';
+        rCtx.font = 'bold 12.5px "Courier New", monospace';
+        rCtx.fillText('J. R. ANDERSON & S. E. FAHLMAN (1984) · BH 340A', 256, 66, 460);
+
+        rCtx.textAlign = 'left';
+        rCtx.fillStyle = '#fde68a';
+        rCtx.font = 'bold 14px "Courier New", monospace';
+        rCtx.fillText('RULE 1 — RETRIEVAL THRESHOLD (τ = 1.00):', 26, 104, 460);
+        rCtx.fillStyle = '#e2e8f0';
+        rCtx.font = '13px "Courier New", monospace';
+        rCtx.fillText('• Total activation A_i = B_i + S_i >= 1.00', 32, 130, 452);
+        rCtx.fillText('  (sub-threshold chunks return :RETRIEVAL-FAIL).', 32, 152, 452);
+
+        rCtx.fillStyle = '#67e8f9';
+        rCtx.font = 'bold 14px "Courier New", monospace';
+        rCtx.fillText('RULE 2 — ACT-R EXPONENTIAL LATENCY LAW:', 26, 192, 460);
+        rCtx.fillStyle = '#e2e8f0';
+        rCtx.font = '13.5px "Courier New", monospace';
+        rCtx.fillText('• Latency Scale Factor  F = 600 ms', 32, 218, 452);
+        rCtx.fillStyle = '#bbf7d0';
+        rCtx.font = 'bold 14.5px "Courier New", monospace';
+        rCtx.fillText('• T_ret  =  F · exp(-A_i)', 32, 246, 452);
+        rCtx.fillStyle = '#fca5a5';
+        rCtx.font = '12.5px "Courier New", monospace';
+        rCtx.fillText('  (Higher A_i speeds retrieval — beware exp(+A_i)!)', 32, 272, 452);
+
+        rCtx.strokeStyle = 'rgba(214, 168, 79, 0.45)';
+        rCtx.lineWidth = 2;
+        rCtx.strokeRect(24, 294, 464, 50);
+        rCtx.textAlign = 'center';
+        rCtx.fillStyle = '#fde047';
+        rCtx.font = 'bold 12.5px "Courier New", monospace';
+        rCtx.fillText('[1] CHUNK -> [2] HYPER-TRACE -> [3] T_ret -> [4] EVAL', 256, 324, 444);
+      }
+      const rTex = new THREE.CanvasTexture(rCanv);
+      rTex.colorSpace = THREE.SRGBColorSpace;
+      const rFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.48, 0.34),
+        new THREE.MeshStandardMaterial({
+          map: rTex,
+          emissive: '#ffffff',
+          emissiveMap: rTex,
+          emissiveIntensity: 0.28,
+          roughness: 0.48,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+      );
+      rFace.position.set(0, 1.04, 0.037);
+      rightStand.add(rFace);
+      g.add(rightStand);
+
+      const drawActrScope = (gm) => {
+        if (!sCtx) return;
+        const ck = CHUNK_SPECS[lState.chunkIdx];
+        const lat = LATENCY_CHOICES[lState.latIdx];
+        const isTraced = lState.traced[lState.chunkIdx];
+        const certified = Boolean(lState.solved || isNoteUnlocked(gm));
+
+        sCtx.fillStyle = '#0c1320';
+        sCtx.fillRect(0, 0, 544, 384);
+        sCtx.strokeStyle = certified ? '#34d399' : '#d6a84f';
+        sCtx.lineWidth = 5;
+        sCtx.strokeRect(10, 10, 524, 364);
+
+        sCtx.textAlign = 'center';
+        sCtx.fillStyle = '#f8dfa4';
+        sCtx.font = 'bold 17px Georgia, serif';
+        sCtx.fillText('ACT-R DECLARATIVE TRACE & SPICE LISP · 340A', 272, 42, 496);
+        sCtx.fillStyle = '#7dd3fc';
+        sCtx.font = 'bold 12.5px "Courier New", monospace';
+        sCtx.fillText(`BUFFER FOCUS: ${ck.title.toUpperCase()}`, 272, 68, 496);
+
+        // Raw measurement rows for Chunks A, B, C (zero verdict spoilers!)
+        CHUNK_SPECS.forEach((sp, idx) => {
+          const ry = 110 + idx * 54;
+          const sel = idx === lState.chunkIdx;
+          sCtx.fillStyle = sel ? 'rgba(96, 165, 250, 0.14)' : 'rgba(255, 255, 255, 0.035)';
+          sCtx.fillRect(24, ry - 22, 496, 44);
+          if (sel) {
+            sCtx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+            sCtx.lineWidth = 1.8;
+            sCtx.strokeRect(24, ry - 22, 496, 44);
+          }
+          sCtx.textAlign = 'left';
+          sCtx.fillStyle = sel ? '#fde047' : '#cbd5e1';
+          sCtx.font = 'bold 13px "Courier New", monospace';
+          sCtx.fillText(sp.short, 34, ry - 2, 168);
+          if (lState.traced[idx]) {
+            sCtx.fillStyle = '#e2e8f0';
+            sCtx.font = '12.5px "Courier New", monospace';
+            sCtx.fillText(`B=${sp.baseB}, S=${sp.spreadS} -> A_i = ${sp.actLabel}`, 210, ry - 4, 300);
+            sCtx.fillStyle = '#93c5fd';
+            sCtx.fillText(`exp(-A_i) = ${sp.expLabel}  (Scale F = 600 ms)`, 210, ry + 14, 300);
+          } else {
+            sCtx.fillStyle = '#94a3b8';
+            sCtx.font = 'italic 13px Georgia, serif';
+            sCtx.fillText('Untraced — select chunk & press [2] Hyper-Trace', 210, ry + 4, 300);
+          }
+        });
+
+        sCtx.strokeStyle = certified ? 'rgba(52, 211, 153, 0.72)' : 'rgba(214, 168, 79, 0.50)';
+        sCtx.lineWidth = 2;
+        sCtx.strokeRect(24, 272, 496, 86);
+        sCtx.textAlign = 'center';
+        sCtx.fillStyle = '#67e8f9';
+        sCtx.font = 'bold 14px "Courier New", monospace';
+        sCtx.fillText(
+          `CHRONOMETRIC GATE T_ret: ${lat.label}   (F = 600 ms)`,
+          272,
+          298,
+          472
+        );
+        sCtx.fillStyle = certified ? '#6ee7b7' : '#fde68a';
+        sCtx.font = 'bold 13px "Courier New", monospace';
+        sCtx.fillText(
+          certified
+            ? '★ PRODUCTION FIRED: DM-29 RETRIEVED IN 150 ms (:PHASE-LOCK) ★'
+            : (isTraced
+                ? `TRACED A_i = ${ck.actLabel} — COMPUTE T_ret = F · exp(-A_i) & PRESS [4]`
+                : 'PRESS [2] TO CHORD HYPER-META-TRACE ON SELECTED CHUNK'),
+          272,
+          326,
+          472
+        );
+        sCtx.fillStyle = '#94a3b8';
+        sCtx.font = '12px "Courier New", monospace';
+        sCtx.fillText(
+          certified
+            ? 'PRESS [5] FOR 1984 ANDERSON ACT-R & FAHLMAN SPICE LISP MEMO'
+            : 'BAKER HALL COGNITIVE ARCHITECTURE & COMMON LISP BENCH',
+          272,
+          346,
+          472
+        );
+        sTex.needsUpdate = true;
+      };
+
+      let evalTimer340A = 0;
+      const syncLisp3D = (gm) => {
+        const ck = CHUNK_SPECS[lState.chunkIdx];
+        const certified = Boolean(lState.solved || isNoteUnlocked(gm));
+        pane = certified ? 0 : (lState.traced[lState.chunkIdx] ? ck.crtPane : 1);
+        crt.material = this.lispScreenMats[pane];
+        drawActrScope(gm);
+      };
+      syncLisp3D(null);
+
+      const actrMemo = {
+        id: 'lisp_340a_anderson_fahlman_memo',
+        from: 'Baker Hall Cognitive Modeling Lab BH 340A · CMU Psychology & Computer Science',
+        to: 'Station Cognitive Science Archive (Floor 3 East Wing)',
+        date: '1984 CMU Common Lisp / ACT-R Spec · Orbit 41,208 Live Trace',
+        subject: 'SPREADING ACTIVATION OVER CORRIDOR PANIC & 150 ms PRODUCTION LOCK',
+        salutation: 'Zmacs Buffer Printout Clipped Beside the Space-Cadet Keyboard:',
+        body: [
+          '1. ACT-R RETRIEVAL THRESHOLD & EXPONENTIAL LATENCY (ANDERSON 1983/1984): Unverified corridor rumors (DM-11, A = 0.693) and negative-evidence panic priors (DM-13, A = 0.405) fall below τ = 1.00 unless artificially rehearsed. Once associative cues from the :03-30-CLAMP and :PASSIVE-L4 slots spread S = +0.850 into DM-29 (:PASSIVE-L4-SCHEMA, A = ln 4 = 1.386 >= 1.00, exp(−A) = 0.250), retrieval latency drops to T_ret = F · exp(−A) = 600 ms × 0.250 = 150 ms—matching human chronometric Sternberg and fan-effect data here on Baker Floor 3.',
+          '2. SCOTT FAHLMAN’S CMU SPICE LISP (1984): Running ACT-R and Allen Newell’s Soar side-by-side on 36-bit CDR-coded tagged memory with Hyper-Super-Meta bucky-bit bindings turned Baker Hall’s third floor into the birthplace of unified cognitive architectures—bridging Porter 321’s 1956 Logic Theorist and 332P’s Just–Carpenter mental-rotation rig.',
+        ],
+        signoff: '— BAKER HALL 340A COGNITIVE ARCHITECTURE LAB (ACT-R & SPICE LISP CERTIFIED) —',
+        postscript: 'Permanently logged in your personal investigation record.',
+        sourceTitle: 'Printed from the 36-bit SPICE Lisp & Space-Cadet Console in Psychology Lab BH 340A (Floor 3 East).',
+      };
+
+      const stepChunk = (sound, gm) => {
+        lState.gameRef = gm || lState.gameRef;
+        lState.chunkIdx = (lState.chunkIdx + 1) % CHUNK_SPECS.length;
+        evalTimer340A = 0.45;
+        sound?.playClockTick?.();
+        syncLisp3D(gm);
+        return `Focused working-memory goal buffer on ${CHUNK_SPECS[lState.chunkIdx].title}. Press [2] to chord Hyper-Meta-Trace.`;
+      };
+
+      const traceChunk = (sound, gm) => {
+        lState.gameRef = gm || lState.gameRef;
+        lState.traced[lState.chunkIdx] = true;
+        evalTimer340A = 1.15;
+        sound?.playLispMachineAction?.(lState.chunkIdx) || sound?.playClockTick?.();
+        syncLisp3D(gm);
+        const ck = CHUNK_SPECS[lState.chunkIdx];
+        return `Traced ${ck.short} — base B_i = ${ck.baseB}, spreading S_i = ${ck.spreadS} -> total activation A_i = ${ck.actLabel}, decay factor exp(-A_i) = ${ck.expLabel} (F = 600 ms).`;
+      };
+
+      const stepLatency = (sound, gm) => {
+        lState.gameRef = gm || lState.gameRef;
+        lState.latIdx = (lState.latIdx + 1) % LATENCY_CHOICES.length;
+        evalTimer340A = 0.55;
+        sound?.playClockTick?.();
+        syncLisp3D(gm);
+        return `Set chronometric production-firing window to T_ret = ${LATENCY_CHOICES[lState.latIdx].label}.`;
+      };
+
+      const evalRetrieve = (sound, gm) => {
+        lState.gameRef = gm || lState.gameRef;
+        const ck = CHUNK_SPECS[lState.chunkIdx];
+        const lat = LATENCY_CHOICES[lState.latIdx];
+        if (!lState.traced[lState.chunkIdx]) {
+          sound?.playClockTick?.();
+          return `UNTRACED DECLARATIVE CHUNK — Press [2] to chord Hyper-Meta-Trace on ${ck.short} before evaluating (retrieve-chunk)!`;
+        }
+        if (ck.actA < 1.00) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `RETRIEVAL THRESHOLD FAILURE — ${ck.short} measured total activation A_i = ${ck.actLabel} (< τ = 1.00 threshold; SPICE Lisp returns :RETRIEVAL-FAILURE). Trace a higher-activation schema!`;
+        }
+        if (lat.ms === 2400) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return 'INVERTED ACTIVATION SIGN TRAP — Setting T_ret = 2,400 ms (= F · exp(+A_i) = 600 / 0.250) makes stronger memory chunks slower! In ACT-R, higher activation speeds retrieval: T_ret = F · exp(-A_i).';
+        }
+        if (lat.ms !== 150) {
+          sound?.playLeverClunk?.() || sound?.playClockTick?.();
+          return `CHRONOMETRIC WINDOW MISMATCH — At F = 600 ms and exp(-A_i) = 0.250, T_ret = ${lat.label} misses the production cycle by ${Math.abs(lat.ms - 150)} ms. Compute T_ret = F · exp(-A_i)!`;
+        }
+
+        lState.solved = true;
+        const newlyUnlocked = Boolean(gm?.recordDiscovery?.('lisp_340a_actr_note'));
+        gm?.collab?.triggerWorldEffect?.('lisp_340a_actr', {
+          preset: 'spice_ivory',
+          durSec: 420,
+          label: 'CMU ACT-R & SPICE Lisp 150 ms Production Lock (340A)',
+        });
+        evalTimer340A = 1.15;
+        syncLisp3D(gm);
+        sound?.playDiscoveryMotif?.() || sound?.playLispMachineAction?.(0) || sound?.playClockTick?.();
+        return `ACT-R DECLARATIVE RETRIEVAL & SPICE LISP PRODUCTION LOCKED${newlyUnlocked ? ' [Discovery Logged]' : ''} — Chunk C (DM-29, A = 1.386 >= 1.00, exp(-A) = 0.250) fires in T_ret = 600 × 0.250 = 150 ms! Press [5] to read the 1984 Anderson & Fahlman memo.`;
+      };
+
+      const openActrMemo = (sound, gm) => {
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        gm?.openLetterModal?.(actrMemo);
+        return 'Opened the 1984 John R. Anderson ACT-R & Scott E. Fahlman CMU SPICE Lisp Memo (BH 340A).';
+      };
+
+      animators.push((t, dt = 0.016) => {
+        if (evalTimer340A > 0) evalTimer340A = Math.max(0, evalTimer340A - dt);
+        for (const bk of buckyKeys) {
+          const activeChord = evalTimer340A > 0.55 && ((bk.idx + pane) % 3 !== 2);
+          const targetY = bk.baseY - (activeChord ? 0.0055 : 0);
+          bk.mesh.position.y += (targetY - bk.mesh.position.y) * Math.min(1, dt * 20.0);
+        }
+        for (let r = 0; r < alphaRows.length; r++) {
+          const dip = evalTimer340A > 0.25 ? Math.max(0, Math.sin(t * 28.0 + r * 1.7)) * 0.0028 : 0;
+          alphaRows[r].position.y = (0.822 - r * 0.0025) - dip;
+        }
+        if (evalTimer340A > 0) {
+          const u = evalTimer340A / 1.15;
+          mouseGrp.position.x = 0.28 + Math.sin(t * 9.2) * 0.024 * u;
+          mouseGrp.position.z = 0.215 + Math.cos(t * 7.4) * 0.022 * u;
+          mBtns[pane % 3].position.y = 0.012 - (evalTimer340A > 0.86 ? 0.0032 : 0);
+          monPivot.rotation.y = Math.sin(u * Math.PI) * 0.032;
+        } else {
+          mBtns[0].position.y = 0.012;
+          mBtns[1].position.y = 0.012;
+          mBtns[2].position.y = 0.012;
+          monPivot.rotation.y = 0;
+        }
+        const certified = Boolean(lState.solved || isNoteUnlocked(null));
+        lockJewelMat.color.set(certified ? '#34d399' : '#d97706');
+        const gcActive = evalTimer340A > 0.4;
+        gcBarMat.color.setHex(gcActive ? (((Math.floor(t * 20) & 1) === 0) ? 0xffb028 : 0x3eff82) : 0x249e54);
+        fepLedMats[1].color.setHex(evalTimer340A > 0.2 && ((Math.floor(t * 24) & 1) === 0) ? 0xffc838 : 0x583c0c);
+        fepLedMats[2].color.setHex(((Math.floor(t * 3.5) & 1) === 0) ? 0x40d8ff : 0x124458);
+        fepLedMats[3].color.setHex(gcActive && ((Math.floor(t * 16) & 1) === 0) ? 0xff4840 : 0x4c1412);
+      });
+
+      interactables.push({
+        x,
+        y: y + 1.10,
+        z,
+        radius: 2.6,
+        inspectObj: g,
+        label: 'Evaluate ACT-R & SPICE Lisp Space-Cadet Console (BH 340A)',
+        customInspect: {
+          fyOffset: 1.04,
+          pitch: -0.14,
+          dist: 1.32,
+          kicker: 'CMU COGNITIVE ARCHITECTURE & SPICE LISP · ROOM BH 340A',
+          title: '1984 Anderson ACT-R & Fahlman 36-Bit Space-Cadet Console',
+          operateLabel: 'Eval (retrieve-chunk) [Space]',
+        },
+        minigame: {
+          id: 'lisp_340a',
+          fxId: 'lisp_340a_actr',
+          getControls: (game) => {
+            lState.gameRef = game || lState.gameRef;
+            const ck = CHUNK_SPECS[lState.chunkIdx];
+            const lat = LATENCY_CHOICES[lState.latIdx];
+            const fx = game?.collab?.getWorldEffect?.('lisp_340a_actr');
+            const fxActive = Boolean(fx?.active);
+            const noteReady = Boolean(lState.solved || isNoteUnlocked(game));
+            const tracedCount = lState.traced.filter(Boolean).length;
+            const buttons = [
+              {
+                key: '1',
+                label: `Focus: ${ck.short}`,
+                onClick: (s, gm) => stepChunk(s, gm),
+              },
+              {
+                key: '2',
+                label: lState.traced[lState.chunkIdx] ? `Re-Trace ${ck.short} (Measured)` : 'Chord Hyper-Meta-Trace',
+                onClick: (s, gm) => traceChunk(s, gm),
+              },
+              {
+                key: '3',
+                label: `Window T_ret: ${lat.label}`,
+                onClick: (s, gm) => stepLatency(s, gm),
+              },
+              {
+                key: '4',
+                primary: true,
+                label: fxActive ? 'Re-Eval (retrieve-chunk)' : 'Eval (retrieve-chunk)',
+                onClick: (s, gm) => evalRetrieve(s, gm),
+              },
+            ];
+            if (noteReady) {
+              buttons.push({
+                key: '5',
+                label: 'Read 1984 Anderson & Fahlman Memo',
+                onClick: (s, gm) => openActrMemo(s, gm),
+              });
+            }
+            const rawLine = lState.traced[lState.chunkIdx]
+              ? `${ck.short}: A=${ck.actLabel}, exp(-A)=${ck.expLabel}`
+              : `${ck.short}: untraced (press [2])`;
+            return {
+              status: fxActive
+                ? `ACT-R PRODUCTION FIRED (${Math.ceil(fx.remainingSec)}s) · DM-29 · T_ret = 150 ms`
+                : `${rawLine} · T_ret ${lat.label} (${tracedCount}/3 chunks traced)`,
+              meter: {
+                label: fxActive ? 'ACT-R LOCK' : 'CHUNK TRACE',
+                value: fxActive ? 1.0 : Number((0.15 + 0.18 * tracedCount).toFixed(2)),
+              },
+              buttons,
+            };
+          },
+        },
+        action: (sound, game) => {
+          lState.gameRef = game || lState.gameRef;
+          const alreadyZoomed = Boolean(game?.inspectState?.active);
+          if (game?.inspectState && !alreadyZoomed) {
+            sound?.playClockTick?.();
+            syncLisp3D(game);
+            return 'CMU ACT-R & SPICE LISP SPACE-CADET CONSOLE (BH 340A) — Use [1] to select a declarative memory chunk, [2] to chord Hyper-Meta-Trace for activation A_i and exp(-A_i), [3] to set retrieval latency T_ret = F · exp(-A_i) (F = 600 ms), and [4] to evaluate (retrieve-chunk).';
+          }
+          return evalRetrieve(sound, game);
+        },
+      });
+      group.add(g);
+      return;
+    }
 
     const frames = [
       'Lisp Machine [CMU Spice Lisp / Genera 8.1]: `(riemann-lock 14.13472514d0)` => `1.1842d-15, :PHASE-LOCKED` on mouse-sensitive `#<SUITE-219-ORB>`!',

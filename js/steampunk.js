@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=169';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=170';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -987,6 +987,18 @@ export class SteampunkPropSystem {
         const mz = -2.66;
         reservedPts.push([mx, mz]);
         this._build360ADeansWatchMusterDesk(mx, yAt(mx), mz, -Math.PI * 0.5, group, animators, interactables);
+      }
+      // 4) Mode B Minigame #18 (?v=170): Room BH 340A (572 sf Psychology East Baker Cognitive Modeling Lab) —
+      //    1984 John R. Anderson ACT-R & Scott Fahlman CMU SPICE Lisp 36-Bit Space-Cadet Console
+      const room340A = flObj.rooms.find((r) => r.id === '340A');
+      if (room340A) {
+        landmarkRoomIds.add('340A');
+        const lx = 57.58;
+        const lz = 34.32;
+        reservedPts.push([lx, lz]);
+        this.setpieces.decorateRoomEnsemble(room340A, 54.80, yAt(54.80), 29.20, 0.0, group, rand);
+        this.setpieces.decorateRoomEnsemble(room340A, 60.40, yAt(60.40), 29.20, 0.0, group, rand);
+        this.antiquities.buildLispMachineConsole(lx, yAt(lx), lz, Math.PI, group, animators, interactables, { isLandmark340A: true });
       }
     } else if (floorId === '4') {
       // Floor 4 Observatory Attic (y = +13.2m) Landmarks:
