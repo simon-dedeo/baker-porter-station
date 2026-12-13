@@ -13,7 +13,10 @@ import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=17
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
-const PLAYER_RADIUS = 0.20;
+const PLAYER_RADIUS = 0.24;
+const INDOOR_CAMERA_NEAR = 0.07;
+const EXTERIOR_ORBIT_NEAR = 0.28;
+const INSPECT_CAMERA_NEAR = 0.05;
 const WALK_SPEED = 5.6;
 const SPRINT_SPEED = 11.4;
 const CHAT_OPEN_RADIUS = 8.5;
@@ -367,7 +370,7 @@ class BakerPorterGame {
     // Subtle Myst-like warm atmospheric haze inside the long corridors (Solar system has fog:false so planets stay crystal clear!)
     this.scene.fog = new THREE.FogExp2('#1c1610', 0.0115);
 
-    this.camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.28, 1250);
+    this.camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, EXTERIOR_ORBIT_NEAR, 1250);
     this.camera.rotation.order = 'YXZ';
 
     // Warm Myst-style ambient + hemisphere interior lighting + player brass lantern
@@ -1669,6 +1672,7 @@ class BakerPorterGame {
       document.getElementById('controls-bar').classList.remove('hidden');
       this.started = true;
       this.camera.fov = 68;
+      this.camera.near = INDOOR_CAMERA_NEAR;
       this.camera.updateProjectionMatrix();
       this._syncExteriorHull();
       this._allowHoverLook = !this.isTouch && lockPointer;
@@ -2202,12 +2206,40 @@ class BakerPorterGame {
     }
   }
 
+  _getEffectiveColliders() {
+    const baseCols = this.activeBuilding ? this.activeBuilding.colliders : [];
+    if (!this.activeBuilding?.doors || (this.currentRoom && this.currentRoom.spaceType === 'elevator')) {
+      return baseCols;
+    }
+    const nowMs = performance.now();
+    let extra = null;
+    for (const d of this.activeBuilding.doors) {
+      const forceShut = Boolean(d.forceClosedUntil && nowMs < d.forceClosedUntil && (d.openAmount ?? 0) < 0.35);
+      const liftClosed = Boolean(
+        d.isElevator && d.liftId && this.getLiftFloor(d.liftId) !== this.activeFloorId && (d.openAmount ?? 0) < 0.35
+      );
+      if (d.isSealed || forceShut || liftClosed) {
+        if (!extra) extra = [];
+        const hw = (d.halfW || 0.65) + 0.12;
+        const ddx = d.dx ?? 1;
+        const ddz = d.dz ?? 0;
+        extra.push({
+          x1: d.x - ddx * hw,
+          z1: d.z - ddz * hw,
+          x2: d.x + ddx * hw,
+          z2: d.z + ddz * hw,
+        });
+      }
+    }
+    return extra ? baseCols.concat(extra) : baseCols;
+  }
+
   _stepCircleAgainstColliders(curX, curZ, dxTotal, dzTotal, radius = PLAYER_RADIUS) {
     const dist = Math.hypot(dxTotal, dzTotal);
-    const subSteps = Math.max(1, Math.min(10, Math.ceil(dist / 0.10)));
+    const subSteps = Math.max(1, Math.min(12, Math.ceil(dist / 0.08)));
     const subDx = dxTotal / subSteps;
     const subDz = dzTotal / subSteps;
-    const cols = this.activeBuilding ? this.activeBuilding.colliders : [];
+    const cols = this._getEffectiveColliders();
     let x = curX;
     let z = curZ;
     let blockedX = false;
@@ -2216,7 +2248,7 @@ class BakerPorterGame {
     for (let step = 0; step < subSteps; step++) {
       let nx = x + subDx;
       let nz = z + subDz;
-      for (let pass = 0; pass < 3; pass++) {
+      for (let pass = 0; pass < 4; pass++) {
         for (let i = 0; i < cols.length; i++) {
           const col = cols[i];
           const minX = Math.min(col.x1, col.x2) - radius;
@@ -2912,7 +2944,7 @@ class BakerPorterGame {
   }
 
   _maxInspectRayDist(fx, fz, dirX, dirZ, desiredDist) {
-    const cols = this.activeBuilding ? this.activeBuilding.colliders : [];
+    const cols = this._getEffectiveColliders();
     const bx = fx + dirX * (desiredDist + 0.30);
     const bz = fz + dirZ * (desiredDist + 0.30);
     const minX = Math.min(fx, bx), maxX = Math.max(fx, bx);
@@ -2921,6 +2953,7 @@ class BakerPorterGame {
     const rayLen = Math.hypot(rx, rz);
     if (rayLen < 1e-5) return desiredDist;
     let maxAllowed = desiredDist;
+    let hitWall = false;
     for (let i = 0; i < cols.length; i++) {
       const c = cols[i];
       if (fz < -9.35 && Math.abs(c.z1 + 9.187) < 0.12 && Math.abs(c.z2 + 9.187) < 0.12) continue;
@@ -2932,12 +2965,16 @@ class BakerPorterGame {
       const qx = c.x1 - fx, qz = c.z1 - fz;
       const t = (qx * sz - qz * sx) / denom;
       const u = (qx * rz - qz * rx) / denom;
-      if (t > 0.04 && t <= 1.0 && u >= -0.02 && u <= 1.02) {
-        const hitDist = t * rayLen - 0.22;
-        if (hitDist < maxAllowed) maxAllowed = hitDist;
+      if (t > 0.002 && t <= 1.0 && u >= -0.02 && u <= 1.02) {
+        const rawDist = t * rayLen;
+        const hitDist = rawDist > 0.24 ? (rawDist - 0.18) : Math.max(0.01, rawDist * 0.25);
+        if (hitDist < maxAllowed) {
+          maxAllowed = hitDist;
+          hitWall = true;
+        }
       }
     }
-    return Math.max(0.36, maxAllowed);
+    return hitWall ? Math.max(0.01, maxAllowed) : Math.max(0.36, maxAllowed);
   }
 
   _cleanInspectTitle(rawLabel) {
@@ -3375,8 +3412,9 @@ class BakerPorterGame {
       st.closing = false;
       st.blend = 0;
       this.inspectLight.intensity = 0;
-      if (this.camera.near !== 0.28 || this.camera.fov !== 68) {
-        this.camera.near = 0.28;
+      const targetNear = (!this.started && this._allFloorsLoadedForHull) ? EXTERIOR_ORBIT_NEAR : INDOOR_CAMERA_NEAR;
+      if (this.camera.near !== targetNear || this.camera.fov !== 68) {
+        this.camera.near = targetNear;
         this.camera.fov = 68;
         this.camera.updateProjectionMatrix();
       }
@@ -5278,7 +5316,7 @@ class BakerPorterGame {
             door.liftId &&
             this.getLiftFloor(door.liftId) !== this.activeFloorId &&
             !(this.currentRoom && this.currentRoom.spaceType === 'elevator');
-          door.targetOpen = (!forceShut && !liftAway && d < (door.isElevator ? 2.15 : 2.65)) ? 1 : 0;
+          door.targetOpen = (!door.isSealed && !forceShut && !liftAway && d < (door.isElevator ? 2.15 : 2.65)) ? 1 : 0;
           door.openAmount += (door.targetOpen - door.openAmount) * Math.min(1, dt * 8.5);
           if (door.leftLeaf && door.rightLeaf) {
             const remain = Math.max(0.05, 1 - door.openAmount * 0.93);
@@ -5329,36 +5367,14 @@ class BakerPorterGame {
       const speed = (isSprinting ? SPRINT_SPEED : WALK_SPEED) * moveMag;
       const totalStepX = move.x * speed * dt;
       const totalStepZ = move.z * speed * dt;
-      // Sub-step so single-step displacement never exceeds 0.10m (<= 0.5 * PLAYER_RADIUS),
-      // preventing sprint wall-tunneling even at 15-20 FPS (dt = 0.05s -> 0.57m total step)!
+      // Sub-step so single-step displacement never exceeds 0.08m (<= 0.33 * PLAYER_RADIUS),
+      // preventing sprint wall-tunneling or corner peeking even at 15-20 FPS (dt = 0.05s -> 0.57m total step)!
       const totalDist = Math.hypot(totalStepX, totalStepZ);
-      const subSteps = Math.max(1, Math.min(8, Math.ceil(totalDist / 0.10)));
+      const subSteps = Math.max(1, Math.min(12, Math.ceil(totalDist / 0.08)));
       const subDx = totalStepX / subSteps;
       const subDz = totalStepZ / subSteps;
-      const baseCols = this.activeBuilding ? this.activeBuilding.colliders : [];
-      // Keep closed hoistway doors solid whenever a lift cab was left on another floor (until summoned via Call Lift!)
-      let cols = baseCols;
-      if (this.activeBuilding?.doors && !(this.currentRoom && this.currentRoom.spaceType === 'elevator')) {
-        let extra = null;
-        for (const d of this.activeBuilding.doors) {
-          if (
-            d.isSealed ||
-            (d.isElevator && d.liftId && this.getLiftFloor(d.liftId) !== this.activeFloorId && d.openAmount < 0.35)
-          ) {
-            if (!extra) extra = [];
-            const hw = (d.halfW || 0.65) + 0.12;
-            const ddx = d.dx ?? 1;
-            const ddz = d.dz ?? 0;
-            extra.push({
-              x1: d.x - ddx * hw,
-              z1: d.z - ddz * hw,
-              x2: d.x + ddx * hw,
-              z2: d.z + ddz * hw,
-            });
-          }
-        }
-        if (extra) cols = baseCols.concat(extra);
-      }
+      // Keep sealed rooms, latched doors, and closed hoistway doors solid across all movement paths
+      const cols = this._getEffectiveColliders();
 
       let curX = this.pos.x;
       let curZ = this.pos.z;
@@ -5381,8 +5397,8 @@ class BakerPorterGame {
           let nx = curX + subDx;
           let nz = curZ + subDz;
 
-          // Smooth circle-vs-segment wall sliding collision (3 passes for crisp acute corners!)
-          for (let pass = 0; pass < 3; pass++) {
+          // Smooth circle-vs-segment wall sliding collision (4 passes for zero-gap acute corners!)
+          for (let pass = 0; pass < 4; pass++) {
             for (let i = 0; i < cols.length; i++) {
               const c = cols[i];
               const minX = Math.min(c.x1, c.x2) - PLAYER_RADIUS;
@@ -5890,9 +5906,11 @@ class BakerPorterGame {
     this._updateSpatialAudio(dt, moved);
 
     // Camera transform with subtle gentle walking head-bob, EVA Pod 4 6-DOF cockpit helm, or Close-Up Inspection!
-    if (this.started && !this.inspectState.active && !this.inspectState.closing) {
-      const wantNear = (this._on380CabRoof || this.podFlight.active || this._chairRide) ? 0.10 : 0.28;
-      if (Math.abs(this.camera.near - wantNear) > 0.01) {
+    // Keep camera.near strictly smaller than PLAYER_RADIUS (0.07m vs 0.24m -> 16:9 frustum corner reach 0.119m < 0.24m)
+    // so walking right up to any wall or thin partition at any angle can never clip through to the other side.
+    if (!this.inspectState.active && !this.inspectState.closing) {
+      const wantNear = (!this.started && this._allFloorsLoadedForHull) ? EXTERIOR_ORBIT_NEAR : INDOOR_CAMERA_NEAR;
+      if (Math.abs(this.camera.near - wantNear) > 0.005) {
         this.camera.near = wantNear;
         this.camera.updateProjectionMatrix();
       }
@@ -5948,18 +5966,38 @@ class BakerPorterGame {
 
         const b = st.blend;
         const smooth = b * b * (3 - 2 * b);
-        this.camera.position.set(
-          walkX + (tgtX - walkX) * smooth,
-          walkY + (tgtY - walkY) * smooth,
-          walkZ + (tgtZ - walkZ) * smooth
-        );
+        let camX = walkX + (tgtX - walkX) * smooth;
+        const camY = walkY + (tgtY - walkY) * smooth;
+        let camZ = walkZ + (tgtZ - walkZ) * smooth;
+        const inspCols = this._getEffectiveColliders();
+        const inspRad = 0.16;
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < inspCols.length; i++) {
+            const c = inspCols[i];
+            if (camZ < -9.35 && Math.abs(c.z1 + 9.187) < 0.12 && Math.abs(c.z2 + 9.187) < 0.12) continue;
+            if (camX < Math.min(c.x1, c.x2) - inspRad || camX > Math.max(c.x1, c.x2) + inspRad) continue;
+            if (camZ < Math.min(c.z1, c.z2) - inspRad || camZ > Math.max(c.z1, c.z2) + inspRad) continue;
+            const vx = c.x2 - c.x1, vz = c.z2 - c.z1;
+            const l2 = vx * vx + vz * vz;
+            if (l2 < 1e-6) continue;
+            const tCol = Math.max(0, Math.min(1, ((camX - c.x1) * vx + (camZ - c.z1) * vz) / l2));
+            const ddx = camX - (c.x1 + tCol * vx), ddz = camZ - (c.z1 + tCol * vz);
+            const d2 = ddx * ddx + ddz * ddz;
+            if (d2 < inspRad * inspRad && d2 > 1e-8) {
+              const d = Math.sqrt(d2);
+              camX += (ddx / d) * (inspRad - d);
+              camZ += (ddz / d) * (inspRad - d);
+            }
+          }
+        }
+        this.camera.position.set(camX, camY, camZ);
         // Shortest-angle yaw interpolation
         let dYaw = ((az - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
         this.camera.rotation.y = this.yaw + dYaw * smooth;
         this.camera.rotation.x = this.pitch + (pitch - this.pitch) * smooth;
 
         const wantFov = 68 + (50 - 68) * smooth;
-        const wantNear = st.blend > 0.02 ? 0.05 : 0.28;
+        const wantNear = st.blend > 0.02 ? INSPECT_CAMERA_NEAR : INDOOR_CAMERA_NEAR;
         if (Math.abs(this.camera.fov - wantFov) > 0.05 || this.camera.near !== wantNear) {
           this.camera.fov = wantFov;
           this.camera.near = wantNear;
@@ -5977,7 +6015,7 @@ class BakerPorterGame {
           st.blend = 0;
           this.inspectLight.intensity = 0;
           this.camera.fov = 68;
-          this.camera.near = 0.28;
+          this.camera.near = INDOOR_CAMERA_NEAR;
           this.camera.updateProjectionMatrix();
         }
       } else {

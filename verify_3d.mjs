@@ -3480,6 +3480,48 @@ props.setLiftFloor('porter_west', '1');
       }
     }
 
+    // ?v=176 Wall-clipping / near-plane vs. collision-standoff regression test across all 8 floors:
+    {
+      const mainCode = fs.readFileSync('./js/main.js', 'utf8');
+      const rMatch = mainCode.match(/const\s+PLAYER_RADIUS\s*=\s*([0-9.]+)/);
+      const nMatch = mainCode.match(/const\s+INDOOR_CAMERA_NEAR\s*=\s*([0-9.]+)/);
+      if (!rMatch || !nMatch) {
+        throw new Error('Missing PLAYER_RADIUS or INDOOR_CAMERA_NEAR constants in js/main.js');
+      }
+      const playerRadius = parseFloat(rMatch[1]);
+      const indoorNear = parseFloat(nMatch[1]);
+      const tanHalfFov = Math.tan((68 * 0.5 * Math.PI) / 180);
+      for (const aspect of [16 / 9, 21 / 9, 32 / 9]) {
+        const cornerReach = indoorNear * Math.sqrt(1 + tanHalfFov * tanHalfFov * (1 + aspect * aspect));
+        if (cornerReach >= playerRadius - 0.045) {
+          throw new Error(
+            `Camera near frustum corner (${cornerReach.toFixed(3)}m at aspect=${aspect.toFixed(2)}) too close to PLAYER_RADIUS (${playerRadius}m) — risk of wall peeking!`
+          );
+        }
+      }
+      if (!mainCode.includes('_getEffectiveColliders()')) {
+        throw new Error('Expected unified _getEffectiveColliders() in js/main.js');
+      }
+      // Verify every doorway passage across all 8 floors clears playerRadius with >= 10cm margin:
+      for (const fid of ALL_FLOORS) {
+        const bf = building.builtFloors.get(fid);
+        for (const dp of (bf.doorPassages || [])) {
+          let best = Infinity;
+          for (const c of bf.colliders) {
+            const vx = c.x2 - c.x1, vz = c.z2 - c.z1;
+            const l2 = vx * vx + vz * vz;
+            if (l2 < 1e-8) continue;
+            const t = Math.max(0, Math.min(1, ((dp.x - c.x1) * vx + (dp.z - c.z1) * vz) / l2));
+            const d = Math.hypot(dp.x - (c.x1 + t * vx), dp.z - (c.z1 + t * vz));
+            if (d < best) best = d;
+          }
+          if (best < playerRadius + 0.10) {
+            throw new Error(`Doorway on Floor ${fid} at (${dp.x.toFixed(2)}, ${dp.z.toFixed(2)}) too tight (${best.toFixed(3)}m) for PLAYER_RADIUS=${playerRadius}m`);
+          }
+        }
+      }
+    }
+
     if (globalThis.__verifyTextOverflows.length > 0) {
       throw new Error(`Canvas text overflow(s) detected across station: ${JSON.stringify(globalThis.__verifyTextOverflows.slice(0, 5))}`);
     }
