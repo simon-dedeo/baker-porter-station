@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=178';
+import { BuildingEngine } from './building.js?v=180';
 import { SteampunkPropSystem } from './steampunk.js?v=179';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
@@ -120,6 +120,20 @@ const STATION_HIGHLIGHTS = [
     jumpX: -70.00,
     jumpZ: 35.28,
     jumpYaw: 0,
+  },
+  {
+    id: 'foyer_176',
+    floor: '1',
+    room: '176',
+    shortTitle: 'East Portico Foyer 176',
+    title: 'Baker Foyer 176 — Hornbostel East Portico & Harbor Lantern',
+    badge: 'FLOOR 1 · ROOM 176',
+    desc: 'Return to Baker Hall’s glazed Beaux-Arts east entrance threshold looking out across the forecourt toward Saturn’s rings.',
+    pinX: 152.72,
+    pinZ: -1.70,
+    jumpX: 149.80,
+    jumpZ: -2.30,
+    jumpYaw: -Math.PI * 0.5,
   },
   {
     id: 'eva_pod_4',
@@ -656,6 +670,27 @@ class BakerPorterGame {
           for (const id of (parsed.journals || [])) if (typeof id === 'string' && id) this.foundJournals.add(id);
           for (const id of (parsed.letters || [])) if (typeof id === 'string' && id) this.foundLetters.add(id);
           for (const id of (parsed.discoveries || [])) if (typeof id === 'string' && id) this.discoveries.add(id);
+          if (this._visitedRooms && Array.isArray(parsed.visitedRooms)) {
+            for (const rk of parsed.visitedRooms) if (typeof rk === 'string' && rk) this._visitedRooms.add(rk);
+          }
+          if (
+            parsed.pinnedHighlight &&
+            typeof parsed.pinnedHighlight === 'object' &&
+            typeof parsed.pinnedHighlight.id === 'string' &&
+            typeof parsed.pinnedHighlight.floor === 'string' &&
+            Number.isFinite(parsed.pinnedHighlight.pinX) &&
+            Number.isFinite(parsed.pinnedHighlight.pinZ)
+          ) {
+            this.pinnedHighlight = {
+              id: parsed.pinnedHighlight.id,
+              floor: parsed.pinnedHighlight.floor,
+              room: String(parsed.pinnedHighlight.room || ''),
+              shortTitle: String(parsed.pinnedHighlight.shortTitle || 'Pinned Lead'),
+              badge: String(parsed.pinnedHighlight.badge || `FL ${parsed.pinnedHighlight.floor}`),
+              pinX: parsed.pinnedHighlight.pinX,
+              pinZ: parsed.pinnedHighlight.pinZ,
+            };
+          }
         }
       }
       const rawDocs = localStorage.getItem('bp_investigation_docs_v1');
@@ -672,6 +707,7 @@ class BakerPorterGame {
       }
       this._refreshDynamicSavedDocs?.();
       this._syncNotebookTabCount?.();
+      this._updateBreadcrumbHUD?.();
     } catch (_) {
       /* ignore unavailable storage */
     }
@@ -937,6 +973,21 @@ class BakerPorterGame {
         title = 'John Miller’s Workshop — The Dissenting 319H Quorum Voter';
         desc = 'Talk with Prof. John H. Miller in Social & Decision Sciences and inspect his coupled-automaton working paper.';
       }
+    } else if (h.id === 'foyer_176') {
+      if (has('chapter1_custody_complete')) {
+        if (this.isChapter1InvestigationVerified()) {
+          statusPill = '✓ Chapter I Verified';
+          title = 'Baker Foyer 176 — East Portico Harbor Berth #1 (Verified)';
+          desc = 'Collar Berth #1 Fresnel beacon burns green on Azimuth 088° East for Packet Skiff #7 with all Chapter I threads verified.';
+        } else {
+          statusPill = '✓ Berth Green · Threads Open';
+          title = 'Baker Foyer 176 — East Portico Harbor Berth #1 (Green)';
+          desc = 'Collar Berth #1 Fresnel beacon burns green on Azimuth 088° East under 4/4 harmonic lock; open investigation threads remain.';
+        }
+      } else if (this.activeRelays?.size === 4) {
+        statusPill = '○ Beacon Green · Ready';
+        desc = 'All 4/4 tuning-fork relays are singing—return to the East Portico Harbor-Lantern Pedestal in Foyer 176 to clear Collar Berth #1.';
+      }
     } else if (h.id === 'moniac_222d' && has('moniac_222d_gsia_memo')) {
       statusPill = '✓ Balanced';
     }
@@ -1039,6 +1090,18 @@ class BakerPorterGame {
         journals: [...this.foundJournals].slice(0, 32),
         letters: [...this.foundLetters].slice(0, 128),
         discoveries: [...this.discoveries].slice(0, 96),
+        visitedRooms: this._visitedRooms ? [...this._visitedRooms].slice(-256) : [],
+        pinnedHighlight: this.pinnedHighlight
+          ? {
+              id: this.pinnedHighlight.id,
+              floor: this.pinnedHighlight.floor,
+              room: this.pinnedHighlight.room || '',
+              shortTitle: this.pinnedHighlight.shortTitle || '',
+              badge: this.pinnedHighlight.badge || '',
+              pinX: this.pinnedHighlight.pinX,
+              pinZ: this.pinnedHighlight.pinZ,
+            }
+          : null,
       };
       localStorage.setItem('bp_investigation_v1', JSON.stringify(payload));
       if (this.savedDocs && this.savedDocs.size > 0) {
@@ -2208,6 +2271,7 @@ class BakerPorterGame {
     document.getElementById('close-guide')?.addEventListener('click', () => this._closeModals());
     document.getElementById('guide-clear-pin')?.addEventListener('click', () => {
       this.pinnedHighlight = null;
+      this._saveInvestigationState();
       this._updateBreadcrumbHUD();
       this._renderGuideCards();
       this._drawMinimap();
@@ -4059,6 +4123,7 @@ class BakerPorterGame {
       this._tryPointerLock();
     }
     this.pinnedHighlight = samePin ? null : target;
+    this._saveInvestigationState();
     this._closeModals();
     this._updateBreadcrumbHUD();
     this._drawMinimap();
@@ -4180,6 +4245,39 @@ class BakerPorterGame {
         relayActions.appendChild(btn);
       }
       summaryCard.appendChild(relayActions);
+    }
+
+    // Surface context-earned open-lead compass pins right below Thread I & II (never shown on a blank 0-clue start!)
+    const nextLeads = [];
+    if ((has161d || hasW3vc || has219) && !hasB6) {
+      nextLeads.push({ id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 });
+    }
+    if ((hasB6 || hasW3vc) && !has219) {
+      nextLeads.push({ id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 });
+    }
+    if ((activeRelayCount === 4 || hasQuorum || hasDirectClamps || hasCutouts || this.hasDiscovery('chronograph_319_observed')) && !hasTest319) {
+      nextLeads.push({ id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 });
+    }
+    if (hasTest319 && !hasDirectClamps && !hasQuorum319H) {
+      nextLeads.push({ id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B 03:30 Alcove', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 });
+      nextLeads.push({ id: 'lead_319h_quorum', floor: '3', room: '319H', shortTitle: 'Lounge 319H Table', badge: 'FL 3 · RM 319H', pinX: -101.60, pinZ: -1.58 });
+    }
+    if (activeRelayCount === 4 && (!harborDone || (this.isChapter1InvestigationVerified() && this.currentRoom?.id !== '176'))) {
+      nextLeads.push({ id: 'foyer_176', floor: '1', room: '176', shortTitle: 'East Portico · Foyer 176', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 });
+    }
+    if (nextLeads.length > 0) {
+      const leadActions = document.createElement('div');
+      leadActions.className = 'guide-item-actions';
+      for (const nl of nextLeads) {
+        const isPinned = this.pinnedHighlight?.id === nl.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'brass-btn guide-pin-btn' + (isPinned ? ' active' : '');
+        btn.textContent = `${isPinned ? '✦ Pinned: ' : '✦ Pin '}${nl.shortTitle} (${nl.badge})`;
+        btn.addEventListener('click', () => this._pinCompassTarget(nl));
+        leadActions.appendChild(btn);
+      }
+      summaryCard.appendChild(leadActions);
     }
     box.appendChild(summaryCard);
 
@@ -4351,6 +4449,7 @@ class BakerPorterGame {
           this._tryPointerLock();
         }
         this.pinnedHighlight = isPinned ? null : h;
+        this._saveInvestigationState();
         this._closeModals();
         this._updateBreadcrumbHUD();
         this._drawMinimap();
@@ -4446,6 +4545,7 @@ class BakerPorterGame {
     const dist = Math.hypot(dx, dz);
     if (dist < 4.4) {
       this.pinnedHighlight = null;
+      this._saveInvestigationState();
       el.classList.add('hidden');
       this.showToast(`Reached ${h.shortTitle}!`);
       return;
@@ -5377,6 +5477,7 @@ class BakerPorterGame {
       const roomKey = `${this.activeFloorId}:${roomId}`;
       const isNewUnique = !this._visitedRooms.has(roomKey);
       this._visitedRooms.add(roomKey);
+      if (isNewUnique) this._saveInvestigationState();
       this.achievements.onPositionSample(this.activeFloorId, this.pos.x, this.pos.z, r, this._visitedRooms.size);
       if (roomKey !== this._lastLoggedRoomKey) {
         const now = performance.now();

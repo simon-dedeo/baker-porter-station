@@ -3768,6 +3768,58 @@ props.setLiftFloor('porter_west', '1');
             }
           }
         }
+
+        // ?v=180 Foyer 176 Portico Directory Card, Context-Earned Notebook Next-Lead Pins, & Reload Pin/Room Persistence:
+        const h176 = highlightsArr.find((x) => x.id === 'foyer_176');
+        if (!h176 || !checkWalkableSegment('1', h176.jumpX, h176.jumpZ, h176.jumpX, h176.jumpZ, 0.25).ok) {
+          throw new Error('Missing or blocked foyer_176 highlight jump point in STATION_HIGHLIGHTS!');
+        }
+        memStore.clear();
+        const sPin1 = makeFullStub();
+        sPin1.activeRelays.clear();
+        sPin1._visitedRooms.clear();
+        sPin1.pinnedHighlight = null;
+        if (dirViewFn.call(sPin1, h176).statusPill !== '') {
+          throw new Error('Expected empty statusPill on fresh foyer_176 directory card!');
+        }
+        // Blank 0-clue notebook summaryCard must have 0 action button bars:
+        {
+          const makeDom = (tag = 'div') => ({
+            tag, className: '', textContent: '', innerHTML: '', type: '', childNodes: [],
+            classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+            addEventListener() {}, appendChild(c) { this.childNodes.push(c); return c; }, append(...cs) { this.childNodes.push(...cs); },
+          });
+          const blankBox = makeDom('div');
+          const prevGet = globalThis.document.getElementById;
+          const prevCreate = globalThis.document.createElement;
+          globalThis.document.getElementById = (id) => (id === 'guide-notebook' ? blankBox : null);
+          globalThis.document.createElement = (tag) => makeDom(tag);
+          try {
+            renderNbFn.call(sPin1);
+          } finally {
+            globalThis.document.getElementById = prevGet;
+            globalThis.document.createElement = prevCreate;
+          }
+          if ((blankBox.childNodes[0]?.childNodes || []).length !== 0) {
+            throw new Error('Blank 0-clue Evidence Notebook leaked lead/relay buttons before any clue was discovered!');
+          }
+        }
+        // Now log 161D clue, visit 2:208D, pin stern_b6, and verify persistence across reload + clean reset:
+        sPin1._visitedRooms.add('2:208D');
+        sPin1.pinnedHighlight = { id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 };
+        sPin1.recordDiscovery('wakeup_161d_discrepancy');
+        const sPin2 = makeFullStub();
+        sPin2.activeRelays.clear();
+        sPin2._visitedRooms.clear();
+        sPin2.pinnedHighlight = null;
+        loadFn.call(sPin2);
+        if (sPin2.pinnedHighlight?.id !== 'stern_b6' || !sPin2._visitedRooms.has('2:208D')) {
+          throw new Error(`Reload failed to restore pinnedHighlight or _visitedRooms: pin=${JSON.stringify(sPin2.pinnedHighlight)}, rooms=${[...sPin2._visitedRooms]}`);
+        }
+        await resetFn.call(sPin2);
+        if (sPin2.pinnedHighlight !== null || sPin2._visitedRooms.size !== 0) {
+          throw new Error('resetAllProgress() failed to clear pinnedHighlight or _visitedRooms!');
+        }
       } finally {
         globalThis.localStorage = prevLS;
       }

@@ -2021,7 +2021,24 @@ export class BuildingEngine {
 
               // Center the doorway tunnel & sliding door halfway across the actual inter-wall cavity!
               const halfCav = sp.perpDist * 0.5;
-              const tunnelD = Math.max(0.28, sp.perpDist + 0.08);
+              // Adapt zero-perpDist doorway architrave depth around 0.14m CAD doorway notches (A17C, A14, A12, 208E)
+              // so jamb/lintel faces never land coplanar with flanking room walls!
+              let minTunnelD = 0.28;
+              if (sp.perpDist < 0.04) {
+                const nearStepIn = (rm, lo, hi) => (rm?.edges || []).some((se) =>
+                  se.len >= lo && se.len <= hi &&
+                  Math.abs(se.nx * edge.nx + se.nz * edge.nz) < 0.25 &&
+                  (Math.hypot(se.x1 - edge.x1, se.z1 - edge.z1) < 0.04 ||
+                   Math.hypot(se.x2 - edge.x1, se.z2 - edge.z1) < 0.04 ||
+                   Math.hypot(se.x1 - edge.x2, se.z1 - edge.z2) < 0.04 ||
+                   Math.hypot(se.x2 - edge.x2, se.z2 - edge.z2) < 0.04)
+                );
+                if (nearStepIn(room, 0.128, 0.154) || nearStepIn(openPartner, 0.128, 0.154)) {
+                  const hasThin11 = nearStepIn(room, 0.092, 0.122) || nearStepIn(openPartner, 0.092, 0.122);
+                  minTunnelD = hasThin11 ? 0.34 : 0.22;
+                }
+              }
+              const tunnelD = Math.max(minTunnelD, sp.perpDist + 0.08);
               const tx = mx + edge.nx * halfCav;
               const tz = mz + edge.nz * halfCav;
               const passHalfW = Math.max(0.40, ow * 0.5 + 0.02);
@@ -2118,7 +2135,7 @@ export class BuildingEngine {
                     } else if (isRestroomDoor) {
                       // 100% opaque solid dark-walnut paneled door for public restrooms!
                       const slab = new THREE.Mesh(
-                        new THREE.BoxGeometry(halfW - 0.01, leafH, 0.038),
+                        new THREE.BoxGeometry(halfW - 0.01, leafH, 0.024),
                         this.materials.restroomDoorWood
                       );
                       slab.position.set(0, leafH * 0.5, 0);
