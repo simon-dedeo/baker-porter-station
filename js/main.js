@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=174';
-import { SteampunkPropSystem } from './steampunk.js?v=174';
+import { SteampunkPropSystem } from './steampunk.js?v=177';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -143,7 +143,7 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   w3vc_severance_log: { badge: 'FL 4 · RM 446G/H', floor: '4', room: '446H', pinX: 91.67, pinZ: 4.10, docId: 'w3vc_severance_tape_decoded', title: 'Decoded 04:00:02 Tug-3 Severance Tape', summary: 'Collar bolts detonated at 04:00:02; at 04:00:19 Tug #3 logged a −1,127 s (−18m 47s) Doppler step along 219–B50–161D, and at 04:02:08 aft IR spotted a sleeper on the 161D sofa.' },
   w3vc_446g_ephemeris_observed: { badge: 'FL 4 · RM 446G', floor: '4', room: '446G', pinX: 96.36, pinZ: 5.10, title: 'W3VC 1420.405 MHz Guard-Band Ephemeris Plotter', summary: 'Tracked Tug #3’s outbound Hohmann coast to Miami Gaiasphere and Ring-Mail Packet Skiff #7’s Enceladus -> New Santa Fe postal arc.' },
   w3vc_446g_skiff_ack_logged: { badge: 'FL 4 · RM 446G', floor: '4', room: '446G', pinX: 96.36, pinZ: 5.10, docId: 'w3vc_446g_tug3_all_clear_ack', title: 'Tug #3 All-Clear CW Ack & Skiff #7 Diversion', summary: 'At 184,200 km, Lindqvist and Vance copied the 4/4 all-clear and diverted New Santa Fe Ring-Mail Packet Skiff #7.' },
-  b6_hyperfine_lag_plate: { badge: 'LV B · RM B6', floor: 'B', room: 'B6', pinX: -114.60, pinZ: 9.74, docId: 'b6_simpson_hyperfine_group_delay_log', title: 'Porter B6 Bragg Slow-Light Group-Delay Slate', summary: 'The 1420.405 MHz coaxial end-node into BH 161D accumulated Δt = −18m 47s of Bragg group delay: at 03:46:00 hull time, corridor doorlight showed 03:27:13 (while you stood at the west samovar).' },
+  b6_hyperfine_lag_plate: { badge: 'LV B · RM B6', floor: 'B', room: 'B6', pinX: -114.60, pinZ: 9.74, docId: 'b6_simpson_hyperfine_group_delay_log', title: 'Porter B6 Bragg Slow-Light Group-Delay Slate', summary: 'The 1420.405 MHz coaxial end-node into BH 161D accumulated Δt = −18m 47s of Bragg group delay: at 03:46:00 hull time, corridor doorlight showed 03:27:13.' },
   b6_chronometer_equalized: { badge: 'LV B · RM B6', floor: 'B', room: 'B6', pinX: -114.60, pinZ: 10.42, docId: 'b6_simpson_hyperfine_group_delay_log', title: 'B6 Dual-Chronometer Phase Comparison', summary: 'Compared Hull Master Clock A against BH 161D Coaxial Tap B6-E (Δt = −18m 47s pre-lock -> 0.000 s once all 4/4 relays synchronize).' },
   b6_161d_clock_reconciled: { badge: 'FL 1 · BH 161D', floor: '1', room: '161D', pinX: 150.16, pinZ: -20.15, title: 'BH 161D Coaxial Slave Clock (Tap B6-E)', summary: 'Confirmed hair-cracked 3:27 slave dial on BH 161D’s east wall matches Porter B6’s −18m 47s group-delay log.' },
   a27b_polishing_docket: { badge: 'LV A · PH A27B', floor: 'A', room: 'A27B', pinX: -58.35, pinZ: -10.15, docId: 'a27b_mestrovic_quarterly_tine_docket', title: 'Work Order 41208-Q3 (03:30 Tine Buffing)', summary: 'Technicians Mestrovic and Sato clamped Relays A4 (A27B at 03:30) and D5 (BH 254 at 03:31) for routine rouge buffing, then pulled both clamps free at 03:41 before evacuating.' },
@@ -160,7 +160,7 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   chronograph_319_p13_locked: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: 'Crimson Pen 6 Locked (p6 = 13 L4 Reply · 0.000 mm/s)', summary: 'With 4/4 relays singing, Crimson Pen 6 resumed inking Station B’s p6 = 13 counter-phase reply.' },
   chronograph_319_hypothesis_tested: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: '4-of-4 Gate Dependence Verified by D5 Intervention (319)', summary: 'Predicted and verified by clamping Pen 4 (D5, 4/4 -> 3/4) live: damping any single local fork blanks Pen 5 (11) and extinguishes Station B’s Pen 6 (13) reply—demonstrating why clamping A4 first silenced L4 at 03:30.' },
   quorum_319h_ballot_plate: { badge: 'FL 3 · RM 319H', floor: '3', room: '319H', pinX: -101.60, pinZ: -1.58, docId: 'quorum_319h_evacuation_minutes', title: 'Torn 03:25–03:49 Strip-Chart & 4–1 Quorum Ballot', summary: 'Torn chart shows Pens 3 & 4 stepping flat on :30 and :31; Quorum voted 4–1 (Miller dissenting) to meet the 04:00:00 tug cast-off timer and 5–0 to leave Pod 4 fuelled in Shaft 380.' },
-  orb_219_aperture_witnessed: { badge: 'FL 2 · SUITE 219', floor: '2', room: '278', pinX: -117.08, pinZ: -2.49, docId: 'orb_219_standing_wave_sightline_record', title: 'Suite 219 Meridian Ocular (Two-Path 03:46 Echo)', summary: 'Resolved both 03:46 optical paths: corridor doorbeam (−18m 47s -> 03:27:13 empty sofa) vs. direct grazing sleeper reflection in the North Mall pane.' },
+  orb_219_aperture_witnessed: { badge: 'FL 2 · SUITE 219', floor: '2', room: '278', pinX: -117.08, pinZ: -2.49, docId: 'orb_219_standing_wave_sightline_record', title: 'Suite 219 Meridian Ocular (Split 03:46 Lounge Sightline)', summary: 'Observed two divergent BH 161D views in the Meridian reticle—empty sofa along the corridor doorbeam vs. curled sleeper reflected in the North Mall windowpane; trace coaxial clock tap B6-E to Porter B6 to measure why the corridor beam lagged.' },
   miller_208d_automaton_pad: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, docId: 'miller_208d_coupled_automata_working_paper', title: 'John Miller’s Coupled-Automaton Conjecture Pad', summary: 'Sketches Baker–Porter (Agent A) and L4 Transponder (Agent B) as a testable 2-state Tit-for-Tat handshake.' },
   miller_208d_coop_verified: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Cooperative Equilibrium Verified with Prof. Miller', summary: 'Confirmed mutual 11 ⇄ 13 phase lock on Miller’s 208D lattice display.' },
   brashear_434_l4_silhouette: { badge: 'FL 4 · RM 434', floor: '4', room: '434', pinX: -1.20, pinZ: 3.44, title: 'Brashear 9-Inch Refractor Projection at Saturn L4', summary: 'Optical projection of Saturn L4 (λ + 60.00°) reveals the octagonal 1912 brick-and-copper Hamerschlag machinery cupola.' },
@@ -660,8 +660,15 @@ class BakerPorterGame {
       let loungePara = '';
       if (has219 && hasB6) {
         loungePara = '2. 03:46 LOUNGE DISCREPANCY RECONCILED: Comparing Porter B6’s dual chronometers with Suite 219’s Meridian Ocular established that BH 161D’s corridor doorlight lagged Hull Time by 18m 47s (showing the 03:27:13 empty sofa during Warden Hornbostel’s 03:46 sweep) while the North Mall pane reflected the real-time room.';
-      } else if (hasB6 || hasW3vc) {
-        loungePara = `2. 03:46 LOUNGE DISCREPANCY (PARTIALLY TRACED): You logged ${hasB6 ? 'Porter B6’s −18m 47s coaxial group delay into BH 161D' : 'W3VC’s 04:00:19 −1,127 s Doppler step and 04:02:08 aft IR scan'}; inspect ${hasB6 ? 'Suite 219’s Meridian Ocular (Fl. 2)' : 'Porter B6’s Chronometer Vault (Lv. B)'} to complete the optical account.`;
+      } else if (has219 || hasB6 || hasW3vc) {
+        const seen = [];
+        if (has219) seen.push('Suite 219’s split corridor-doorbeam vs. North-Mall sleeper sightline');
+        if (hasB6) seen.push('Porter B6’s −18m 47s coaxial group delay into BH 161D');
+        if (hasW3vc) seen.push('W3VC’s 04:00:19 −1,127 s Doppler step and 04:02:08 aft IR scan');
+        const nextStep = !hasB6
+          ? 'Porter B6’s Chronometer Vault (Lv. B)'
+          : 'Suite 219’s Meridian Ocular (Fl. 2)';
+        loungePara = `2. 03:46 LOUNGE DISCREPANCY (PARTIALLY TRACED): You logged ${seen.join(' and ')}; inspect ${nextStep} to complete the optical account.`;
       } else {
         loungePara = '2. 03:46 LOUNGE DISCREPANCY (STILL OPEN): Why Warden Hornbostel saw an empty sofa beside a steaming mug in BH 161D at 03:46 remains uninvestigated—trace coaxial clock line B6-E to Porter B6 (Basement B) or check W3VC’s 04:00 tape (Floor 4 · 446H).';
       }
@@ -675,11 +682,12 @@ class BakerPorterGame {
       }
       if (!hasB6) {
         followLeads.push({ id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 });
-      } else if (!has219) {
+      }
+      if (!has219) {
         followLeads.push({ id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 });
       }
 
-      const fullyVerified = hasTest319 && hasClamps && hasB6;
+      const fullyVerified = hasTest319 && hasClamps && hasB6 && has219;
       return {
         id: 'foyer_176_east_forecourt_berth_card',
         from: 'Dietrich East Portico Automatic Harbor Desk & Ring-Mail Packet Skiff #7 (Callsign W5SFE/7)',
@@ -783,6 +791,62 @@ class BakerPorterGame {
       };
     }
     return null;
+  }
+
+  isChapter1InvestigationVerified() {
+    const hasTest319 = this.hasDiscovery('chronograph_319_hypothesis_tested');
+    const hasClamps =
+      this.hasDiscovery('a27b_polishing_docket') ||
+      this.hasDiscovery('bh254_sato_clamp_stool') ||
+      this.hasDiscovery('quorum_319h_ballot_plate');
+    const hasB6 = this.hasDiscovery('b6_hyperfine_lag_plate') || this.hasDiscovery('b6_chronometer_equalized');
+    const has219 = this.hasDiscovery('orb_219_aperture_witnessed');
+    return Boolean(hasTest319 && hasClamps && hasB6 && has219);
+  }
+
+  _getNotebookCardMeta(id) {
+    const base = DISCOVERY_NOTEBOOK_CATALOG[id];
+    if (!base) return null;
+    if (id === 'orb_219_aperture_witnessed') {
+      const hasB6 = this.hasDiscovery('b6_hyperfine_lag_plate') || this.hasDiscovery('b6_chronometer_equalized');
+      const hasW3vc = this.hasDiscovery('w3vc_severance_log');
+      if (hasB6) {
+        return {
+          ...base,
+          title: 'Suite 219 Meridian Ocular (Two-Path 03:46 Echo Reconciled)',
+          summary: 'Reconciled both 03:46 optical paths with Porter B6: corridor doorbeam (−18m 47s -> 03:27:13 empty sofa) vs. direct grazing sleeper reflection in the North Mall pane.',
+        };
+      }
+      if (hasW3vc) {
+        return {
+          ...base,
+          title: 'Suite 219 Meridian Ocular (Split 03:46 Lounge Sightline)',
+          summary: 'Observed two divergent BH 161D views—empty sofa along the corridor doorbeam vs. curled sleeper in the North Mall pane (matching W3VC’s 04:02:08 IR log); trace coaxial clock tap B6-E to Porter B6 to measure the corridor line delay.',
+        };
+      }
+      return {
+        ...base,
+        title: 'Suite 219 Meridian Ocular (Split 03:46 Lounge Sightline)',
+        summary: 'Observed two divergent BH 161D views in the Meridian reticle—empty sofa along the corridor doorbeam vs. curled sleeper reflected in the North Mall windowpane; trace coaxial clock tap B6-E to Porter B6 to measure why the corridor beam lagged.',
+      };
+    }
+    if (id === 'chapter1_custody_complete') {
+      if (this.isChapter1InvestigationVerified()) {
+        return {
+          ...base,
+          badge: 'CHAPTER I VERIFIED',
+          title: 'Chapter I Investigation Verified & Collar Berth #1 Green',
+          summary: 'East Portico Fresnel beacon lit green on Azimuth 088° East with both the 03:30 4-of-4 gate mechanism and 03:46 two-path BH 161D discrepancy verified.',
+        };
+      }
+      return {
+        ...base,
+        badge: 'HARBOR LOCK GREEN',
+        title: 'Collar Berth #1 Green — Packet Skiff #7 Harbor Clearance (Open Threads Remain)',
+        summary: 'East Portico Fresnel beacon lit green on Azimuth 088° East under 4/4 harmonic lock; open investigation leads remain pinnable in the berth record and Thread I & II above.',
+      };
+    }
+    return base;
   }
 
   _refreshDynamicSavedDocs() {
@@ -3871,6 +3935,10 @@ class BakerPorterGame {
     let thread1Text = 'Unread — check the 03:46 Warden Note beside the Grad Lounge sofa and the secondary brass clock on BH 161D’s east wall.';
     if (has219 && hasB6) {
       thread1Text = 'Reconciled across B6 & Suite 219: corridor doorlight through BH 161D lagged Hull Time by 18m 47s (showing 03:27:13 empty sofa at 03:46:00), while the exterior North Mall pane reflected the real-time room.';
+    } else if (has219 && hasW3vc) {
+      thread1Text = 'Suite 219’s Meridian Ocular showed the split empty-sofa corridor doorbeam vs. curled-sleeper North Mall reflection, matching W3VC’s 04:02:08 aft IR log. Trace coaxial clock line B6-E to Porter B6 (Basement B) to measure the corridor line delay directly.';
+    } else if (has219) {
+      thread1Text = 'Suite 219’s Meridian Ocular resolved two divergent BH 161D images (empty sofa along the corridor doorbeam vs. curled sleeper in the North Mall pane). Trace coaxial clock line B6-E to Porter B6 (Basement B) to measure why the corridor beam lagged.';
     } else if (hasB6 && hasW3vc) {
       thread1Text = 'Porter B6 measured Tap B6-E trailing Hull Time by 18m 47s (03:27:13 vs 03:46:00), matching Tug #3’s 04:00:19 −1,127 s Doppler step and 04:02:08 aft IR scan. Inspect Suite 219’s Meridian Ocular under 4/4 phase to compare both optical paths.';
     } else if (hasB6) {
@@ -3954,7 +4022,7 @@ class BakerPorterGame {
     const shownDocIds = new Set();
     const discList = [...this.discoveries].reverse();
     for (const id of discList) {
-      const meta = DISCOVERY_NOTEBOOK_CATALOG[id];
+      const meta = this._getNotebookCardMeta(id);
       const pinId = `note_${id}`;
       const isPinned = this.pinnedHighlight?.id === pinId;
       const card = document.createElement('div');

@@ -3475,6 +3475,146 @@ props.setLiftFloor('porter_west', '1');
         if (postResetLt.meter.value >= 0.99 || /Q\.E\.D\./i.test(postResetLt.status)) {
           throw new Error(`props.resetSessionState() failed to clear in-memory ltState.solved: ${JSON.stringify(postResetLt)}`);
         }
+
+        // ?v=177 Codex 10:34 EST Validation — (1) Consistent "Investigation Verified" across Inspect Banner, Berth Record,
+        // Reloaded savedDocs, & Notebook Card (including D5+A27B+B6 WITHOUT 219), and (2) Evidence-Bounded 219 Notebook Card:
+        const catStart = mainSrc.indexOf('const DISCOVERY_NOTEBOOK_CATALOG = {');
+        const catEnd = mainSrc.indexOf('\n};\n', catStart);
+        if (catStart < 0 || catEnd < 0) throw new Error('Could not locate DISCOVERY_NOTEBOOK_CATALOG in js/main.js');
+        const catalogObj = new Function(`${mainSrc.slice(catStart, catEnd + 3)}; return DISCOVERY_NOTEBOOK_CATALOG;`)();
+        const extractWithCatalog = (name) => {
+          const idx = mainSrc.indexOf(`  ${name}(`);
+          if (idx < 0) throw new Error(`Could not locate ${name} in js/main.js`);
+          let depth = 0, opened = false, end = idx;
+          for (let i = idx; i < mainSrc.length; i++) {
+            if (mainSrc[i] === '{') { depth++; opened = true; }
+            else if (mainSrc[i] === '}') { depth--; if (opened && depth === 0) { end = i + 1; break; } }
+          }
+          return new Function('DISCOVERY_NOTEBOOK_CATALOG', `return (function ${mainSrc.slice(idx, end).trim()});`)(catalogObj);
+        };
+        const isVerifiedFn = extractWithCatalog('isChapter1InvestigationVerified');
+        const cardMetaFn = extractWithCatalog('_getNotebookCardMeta');
+
+        const makeFullStub = () => {
+          const st = makeDummySession();
+          st.activeRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+          st.hasDiscovery = function (id) { return this.discoveries.has(id); };
+          st.isChapter1InvestigationVerified = function () { return isVerifiedFn.call(this); };
+          st._getNotebookCardMeta = function (id) { return cardMetaFn.call(this, id); };
+          st._buildDynamicStationDoc = function (id) { return dynDocFn.call(this, id); };
+          st._refreshDynamicSavedDocs = function () { return refreshDynFn.call(this); };
+          st._saveInvestigationState = function () { return saveFn.call(this); };
+          st.recordDiscovery = function (id) { return recDiscFn.call(this, id); };
+          return st;
+        };
+
+        // Matrix 1: Intervention-only -> Intervention+A27B+B6 WITHOUT 219 -> Reload -> Add 219 (Fully Verified):
+        memStore.clear();
+        const m1 = makeFullStub();
+        m1.recordDiscovery('chronograph_319_hypothesis_tested');
+        m1.inspectState = { active: false };
+        const toastIntervOnly = f1Harbor.action(sound, m1);
+        let docM1 = null;
+        m1.inspectState = { active: true };
+        m1.openLetterModal = (d) => { docM1 = d; m1.savedDocs.set(d.id, d); m1._saveInvestigationState(); };
+        f1Harbor.action(sound, m1);
+        const nbIntervOnly = m1._getNotebookCardMeta('chapter1_custody_complete');
+        if (
+          /CHAPTER I VERIFIED/.test(toastIntervOnly) ||
+          /Investigation Verified/.test(docM1.subject) ||
+          /Verified/i.test(nbIntervOnly.title) ||
+          m1.isChapter1InvestigationVerified()
+        ) {
+          throw new Error(`Intervention-only state prematurely declared investigation verified: toast=${toastIntervOnly}, subj=${docM1.subject}, nb=${nbIntervOnly.title}`);
+        }
+
+        // Now add A27B + B6 WITHOUT Suite 219 (Codex exact probe!):
+        m1.recordDiscovery('a27b_polishing_docket');
+        m1.recordDiscovery('b6_hyperfine_lag_plate');
+        m1.inspectState = { active: false };
+        const toastNo219 = f1Harbor.action(sound, m1);
+        m1.inspectState = { active: true };
+        f1Harbor.action(sound, m1);
+        const nbNo219 = m1._getNotebookCardMeta('chapter1_custody_complete');
+        if (
+          /CHAPTER I VERIFIED/.test(toastNo219) ||
+          !/Suite 219 Meridian Ocular/.test(toastNo219) ||
+          /Investigation Verified/.test(docM1.subject) ||
+          !/PARTIALLY TRACED/.test(docM1.body[1]) ||
+          !(docM1.followLeads || []).some((l) => l.id === 'suite_219') ||
+          /Verified/i.test(nbNo219.title)
+        ) {
+          throw new Error(`D5+A27B+B6 without 219 failed ending consistency check: toast=${toastNo219} | subj=${docM1.subject} | leads=${JSON.stringify(docM1.followLeads)} | nb=${nbNo219.title}`);
+        }
+
+        // Reload without 219 — must stay Open Threads Remain:
+        const m1Reload = makeFullStub();
+        loadFn.call(m1Reload);
+        const relDocNo219 = m1Reload.savedDocs.get('foyer_176_east_forecourt_berth_card');
+        if (!relDocNo219 || /Investigation Verified/.test(relDocNo219.subject) || m1Reload.isChapter1InvestigationVerified()) {
+          throw new Error(`Reloaded D5+A27B+B6 (no 219) falsely marked verified: ${JSON.stringify(relDocNo219?.subject)}`);
+        }
+
+        // Now witness Suite 219 -> reload -> all three surfaces (inspect toast, saved berth record, notebook card) must agree on VERIFIED with 0 leads:
+        m1Reload.recordDiscovery('orb_219_aperture_witnessed');
+        const m1Final = makeFullStub();
+        loadFn.call(m1Final);
+        m1Final.inspectState = { active: false };
+        const toastFull = f1Harbor.action(sound, m1Final);
+        const relDocFull = m1Final.savedDocs.get('foyer_176_east_forecourt_berth_card');
+        const nbFull = m1Final._getNotebookCardMeta('chapter1_custody_complete');
+        if (
+          !/CHAPTER I VERIFIED/.test(toastFull) ||
+          !/Investigation Verified/.test(relDocFull?.subject || '') ||
+          (relDocFull?.followLeads || []).length !== 0 ||
+          !/Investigation Verified/.test(nbFull?.title || '')
+        ) {
+          throw new Error(`Fully reconciled state failed agreement across toast/record/notebook: toast=${toastFull} | subj=${relDocFull?.subject} | nb=${nbFull?.title}`);
+        }
+
+        // Matrix 2: Inspect Suite 219 BEFORE B6 -> check [J] card & Re-Read Record -> Reload -> check both -> Obtain B6 -> check both upgrade!
+        memStore.clear();
+        const m2 = makeFullStub();
+        const orb219Item = fl2Obj?.interactables?.find((it) => /Sightline Ocular/i.test(it.label || ''));
+        if (!orb219Item) throw new Error('Missing Suite 219 Sightline Ocular interactable on Floor 2');
+        m2.inspectState = { active: true };
+        m2.openLetterModal = (d) => { m2.savedDocs.set(d.id, d); m2._saveInvestigationState(); };
+        orb219Item.action(sound, m2);
+
+        const card219Pre = m2._getNotebookCardMeta('orb_219_aperture_witnessed');
+        const doc219Pre = m2.savedDocs.get('orb_219_standing_wave_sightline_record');
+        if (
+          /18m 47s|03:27:13|Resolved both/i.test(`${card219Pre.title} ${card219Pre.summary}`) ||
+          !/Porter B6/i.test(card219Pre.summary) ||
+          /18m 47s|03:27:13/.test(`${doc219Pre.subject} ${doc219Pre.body.join(' ')}`)
+        ) {
+          throw new Error(`Pre-B6 Suite 219 notebook card or document leaked B6 delay: card=${JSON.stringify(card219Pre)} | doc=${doc219Pre.subject}`);
+        }
+
+        // Reload before B6:
+        const m2Reload = makeFullStub();
+        loadFn.call(m2Reload);
+        const card219Rel = m2Reload._getNotebookCardMeta('orb_219_aperture_witnessed');
+        const doc219Rel = m2Reload.savedDocs.get('orb_219_standing_wave_sightline_record');
+        if (
+          /18m 47s|03:27:13|Resolved both/i.test(`${card219Rel.title} ${card219Rel.summary}`) ||
+          /18m 47s|03:27:13/.test(`${doc219Rel.subject} ${doc219Rel.body.join(' ')}`)
+        ) {
+          throw new Error(`Reloaded pre-B6 Suite 219 card or document leaked B6 delay: card=${JSON.stringify(card219Rel)}`);
+        }
+
+        // Obtain B6 evidence -> both card and Re-Read Record must upgrade together!
+        m2Reload.recordDiscovery('b6_hyperfine_lag_plate');
+        const card219Post = m2Reload._getNotebookCardMeta('orb_219_aperture_witnessed');
+        const doc219Post = m2Reload.savedDocs.get('orb_219_standing_wave_sightline_record');
+        if (
+          !/18m 47s/.test(card219Post.summary) ||
+          !/03:27:13/.test(card219Post.summary) ||
+          !/18m 47s/.test(doc219Post.subject) ||
+          !/03:27:13/.test(doc219Post.body.join(' '))
+        ) {
+          throw new Error(`Post-B6 Suite 219 card or document failed to upgrade with B6 measurement: card=${JSON.stringify(card219Post)} | doc=${doc219Post.subject}`);
+        }
       } finally {
         globalThis.localStorage = prevLS;
       }

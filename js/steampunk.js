@@ -21803,6 +21803,8 @@ export class SteampunkPropSystem {
     });
 
     const buildBerthCard = (game) => {
+      const dyn = game?._buildDynamicStationDoc?.('foyer_176_east_forecourt_berth_card');
+      if (dyn) return dyn;
       const has = (id) => Boolean(game?.hasDiscovery?.(id));
       const hasTest319 = has('chronograph_319_hypothesis_tested');
       const hasObsLock = has('chronograph_319_p13_locked') || has('c2_sympathetic_jar_verified') || has('miller_208d_coop_verified');
@@ -21825,8 +21827,15 @@ export class SteampunkPropSystem {
       let loungePara = '';
       if (has219 && hasB6) {
         loungePara = '2. 03:46 LOUNGE DISCREPANCY RECONCILED: Comparing Porter B6’s dual chronometers with Suite 219’s Meridian Ocular established that BH 161D’s corridor doorlight lagged Hull Time by 18m 47s (showing the 03:27:13 empty sofa during Warden Hornbostel’s 03:46 sweep) while the North Mall pane reflected the real-time room.';
-      } else if (hasB6 || hasW3vc) {
-        loungePara = `2. 03:46 LOUNGE DISCREPANCY (PARTIALLY TRACED): You logged ${hasB6 ? 'Porter B6’s −18m 47s coaxial group delay into BH 161D' : 'W3VC’s 04:00:19 −1,127 s Doppler step and 04:02:08 aft IR scan'}; inspect ${hasB6 ? 'Suite 219’s Meridian Ocular (Fl. 2)' : 'Porter B6’s Chronometer Vault (Lv. B)'} to complete the optical account.`;
+      } else if (has219 || hasB6 || hasW3vc) {
+        const seen = [];
+        if (has219) seen.push('Suite 219’s split corridor-doorbeam vs. North-Mall sleeper sightline');
+        if (hasB6) seen.push('Porter B6’s −18m 47s coaxial group delay into BH 161D');
+        if (hasW3vc) seen.push('W3VC’s 04:00:19 −1,127 s Doppler step and 04:02:08 aft IR scan');
+        const nextStep = !hasB6
+          ? 'Porter B6’s Chronometer Vault (Lv. B)'
+          : 'Suite 219’s Meridian Ocular (Fl. 2)';
+        loungePara = `2. 03:46 LOUNGE DISCREPANCY (PARTIALLY TRACED): You logged ${seen.join(' and ')}; inspect ${nextStep} to complete the optical account.`;
       } else {
         loungePara = '2. 03:46 LOUNGE DISCREPANCY (STILL OPEN): Why Warden Hornbostel saw an empty sofa beside a steaming mug in BH 161D at 03:46 remains uninvestigated—trace coaxial clock line B6-E to Porter B6 (Basement B) or check W3VC’s 04:00 tape (Floor 4 · 446H).';
       }
@@ -21840,11 +21849,12 @@ export class SteampunkPropSystem {
       }
       if (!hasB6) {
         followLeads.push({ id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 });
-      } else if (!has219) {
+      }
+      if (!has219) {
         followLeads.push({ id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 });
       }
 
-      const fullyVerified = hasTest319 && hasClamps && hasB6;
+      const fullyVerified = hasTest319 && hasClamps && hasB6 && has219;
       return {
         id: 'foyer_176_east_forecourt_berth_card',
         from: 'Dietrich East Portico Automatic Harbor Desk & Ring-Mail Packet Skiff #7 (Callsign W5SFE/7)',
@@ -21908,11 +21918,14 @@ export class SteampunkPropSystem {
           game.savedDocs.set('foyer_176_east_forecourt_berth_card', card);
           game._saveInvestigationState?.();
         }
-        const hasTest = Boolean(game?.hasDiscovery?.('chronograph_319_hypothesis_tested'));
+        const fullyVerified = Array.isArray(card.followLeads) && card.followLeads.length === 0;
+        const openLeadSummary = !fullyVerified && Array.isArray(card.followLeads) && card.followLeads.length
+          ? ` Open investigation leads remain (${card.followLeads.map((l) => l.shortTitle).join(', ')}).`
+          : '';
         const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
-          return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (GREEN HARBOR LOCK · ${hasTest ? 'CHAPTER I VERIFIED' : 'OPEN QUESTIONS REMAIN'})${freshLit ? ' [Discovery Logged]' : ''} — The caged Fresnel harbor lantern shines steady cyan-emerald out through the East Portico glass toward Saturn’s rings! On the walnut telegraph desk, the 3D brass pointer locks onto AZ 088° EAST for Packet Skiff #7 (Sleeper BH 161D & Prof. Miller PH 208D).${hasTest ? '' : ' Note: You restored 4/4 forks, though Suite 319’s D5 gate test remains available upstairs.'} Press [Space] to read your Harbor Clearance & Epilogue.`;
+          return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (GREEN HARBOR LOCK · ${fullyVerified ? 'CHAPTER I VERIFIED' : 'OPEN THREADS REMAIN'})${freshLit ? ' [Discovery Logged]' : ''} — The caged Fresnel harbor lantern shines steady cyan-emerald out through the East Portico glass toward Saturn’s rings! On the walnut telegraph desk, the 3D brass pointer locks onto AZ 088° EAST for Packet Skiff #7 (Sleeper BH 161D & Prof. Miller PH 208D).${openLeadSummary} Press [Space] to read your Harbor Clearance & Epilogue.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(card);
