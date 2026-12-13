@@ -103,7 +103,8 @@
     <span class="kb-only"><b>Shift</b> Stride</span>
     <span class="kb-only"><b>Mouse</b> Look</span>
     <span class="kb-only"><b>E</b> Interact</span>
-    <button id="btn-guide" class="brass-btn"><b>G</b> Guide &amp; Notes</button>
+    <button id="btn-guide" class="brass-btn"><b>G</b> Leads</button>
+    <button id="btn-notebook" class="brass-btn"><b>J</b> Notes 0</button>
     <button id="btn-map" class="brass-btn"><b>M</b> Map</button>
     <button id="btn-lift" class="brass-btn"><b>F</b> Floors</button>
     <button id="btn-badges" class="brass-btn"><b>B</b> Badges 0/32</button>
@@ -203,7 +204,10 @@
           <h2 id="letter-subject">Subject</h2>
           <p id="letter-meta">From · To · Date</p>
         </div>
-        <button id="close-letter" class="brass-btn">Close [Esc]</button>
+        <div class="guide-header-btns">
+          <button id="letter-open-notebook" type="button" class="brass-btn">Leads &amp; Notebook [J]</button>
+          <button id="close-letter" class="brass-btn">Close [Esc]</button>
+        </div>
       </div>
       <div class="letter-sheet">
         <div id="letter-salutation" class="letter-salutation"></div>
@@ -408,7 +412,8 @@
         <span><b>Mouse</b> Look</span>
         <span><b>Shift</b> Stride</span>
         <span><b>E</b> Interact</span>
-        <span><b>G</b> Directory</span>
+        <span><b>G</b> Leads</span>
+        <span><b>J</b> Notebook</span>
         <span><b>B</b> Badges (32)</span>
         <span><b>M</b> Floor Plan</span>
       </div>
@@ -446,6 +451,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=171"></script>
+  <script type="module" src="js/main.js?v=172"></script>
 </body>
 </html>

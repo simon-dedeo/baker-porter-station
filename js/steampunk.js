@@ -2,8 +2,8 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=171';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=172';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=172';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -9217,9 +9217,12 @@ export class SteampunkPropSystem {
       emissiveIntensity: 0.78,
       roughness: 0.24,
       metalness: 0.08,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.58, 0.985), screenMat);
-    screen.position.set(0, 1.62, 0.068);
+    screen.position.set(0, 1.62, 0.084);
     g.add(screen);
 
     const parseVerAndMsg = (rawVer, rawMsg) => {
@@ -13334,11 +13337,11 @@ export class SteampunkPropSystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Walnut & riveted brass frame (+32 mm proud of south wall z = 9.704, well above y = 0.80 m desk)
-    const brassBorder = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.96, 0.022), this.mats.brass);
-    brassBorder.position.set(0, 1.72, -0.006);
-    const backing = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.90, 0.030), this.mats.mahogany);
-    backing.position.set(0, 1.72, 0);
+    // Walnut & riveted brass frame (+32 mm proud of south wall z = 9.704, >= 24 mm front/back separation)
+    const brassBorder = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.96, 0.016), this.mats.brass);
+    brassBorder.position.set(0, 1.72, -0.022);
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.90, 0.022), this.mats.mahogany);
+    backing.position.set(0, 1.72, 0.005);
     g.add(brassBorder, backing);
 
     // Twin vertical copper coaxial waveguide risers flanking the slate (WEST -> 219, EAST -> BH 161D)
@@ -15749,11 +15752,11 @@ export class SteampunkPropSystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // Mahogany & brass architectural blueprint frame (+30 mm proud of east wall x = -98.125)
-    const backing = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.94, 0.032), this.mats.mahogany);
-    backing.position.y = 1.54;
-    const brassBorder = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.98, 0.022), this.mats.brass);
-    brassBorder.position.set(0, 1.54, -0.006);
+    // Mahogany & brass architectural blueprint frame (+30 mm proud of east wall x = -98.125, >= 24 mm front/back separation)
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.94, 0.022), this.mats.mahogany);
+    backing.position.set(0, 1.54, 0.005);
+    const brassBorder = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.98, 0.016), this.mats.brass);
+    brassBorder.position.set(0, 1.54, -0.022);
     g.add(brassBorder, backing);
 
     const bCanv = document.createElement('canvas');
@@ -15901,15 +15904,15 @@ export class SteampunkPropSystem {
       id: 'b48_watch_engineer_inclined_chord_folio',
       from: 'Chief Watch-Engineer M. K. Scaife-VII · Trim Office B48 (Mezzanine B.5)',
       to: 'Hull Attitude & Tether Watch Log (Open Desk Spread)',
-      date: 'Orbit 41,208 · 03:51 Station Time (Nine Minutes Before Severance)',
-      subject: 'DRAWING 14-B & THE 03:32 FALSE ALARM — Why Station B Went Silent',
+      date: 'Orbit 41,208 · 03:51 Station Time (Nine Minutes Before Tug Cast-Off)',
+      subject: 'DRAWING 14-B & MILLER’S 03:49 CLAMP CONJECTURE — Post-Castoff Clinometer Test',
       salutation: 'Entry Written Beside the U-Tube Mercury Clinometer in Room B48:',
       body: [
-        '1. WHY BAKER HALL SLOPES 2.65°: Hornbostel’s 1914 inclined corridor grade is not merely an Oakland hillside relic. Tilting the Suite 219 -> B50 -> BH 161D masonry spine by +2.65° aims our East–West standing-wave optical bench clear of E-ring scatter directly onto Station B—the 1912 Hamerschlag cupola drum (0.31 M₀) winched off the north steam-tunnel cliff four seconds behind us to anchor our L4 Trojan counter-phase tether.',
-        '2. WHAT ACTUALLY HAPPENED AT 03:32: Check the maintenance docket on my left page—at 03:30, two junior technicians unlatched the Level A Engineering (A4) and Floor 2 Archive (D5) tuning-fork relays for quarterly polishing. Dropping below four active relays cut our outbound 2 · 3 · 5 · 7 · 11 standing-wave comb, so Station B stopped returning its 13-pulse cupola confirmation and switched to passive 1420.405 MHz acquisition pings.',
-        '3. TESTABLE PREDICTION: Bridge wardens saw “NO 13-PULSE REPLY” alongside 1420.405 MHz hull resonance, assumed the Trojan tether had sheared, and ordered Directive 219-Omega evacuation. Tug #3 will not wait for me to run four decks—but if anyone ever strikes all four departmental forks (D4 · F#4 · A4 · D5) back into phase, both mercury columns on this desk should level onto the 2.65° mark and Station B’s 13-pulse reply should return immediately in Attic 434.',
+        '1. WHY BAKER HALL SLOPES 2.65°: Hornbostel’s 1914 inclined corridor grade is not merely an Oakland hillside relic. Tilting the Suite 219 -> B50 -> BH 161D masonry spine by +2.65° aims our East–West standing-wave optical bench clear of E-ring scatter directly onto Station B—the unmanned 1912 Hamerschlag cupola drum (0.31 M₀) winched off the north steam-tunnel cliff four seconds behind us as a passive L4 counter-reflector.',
+        '2. TWO COMPETING READINGS AT 03:49: Just upstairs in 319H, four Quorum wardens read the sudden 03:31 loss of Pen 6 (p6 = 13) alongside 1420.405 MHz spine hum as a sheared L4 tether and voted 4–1 to cast off Tugs #1–3 on the 04:00:00 timer. John Miller dissented, pointing out on the torn strip that Pens 3 (A4) and 4 (D5) stepped flat first at 03:30 and 03:31—consistent with scheduled quarterly tine clamping blanking our outbound 2 · 3 · 5 · 7 · 11 comb rather than any failure out at L4.',
+        '3. FALSIFIABLE POST-04:00 CLINOMETER CHECK: With nine minutes to the 04:00:00 collar sequence (04:00:02 bolt shear), I must head next door to B50 to verify Bus 4 stays un-squibbed so Tugs #1–3 do not miss their nineteen-month Miami burn. If Miller’s passive-mirror hypothesis is right, anyone who re-strikes all four departmental forks (D4 · F#4 · A4 · D5) after cast-off will level both mercury columns on my desk back onto +2.650° and restore p6 = 13 on Suite 319’s chart; if p6 = 13 stays dead under 4/4 drive, Miller’s conjecture is falsified.',
       ],
-      signoff: '— M. K. SCAIFE-VII, CHIEF WATCH-ENGINEER (ROOM B48, DEPARTING FOR EAST PAVILION) —',
+      signoff: '— M. K. SCAIFE-VII, CHIEF WATCH-ENGINEER (ROOM B48, STEPPING NEXT DOOR TO B50) —',
       postscript: 'Permanently logged in your personal investigation record.',
       sourceTitle: 'Recorded in Chief Watch-Engineer M. K. Scaife-VII’s open desk folio beside Hornbostel Blueprint 14-B (Mezzanine B.5 · Room B48).',
     };
@@ -16731,11 +16734,11 @@ export class SteampunkPropSystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // 1. Mahogany-and-brass trunk board cabinet (+35 mm proud into Room A27B from z = -6.259)
-    const brassFrame = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.98, 0.024), this.mats.brass);
-    brassFrame.position.set(0, 1.60, -0.006);
-    const cabinetBack = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.92, 0.032), this.mats.mahogany);
-    cabinetBack.position.set(0, 1.60, 0);
+    // 1. Mahogany-and-brass trunk board cabinet (+35 mm proud into Room A27B from z = -6.259, >= 24 mm front/back separation)
+    const brassFrame = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.98, 0.016), this.mats.brass);
+    brassFrame.position.set(0, 1.60, -0.022);
+    const cabinetBack = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.92, 0.022), this.mats.mahogany);
+    cabinetBack.position.set(0, 1.60, 0.005);
     g.add(brassFrame, cabinetBack);
 
     // Four vertical copper acoustic voice-conduits dropping from ceiling into top of trunk cabinet
@@ -16944,13 +16947,13 @@ export class SteampunkPropSystem {
     g.position.set(x, y, z);
     g.rotation.y = yaw;
 
-    // 1. Mahogany-and-brass teller dispatch counter + felt receiving basket
+    // 1. Mahogany-and-brass teller dispatch counter + felt receiving basket (>= 20 mm vertical trim clearance)
     const base = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.82, 0.80), this.mats.mahogany);
     base.position.y = 0.41;
     const counterTop = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.055, 0.88), this.mats.oak);
     counterTop.position.y = 0.848;
-    const brassTrim = new THREE.Mesh(new THREE.BoxGeometry(2.20, 0.028, 0.90), this.mats.brass);
-    brassTrim.position.y = 0.805;
+    const brassTrim = new THREE.Mesh(new THREE.BoxGeometry(2.20, 0.026, 0.90), this.mats.brass);
+    brassTrim.position.y = 0.785;
     g.add(base, counterTop, brassTrim);
 
     // Engraved brass dedication plaque (+20 mm proud of mahogany front face, all fillText maxWidth-guarded)
@@ -18431,7 +18434,14 @@ export class SteampunkPropSystem {
     group.add(nook);
 
     const cordovanMat = new THREE.MeshStandardMaterial({ color: '#581f1c', roughness: 0.56, metalness: 0.08 });
-    const tartanMat = new THREE.MeshStandardMaterial({ color: '#284637', roughness: 0.88, metalness: 0.02 });
+    const tartanMat = new THREE.MeshStandardMaterial({
+      color: '#284637',
+      roughness: 0.88,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
     const tartanStripeMat = new THREE.MeshStandardMaterial({ color: '#8f2822', roughness: 0.86, metalness: 0.02 });
     const linenMat = new THREE.MeshStandardMaterial({ color: '#eadcc3', roughness: 0.84, metalness: 0.02 });
     const shadeMat = new THREE.MeshStandardMaterial({
@@ -18447,11 +18457,11 @@ export class SteampunkPropSystem {
     loungeLight.position.set(146.6, loungeY + 2.35, -17.6);
     group.add(loungeLight);
 
-    // Woven runner rug beneath couch nook
+    // Woven runner rug beneath couch nook (stacked cleanly with >= 14 mm offset + polygonOffset so zero spawn flicker)
     const rug = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.012, 1.48), tartanStripeMat);
-    rug.position.set(0.0, 0.006, 0.52);
-    const rugInner = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.014, 1.26), tartanMat);
-    rugInner.position.set(0.0, 0.008, 0.52);
+    rug.position.set(0.0, 0.010, 0.52);
+    const rugInner = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.012, 1.26), tartanMat);
+    rugInner.position.set(0.0, 0.024, 0.52);
     nook.add(rug, rugInner);
 
     // Carved walnut settee frame & legs (1.46m wide x 0.72m deep)
@@ -20092,21 +20102,36 @@ export class SteampunkPropSystem {
         : (Math.sin(t * 1.8) > 0.94 ? 0.09 : 0);
     });
 
-    const chronographLedger = {
-      id: 'chronograph_319_l4_reply_ledger',
-      from: 'Leeds & Northrup Six-Pen Harmonic Chronograph · Log 319-E (Suite 319 Overlook)',
-      to: 'Station Harmonic Governance & Orbital Trim Record',
-      date: 'Orbit 41,208 · Live Causal Intervention & Strip-Chart Calibration',
-      subject: 'CRIMSON PEN 6 (p6 = 13) & THE 03:31 D5 CLAMP REPLICATION',
-      salutation: 'Calibration & Strip-Chart Continuity Note (Inside Recorder Lid):',
-      body: [
-        '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2, F#4 = 3, A4 = 5, D5 = 7); Pen 5 records the Suite 219 / B33 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband counter-phase reply (p6 = 13) returned from Station B (the 1912 Hamerschlag cupola anchored at Saturn L4, λ + 60.00°).',
-        '2. REPRODUCING 03:31 BY DIRECT INTERVENTION: Above the tear bar (see the torn 03:25–03:49 sheet next door in Lounge 319H), Pens 3 and 4 dropped flat on :30 and :31. Pulling the local D5 Test-Clamp Lever [2] on this bridge while 4/4 relays are active reproduces that transition live: clamping Pen 4 (D5) alone trips the 4-of-4 coincidence gate on Pen 5 (11), and Crimson Pen 6 (13) immediately ceases oscillating—falsifying any independent L4 transmitter model and confirming passive sympathetic reflection.',
-        '3. LIVE POST-04:00 CONFIRMATION: Releasing the test clamp with all four relays singing restores p5 = 11 and locks Crimson Pen 6 back onto p6 = 13 (Δφ = 180.0°, longitudinal hull drift 0.000 mm/s).',
-      ],
-      signoff: '— SUITE 319 HARMONIC CHRONOGRAPH (CHANNELS 2 · 3 · 5 · 7 · 11 ⇄ 13 LOCKED) —',
-      postscript: 'Permanently logged in your Investigation Notebook [G].',
-      sourceTitle: 'Recorded from the live six-pen Leeds & Northrup strip-chart chronograph on the Suite 319 East Overlook (Floor 3).',
+    const buildChronographLedger = (game) => {
+      const tested = Boolean(game?.hasDiscovery?.('chronograph_319_hypothesis_tested'));
+      return {
+        id: 'chronograph_319_l4_reply_ledger',
+        from: 'Leeds & Northrup Six-Pen Harmonic Chronograph · Card 319-E (Inside Recorder Lid)',
+        to: 'Station Harmonic Governance & Orbital Trim Record',
+        date: tested
+          ? 'Orbit 41,208 · Operator Channel Card + Verified D5 Test-Clamp Addendum'
+          : '1914 / Orbit 41,208 · Operator Channel Card & Bench Test Procedure',
+        subject: tested
+          ? 'CHANNEL CARD 319-E & VERIFIED 03:31 D5 CLAMP REPLICATION'
+          : 'CHANNEL CARD 319-E — Six-Pen Prime Assignments & D5 Test-Clamp Procedure',
+        salutation: 'Factory Channel Key & Diagnostic Procedure Mounted Inside Recorder Lid:',
+        body: tested
+          ? [
+              '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
+              '2. BENCH DISCRIMINATION PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): With all 4/4 departmental forks active, pulling the local D5 Test-Clamp Lever [2] momentarily damps Pen 4 (7:D5) at the recorder bridge without walking down to BH 254. Under an independent active L4 source (Model A), only Pen 4 drops while Pen 6 keeps pulsing; under a passive L4 mirror behind a 4-of-4 coincidence gate (Model B), clamping Pen 4 blanks Pen 5 (11) and silences Pen 6 (13) simultaneously.',
+              '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together—reproducing the 03:31 transition on the torn 319H quorum chart—and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift), falsifying Model A.',
+            ]
+          : [
+              '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
+              '2. BENCH DISCRIMINATION PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Compare the live chart below the jagged 03:49 tear bar against the torn 03:25–03:49 sheet next door in Lounge 319H. Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to damp Pen 4 (7:D5) locally at this bridge.',
+              '3. COMPETING PREDICTIONS TO OBSERVE ON PENS 5 & 6: Model A (Independent Active L4 Source) predicts only Pen 4 drops while external Pen 6 (13) continues pulsing; Model B (Passive L4 Mirror gated by 4-of-4 Coincidence) predicts clamping D5 drops both Cyan Pen 5 (11) and Crimson Pen 6 (13) until the clamp is released.',
+            ],
+        signoff: tested
+          ? '— SUITE 319 HARMONIC CHRONOGRAPH (03:31 CLAMP REPLICATED · CHANNELS 2 · 3 · 5 · 7 · 11 ⇄ 13) —'
+          : '— SUITE 319 HARMONIC CHRONOGRAPH · OPERATOR CHANNEL CARD 319-E —',
+        postscript: 'Saved in your Evidence Notebook [J].',
+        sourceTitle: 'Mounted inside the lid of the six-pen Leeds & Northrup strip-chart chronograph on the Suite 319 East Overlook (Floor 3).',
+      };
     };
 
     const rawAllFourActive = (game) => {
@@ -20143,23 +20168,28 @@ export class SteampunkPropSystem {
         return 'D5 TEST-CLAMP ENGAGED — MATCH TO 03:31 TORN STRIP! Clamping Pen 4 (D5) alone blanked Cyan Pen 5 (11) and dropped Crimson Pen 6 (13) to search pips while Pens 1–3 stayed live. Release [2] D5 Test-Clamp to verify immediate p6 = 13 recovery!';
       }
 
-      if (baseFour) {
-        game?.recordDiscovery?.('chronograph_319_observed');
-        game?.recordDiscovery?.('chronograph_319_p13_locked');
-        if (c319State.sawClampedDrop && c319State.predIdx === 1) {
-          const freshTest = Boolean(game?.recordDiscovery?.('chronograph_319_hypothesis_tested'));
-          sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
-          return `D5 TEST-CLAMP RELEASED — MODEL B CONFIRMED BY INTERVENTION${freshTest ? ' [Discovery Logged]' : ''}! Releasing D5 immediately restored p5 = 11 on Pen 5 and Station B’s p6 = 13 reply on Crimson Pen 6—proving the 03:31 blackout was caused by clamping a local fork across a passive L4 mirror.`;
-        }
-      }
-      return 'D5 TEST-CLAMP RELEASED — Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) have returned to live counter-phase lock.';
-    };
+          if (baseFour) {
+            game?.recordDiscovery?.('chronograph_319_observed');
+            game?.recordDiscovery?.('chronograph_319_p13_locked');
+            if (c319State.sawClampedDrop && c319State.predIdx === 1) {
+              const freshTest = Boolean(game?.recordDiscovery?.('chronograph_319_hypothesis_tested'));
+              if (game?.savedDocs?.has?.('chronograph_319_l4_reply_ledger')) {
+                game.savedDocs.set('chronograph_319_l4_reply_ledger', buildChronographLedger(game));
+                game._saveInvestigationState?.();
+              }
+              sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
+              return `D5 TEST-CLAMP RELEASED — MODEL B CONFIRMED BY INTERVENTION${freshTest ? ' [Discovery Logged]' : ''}! Releasing D5 immediately restored p5 = 11 on Pen 5 and Station B’s p6 = 13 reply on Crimson Pen 6—proving the 03:31 blackout was caused by clamping a local fork across a passive L4 mirror.`;
+            }
+          }
+          return 'D5 TEST-CLAMP RELEASED — Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) have returned to live counter-phase lock.';
+        };
 
-    const openChronoLedger = (sound, game) => {
-      sound?.playPageTurn?.() || sound?.playClockTick?.();
-      game?.openLetterModal?.(chronographLedger);
-      return 'Opened Suite 319 Harmonic Chronograph Calibration & Causal Replication Ledger.';
-    };
+        const openChronoLedger = (sound, game) => {
+          game?.recordDiscovery?.('chronograph_319_observed');
+          sound?.playPageTurn?.() || sound?.playClockTick?.();
+          game?.openLetterModal?.(buildChronographLedger(game));
+          return 'Opened Suite 319 Recorder Channel Card 319-E.';
+        };
 
     const chronoItem = {
       x,
@@ -20200,14 +20230,12 @@ export class SteampunkPropSystem {
               label: c319State.d5TestClamped ? 'Release D5 Test-Clamp' : 'Pull D5 Test-Clamp (03:31 Test)',
               onClick: (s, gm) => toggleD5TestClamp(s, gm),
             },
-          ];
-          if (p13Ready) {
-            buttons.push({
+            {
               key: '3',
-              label: 'Read Calibration Ledger',
+              label: tested ? 'Read Verified Channel Card' : 'Read Recorder Channel Card',
               onClick: (s, gm) => openChronoLedger(s, gm),
-            });
-          }
+            },
+          ];
           const status = c319State.d5TestClamped
             ? `D5 TEST-CLAMP HELD: Pen 4, Pen 5 (11), & Pen 6 (13) FLAT · Release [2] to test recovery`
             : (tested
@@ -21802,8 +21830,8 @@ export class SteampunkPropSystem {
       cCtx.fillText('WHY RELAY D4 (293.66 Hz) FALLS QUIET AFTER 04:00 TUG SEVERANCE:', 44, 306, 680);
       cCtx.fillStyle = '#e2e8f0';
       cCtx.font = '14.5px "Courier New", monospace';
-      cCtx.fillText('• 03:22–03:59: Sustain coil (18.4 mA) holds D4 ringing on 319 chart.', 44, 338, 680);
-      cCtx.fillText('• 04:00:02: 2.4g collar detonation trips 2.0g cutout -> coil 0 mA.', 44, 366, 680);
+      cCtx.fillText('• 03:22–03:42: Sustain coil (18.4 mA) holds D4 ringing on 319 chart.', 44, 338, 680);
+      cCtx.fillText('• At 04:00 cast-off: >2.2g collar shear will trip 2.0g cutout -> 0 mA.', 44, 366, 680);
       cCtx.fillStyle = '#a7f3d0';
       cCtx.fillText('• Free Zener ring-down τ = Q/(π·f) = 45,450/(π·293.66) = 49.3 s.', 44, 394, 680);
     }

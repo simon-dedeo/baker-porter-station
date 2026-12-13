@@ -1127,11 +1127,12 @@ export class BuildingEngine {
         }
       }
 
-      // Distinct elevation tiers across corridor / utility / room slabs so overlapping CAD thresholds never Z-fight
+      // Distinct elevation tiers across corridor / suite-gallery / utility / room slabs so overlapping CAD thresholds never Z-fight
+      const isSuiteGallerySlab = Boolean(room.is219Suite || room.id === '319');
       const isCorrSlab = room.spaceType === 'corridor' || room.spaceType === 'stairway' || room.spaceType === 'food';
       const isLabSlab = room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'restroom' || room.spaceType === 'utility';
-      const floorBias = isCorrSlab ? 0.010 : (room.spaceType === 'elevator' ? 0.006 : (isLabSlab ? 0.004 : 0.0));
-      const ceilBias = (room.spaceType === 'corridor' || room.spaceType === 'stairway') ? -0.012 : 0.0;
+      const floorBias = isSuiteGallerySlab ? 0.014 : (isCorrSlab ? 0.010 : (room.spaceType === 'elevator' ? 0.006 : (isLabSlab ? 0.004 : 0.0)));
+      const ceilBias = isSuiteGallerySlab ? -0.016 : ((room.spaceType === 'corridor' || room.spaceType === 'stairway') ? -0.012 : 0.0);
 
       // Floor slab
       const floorGeo = new THREE.ShapeGeometry(shape);
@@ -2969,7 +2970,8 @@ export class BuildingEngine {
 
       // Real interior floor, ceiling & silhouette furnishings inside every windowed perimeter room on other stories!
       if (hasShellWindows) {
-        const inFloorBias = room.spaceType === 'corridor' ? 0.016 : (room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'utility' ? 0.011 : 0.007);
+        const isSuiteGalleryShell = Boolean(room.is219Suite || room.id === '319');
+        const inFloorBias = isSuiteGalleryShell ? 0.020 : (room.spaceType === 'corridor' ? 0.016 : (room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'utility' ? 0.011 : 0.007));
         const inFloorGeo = new THREE.ShapeGeometry(shape);
         inFloorGeo.rotateX(-Math.PI / 2);
         const ifPos = inFloorGeo.attributes.position;
@@ -2999,7 +3001,7 @@ export class BuildingEngine {
           const vx = icPos.getX(i);
           const vz = -icPos.getZ(i);
           icPos.setZ(i, vz);
-          icPos.setY(i, baseY + this.getSlopeY(vx) + innerH - 0.034 - (room.spaceType === 'corridor' ? 0.006 : 0.0));
+          icPos.setY(i, baseY + this.getSlopeY(vx) + innerH - 0.034 - (isSuiteGalleryShell ? 0.010 : (room.spaceType === 'corridor' ? 0.006 : 0.0)));
           icUv.setXY(i, vx * 0.32, vz * 0.32);
         }
         const icIdx = inCeilGeo.index.array;
@@ -4338,11 +4340,11 @@ export class BuildingEngine {
     const pilasterZs = [zPavN + 0.66, zMid - 4.22, zMid + 4.22, zPavS - 0.66];
     for (const pz of pilasterZs) {
       const pilH = entabBotH - 1.34;
-      addB('corniceStone', makeOrientedBox(xPav + 0.12, yBase + 0.84, pz, 0.16, 0.22, 1.32, 0));
-      addB('dietrichBuffBrick', makeOrientedBox(xPav + 0.10, yBase + 0.96 + pilH * 0.5, pz, 0.10, pilH, 1.18, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.1225, yBase + 0.84, pz, 0.155, 0.22, 1.32, 0));
+      addB('dietrichBuffBrick', makeOrientedBox(xPav + 0.0825, yBase + 0.96 + pilH * 0.5, pz, 0.135, pilH, 1.18, 0));
       // Tuscan limestone necking + echinus + abacus capital
-      addB('corniceStone', makeOrientedBox(xPav + 0.13, yBase + entabBotH - 0.31, pz, 0.17, 0.11, 1.28, 0));
-      addB('corniceStone', makeOrientedBox(xPav + 0.16, yBase + entabBotH - 0.12, pz, 0.22, 0.22, 1.42, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.1275, yBase + entabBotH - 0.31, pz, 0.165, 0.11, 1.28, 0));
+      addB('corniceStone', makeOrientedBox(xPav + 0.1575, yBase + entabBotH - 0.12, pz, 0.225, 0.22, 1.42, 0));
     }
 
     // Crimson vertical banners on the two inner colossal pilasters (South/Left = CMU, North/Right = Dietrich!)
@@ -5197,13 +5199,16 @@ export class BuildingEngine {
       );
 
       // Lower North & South glazed-brick piers (y1 .. y1 + 4.20m) + glowing BH 161 (Philosophy) & BH 160 (Advising) storefronts!
+      // Stepped +24 mm inward along the X_LOOK_W..X_BRIDGE_W corridor spine so it never Z-fights ExteriorShell_1 at z = 1.77!
       for (const side of [-1, 1]) {
         const wz = side < 0 ? Z_NORTH : Z_SOUTH;
         const inNz = side < 0 ? 1 : -1;
+        const wzLiner = wz + inNz * 0.024;
         for (const [xa, xb] of [[X_LOOK_W, 144.45], [149.65, X_EAST]]) {
+          const zUse = xa < X_BALCONY ? wzLiner : wz;
           addGeo(
             'creamGlazedBrick',
-            makeSlopedQuad(xa, wz, y1(xa), y1(xa) + 4.20, xb, wz, y1(xb), y1(xb) + 4.20, 0, inNz, 0.32, 0.32)
+            makeSlopedQuad(xa, zUse, y1(xa), y1(xa) + 4.20, xb, zUse, y1(xb), y1(xb) + 4.20, 0, inNz, 0.32, 0.32)
           );
         }
         addGeo(

@@ -3105,6 +3105,26 @@ props.setLiftFloor('porter_west', '1');
         hasDiscovery: (id) => cDisc.has(id),
       };
       // Model A predicted -> pull D5 test clamp -> falsified!
+      // First verify [3] Read Recorder Channel Card is freely available even at 0/4 relays and does NOT spoil the outcome pre-test!
+      const zeroRelayGame = {
+        collab,
+        activeRelays: new Set(),
+        inspectState: { active: true },
+        recordDiscovery: () => false,
+        hasDiscovery: () => false,
+        openLetterModal: (doc) => { zeroRelayGame._lastDoc = doc; },
+      };
+      const zeroCtl = chrono.minigame.getControls(zeroRelayGame);
+      const cardBtn0 = zeroCtl.buttons.find((b) => b.key === '3');
+      if (!cardBtn0) {
+        throw new Error('Expected Suite 319 [3] Read Recorder Channel Card button to be available at 0/4 relays without arbitrary prerequisites!');
+      }
+      cardBtn0.onClick(sound, zeroRelayGame);
+      const preCardBody = (zeroRelayGame._lastDoc?.body || []).join(' ');
+      if (!preCardBody.includes('COMPETING PREDICTIONS') || preCardBody.includes('VERIFIED INTERVENTION LOGGED')) {
+        throw new Error('Expected Suite 319 Channel Card pre-test text to state competing predictions without spoiling outcome!');
+      }
+
       let cCtl = chrono.minigame.getControls(cGame);
       const falsifyMsg = cCtl.buttons[1].onClick(sound, cGame);
       if (!String(falsifyMsg).includes('FALSIFIED BY OBSERVATION') || cDisc.has('chronograph_319_hypothesis_tested')) {
@@ -3118,7 +3138,44 @@ props.setLiftFloor('porter_west', '1');
       if (!String(matchMsg).includes('MATCH TO 03:31 TORN STRIP') || !String(confMsg).includes('MODEL B CONFIRMED BY INTERVENTION') || !cDisc.has('chronograph_319_hypothesis_tested')) {
         throw new Error(`Expected Model B confirmation on Suite 319 D5 clamp cycle, got: ${matchMsg} / ${confMsg}`);
       }
+      cGame.openLetterModal = (doc) => { cGame._lastDoc = doc; };
+      chrono.minigame.getControls(cGame).buttons.find((b) => b.key === '3')?.onClick(sound, cGame);
+      if (!(cGame._lastDoc?.body || []).join(' ').includes('VERIFIED INTERVENTION LOGGED')) {
+        throw new Error('Expected Suite 319 Channel Card post-test text to append verified intervention outcome!');
+      }
       props.setpieces.activeRelayIds = new Set();
+
+      // 4) ?v=172 100% DISCOVERY_NOTEBOOK_CATALOG Coverage & Valid docId Links Across All 8 Decks:
+      const mainSrc = fs.readFileSync('./js/main.js', 'utf8');
+      const spSrc = fs.readFileSync('./js/steampunk.js', 'utf8');
+      const aqSrc = fs.readFileSync('./js/antiquities.js', 'utf8');
+      const allRecordedIds = new Set();
+      for (const s of [mainSrc, spSrc, aqSrc]) {
+        for (const m of s.matchAll(/recordDiscovery\?\.\(\s*['"]([^'"]+)['"]/g)) allRecordedIds.add(m[1]);
+        for (const m of s.matchAll(/recordDiscovery\(\s*['"]([^'"]+)['"]/g)) allRecordedIds.add(m[1]);
+      }
+      const catSection = mainSrc.split('const DISCOVERY_NOTEBOOK_CATALOG = {')[1]?.split('\n};')[0] || '';
+      const catEntries = new Map();
+      for (const line of catSection.split('\n')) {
+        const km = line.match(/^\s*([a-z0-9_]+)\s*:\s*\{(.*)$/);
+        if (km) {
+          const dm = km[2].match(/docId:\s*'([^']+)'/);
+          catEntries.set(km[1], dm ? dm[1] : null);
+        }
+      }
+      const missingCatalog = [...allRecordedIds].filter((k) => !catEntries.has(k));
+      if (missingCatalog.length > 0) {
+        throw new Error(`DISCOVERY_NOTEBOOK_CATALOG missing recordDiscovery ID(s): ${missingCatalog.join(', ')}`);
+      }
+      const validDocIds = new Set();
+      for (const s of [spSrc, aqSrc]) {
+        for (const m of s.matchAll(/\bid:\s*['"]([a-z0-9_]+)['"]/g)) validDocIds.add(m[1]);
+      }
+      for (const [discKey, docId] of catEntries.entries()) {
+        if (docId && !validDocIds.has(docId)) {
+          throw new Error(`DISCOVERY_NOTEBOOK_CATALOG[${discKey}] references non-existent docId: ${docId}`);
+        }
+      }
     }
 
     if (globalThis.__verifyTextOverflows.length > 0) {

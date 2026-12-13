@@ -1308,7 +1308,7 @@ export class SetpieceBuilder {
 
     const slateW = 3.04;
     const slateH = 1.90;
-    const centerY = 1.98;
+    const centerY = 1.93;
     const border = 0.072;
     const outerW = slateW + border * 2;
     const outerH = slateH + border * 2;
@@ -1331,26 +1331,29 @@ export class SetpieceBuilder {
       emissiveIntensity: 0.14,
       roughness: 0.84,
       metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
 
-    // Backing board + rectified high-resolution hand-chalked slate surface
+    // Backing board + rectified high-resolution hand-chalked slate surface (+20 mm proud + polygonOffset)
     const backing = new THREE.Mesh(new THREE.BoxGeometry(slateW + 0.04, slateH + 0.04, 0.018), this.mats.darkIron);
     backing.position.set(0, centerY, 0.010);
     g.add(backing);
 
     const slate = new THREE.Mesh(new THREE.PlaneGeometry(slateW, slateH), slateMat);
-    slate.position.set(0, centerY, 0.022);
+    slate.position.set(0, centerY, 0.039);
     g.add(slate);
 
     // 4-sided mitered golden honey-oak frame + corner wall-mounting screw heads
-    const topRail = new THREE.Mesh(new THREE.BoxGeometry(outerW, border, 0.042), honeyOakMat);
-    topRail.position.set(0, centerY + slateH * 0.5 + border * 0.5, 0.022);
-    const botRail = new THREE.Mesh(new THREE.BoxGeometry(outerW, border, 0.042), honeyOakMat);
-    botRail.position.set(0, centerY - slateH * 0.5 - border * 0.5, 0.022);
-    const leftStile = new THREE.Mesh(new THREE.BoxGeometry(border, slateH, 0.042), honeyOakMat);
-    leftStile.position.set(-slateW * 0.5 - border * 0.5, centerY, 0.022);
-    const rightStile = new THREE.Mesh(new THREE.BoxGeometry(border, slateH, 0.042), honeyOakMat);
-    rightStile.position.set(slateW * 0.5 + border * 0.5, centerY, 0.022);
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(outerW, border, 0.056), honeyOakMat);
+    topRail.position.set(0, centerY + slateH * 0.5 + border * 0.5, 0.028);
+    const botRail = new THREE.Mesh(new THREE.BoxGeometry(outerW, border, 0.056), honeyOakMat);
+    botRail.position.set(0, centerY - slateH * 0.5 - border * 0.5, 0.028);
+    const leftStile = new THREE.Mesh(new THREE.BoxGeometry(border, slateH, 0.056), honeyOakMat);
+    leftStile.position.set(-slateW * 0.5 - border * 0.5, centerY, 0.028);
+    const rightStile = new THREE.Mesh(new THREE.BoxGeometry(border, slateH, 0.056), honeyOakMat);
+    rightStile.position.set(slateW * 0.5 + border * 0.5, centerY, 0.028);
     g.add(topRail, botRail, leftStile, rightStile);
 
     for (const [sx, sy] of [
@@ -1361,7 +1364,7 @@ export class SetpieceBuilder {
     ]) {
       const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 10), screwMat);
       scr.rotation.x = Math.PI * 0.5;
-      scr.position.set(sx, sy, 0.044);
+      scr.position.set(sx, sy, 0.058);
       g.add(scr);
     }
 

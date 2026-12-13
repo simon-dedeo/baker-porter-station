@@ -4,12 +4,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=156';
-import { SteampunkPropSystem } from './steampunk.js?v=171';
+import { BuildingEngine } from './building.js?v=172';
+import { SteampunkPropSystem } from './steampunk.js?v=172';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
-import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=156';
+import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=172';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -138,37 +138,62 @@ const STATION_HIGHLIGHTS = [
 const DISCOVERY_NOTEBOOK_CATALOG = {
   wakeup_161d_discrepancy: { badge: 'FL 1 · BH 161D', floor: '1', room: '161D', pinX: 147.55, pinZ: -16.95, docId: 'evacuation_warden_wakeup_161d', title: '03:46 Doorglass Discrepancy (BH 161D)', summary: 'Warden Hornbostel checked BH 161D through the south doorglass at 03:46:00 and wrote “sofa empty, mug still steaming”—yet you just woke up on that exact sofa.' },
   w3vc_severance_log: { badge: 'FL 4 · RM 446G/H', floor: '4', room: '446H', pinX: 91.67, pinZ: 4.10, docId: 'w3vc_severance_tape_decoded', title: 'Decoded 04:00:02 Tug-3 Severance Tape', summary: 'Collar bolts detonated at 04:00:02; at 04:00:19 Tug #3 logged a −1,127 s (−18m 47s) Doppler step along 219–B50–161D, and at 04:02:08 aft IR spotted a sleeper on the 161D sofa.' },
-  b6_hyperfine_lag_plate: { badge: 'LV B · RM B6', floor: 'B', room: 'B6', pinX: -114.60, pinZ: 9.74, title: 'Porter B6 Bragg Slow-Light Group-Delay Slate', summary: 'The 1420.405 MHz coaxial end-node into BH 161D accumulated Δt = −18m 47s of Bragg group delay: at 03:46:00 hull time, corridor doorlight showed 03:27:13 (while you stood at the west samovar).' },
-  b6_chronometer_equalized: { badge: 'LV B · RM B6', floor: 'B', room: 'B6', pinX: -114.60, pinZ: 10.42, docId: 'b6_hyperfine_chronometer_log', title: 'B6 Dual-Chronometer Phase Comparison', summary: 'Compared Hull Master Clock A against BH 161D Coaxial Tap B6-E (Δt = −18m 47s pre-lock -> 0.000 s once all 4/4 relays synchronize).' },
+  w3vc_446g_ephemeris_observed: { badge: 'FL 4 · RM 446G', floor: '4', room: '446G', pinX: 96.36, pinZ: 5.10, title: 'W3VC 1420.405 MHz Guard-Band Ephemeris Plotter', summary: 'Tracked Tug #3’s outbound Hohmann coast to Miami Gaiasphere and Ring-Mail Packet Skiff #7’s Enceladus -> New Santa Fe postal arc.' },
+  w3vc_446g_skiff_ack_logged: { badge: 'FL 4 · RM 446G', floor: '4', room: '446G', pinX: 96.36, pinZ: 5.10, docId: 'w3vc_446g_tug3_all_clear_ack', title: 'Tug #3 All-Clear CW Ack & Skiff #7 Diversion', summary: 'At 184,200 km, Lindqvist and Vance copied the 4/4 all-clear and diverted New Santa Fe Ring-Mail Packet Skiff #7.' },
+  b6_hyperfine_lag_plate: { badge: 'LV B · RM B6', floor: 'B', room: 'B6', pinX: -114.60, pinZ: 9.74, docId: 'b6_simpson_hyperfine_group_delay_log', title: 'Porter B6 Bragg Slow-Light Group-Delay Slate', summary: 'The 1420.405 MHz coaxial end-node into BH 161D accumulated Δt = −18m 47s of Bragg group delay: at 03:46:00 hull time, corridor doorlight showed 03:27:13 (while you stood at the west samovar).' },
+  b6_chronometer_equalized: { badge: 'LV B · RM B6', floor: 'B', room: 'B6', pinX: -114.60, pinZ: 10.42, docId: 'b6_simpson_hyperfine_group_delay_log', title: 'B6 Dual-Chronometer Phase Comparison', summary: 'Compared Hull Master Clock A against BH 161D Coaxial Tap B6-E (Δt = −18m 47s pre-lock -> 0.000 s once all 4/4 relays synchronize).' },
   b6_161d_clock_reconciled: { badge: 'FL 1 · BH 161D', floor: '1', room: '161D', pinX: 150.16, pinZ: -20.15, title: 'BH 161D Coaxial Slave Clock (Tap B6-E)', summary: 'Confirmed hair-cracked 3:27 slave dial on BH 161D’s east wall matches Porter B6’s −18m 47s group-delay log.' },
-  a27b_polishing_docket: { badge: 'LV A · PH A27B', floor: 'A', room: 'A27B', pinX: -58.35, pinZ: -10.15, docId: 'a27b_quarterly_tine_polishing_order', title: 'Work Order 41208-Q3 (03:30 Tine Buffing)', summary: 'Technicians Mestrovic and Sato clamped Relays A4 (A27B at 03:30) and D5 (BH 254 at 03:31) for routine rouge buffing, then pulled both clamps free at 03:41 before evacuating.' },
+  a27b_polishing_docket: { badge: 'LV A · PH A27B', floor: 'A', room: 'A27B', pinX: -58.35, pinZ: -10.15, docId: 'a27b_mestrovic_quarterly_tine_docket', title: 'Work Order 41208-Q3 (03:30 Tine Buffing)', summary: 'Technicians Mestrovic and Sato clamped Relays A4 (A27B at 03:30) and D5 (BH 254 at 03:31) for routine rouge buffing, then pulled both clamps free at 03:41 before evacuating.' },
   a27b_reed_board_complete: { badge: 'LV A · PH A27B', floor: 'A', room: 'A27B', pinX: -58.40, pinZ: -6.29, title: '1914 Frahm Four-Relay Reed Board Locked', summary: 'All four departmental reeds (BH 145C · D4, PH 132 · F#4, PH A27B · A4, BH 254 · D5) and the fifth sum-comb reed oscillate in D-major phase.' },
   bh254_sato_clamp_stool: { badge: 'FL 2 · BH 254', floor: '2', room: '254', pinX: 103.98, pinZ: 12.68, docId: 'bh254_sato_east_stair_slip', title: 'Apprentice Sato’s 03:31 Step-Stool & Unbuckled D5 Clamp', summary: 'Clamp #4 sits unbuckled beside Relay D5 (587.31 Hz); Sato descended East Stair E-2 at 03:42 and armed Foyer 176’s harbor beacon to AUTO-CLEAR.' },
   bh145c_causal_cutout_observed: { badge: 'FL 1 · BH 145C', floor: '1', room: '145C', pinX: 87.05, pinZ: -24.45, docId: 'bh145c_lindqvist_screening_note', title: 'BH 145C Spirtes–Glymour DAG & 04:00:02 D4 Cutout', summary: '2.0 g gravity-pendulum sustain cutout tripped on the 04:00:02 2.4 g collar detonation, letting Relay D4 ring down over τ = 49.3 s.' },
   bh145c_d4_sustain_latched: { badge: 'FL 1 · BH 145C', floor: '1', room: '145C', pinX: 87.05, pinZ: -24.45, docId: 'bh145c_lindqvist_screening_note', title: 'Philosophy Relay D4 Sustain Re-Latched (18.4 mA)', summary: 'Striking D4 reset its 2.0 g seismic drop-flag and restored 293.66 Hz regenerative hold.' },
   ph132_bayes_odds_observed: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'PH 132 DeGroot–Kadane Odds Model & F#4 Cutout', summary: 'Inspected Statistics Relay F#4’s 04:00:02 seismic cutout (τ = 39.1 s) and Chakraborty’s falsifiable log-odds model (H1 rupture vs. H2 clamp + passive mirror).' },
+  ph132_fsharp_sustain_latched: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'Statistics Relay F#4 Sustain Re-Latched (19.2 mA)', summary: 'Striking F#4 reset its 04:00:02 seismic drop-flag and restored 369.99 Hz regenerative hold on trunk p2 = 3.' },
   ph132_posterior_converged: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'PH 132 Empirical Test Passed (H2 Unfalsified)', summary: 'Restoring 4/4 relays woke p6 = 13 rather than falsifying H2, tipping the brass log-odds balance firmly to H2.' },
   b33_subrotunda_riser_observed: { badge: 'LV B · RM B33', floor: 'B', room: 'B33', pinX: -114.34, pinZ: -2.61, docId: 'b33_milnes_coincidence_gate_card', title: 'Sub-Rotunda Riser 219-0 (4-of-4 Coincidence Gate)', summary: 'Directly beneath Suite 219, Milnes’s 4-of-4 coincidence gate blanks outbound carrier p5 = 11 whenever fewer than 4 forks oscillate.' },
   b33_p11_coincidence_locked: { badge: 'LV B · RM B33', floor: 'B', room: 'B33', pinX: -114.34, pinZ: -2.61, docId: 'b33_milnes_coincidence_gate_card', title: 'Riser 219-0 Outbound Carrier p5 = 11 Restored', summary: 'All four tuning-fork conduits closed the D-major Lissajous knot and re-energized p5 = 11 into the Orb above.' },
-  chronograph_319_observed: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, title: 'Suite 319 Six-Pen Harmonic Strip-Chart Observed', summary: 'Below the jagged 03:49 tear bar, the six-pen chart tracks D4 (2), F#4 (3), A4 (5), D5 (7), Sum (11), and L4 Reply (13).' },
+  chronograph_319_observed: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: 'Suite 319 Six-Pen Harmonic Strip-Chart Observed', summary: 'Below the jagged 03:49 tear bar, the six-pen chart tracks D4 (2), F#4 (3), A4 (5), D5 (7), Sum (11), and L4 Reply (13).' },
   chronograph_319_p13_locked: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: 'Crimson Pen 6 Locked (p6 = 13 L4 Reply · 0.000 mm/s)', summary: 'With 4/4 relays singing, Crimson Pen 6 resumed inking Station B’s p6 = 13 counter-phase reply.' },
   chronograph_319_hypothesis_tested: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: '03:31 D5 Clamp Replicated by Live Intervention (319)', summary: 'Predicted and verified by clamping Pen 4 (D5) live: damping one local fork blanks Pen 5 (11) and extinguishes Station B’s Pen 6 (13) reply, falsifying any active L4 transmitter model.' },
   quorum_319h_ballot_plate: { badge: 'FL 3 · RM 319H', floor: '3', room: '319H', pinX: -101.60, pinZ: -1.58, docId: 'quorum_319h_evacuation_minutes', title: 'Torn 03:25–03:49 Strip-Chart & 4–1 Quorum Ballot', summary: 'Torn chart shows Pens 3 & 4 stepping flat on :30 and :31; Quorum voted 4–1 (Miller dissenting) to meet the 04:00:00 tug cast-off timer and 5–0 to leave Pod 4 fuelled in Shaft 380.' },
   orb_219_aperture_witnessed: { badge: 'FL 2 · SUITE 219', floor: '2', room: '278', pinX: -117.08, pinZ: -2.49, docId: 'orb_219_standing_wave_sightline_record', title: 'Suite 219 Meridian Ocular (Two-Path 03:46 Echo)', summary: 'Resolved both 03:46 optical paths: corridor doorbeam (−18m 47s -> 03:27:13 empty sofa) vs. direct grazing sleeper reflection in the North Mall pane.' },
-  miller_208d_automaton_pad: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, docId: 'miller_208d_working_paper', title: 'John Miller’s Coupled-Automaton Conjecture Pad', summary: 'Sketches Baker–Porter (Agent A) and L4 Transponder (Agent B) as a testable 2-state Tit-for-Tat handshake.' },
+  miller_208d_automaton_pad: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, docId: 'miller_208d_coupled_automata_working_paper', title: 'John Miller’s Coupled-Automaton Conjecture Pad', summary: 'Sketches Baker–Porter (Agent A) and L4 Transponder (Agent B) as a testable 2-state Tit-for-Tat handshake.' },
   miller_208d_coop_verified: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Cooperative Equilibrium Verified with Prof. Miller', summary: 'Confirmed mutual 11 ⇄ 13 phase lock on Miller’s 208D lattice display.' },
   brashear_434_l4_silhouette: { badge: 'FL 4 · RM 434', floor: '4', room: '434', pinX: -1.20, pinZ: 3.44, title: 'Brashear 9-Inch Refractor Projection at Saturn L4', summary: 'Optical projection of Saturn L4 (λ + 60.00°) reveals the octagonal 1912 brick-and-copper Hamerschlag machinery cupola.' },
-  brashear_434_blink_plates: { badge: 'FL 4 · RM 434', floor: '4', room: '434', pinX: 1.95, pinZ: 1.75, docId: 'brashear_434_blink_comparator_log', title: 'Keeler Blink-Comparator Occultation Plates', summary: 'Zero secular drift of the L4 Hamerschlag cupola across 10,000 orbits.' },
+  brashear_434_blink_plates: { badge: 'FL 4 · RM 434', floor: '4', room: '434', pinX: 1.95, pinZ: 1.75, docId: 'brashear_434_keeler_plate_envelope', title: 'Keeler Blink-Comparator Occultation Plates', summary: 'Zero secular drift of the L4 Hamerschlag cupola across 10,000 orbits.' },
   c2_cupola_blueprint_observed: { badge: 'LV C · RM C2', floor: 'C', room: 'C2', pinX: -86.42, pinZ: -15.48, docId: 'c2_hamerschlag_passive_cupola_dossier', title: '1912 Station B Section Blueprint (Zero Crew / Zero Power)', summary: 'Cutaway DWG C2-1912/23 shows a sealed vacuum dome with no hatch, boiler, or battery—only coupled bronze tines 11 & 13.' },
   c2_sympathetic_jar_verified: { badge: 'LV C · RM C2', floor: 'C', room: 'C2', pinX: -86.42, pinZ: -15.48, docId: 'c2_hamerschlag_passive_cupola_dossier', title: 'Evacuated 11 ⇄ 13 Bell-Jar Prototype Verified', summary: 'Unwired Tine 11 and Crimson Tine 13 inside Room C2’s vacuum bell jar blurred into live counter-phase resonance upon 4/4 fork lock.' },
+  b48_hornbostel_blueprint: { badge: 'LV B.5 · RM B48', floor: 'B.5', room: 'B48', pinX: -98.18, pinZ: -17.20, docId: 'b48_watch_engineer_inclined_chord_folio', title: 'Hornbostel 2.65° Inclined-Chord Blueprint 14-B', summary: '1914 cyanotype shows Baker–Porter’s +2.65° sloped spine aiming clear of E-ring scatter onto Station B at Saturn L4.' },
+  b48_clinometer_equalized: { badge: 'LV B.5 · RM B48', floor: 'B.5', room: 'B48', pinX: -100.80, pinZ: -17.20, title: 'B48 U-Tube Mercury Clinometer Leveled (+2.650°)', summary: 'Both mercury columns in Watch-Engineer Scaife’s trim desk leveled onto the +2.650° Hornbostel grade mark once 4/4 relays locked.' },
   b50_severance_locker_observed: { badge: 'LV B.5 · RM B50', floor: 'B.5', room: 'B50', pinX: -100.40, pinZ: -34.20, docId: 'b50_scaife_severance_locker_log', title: 'STA. 3+80 N Twin-Key Severance Locker (Bus 4 Un-Squibbed)', summary: 'Pyro Buses 1–3 released Miami Tugs #1–3 at 04:00:02; Bus 4 (L4/L5 tether) is a solid un-squibbed brass bypass bar.' },
+  b50_l4_zero_strain_verified: { badge: 'LV B.5 · RM B50', floor: 'B.5', room: 'B50', pinX: -100.40, pinZ: -34.20, docId: 'b50_scaife_severance_locker_log', title: 'STA. 3+80 N Foundation Strain Damped (0.000 mm/s)', summary: 'With 4/4 forks singing, Bus 4’s solid brass bypass bar holds zero longitudinal drift across the severed C-4 pier.' },
   bh360a_muster_board_observed: { badge: 'FL 3 · BH 360A', floor: '3', room: '360A', pinX: 139.35, pinZ: -2.66, docId: 'bh360a_hornbostel_muster_ledger', title: 'Holtzer-Cabot Muster Board (141 -> 142 Campus Roll)', summary: 'Found Hornbostel’s 03:54 muster tally (140 on Tugs #1–3 + Miller in 208D + 1 unaccounted in 161D) and red grease-pencil.' },
-  w3vc_446g_skiff_ack_logged: { badge: 'FL 4 · RM 446G', floor: '4', room: '446G', pinX: 96.36, pinZ: 5.10, docId: 'w3vc_446g_tug3_all_clear_ack', title: 'Tug #3 All-Clear CW Ack & Skiff #7 Diversion', summary: 'At 184,200 km, Lindqvist and Vance copied the 4/4 all-clear and diverted New Santa Fe Ring-Mail Packet Skiff #7.' },
-  bh259_whipple_periscope_observed: { badge: 'FL 2 · BH 259', floor: '2', room: '259', pinX: 152.95, pinZ: -11.40, docId: 'bh259_whipple_bolide_ledger', title: 'Whipple East-Facade Periscope & 161F Chondrule Log', summary: 'Logged Orbit 41,194’s 161F chondrule seal and Azimuth 088° East micrometeoroid repeller curtain.' },
-  a60g_mail_scale_observed: { badge: 'LV A · RM A60G', floor: 'A', room: 'A60G', pinX: 150.25, pinZ: -2.10, docId: 'a60g_delgado_santa_fe_mail_manifest', title: 'Sub-Portico A60G Toledo Scale & 14.2 kg Legal Pads', summary: 'Miller’s 14.2 kg canary legal-pad bundle and Lamson Drop T-140F staged for New Santa Fe Packet Skiff #7.' },
+  bh360a_roll_142_reconciled: { badge: 'FL 3 · BH 360A', floor: '3', room: '360A', pinX: 139.35, pinZ: -2.66, docId: 'bh360a_hornbostel_muster_ledger', title: 'Campus Muster Roll Closed (142 / 142 Accounted)', summary: 'Holtzer-Cabot brass drop-shutters snapped upright to 142 / 142 (140 aboard Miami Tugs + 2 custodians logged aboard).' },
+  bh259_whipple_periscope_observed: { badge: 'FL 2 · BH 259', floor: '2', room: '259', pinX: 148.10, pinZ: -8.95, docId: 'bh259_whipple_bolide_ledger', title: 'Whipple East-Facade Periscope & 161F Chondrule Log', summary: 'Logged Orbit 41,194’s 161F chondrule seal and Azimuth 088° East micrometeoroid repeller curtain.' },
+  bh259_glideslope_swept_clear: { badge: 'FL 2 · BH 259', floor: '2', room: '259', pinX: 148.10, pinZ: -8.95, docId: 'bh259_whipple_bolide_ledger', title: 'Azimuth 088° East Micrometeoroid Repeller Active', summary: 'Copper Whipple electrostatic vane unparked under 4/4 spine power, sweeping E-ring dust clear of Collar Berth #1.' },
+  a60g_mail_scale_observed: { badge: 'LV A · RM A60G', floor: 'A', room: 'A60G', pinX: 153.80, pinZ: -2.65, docId: 'a60g_delgado_santa_fe_mail_manifest', title: 'Sub-Portico A60G Toledo Scale & 14.2 kg Legal Pads', summary: 'Miller’s 14.2 kg canary legal-pad bundle and Lamson Drop T-140F staged for New Santa Fe Packet Skiff #7.' },
+  a60g_sfe_capsule_dropped: { badge: 'LV A · RM A60G', floor: 'A', room: 'A60G', pinX: 153.80, pinZ: -2.65, docId: 'a60g_delgado_santa_fe_mail_manifest', title: 'Lamson Custody Capsule #7-SFE Released (A60G)', summary: 'Sub-Portico Drop T-140F released brass Custody Capsule #7-SFE beside Miller’s 14.2 kg legal-pad bundle.' },
   shaft380_pod4_unlatch_observed: { badge: 'FL 3 · RM 319H', floor: '3', room: '319H', pinX: -102.95, pinZ: -3.65, docId: 'shaft380_pod4_quorum_unlatch_tag', title: 'Shaft 380 Discovery Pod 4 Magnetic Unlatch Pedestal', summary: 'Both red crane safety pins pulled per unanimous 5–0 Quorum rider; Pod 4 fuelled at 2,400 PSI.' },
+  shaft380_zero_drift_corridor_verified: { badge: 'FL 3 · RM 319H', floor: '3', room: '319H', pinX: -102.95, pinZ: -3.65, docId: 'shaft380_pod4_quorum_unlatch_tag', title: 'Pod Bay 4 Zero-Drift Umbilical Corridor Verified', summary: 'Pod 4’s exterior launch corridor reads 0.000 mm/s hull shear under 4/4 harmonic custody.' },
   foyer_176_berth_observed: { badge: 'FL 1 · BH 176', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, title: 'East Portico Fresnel Harbor Pedestal Observed', summary: 'Sato’s 03:43 auto-clear latch holds Collar Berth #1 waiting on 4/4 harmonic relays.' },
+  foyer_176_skiff_beacon_lit: { badge: 'FL 1 · BH 176', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, docId: 'foyer_176_east_forecourt_berth_card', title: 'East Portico Fresnel Harbor Lantern Lit Green', summary: 'Caged Hornbostel harbor lens switched from amber standby to emerald lock on Azimuth 088° East.' },
   chapter1_custody_complete: { badge: 'CHAPTER I COMPLETE', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, docId: 'foyer_176_east_forecourt_berth_card', title: 'Chapter I Complete — Green Harbor Lock & Epilogue', summary: 'East Portico Fresnel beacon lit green on Azimuth 088° East for Packet Skiff #7 (berths logged for BH 161D & PH 208D; free roam active across all 8 decks).' },
+  // Station Apparatus & Archival Bench Notes (All 8 Decks)
+  seismo_c1_guillotine_trace: { badge: 'LV C · RM C1', floor: 'C', room: 'C1', pinX: -95.60, pinZ: -25.40, docId: 'seismo_c1_guillotine_recoil_record', title: 'Bosch–Omori Separation Seismograph Recoil Strip (C1)', summary: 'Triangulated the STA. 3+80 N steam-tunnel guillotine shear distance from P-to-S bedrock arrival lag.' },
+  wheatstone_c1_ln_note: { badge: 'LV C · RM C1', floor: 'C', room: 'C1', pinX: -88.90, pinZ: -29.80, docId: 'wheatstone_c1_leeds_northrup_assay', title: 'Leeds & Northrup Wheatstone Bridge Trunk Assay (C1)', summary: 'Balanced the D’Arsonval mirror null across the mineral-insulated C2–B33 bedrock reference loop.' },
+  flume_b7_flood_commission_memo: { badge: 'LV B · RM B7', floor: 'B', room: 'B7', pinX: -136.00, pinZ: 26.20, docId: 'flume_b7_harold_thomas_flood_memo', title: 'Harold A. Thomas Hydraulic Flume Standing Jump (B7)', summary: 'Stabilized the Froude hydraulic jump inside the glass-walled Monongahela weir channel.' },
+  vacjar_b52_nichols_note: { badge: 'LV B.5 · RM B52', floor: 'B.5', room: 'B52', pinX: -103.20, pinZ: -41.90, docId: 'vacjar_b52_nichols_stern_foreline_memo', title: 'Nichols & Hull Foreline Torsion-Vane Assay (B52)', summary: 'Verified Knudsen molecular-vacuum hold-off and photon-recoil torsion balance on the B6 backing line.' },
+  pluto_a7c_sonar_log: { badge: 'LV A · RM A7C', floor: 'A', room: 'A7C', pinX: -152.60, pinZ: 36.80, docId: 'pluto_a7c_custodian_occupancy_log', title: '1983 CMU “Pluto” Rover Occupancy-Grid Log (A7C)', summary: 'Reconciled 49 kHz Polaroid sonar range echoes against 34 cm sliding stereo disparity.' },
+  pdp11_a55a_hydra_note: { badge: 'LV A · RM A55A', floor: 'A', room: 'A55A', pinX: 119.10, pinZ: 35.10, docId: 'pdp11_a55a_wulf_bell_cmmp_memo', title: 'C.mmp / PDP-11/45 HYDRA Relocation Memo (A55A)', summary: 'Verified Pc-07’s 03:30:04 local maintenance-bit mailbox log across Wulf & Bell’s 16×16 crossbar.' },
+  chladni_107h_zener_note: { badge: 'FL 1 · RM 107H', floor: '1', room: '107H', pinX: -117.76, pinZ: 27.08, docId: 'chladni_107h_clarence_zener_assay', title: 'Clarence Zener Internal-Friction & Chladni Assay (107H)', summary: 'Matched Chladni sand-node eigenmodes on the phosphor-bronze tuning-fork alloy plate.' },
+  registrar_140f_charter_slip: { badge: 'FL 1 · RM 140F', floor: '1', room: '140F', pinX: 51.88, pinZ: 30.80, docId: 'registrar_140f_twin_campus_custody_slip', title: 'Registrar Lamson Twin-Campus Custody Receipt (140F)', summary: 'Routed pneumatic carrier #19 and recovered the stamped Baker–Porter / Hamerschlag custody receipt.' },
+  moniac_222d_gsia_memo: { badge: 'FL 2 · RM 222D', floor: '2', room: '222D', pinX: -70.00, pinZ: 33.48, docId: 'moniac_222d_gsia_stabilization_memo', title: 'MONIAC-IX GSIA Hydraulic Stabilization Memo (222D)', summary: 'Balanced Phillips’s water-integrator sluices to hold macroeconomic equilibrium head.' },
+  albion_233a_garnett_colophon: { badge: 'FL 2 · RM 233A', floor: '2', room: '233A', pinX: 15.90, pinZ: -9.09, docId: 'albion_233a_porter_garnett_colophon', title: 'Porter Garnett Laboratory Press Indenture Proof (233A)', summary: 'Pulled a Whatman rag proof revealing the woven 2 · 3 · 5 · 7 · 11 : 13 twin-campus watermark.' },
+  lt_321_l4_subgoal: { badge: 'FL 3 · RM 321', floor: '3', room: '321', pinX: -75.80, pinZ: -8.95, docId: 'lt_321_ipl_v_orbital_subgoal_trace', title: '1956 Logic Theorist IPL-V Prime-Cadence Proof (321)', summary: 'Chained Simon, Newell & Shaw’s detachment/chaining rules to derive the prime pointer sequence.' },
+  tachisto_332p_chunking_slip: { badge: 'FL 3 · RM 332P', floor: '3', room: '332P', pinX: 5.40, pinZ: 32.20, docId: 'tachisto_332p_perceptual_chunking_slip', title: 'Dodge Mirror-Tachistoscope Chunking Protocol (332P)', summary: 'Measured brief-exposure perceptual chunk capacity in the South Glass Psychology Pavilion.' },
+  lisp_340a_actr_note: { badge: 'FL 3 · BH 340A', floor: '3', room: '340A', pinX: 57.58, pinZ: 34.32, docId: 'lisp_340a_anderson_fahlman_memo', title: 'SPICE Lisp / ACT-R Blueprint Memory Trace (340A)', summary: 'Retrieved archival chunk :CUPOLA-1912-DWG above threshold τ, surfacing a candidate blueprint model to test physically.' },
+  interferometer_436d_brashear_note: { badge: 'FL 4 · RM 436D', floor: '4', room: '436D', pinX: 35.80, pinZ: -11.10, docId: 'interferometer_436d_brashear_michelson_memo', title: 'Brashear–Michelson Zero-OPD Fringe Assay (436D)', summary: 'Locked the white-light achromatic central fringe on the folded-arm optical bench.' },
 };
 
 class BakerPorterGame {
@@ -528,7 +553,11 @@ class BakerPorterGame {
       };
       localStorage.setItem('bp_investigation_v1', JSON.stringify(payload));
       if (this.savedDocs && this.savedDocs.size > 0) {
-        localStorage.setItem('bp_investigation_docs_v1', JSON.stringify([...this.savedDocs.values()].slice(-40)));
+        const allDocs = [...this.savedDocs.values()];
+        const stationDocs = allDocs.filter((d) => !(d?.sourceUrl || d?.verbatim));
+        const histDocs = allDocs.filter((d) => Boolean(d?.sourceUrl || d?.verbatim));
+        const kept = [...histDocs.slice(-Math.max(0, 96 - stationDocs.length)), ...stationDocs].slice(-96);
+        localStorage.setItem('bp_investigation_docs_v1', JSON.stringify(kept));
       }
       this._syncNotebookTabCount?.();
     } catch (_) {
@@ -1620,7 +1649,7 @@ class BakerPorterGame {
         this.toggleGuideModal();
       } else if (code === 'KeyJ') {
         e.preventDefault();
-        this.openGuideModal('notebook');
+        this.toggleNotebookModal();
       } else if (code === 'KeyM') {
         e.preventDefault();
         this.toggleFullMap();
@@ -1657,7 +1686,9 @@ class BakerPorterGame {
 
     // HUD buttons
     document.getElementById('minimap-wrap').addEventListener('click', () => this.toggleFullMap());
-    document.getElementById('btn-guide')?.addEventListener('click', () => this.toggleGuideModal());
+    document.getElementById('btn-guide')?.addEventListener('click', () => this.openGuideModal('directory'));
+    document.getElementById('btn-notebook')?.addEventListener('click', () => this.toggleNotebookModal());
+    document.getElementById('letter-open-notebook')?.addEventListener('click', () => this.openGuideModal('notebook'));
     document.getElementById('guide-tab-dir')?.addEventListener('click', () => this._setGuideTab('directory'));
     document.getElementById('guide-tab-notes')?.addEventListener('click', () => this._setGuideTab('notebook'));
     document.getElementById('close-guide')?.addEventListener('click', () => this._closeModals());
@@ -3386,12 +3417,23 @@ class BakerPorterGame {
   }
 
   _syncNotebookTabCount() {
+    const discSet = this.discoveries || new Set();
+    const attachedDocIds = new Set();
+    for (const id of discSet) {
+      const docId = DISCOVERY_NOTEBOOK_CATALOG[id]?.docId;
+      if (docId) attachedDocIds.add(docId);
+    }
+    let extraDocs = 0;
+    if (this.savedDocs) {
+      for (const docId of this.savedDocs.keys()) {
+        if (!attachedDocIds.has(docId)) extraDocs++;
+      }
+    }
+    const total = discSet.size + extraDocs;
     const notesBtn = document.getElementById('guide-tab-notes');
-    if (!notesBtn) return;
-    const docCnt = this.savedDocs ? this.savedDocs.size : 0;
-    const discCnt = this.discoveries ? this.discoveries.size : 0;
-    const total = Math.max(discCnt, docCnt);
-    notesBtn.textContent = `Evidence Notebook (${total})`;
+    if (notesBtn) notesBtn.textContent = `Evidence Notebook (${total})`;
+    const hudBtn = document.getElementById('btn-notebook');
+    if (hudBtn) hudBtn.innerHTML = `<b>J</b> Notes ${total}`;
   }
 
   _setGuideTab(tab = 'directory') {
@@ -3421,11 +3463,29 @@ class BakerPorterGame {
   toggleGuideModal() {
     const modal = document.getElementById('guide-modal');
     if (!modal.classList.contains('hidden')) {
+      if (this._guideTab === 'notebook') {
+        this._setGuideTab('directory');
+        return;
+      }
       modal.classList.add('hidden');
       if (this.started && !this.isTouch) this._tryPointerLock();
       return;
     }
-    this.openGuideModal();
+    this.openGuideModal('directory');
+  }
+
+  toggleNotebookModal() {
+    const modal = document.getElementById('guide-modal');
+    if (!modal.classList.contains('hidden')) {
+      if (this._guideTab === 'notebook') {
+        modal.classList.add('hidden');
+        if (this.started && !this.isTouch) this._tryPointerLock();
+        return;
+      }
+      this._setGuideTab('notebook');
+      return;
+    }
+    this.openGuideModal('notebook');
   }
 
   openGuideModal(tab = null) {
@@ -4217,7 +4277,11 @@ class BakerPorterGame {
     this._saveInvestigationState();
     document.getElementById('letter-kicker').textContent = isHistoricalLetter
       ? `DROPPED CORRESPONDENCE · (${this.foundLetters.size} FOUND)`
-      : `STATION INVESTIGATION RECORD · SAVED TO NOTEBOOK [G / J]`;
+      : `STATION INVESTIGATION RECORD · SAVED TO NOTEBOOK [J]`;
+    const openNotesBtn = document.getElementById('letter-open-notebook');
+    if (openNotesBtn) {
+      openNotesBtn.textContent = isHistoricalLetter ? 'Notebook [J]' : 'Leads & Notebook [J]';
+    }
     document.getElementById('letter-subject').textContent = letter.subject || 'Correspondence';
     document.getElementById('letter-meta').textContent = `From ${letter.from}  →  To ${letter.to}  ·  ${letter.date}`;
     document.getElementById('letter-salutation').textContent = letter.salutation || '';
