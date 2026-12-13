@@ -2,8 +2,8 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=172';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=172';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=173';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=173';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -3421,8 +3421,8 @@ export class SteampunkPropSystem {
         const side = new THREE.Mesh(new THREE.BoxGeometry(hatchS + 0.14, 0.28, 0.07), this.mats.limestone);
         side.position.set(railX - 0.12, ceilH - 0.14, s * (hatchS * 0.5 + 0.035));
         g.add(side);
-        const end = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.28, hatchS), this.mats.limestone);
-        end.position.set(railX - 0.12 + s * (hatchS * 0.5 + 0.035), ceilH - 0.14, 0);
+        const end = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.24, hatchS - 0.01), this.mats.limestone);
+        end.position.set(railX - 0.12 + s * (hatchS * 0.5 + 0.035), ceilH - 0.15, 0);
         g.add(end);
       }
       const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), this.mats.plasmaAmber);
@@ -3501,8 +3501,8 @@ export class SteampunkPropSystem {
         curb.position.set(centerLocalX, 0.038, s * (hatchW * 0.5 + 0.03));
         g.add(curb);
       }
-      const farCurb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.075, hatchW), this.mats.limestone);
-      farCurb.position.set(centerLocalX + hatchL * 0.5 + 0.03, 0.038, 0);
+      const farCurb = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.058, hatchW - 0.01), this.mats.limestone);
+      farCurb.position.set(centerLocalX + hatchL * 0.5 + 0.03, 0.029, 0);
       g.add(farCurb);
       const nearLip = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.028, hatchW + 0.08), this.mats.brass);
       nearLip.position.set(centerLocalX - hatchL * 0.5 - 0.01, 0.014, 0);
@@ -12263,11 +12263,11 @@ export class SteampunkPropSystem {
         ? [
             '04:00:02 COLLAR BOLTS FIRED',
             '04:00:19 NODE SLIP -18M 47S',
-            '04:01:08 TUG-3 IR SCAN 161D:',
+            '04:02:08 TUG-3 IR SCAN 161D:',
             '  "SOFA WAS COLD AT 03:46--',
             '   THERMAL FIGURE FADING IN',
             '   NOW, 2M AFTER LAUNCH?!"',
-            '04:01:44 DO NOT TURN BACK.',
+            '04:02:44 DO NOT TURN BACK.',
             '  HOLD 219 UNTIL 4 RELAYS',
             '  PHASE-LOCKED. -- K4MIA',
           ]
@@ -13250,7 +13250,7 @@ export class SteampunkPropSystem {
       nCtx.fillStyle = '#0f766e';
       nCtx.font = 'italic 13px Georgia, serif';
       nCtx.fillText('See smoked-glass slate above', 272, 168, 222);
-      nCtx.fillText('for 03:46 vs 03:27 sightline.', 272, 192, 222);
+      nCtx.fillText('for Tap B6-E −18m 47s table.', 272, 192, 222);
     }
     const nbTex = new THREE.CanvasTexture(nbCanv);
     nbTex.colorSpace = THREE.SRGBColorSpace;
@@ -13395,7 +13395,7 @@ export class SteampunkPropSystem {
       ctx.fillText('EAST BRICK END-NODE: BH 161D', 534, 118, 182);
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '11.5px "Courier New", monospace';
-      ctx.fillText('[W: SAMOVAR]   [SOFA]   [DOOR]', 534, 210, 184);
+      ctx.fillText('[WEST ALCOVE]   [BAY]   [S. DOOR]', 534, 210, 184);
 
       // Sinusoidal 21-cm standing-wave envelope: broad in 219/B6, densely compressed slow-light Bragg packet in BH 161D!
       ctx.strokeStyle = '#38bdf8';
@@ -13436,24 +13436,24 @@ export class SteampunkPropSystem {
       ctx.fillText('03:46:00', 56, 310, 180);
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '12px "Courier New", monospace';
-      ctx.fillText('WARDEN PEERS IN 161D DOORGLASS', 56, 342, 292);
+      ctx.fillText('LIVE CORRIDOR & QUORUM CLOCK', 56, 342, 292);
 
       ctx.fillStyle = '#fecaca';
       ctx.font = 'bold 13px "Courier New", monospace';
-      ctx.fillText('CLOCK B · TAP B6-E (BH 161D GLASS)', 408, 274, 304);
+      ctx.fillText('CLOCK B · TAP B6-E (BH 161D BAY)', 408, 274, 304);
       ctx.fillStyle = '#fde047';
       ctx.font = 'bold 26px "Courier New", monospace';
       ctx.fillText('03:27:13  (Δt = -18m 47s)', 408, 310, 304);
       ctx.fillStyle = '#fde68a';
       ctx.font = '12px "Courier New", monospace';
-      ctx.fillText('03:27 LIGHT EXITS: FELLOW AT SAMOVAR!', 408, 342, 304);
+      ctx.fillText('161D DOORGLASS WAVEFRONT LAGS 18m 47s', 408, 342, 304);
 
-      // Bottom synthesis bar (observation of 04:00:02 severance quench)
+      // Bottom pre-castoff forecast bar (written 03:47 before evacuation)
       ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
       ctx.fillRect(42, 374, 684, 42);
       ctx.fillStyle = '#fef3c7';
       ctx.font = 'bold 12.5px "Courier New", monospace';
-      ctx.fillText('04:00:02 COLLAR BOLTS FIRE -> BRAGG POCKET COLLAPSES (04:00:19 DOPPLER SPIKE: Δt -> 0.0 s)', 54, 400, 660);
+      ctx.fillText('03:47 FORECAST: 04:00 COLLAR SHOCK RELEASES −1,127s STEP; 4/4 FORKS LOCK Δt -> 0.000s', 54, 400, 660);
     }
     const sTex = new THREE.CanvasTexture(sCanv);
     sTex.colorSpace = THREE.SRGBColorSpace;
@@ -13486,8 +13486,8 @@ export class SteampunkPropSystem {
       salutation: 'Recorded Beside the Ramsey Dual-Chronometer Comparator in Room B6:',
       body: [
         '1. WHERE THE 1420.405751 MHz CARRIER COMES FROM: The 21-cm line humming through the masonry spine is not an external weapon—it is our own Hydrogen-I hyperfine reference beam here in Otto Stern’s basement vault, feeding the Suite 219 -> B50 -> BH 161D optical interferometer that ranges our L4 counter-anchor.',
-        '2. THE −18m 47s BRAGG POCKET IN BH 161D: When two departmental tuning-fork dampers (A4 and D5) were unlatched for maintenance at 03:30, the unquenched 219 standing wave slipped into high-Q Bragg mode p_137 = 773 against BH 161D’s leaded North Mall window bay. Look at the twin clocks on this bench: at 03:46:00 Hull Time, coaxial tap B6-E inside BH 161D reads 03:27:13—a group-velocity retardation of 1,127.4 seconds (18m 47s). Anyone peering through the 161D corridor doorglass at 03:46 sees only the 03:27 wavefront leaving the lounge—when a fellow pouring tea at the west samovar corner is completely hidden from the sofa sightline!',
-        '3. COLLAPSE & EQUALIZATION: Firing the 04:00:02 north-collar severance bolts will mechanically shock the hull out of the unlatched Bragg pocket (releasing a 1,127-second Doppler phase jump), but residual waveguide dispersion will keep stuttering Tap B6-E until all four departmental tuning-fork relays (D4 · F#4 · A4 · D5) are struck back into unison—locking both clocks on this desk to Δt = 0.000 s.',
+        '2. THE −18m 47s BRAGG POCKET ON TAP B6-E (BH 161D): After two departmental tuning-fork dampers (A4 and D5) dropped off the trunk at 03:30–03:31, the unquenched 219 standing wave slipped into high-Q Bragg mode p_137 = 773 against BH 161D’s leaded North Mall window bay. Compare the twin clocks on this bench right now: when Hull Master Clock A reads 03:46:00, coaxial end-tap B6-E inside BH 161D reads 03:27:13—a group-velocity retardation of 1,127.4 seconds (18m 47s). Any corridor check through BH 161D’s south doorglass is currently looking at light that left the lounge eighteen minutes and forty-seven seconds earlier (whereas grazing reflections off the exterior North Mall windowpane bypass the interior Bragg stack).',
+        '3. PRE-CASTOFF FORECAST (T − 13m): When the 04:00:00 severance timer fires the north-collar bolts (+2.0 s pyrotechnic train), the mechanical hull impulse should shock BH 161D out of the unlatched Bragg pocket—registering on outbound tug telemetry as an abrupt −1,127-second Doppler step. Residual waveguide dispersion will still stutter Tap B6-E until all four departmental tuning-fork relays (D4 · F#4 · A4 · D5) are struck back into unison to lock Δt = 0.000 s.',
       ],
       signoff: '— O. C. SIMPSON-VI · PORTER B6 HYPERFINE METROLOGY VAULT —',
       postscript: 'Permanently logged in your personal investigation record.',
@@ -13515,7 +13515,7 @@ export class SteampunkPropSystem {
         const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playClockTick?.();
-          return `OBSERVED ON HYPERFINE CAVITY SLATE (PORTER B6)${fresh ? ' [Discovery Logged]' : ''} — Chalk-cyan waveforms trace a 1420.405751 MHz standing wave from Suite 219 through Porter B6 into a compressed Bragg pocket inside BH 161D ([W: SAMOVAR] · [SOFA] · [DOOR]). Below, paired chronometer faces compare Hull Master 03:46:00 (“WARDEN PEERS IN 161D DOORGLASS”) against Tap B6-E 03:27:13 (“Δt = −18m 47s · FELLOW AT SAMOVAR!”). Press [Space] to read Dr. Simpson-VI’s open bench log.`;
+          return `OBSERVED ON HYPERFINE CAVITY SLATE (PORTER B6)${fresh ? ' [Discovery Logged]' : ''} — Chalk-cyan waveforms trace a 1420.405751 MHz standing wave from Suite 219 through Porter B6 into a compressed Bragg pocket inside BH 161D ([WEST ALCOVE] · [BAY] · [S. DOOR]). Below, paired chronometer readouts compare Hull Master Clock A (03:46:00) against Coaxial Tap B6-E (03:27:13, Δt = −18m 47s) with Simpson’s 03:47 forecast of a −1,127 s Doppler step on 04:00 collar shock. Press [Space] to read Dr. Simpson-VI’s open bench log.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(simpsonHyperfineLog);
@@ -15644,14 +15644,14 @@ export class SteampunkPropSystem {
 
       lCtx.fillStyle = '#1e293b';
       lCtx.font = '13px Georgia, serif';
-      lCtx.fillText('03:30 Quarterly maintenance:', 18, 64, 222);
-      lCtx.fillText('• A4 (Level A) & D5 (Fl. 2)', 18, 90, 222);
-      lCtx.fillText('  forks unlatched for polish.', 18, 114, 222);
-      lCtx.fillText('03:32 Outbound 2·3·5·7·11', 18, 146, 222);
-      lCtx.fillText('  comb dropped; Station B', 18, 170, 222);
-      lCtx.fillText('  13-pulse reply went dark.', 18, 194, 222);
-      lCtx.fillText('03:49 Bridge misread loss of', 18, 226, 222);
-      lCtx.fillText('  13-reply as tether break!', 18, 250, 222);
+      lCtx.fillText('03:30–31 Tine service window:', 18, 64, 222);
+      lCtx.fillText('• Pens 3 (A4) & 4 (D5) stepped', 18, 90, 222);
+      lCtx.fillText('  flat on the 319 recorder.', 18, 114, 222);
+      lCtx.fillText('03:31 Outbound 2·3·5·7·11', 18, 146, 222);
+      lCtx.fillText('  comb blanked; Pen 6 (p6=13)', 18, 170, 222);
+      lCtx.fillText('  L4 return vanished with it.', 18, 194, 222);
+      lCtx.fillText('03:49 Quorum split 4–1:', 18, 226, 222);
+      lCtx.fillText('  rupture vs. Miller clamp test.', 18, 250, 222);
 
       lCtx.fillText('2.65° Baker grade aims', 272, 64, 222);
       lCtx.fillText('219 -> B50 -> 161D straight', 272, 90, 222);
@@ -16823,8 +16823,8 @@ export class SteampunkPropSystem {
     g.add(mapFace);
 
     // 3. Right Panel (x = +0.50): Recessed Frahm Vibrating-Reed Comb Behind Bevelled Glass!
-    const reedBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.82, 0.036), this.mats.darkIron);
-    reedBox.position.set(0.51, 1.60, 0.012);
+    const reedBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.82, 0.018), this.mats.darkIron);
+    reedBox.position.set(0.51, 1.60, 0.026);
     g.add(reedBox);
 
     const RELAY_META = [
@@ -18907,16 +18907,16 @@ export class SteampunkPropSystem {
       dCtx.fillText('BAKER–PORTER STATION DIRECTORY', 384, 62, 680);
       dCtx.fillStyle = '#8fd4f8';
       dCtx.font = '600 14px "Trebuchet MS", sans-serif';
-      dCtx.fillText('ACTIVE APPARATUS, ANOMALIES & QUICK-JUMP DISPATCH  ·  PRESS [E] OR [G]', 384, 88, 680);
+      dCtx.fillText('INVESTIGATION LEADS, ABANDONED APPARATUS & COMPASS PINS  ·  PRESS [E], [G], OR [J]', 384, 88, 680);
 
       const rows = [
-        ['FL 3 · 380', 'EVA POD BAY 4 — Exterior 6-DOF Spacewalk Outside the Hull', '#67e8f9'],
-        ['FL 2 · 278', 'SUITE 219 ROTUNDA — The Containment Orb & Harmonic Spire', '#fde047'],
-        ['FL 2 · 222D', 'MONIAC-IX — Giant Water-Powered Economic Integrator', '#93c5fd'],
-        ['FL 2 · 208D', 'JOHN MILLER WORKSHOP — Live Agent-Based Apparatus', '#fcd34d'],
-        ['FL B.5 · B50', 'SPERRY GYROSTAT — 3-Axis Hull Attitude Datum Minigame', '#fda4af'],
-        ['FL A · A7C', 'CMU PLUTO ROVER (1983) — Moravec Ultrasonic Sonar Bay', '#a7f3d0'],
-        ['FL 4 · 446H', 'W3VC SHORTWAVE STUDIO — Deep-Space Gaiasphere CW Key', '#e9d5ff'],
+        ['FL 4 · 446H', 'W3VC RADIO STUDIO — Punched 04:00:02 Tug-3 Severance Tape', '#e9d5ff'],
+        ['FL 3 · 319',  'SUITE 319 OVERLOOK — Six-Pen Harmonic Chart & 319H Ballot', '#fde047'],
+        ['LV B · B6',   'PORTER B6 VAULT — 1420 MHz Maser & BH 161D Clock Tap B6-E', '#93c5fd'],
+        ['LV A · A27B', 'ROOM A27B TRUNK — Four-Relay Reed Board & 03:30 Service Cart', '#a7f3d0'],
+        ['FL 2 · 278',  'SUITE 219 ROTUNDA — Containment Orb & Meridian Ocular', '#fcd34d'],
+        ['FL 2 · 208D', 'JOHN MILLER LAB — Sole Dissenting Quorum Voter & Legal Pad', '#fda4af'],
+        ['FL 3 · 380',  'UPPER SHAFT 380 — Discovery EVA Pod 4 Exterior Umbilical', '#67e8f9'],
       ];
       dCtx.textAlign = 'left';
       rows.forEach(([loc, desc, col], idx) => {
@@ -18945,14 +18945,17 @@ export class SteampunkPropSystem {
       emissiveIntensity: 0.38,
       roughness: 0.42,
       metalness: 0.12,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
 
-    const dirBack = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.74, 0.038), this.mats.woodDark);
-    dirBack.position.set(0, 1.66, 0.020);
-    const dirTrim = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.80, 0.026), this.mats.brass);
-    dirTrim.position.set(0, 1.66, 0.014);
+    const dirTrim = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.80, 0.018), this.mats.brass);
+    dirTrim.position.set(0, 1.66, 0.011);
+    const dirBack = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.74, 0.022), this.mats.woodDark);
+    dirBack.position.set(0, 1.66, 0.032);
     const dirFace = new THREE.Mesh(new THREE.PlaneGeometry(1.00, 0.66), dirFaceMat);
-    dirFace.position.set(0, 1.66, 0.042);
+    dirFace.position.set(0, 1.66, 0.064);
     dirGrp.add(dirTrim, dirBack, dirFace);
 
     for (const lx of [-0.32, 0.32]) {
@@ -20919,16 +20922,16 @@ export class SteampunkPropSystem {
       from: 'A. K. Hamerschlag-III, Chief Steam-Tunnel Winch-Master · Vault Office C2',
       to: 'Sub-Basement C Separation & Counter-Anchor Permanent Ledger',
       date: 'Separation Day + 00h 04m · Sealed Prior to Tunnel C-4 Guillotine Drop',
-      subject: 'STATION B (1912 HAMERSCHLAG CUPOLA) — Unmanned Passive Sympathetic Mirror',
-      salutation: 'Engineering Certification Left Beside the Evacuated Bell-Jar Prototype:',
+      subject: 'SEPARATION DOSSIER C2-1912 — Decommissioning & Sealing of Station B Cupola',
+      salutation: 'Winch-Master’s Separation Certification Filed Beside the Evacuated Witness Jar:',
       body: [
-        '1. ZERO CREW LEFT ABOARD STATION B: Before dropping the STA. 3+80 N guillotine blade in Tunnel C-4, my crew evacuated every stoker and machinist out of the Hamerschlag boiler cupola into Porter C1. We stripped the dynamo, sealed the eastern 13-rib half of Porter Garnett’s Whatman rag indenture inside the dry nitrogen drum, and bolted the twin high-Q bronze Helmholtz tines directly to the bedrock shear flange.',
-        '2. HOW AN UNPOWERED BUILDING ANSWERS “13”: Look at the evacuated bell jar on this bench. Tine 13 has no battery, no vacuum tube, and no watchman—only a mechanical cross-coupling bar tuned to the 13 : 11 overtone of Tine 11. Whenever Baker–Porter’s four departmental forks feed the 2 · 3 · 5 · 7 · 11 chord down the +2.65° spine, Tine 13 rings back in passive 180° counter-phase across the L4 chord.',
-        '3. RULE OF THUMB FOR DESCENDANTS: If the thirteen-pulse reply ever vanishes from the upper decks, remember that an unmanned mirror cannot initiate silence on its own. Look inside our own halls for whichever tuning fork stopped singing.',
+        '1. ZERO CREW & ZERO POWER ABOARD STATION B: Before dropping the STA. 3+80 N guillotine blade in Tunnel C-4, my crew evacuated every stoker and machinist out of the 1912 Hamerschlag machinery cupola into Porter C1. We stripped the boiler and dynamo, sealed the eastern 13-rib half of Porter Garnett’s Whatman rag indenture inside the dry-nitrogen drum, and bolted the twin high-Q phosphor-bronze Helmholtz tines (11 and 13) directly to the bedrock shear flange.',
+        '2. BENCH WITNESS BELL-JAR (11 ⇄ 13 MECHANICAL COUPLING): The evacuated glass bell jar on this soapstone bench is an exact scale witness of the sealed L4 cupola interior. Neither Tine 11 nor Crimson Tine 13 has a battery, vacuum tube, or transmitter lead—only a mechanical cross-coupling yoke tuned to the 13 : 11 overtone across the +2.65° Baker spine chord.',
+        '3. MAINTENANCE SPECIFICATION: With zero onboard power or crew inside the sealed cupola, Tine 13 has no independent drive mechanism; it stands motionless whenever incoming p5 = 11 acoustic excitation ceases and vibrates in 180° counter-phase whenever the full spine chord illuminates the flange.',
       ],
       signoff: '— A. K. HAMERSCHLAG-III · SUB-BASEMENT C VAULT OFFICE C2 —',
       postscript: 'Permanently logged in your personal investigation record.',
-      sourceTitle: 'Filed beside the evacuated 11 ⇄ 13 bell-jar prototype and 1923 dandy-roll wire mold in Vault Office C2 (Sub-Basement C).',
+      sourceTitle: 'Filed beside the evacuated 11 ⇄ 13 witness bell jar and 1923 dandy-roll wire mold in Vault Office C2 (Sub-Basement C).',
     };
 
     const c2Item = {
@@ -20938,7 +20941,7 @@ export class SteampunkPropSystem {
       radius: 2.35,
       isC2SympatheticBench: true,
       inspectObj: g,
-      label: 'Inspect Passive L4 Bell-Jar Prototype & Dandy-Roll Mold (C2)',
+      label: 'Inspect Evacuated 11 ⇄ 13 Bell-Jar & 1912 Cupola Section (C2)',
       customInspect: {
         kicker: 'STEAM-TUNNEL WATCHMAN’S VAULT · SUB-BASEMENT C2',
         title: 'Evacuated 11 ⇄ 13 Sympathetic Bell-Jar & 1912 Cupola Blueprint',
@@ -20957,8 +20960,8 @@ export class SteampunkPropSystem {
           if (locked) sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
           else sound?.playClockTick?.();
           return locked
-            ? `OBSERVED IN VAULT OFFICE C2 (SYMPATHETIC BELL-JAR RINGING!)${anyFresh ? ' [Discovery Logged]' : ''} — Beneath an east-wall cyanotype (“STATION B — CREW: 0 · BOILER: NONE · PASSIVE Q = 48,000”) and a 1923 brass dandy-roll wire mold sheared between 11 and 13, BOTH miniature bronze tines inside the unpowered vacuum bell jar are blurred in live 11 ⇄ 13 counter-phase resonance! Press [Space] to read Winch-Master Hamerschlag-III’s separation dossier.`
-            : `OBSERVED IN VAULT OFFICE C2 (BELL-JAR TINES MOTIONLESS)${anyFresh ? ' [Discovery Logged]' : ''} — On the east brick wall hangs a cutaway cyanotype of the 1912 Hamerschlag cupola stamped “CREW COMPLEMENT: 0 · PASSIVE Q = 48,000 — A MIRROR CANNOT SHINE IN A DARK ROOM”. On the soapstone bench sit Porter Garnett’s sheared 1923 dandy-roll wire mold (2·3·5·7·11 | 13) and an unpowered vacuum bell jar whose miniature Tine 11 and Crimson Tine 13 hang completely still. Press [Space] to read the separation dossier.`;
+            ? `OBSERVED IN VAULT OFFICE C2 (SYMPATHETIC BELL-JAR RINGING!)${anyFresh ? ' [Discovery Logged]' : ''} — Beneath the 1912 construction schedule (“CREW QUARTERS: NONE · BOILER / DYNAMO: STRIPPED · TINES 11 & 13 ON BEDROCK FLANGE”) and Porter Garnett’s sheared 1923 dandy-roll wire mold (2·3·5·7·11 | 13), BOTH unwired bronze tines inside the vacuum bell jar are blurred in live 11 ⇄ 13 counter-phase resonance! Press [Space] to read Winch-Master Hamerschlag-III’s separation dossier.`
+            : `OBSERVED IN VAULT OFFICE C2 (BELL-JAR TINES MOTIONLESS)${anyFresh ? ' [Discovery Logged]' : ''} — On the east brick wall hangs a 1912 cutaway cyanotype schedule listing “CREW QUARTERS: NONE · BOILER / DYNAMO: STRIPPED · COUPLED BRONZE TINES 11 & 13 ON BEDROCK FLANGE”. On the soapstone bench sit Porter Garnett’s sheared 1923 dandy-roll wire mold (2·3·5·7·11 | 13) and an unwired vacuum bell jar whose miniature Tine 11 and Crimson Tine 13 hang completely still. Press [Space] to read the separation dossier.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(c2SeparationDossier);

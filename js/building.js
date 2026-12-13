@@ -502,8 +502,8 @@ export class BuildingEngine {
         roughness: 0.35,
         metalness: 0.78,
         polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
       }),
       windowGlass: new THREE.MeshPhysicalMaterial({
         color: '#9ecbff',
@@ -2946,7 +2946,8 @@ export class BuildingEngine {
         roofGeo.computeVertexNormals();
 
         if (floorId === '1' || floorId === '2') {
-          const { inside: atrRoof, outside: mainRoof } = splitGeoByXZBox(roofGeo, 139.50, 155.10, -5.75, 1.82);
+          const atrCutX0 = floorId === '1' ? 135.33 : 139.50;
+          const { inside: atrRoof, outside: mainRoof } = splitGeoByXZBox(roofGeo, atrCutX0, 155.10, -5.75, 1.82);
           if (mainRoof) {
             if (floorId === '2' && room.is219Suite) {
               const { outside: wellRoof } = splitGeoByXZBox(mainRoof, ORB_WELL_X0, ORB_WELL_X1, ORB_WELL_Z0, ORB_WELL_Z1);
@@ -2971,7 +2972,10 @@ export class BuildingEngine {
       // Real interior floor, ceiling & silhouette furnishings inside every windowed perimeter room on other stories!
       if (hasShellWindows) {
         const isSuiteGalleryShell = Boolean(room.is219Suite || room.id === '319');
-        const inFloorBias = isSuiteGalleryShell ? 0.020 : (room.spaceType === 'corridor' ? 0.016 : (room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'utility' ? 0.011 : 0.007));
+        const isLunetteSuiteShell = floorId === '2' && (room.id === '259' || room.id === '260');
+        const inFloorBias = isLunetteSuiteShell
+          ? 0.023
+          : (isSuiteGalleryShell ? 0.020 : (room.spaceType === 'corridor' ? 0.016 : (room.spaceType === 'lab' || room.spaceType === 'mechanical' || room.spaceType === 'utility' ? 0.011 : 0.007)));
         const inFloorGeo = new THREE.ShapeGeometry(shape);
         inFloorGeo.rotateX(-Math.PI / 2);
         const ifPos = inFloorGeo.attributes.position;
@@ -2984,7 +2988,8 @@ export class BuildingEngine {
         }
         inFloorGeo.computeVertexNormals();
         if (floorId === '1' || floorId === '2') {
-          const { outside: keptInFloor } = splitGeoByXZBox(inFloorGeo, 139.50, 155.10, -5.75, 1.82);
+          const atrCutX0 = floorId === '1' ? 135.33 : 139.50;
+          const { outside: keptInFloor } = splitGeoByXZBox(inFloorGeo, atrCutX0, 155.10, -5.75, 1.82);
           if (keptInFloor) pushBucket(intSlabBuckets, this._pickFloorMat(room), keptInFloor);
         } else if (floorId === '3' && room.id === '319') {
           const { outside: kept319Floor } = splitGeoByXZBox(inFloorGeo, ORB_WELL_X0, ORB_WELL_X1, ORB_WELL_Z0, ORB_WELL_Z1);
@@ -3001,7 +3006,14 @@ export class BuildingEngine {
           const vx = icPos.getX(i);
           const vz = -icPos.getZ(i);
           icPos.setZ(i, vz);
-          icPos.setY(i, baseY + this.getSlopeY(vx) + innerH - 0.034 - (isSuiteGalleryShell ? 0.010 : (room.spaceType === 'corridor' ? 0.006 : 0.0)));
+          icPos.setY(
+            i,
+            baseY +
+              this.getSlopeY(vx) +
+              innerH -
+              0.034 -
+              (isLunetteSuiteShell ? 0.016 : (isSuiteGalleryShell ? 0.010 : (room.spaceType === 'corridor' ? 0.006 : 0.0)))
+          );
           icUv.setXY(i, vx * 0.32, vz * 0.32);
         }
         const icIdx = inCeilGeo.index.array;
@@ -3012,7 +3024,8 @@ export class BuildingEngine {
         }
         inCeilGeo.computeVertexNormals();
         if (floorId === '1' || floorId === '2') {
-          const { outside: keptInCeil } = splitGeoByXZBox(inCeilGeo, 139.50, 155.10, -5.75, 1.82);
+          const atrCutX0 = floorId === '1' ? 135.33 : 139.50;
+          const { outside: keptInCeil } = splitGeoByXZBox(inCeilGeo, atrCutX0, 155.10, -5.75, 1.82);
           if (keptInCeil) {
             if (floorId === '2' && room.is219Suite) {
               const { outside: wellCeil } = splitGeoByXZBox(keptInCeil, ORB_WELL_X0, ORB_WELL_X1, ORB_WELL_Z0, ORB_WELL_Z1);
@@ -3145,7 +3158,8 @@ export class BuildingEngine {
         const yAt = (t) => baseY + this.getSlopeY(x1 + (x2 - x1) * t);
 
         if (!edge.exterior) {
-          const insideAtriumBox = (floorId === '1' || floorId === '2') && eMidX > 139.4 && eMidX < 155.15 && eMidZ > -5.8 && eMidZ < 1.85;
+          const atrWallX0 = floorId === '1' ? 135.25 : 139.4;
+          const insideAtriumBox = (floorId === '1' || floorId === '2') && eMidX > atrWallX0 && eMidX < 155.15 && eMidZ > -5.8 && eMidZ < 1.85;
           const isLunetteWall2 =
             floorId === '2' &&
             ((room.id === '259' && Math.abs(eMidZ + 7.22) < 0.25 && eMidX > 139.4 && eMidX < 152.0) ||
@@ -4461,12 +4475,12 @@ export class BuildingEngine {
       // Patinated copper ridge cresting cap sealing the apex seam cleanly
       addB('patinatedCopper', makeOrientedBox(rMidX, ridgeY + 0.11, zMid, rSpanX + 0.04, 0.12, 0.28, 0));
 
-      // West gable closure triangle inset +180mm east of xRoofW & tucked beneath the copper roof slopes (zero Z-fighting!)
+      // West gable closure triangle inset +230mm east of xRoofW & tucked beneath the copper roof slopes (zero Z-fighting with Room 360A!)
       const gWest = new THREE.BufferGeometry();
       const pWest = new Float32Array([
-        xRoofW + 0.18, eaveY - 0.36, zPavN - 0.04,
-        xRoofW + 0.18, eaveY - 0.36, zPavS + 0.04,
-        xRoofW + 0.18, ridgeY - 0.22, zMid,
+        xRoofW + 0.23, eaveY - 0.36, zPavN - 0.04,
+        xRoofW + 0.23, eaveY - 0.36, zPavS + 0.04,
+        xRoofW + 0.23, ridgeY - 0.22, zMid,
       ]);
       const nWest = new Float32Array([-1, 0, 0, -1, 0, 0, -1, 0, 0]);
       const uWest = new Float32Array([0, 0, 6, 0, 3, 1.5]);

@@ -2797,10 +2797,10 @@ props.setLiftFloor('porter_west', '1');
         throw new Error(`Expected INSULATION LEAKAGE TRAP on Loop A, got: ${leakTrap}`);
       }
 
-      // 4) Advance to Loop C (240 MOhm, A/B = 0.25, R_x = 355.0 Ohm), measure [2], test inverted ratio trap 88.75 Ohm (= 0.25 * 355)
-      whItem.minigame.getControls(wGame).buttons[0].onClick(sound, wGame); // -> Loop B
+      // 4) Advance from initial Loop B (Tug-3 Stub, 0.8 MOhm) -> Loop C -> Loop A (C2–B33 Shield, 240 MOhm, A/B = 0.25, R_x = 355.0 Ohm), measure [2], test inverted ratio trap 88.75 Ohm (= 0.25 * 355)
       whItem.minigame.getControls(wGame).buttons[0].onClick(sound, wGame); // -> Loop C
-      whItem.minigame.getControls(wGame).buttons[1].onClick(sound, wGame); // measure Loop C
+      whItem.minigame.getControls(wGame).buttons[0].onClick(sound, wGame); // -> Loop A (Slot 1!)
+      whItem.minigame.getControls(wGame).buttons[1].onClick(sound, wGame); // measure Loop A
       const invTrap = whItem.minigame.getControls(wGame).buttons[3].onClick(sound, wGame); // 88.75 Ohm decoy
       if (!String(invTrap).includes('INVERTED RATIO-ARM TRAP') || wDisc.has('wheatstone_c1_ln_note')) {
         throw new Error(`Expected INVERTED RATIO-ARM TRAP on 88.75 Ohm decoy, got: ${invTrap}`);
@@ -2980,10 +2980,13 @@ props.setLiftFloor('porter_west', '1');
         throw new Error(`Expected RETRIEVAL THRESHOLD FAILURE on Chunk A, got: ${threshFail}`);
       }
 
-      // 4) Advance to Chunk C (DM-29: A = 1.386, exp(-A) = 0.250), trace [2], test sign-flip trap 2,400 ms (= F * exp(+A))
-      lispItem.minigame.getControls(lGame).buttons[0].onClick(sound, lGame); // -> Chunk B
-      lispItem.minigame.getControls(lGame).buttons[0].onClick(sound, lGame); // -> Chunk C
-      lispItem.minigame.getControls(lGame).buttons[1].onClick(sound, lGame); // trace Chunk C
+      // 4) Advance to Chunk B (Slot 2 · DM-29: raw B=0.536, S=+0.850), trace [2], verify raw trace does NOT pre-compute 1.386 or 0.250, and test sign-flip trap 2,400 ms (= F * exp(+A))
+      lispItem.minigame.getControls(lGame).buttons[0].onClick(sound, lGame); // -> Chunk B (Slot 2!)
+      const rawTraceMsg = lispItem.minigame.getControls(lGame).buttons[1].onClick(sound, lGame); // trace Chunk B
+      const rawCtlStatus = lispItem.minigame.getControls(lGame).status;
+      if (String(rawTraceMsg).includes('1.386') || String(rawTraceMsg).includes('0.250') || String(rawCtlStatus).includes('1.386') || String(rawCtlStatus).includes('0.250')) {
+        throw new Error(`BH 340A raw trace leaked pre-summed A_i or exp(-A_i): msg="${rawTraceMsg}", status="${rawCtlStatus}"`);
+      }
       const signTrap = lispItem.minigame.getControls(lGame).buttons[3].onClick(sound, lGame); // 2,400 ms decoy
       if (!String(signTrap).includes('INVERTED ACTIVATION SIGN TRAP') || lDisc.has('lisp_340a_actr_note')) {
         throw new Error(`Expected INVERTED ACTIVATION SIGN TRAP on 2,400 ms decoy, got: ${signTrap}`);
@@ -3175,6 +3178,31 @@ props.setLiftFloor('porter_west', '1');
         if (docId && !validDocIds.has(docId)) {
           throw new Error(`DISCOVERY_NOTEBOOK_CATALOG[${discKey}] references non-existent docId: ${docId}`);
         }
+      }
+
+      // 5) ?v=173 Inline Document Follow-Leads & Cross-Exhibit Chronology/Witness Bounds Verification:
+      const htmlSrc = fs.readFileSync('./index.html', 'utf8');
+      if (!htmlSrc.includes('id="letter-leads-bar"') || !htmlSrc.includes('id="letter-leads-actions"')) {
+        throw new Error('Missing inline #letter-leads-bar follow-lead pinning strip in index.html!');
+      }
+      const leadsSection = mainSrc.split('const RECORD_FOLLOW_LEADS = {')[1]?.split('\n};')[0] || '';
+      const leadDocKeys = [...leadsSection.matchAll(/^\s*([a-z0-9_]+)\s*:\s*\[/gm)].map((m) => m[1]);
+      if (leadDocKeys.length < 15 || !leadDocKeys.includes('evacuation_warden_wakeup_161d')) {
+        throw new Error(`Expected >= 15 RECORD_FOLLOW_LEADS entries including evacuation_warden_wakeup_161d, got ${leadDocKeys.length}`);
+      }
+      for (const dk of leadDocKeys) {
+        if (!validDocIds.has(dk)) {
+          throw new Error(`RECORD_FOLLOW_LEADS references non-existent document ID: ${dk}`);
+        }
+      }
+      if (spSrc.includes('04:01:08 TUG-3 IR SCAN') || spSrc.includes('04:01:44 DO NOT TURN BACK')) {
+        throw new Error('W3VC 3D Creed tape canvas still contains 04:01:08 / 04:01:44 mismatch against 04:02:08 / 04:02:44 transcript!');
+      }
+      if (spSrc.includes('FELLOW AT SAMOVAR') || spSrc.includes('Inspect Passive L4 Bell-Jar Prototype') || spSrc.includes('Datum Minigame')) {
+        throw new Error('Omniscient B6 samovar hindsight, pre-test Room C2 spoiler prompt, or fourth-wall Foyer 176 label remained in steampunk.js!');
+      }
+      if (aqSrc.includes('broadcasting a 1420.405 MHz acquisition comb')) {
+        throw new Error('208D Miller working paper still attributed 1420.405 MHz radio transmission to unpowered Station B!');
       }
     }
 

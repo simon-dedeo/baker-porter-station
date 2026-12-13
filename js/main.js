@@ -4,12 +4,12 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=172';
-import { SteampunkPropSystem } from './steampunk.js?v=172';
+import { BuildingEngine } from './building.js?v=173';
+import { SteampunkPropSystem } from './steampunk.js?v=173';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
-import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=172';
+import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=173';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -194,6 +194,92 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   tachisto_332p_chunking_slip: { badge: 'FL 3 · RM 332P', floor: '3', room: '332P', pinX: 5.40, pinZ: 32.20, docId: 'tachisto_332p_perceptual_chunking_slip', title: 'Dodge Mirror-Tachistoscope Chunking Protocol (332P)', summary: 'Measured brief-exposure perceptual chunk capacity in the South Glass Psychology Pavilion.' },
   lisp_340a_actr_note: { badge: 'FL 3 · BH 340A', floor: '3', room: '340A', pinX: 57.58, pinZ: 34.32, docId: 'lisp_340a_anderson_fahlman_memo', title: 'SPICE Lisp / ACT-R Blueprint Memory Trace (340A)', summary: 'Retrieved archival chunk :CUPOLA-1912-DWG above threshold τ, surfacing a candidate blueprint model to test physically.' },
   interferometer_436d_brashear_note: { badge: 'FL 4 · RM 436D', floor: '4', room: '436D', pinX: 35.80, pinZ: -11.10, docId: 'interferometer_436d_brashear_michelson_memo', title: 'Brashear–Michelson Zero-OPD Fringe Assay (436D)', summary: 'Locked the white-light achromatic central fringe on the folded-arm optical bench.' },
+};
+
+const HARMONIC_RELAY_LEADS = [
+  { relayId: 'relay_phil', id: 'lead_relay_phil', floor: '1', room: '145C', shortTitle: 'Relay D4 · Philosophy BH 145C', badge: 'FL 1 · BH 145C', pinX: 87.05, pinZ: -24.45 },
+  { relayId: 'relay_stat', id: 'lead_relay_stat', floor: '1', room: '132',  shortTitle: 'Relay F#4 · Statistics PH 132', badge: 'FL 1 · PH 132',  pinX: 4.18,  pinZ: 8.42 },
+  { relayId: 'relay_eng',  id: 'lead_relay_eng',  floor: 'A', room: 'A27B', shortTitle: 'Relay A4 · Engineering PH A27B', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -10.15 },
+  { relayId: 'relay_hist', id: 'lead_relay_hist', floor: '2', room: '254',  shortTitle: 'Relay D5 · Archive BH 254',     badge: 'FL 2 · BH 254',  pinX: 103.98, pinZ: 12.68 },
+];
+
+const RECORD_FOLLOW_LEADS = {
+  evacuation_warden_wakeup_161d: [
+    { id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 },
+    { id: 'w3vc_446h', floor: '4', room: '446H', shortTitle: 'W3VC 04:00 Tape', badge: 'FL 4 · RM 446H', pinX: 91.67, pinZ: 4.10 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  w3vc_severance_tape_garbled: [
+    { id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 },
+    { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
+  ],
+  w3vc_severance_tape_decoded: [
+    { id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 },
+    { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
+    { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Reed Board', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+  ],
+  b6_simpson_hyperfine_group_delay_log: [
+    { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
+    { id: 'w3vc_446h', floor: '4', room: '446H', shortTitle: 'W3VC 04:00 Tape', badge: 'FL 4 · RM 446H', pinX: 91.67, pinZ: 4.10 },
+    { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Reed Board', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+  ],
+  a27b_mestrovic_quarterly_tine_docket: [
+    { id: 'lead_relay_hist', relayId: 'relay_hist', floor: '2', room: '254', shortTitle: 'Relay D5 · Archive BH 254', badge: 'FL 2 · BH 254', pinX: 103.98, pinZ: 12.68 },
+    { id: 'lead_relay_phil', relayId: 'relay_phil', floor: '1', room: '145C', shortTitle: 'Relay D4 · Philosophy BH 145C', badge: 'FL 1 · BH 145C', pinX: 87.05, pinZ: -24.45 },
+    { id: 'lead_relay_stat', relayId: 'relay_stat', floor: '1', room: '132', shortTitle: 'Relay F#4 · Statistics PH 132', badge: 'FL 1 · PH 132', pinX: 4.18, pinZ: 8.42 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  bh254_sato_east_stair_slip: [
+    { id: 'lead_foyer_176', floor: '1', room: '176', shortTitle: 'Foyer 176 Harbor Lantern', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 },
+    { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Reed Board', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  bh145c_lindqvist_screening_note: [
+    { id: 'lead_relay_stat', relayId: 'relay_stat', floor: '1', room: '132', shortTitle: 'Relay F#4 · Statistics PH 132', badge: 'FL 1 · PH 132', pinX: 4.18, pinZ: 8.42 },
+    { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Service Cart', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  ph132_degroot_kadane_margin_slip: [
+    { id: 'lead_relay_phil', relayId: 'relay_phil', floor: '1', room: '145C', shortTitle: 'Relay D4 · Philosophy BH 145C', badge: 'FL 1 · BH 145C', pinX: 87.05, pinZ: -24.45 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+    { id: 'lead_c2_cupola', floor: 'C', room: 'C2', shortTitle: 'Vault C2 1912 Cupola Section', badge: 'LV C · RM C2', pinX: -86.42, pinZ: -15.48 },
+  ],
+  quorum_319h_evacuation_minutes: [
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+    { id: 'miller_208d', floor: '2', room: '208D', shortTitle: 'John Miller’s Lab', badge: 'FL 2 · PH 208D', pinX: -79.32, pinZ: 38.42 },
+    { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Service Cart', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+  ],
+  chronograph_319_l4_reply_ledger: [
+    { id: 'lead_319h_quorum', floor: '3', room: '319H', shortTitle: 'Room 319H Quorum Ballot', badge: 'FL 3 · RM 319H', pinX: -101.60, pinZ: -1.58 },
+    { id: 'lead_b33_riser', floor: 'B', room: 'B33', shortTitle: 'Basement B33 Coincidence Gate', badge: 'LV B · RM B33', pinX: -114.34, pinZ: -2.61 },
+    { id: 'lead_foyer_176', floor: '1', room: '176', shortTitle: 'Foyer 176 Harbor Lantern', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 },
+  ],
+  miller_208d_coupled_automata_working_paper: [
+    { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Reed Board', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+    { id: 'lead_a60g_mail', floor: 'A', room: 'A60G', shortTitle: 'Sub-Portico A60G Mail Scale', badge: 'LV A · RM A60G', pinX: 153.80, pinZ: -2.65 },
+  ],
+  b48_watch_engineer_inclined_chord_folio: [
+    { id: 'lead_b50_locker', floor: 'B.5', room: 'B50', shortTitle: 'Mezzanine B50 Severance Locker', badge: 'LV B.5 · RM B50', pinX: -100.40, pinZ: -34.20 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  b50_scaife_severance_locker_log: [
+    { id: 'lead_c2_cupola', floor: 'C', room: 'C2', shortTitle: 'Vault C2 1912 Cupola Section', badge: 'LV C · RM C2', pinX: -86.42, pinZ: -15.48 },
+    { id: 'lead_b33_riser', floor: 'B', room: 'B33', shortTitle: 'Basement B33 Coincidence Gate', badge: 'LV B · RM B33', pinX: -114.34, pinZ: -2.61 },
+  ],
+  c2_hamerschlag_passive_cupola_dossier: [
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+    { id: 'lead_434_refractor', floor: '4', room: '434', shortTitle: 'Attic 434 Brashear Refractor', badge: 'FL 4 · RM 434', pinX: -1.20, pinZ: 3.44 },
+  ],
+  bh360a_hornbostel_muster_ledger: [
+    { id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 },
+    { id: 'lead_foyer_176', floor: '1', room: '176', shortTitle: 'Foyer 176 Harbor Lantern', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 },
+  ],
+  orb_219_standing_wave_sightline_record: [
+    { id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+    { id: 'lead_foyer_176', floor: '1', room: '176', shortTitle: 'Foyer 176 Harbor Lantern', badge: 'FL 1 · BH 176', pinX: 152.72, pinZ: -1.70 },
+  ],
 };
 
 class BakerPorterGame {
@@ -1602,13 +1688,20 @@ class BakerPorterGame {
           this.inspectState.zoomMul = Math.min(1.60, this.inspectState.zoomMul + 0.10);
           return;
         }
-        if (/^Digit[1-6]$/.test(code) && this.inspectState.item?.minigame) {
-          const idx = Number(code.slice(5)) - 1;
-          const fn = this._mgBoundActions[idx];
-          if (typeof fn === 'function') {
-            e.preventDefault();
-            this._triggerMinigameAction(idx);
-            return;
+        if (this.inspectState.item?.minigame) {
+          let wantedKey = '';
+          if (/^Digit[1-9]$/.test(code)) wantedKey = code.slice(5);
+          else if (code === 'KeyH') wantedKey = 'H';
+          if (wantedKey) {
+            const keysArr = this._mgBoundKeys || [];
+            let idx = keysArr.indexOf(wantedKey);
+            if (idx < 0 && /^Digit[1-6]$/.test(code)) idx = Number(wantedKey) - 1;
+            const fn = idx >= 0 ? this._mgBoundActions[idx] : null;
+            if (typeof fn === 'function') {
+              e.preventDefault();
+              this._triggerMinigameAction(idx);
+              return;
+            }
           }
         }
       }
@@ -2832,6 +2925,7 @@ class BakerPorterGame {
     const btnsEl = document.getElementById('inspect-mg-btns');
     const buttons = Array.isArray(spec.buttons) ? spec.buttons : [];
     this._mgBoundActions = buttons.map((b) => (b.disabled ? null : b.onClick));
+    this._mgBoundKeys = buttons.map((b) => String(b.key || '').toUpperCase());
     if (btnsEl) {
       if (rebuildButtons || btnsEl.children.length !== buttons.length) {
         btnsEl.textContent = '';
@@ -3501,6 +3595,29 @@ class BakerPorterGame {
     });
   }
 
+  _pinCompassTarget(target) {
+    if (!target) return;
+    const samePin = this.pinnedHighlight?.id === target.id;
+    if (!this.started && this._enterStationNow) {
+      this._enterStationNow({ lockPointer: true, showWelcomeToast: false, wakeUpRise: true });
+    } else if (!this.isTouch) {
+      this._tryPointerLock();
+    }
+    this.pinnedHighlight = samePin ? null : target;
+    this._closeModals();
+    this._updateBreadcrumbHUD();
+    this._drawMinimap();
+    if (this.pinnedHighlight) {
+      if (this.activeFloorId === target.floor && Number.isFinite(target.pinX) && Number.isFinite(target.pinZ)) {
+        this.yaw = Math.atan2(-(target.pinX - this.pos.x), -(target.pinZ - this.pos.z));
+      }
+      this.showToast(`Pinned compass breadcrumb: ${target.shortTitle} (${target.badge}).`);
+      this.telemetry.send('guide_pin', { target: target.id, floor: target.floor });
+    } else {
+      this.showToast('Cleared compass breadcrumb.');
+    }
+  }
+
   _renderNotebookCards() {
     const box = document.getElementById('guide-notebook');
     if (!box) return;
@@ -3508,29 +3625,96 @@ class BakerPorterGame {
     if (!this.savedDocs) this.savedDocs = new Map();
 
     const activeRelayCount = this.activeRelays ? this.activeRelays.size : 0;
+    const hasB6 = this.hasDiscovery('b6_hyperfine_lag_plate') || this.hasDiscovery('b6_chronometer_equalized');
+    const hasW3vc = this.hasDiscovery('w3vc_severance_log');
+    const has219 = this.hasDiscovery('orb_219_aperture_witnessed');
+    const has161d = this.hasDiscovery('wakeup_161d_discrepancy') || this.hasDiscovery('b6_161d_clock_reconciled');
+
+    let thread1Text = 'Unread — check the 03:46 Warden Note beside the Grad Lounge sofa and the secondary brass clock on BH 161D’s east wall.';
+    if (has219 && hasB6) {
+      thread1Text = 'Reconciled across B6 & Suite 219: corridor doorlight through BH 161D lagged Hull Time by 18m 47s (showing 03:27:13 empty sofa at 03:46:00), while the exterior North Mall pane reflected the real-time room.';
+    } else if (hasB6 && hasW3vc) {
+      thread1Text = 'Porter B6 measured Tap B6-E trailing Hull Time by 18m 47s (03:27:13 vs 03:46:00), matching Tug #3’s 04:00:19 −1,127 s Doppler step and 04:02:08 aft IR scan. Inspect Suite 219’s Meridian Ocular under 4/4 phase to compare both optical paths.';
+    } else if (hasB6) {
+      thread1Text = 'Porter B6 shows coaxial tap B6-E (BH 161D) lagging Hull Master Clock A by 18m 47s (03:27:13 at 03:46:00 Hull Time). Check W3VC (Fl. 4 · 446H) or Suite 219 (Fl. 2) to test how 04:00 severance affected the lounge.';
+    } else if (hasW3vc) {
+      thread1Text = 'W3VC’s 04:00 tape logged a −1,127 s (−18m 47s) Doppler step at 04:00:19 and a sleeper appearing on aft IR at 04:02:08. Trace coaxial clock line B6-E down to Porter B6 (Basement B).';
+    } else if (has161d) {
+      thread1Text = 'Open question: Warden Hornbostel saw an empty sofa at 03:46:00 beside your steaming mug, while BH 161D’s east coaxial clock is stamped “PORTER B6 · 3:27:13”.';
+    }
+
+    const hasTest319 = this.hasDiscovery('chronograph_319_hypothesis_tested');
+    const hasClamps = this.hasDiscovery('a27b_polishing_docket') || this.hasDiscovery('bh254_sato_clamp_stool');
+    const hasCutouts = this.hasDiscovery('bh145c_causal_cutout_observed') || this.hasDiscovery('ph132_bayes_odds_observed');
+    const hasQuorum = this.hasDiscovery('quorum_319h_ballot_plate') || this.hasDiscovery('miller_208d_automaton_pad');
+
+    let thread2Text = 'Open question: Why did the prime-harmonic carrier into Suite 219 collapse prior to the 04:00:02 tug-collar cast-off?';
+    if (this.hasDiscovery('chapter1_custody_complete')) {
+      thread2Text = 'Chapter I Complete — 03:30/03:31 maintenance clamps replicated on Suite 319, 4/4 forks restored, and East Portico Harbor Beacon lit green for Packet Skiff #7.';
+    } else if (hasTest319) {
+      thread2Text = 'Verified by live D5 clamp intervention in Suite 319: damping one local fork blanks p5 = 11 and silences L4’s p6 = 13 return, confirming passive 4-of-4 coupling. Visit Foyer 176’s East Portico Harbor Lantern to conclude Chapter I.';
+    } else if (activeRelayCount === 4) {
+      thread2Text = 'All 4/4 departmental forks are ringing! Pull the spring-return D5 Test-Clamp on Suite 319’s Six-Pen Chronograph (Fl. 3) to test competing L4 models, or check Foyer 176’s Harbor Lantern (Fl. 1).';
+    } else if (hasClamps || hasCutouts || hasQuorum) {
+      const parts = [];
+      if (hasClamps) parts.push('A4 & D5 were clamped for 03:30–03:31 buffing and left unstruck');
+      if (hasCutouts) parts.push('D4 & F#4 tripped 2.0 g seismic cutouts on 04:00:02 collar shear');
+      if (hasQuorum) parts.push('319H voted 4–1 over Miller’s coupled-mirror dissent');
+      thread2Text = `Observed so far: ${parts.join('; ')}. Restore ${4 - activeRelayCount} remaining tuning-fork relay${4 - activeRelayCount === 1 ? '' : 's'} and test on Suite 319’s Chronograph.`;
+    }
+
     const summaryCard = document.createElement('div');
     summaryCard.className = 'guide-item';
     summaryCard.innerHTML = `
       <div>
         <div class="guide-item-meta"><span>PERSONAL INVESTIGATION STATUS · STRICTLY YOUR OWN OBSERVATIONS</span></div>
         <div class="guide-item-title">Harmonic Relays Restored: ${activeRelayCount} / 4 · Logged Clues: ${this.discoveries.size}</div>
-        <div class="guide-item-desc">${
-          this.hasDiscovery('chapter1_custody_complete')
-            ? 'Chapter I Complete — East Portico Harbor Beacon is green for Packet Skiff #7 (BH 161D & PH 208D). All 8 decks remain open for free exploration.'
-            : (activeRelayCount === 4
-                ? 'All 4/4 departmental tuning-fork relays are ringing in phase! Check the Suite 319 Six-Pen Chronograph (Fl. 3) and the East Portico Harbor Lantern in Grand Foyer 176 (Fl. 1).'
-                : 'Investigate why Warden Hornbostel saw an empty sofa beside your steaming mug at 03:46, and why the station evacuated at 04:00:02.')
-        }</div>
+        <div class="notebook-threads">
+          <div class="notebook-thread-box">
+            <div class="notebook-thread-kicker">THREAD I · 03:46 LOUNGE DISCREPANCY</div>
+            <div class="notebook-thread-text">${thread1Text}</div>
+          </div>
+          <div class="notebook-thread-box">
+            <div class="notebook-thread-kicker">THREAD II · 04:00:02 EVACUATION &amp; L4 SILENCE</div>
+            <div class="notebook-thread-text">${thread2Text}</div>
+          </div>
+        </div>
       </div>
     `;
+
+    const relayContextKnown =
+      activeRelayCount > 0 ||
+      hasClamps ||
+      hasCutouts ||
+      hasQuorum ||
+      this.hasDiscovery('chronograph_319_observed') ||
+      this.hasDiscovery('b33_subrotunda_riser_observed') ||
+      this.hasDiscovery('foyer_176_berth_observed');
+    if (relayContextKnown) {
+      const relayActions = document.createElement('div');
+      relayActions.className = 'guide-item-actions';
+      for (const rl of HARMONIC_RELAY_LEADS) {
+        const ringing = Boolean(this.activeRelays?.has?.(rl.relayId));
+        const isPinned = this.pinnedHighlight?.id === rl.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'brass-btn guide-pin-btn' + (isPinned ? ' active' : '');
+        btn.textContent = `${ringing ? '✓' : '○'} ${rl.shortTitle}${isPinned ? ' (Pinned)' : ''}`;
+        btn.addEventListener('click', () => this._pinCompassTarget(rl));
+        relayActions.appendChild(btn);
+      }
+      summaryCard.appendChild(relayActions);
+    }
     box.appendChild(summaryCard);
 
     const shownDocIds = new Set();
     const discList = [...this.discoveries].reverse();
     for (const id of discList) {
       const meta = DISCOVERY_NOTEBOOK_CATALOG[id];
+      const pinId = `note_${id}`;
+      const isPinned = this.pinnedHighlight?.id === pinId;
       const card = document.createElement('div');
-      card.className = 'guide-item';
+      card.className = 'guide-item' + (isPinned ? ' pinned' : '');
       const top = document.createElement('div');
       const metaRow = document.createElement('div');
       metaRow.className = 'guide-item-meta';
@@ -3563,22 +3747,18 @@ class BakerPorterGame {
       if (meta?.floor && Number.isFinite(meta.pinX)) {
         const pinBtn = document.createElement('button');
         pinBtn.type = 'button';
-        pinBtn.className = 'brass-btn guide-pin-btn';
-        pinBtn.textContent = 'Pin Room';
+        pinBtn.className = 'brass-btn guide-pin-btn' + (isPinned ? ' active' : '');
+        pinBtn.textContent = isPinned ? '✦ Pinned' : 'Pin Room';
         pinBtn.addEventListener('click', () => {
-          this.pinnedHighlight = {
-            id: `note_${id}`,
+          this._pinCompassTarget({
+            id: pinId,
             floor: meta.floor,
             room: meta.room || '',
             shortTitle: meta.title,
             badge: meta.badge,
             pinX: meta.pinX,
             pinZ: meta.pinZ,
-          };
-          this._closeModals();
-          this._updateBreadcrumbHUD();
-          this._drawMinimap();
-          this.showToast(`Pinned compass breadcrumb: ${meta.badge}.`);
+          });
         });
         actions.appendChild(pinBtn);
       }
@@ -4299,6 +4479,37 @@ class BakerPorterGame {
       psEl.classList.remove('hidden');
     } else {
       psEl.classList.add('hidden');
+    }
+
+    const leadsBar = document.getElementById('letter-leads-bar');
+    const leadsActions = document.getElementById('letter-leads-actions');
+    if (leadsBar && leadsActions) {
+      leadsActions.innerHTML = '';
+      const followList = Array.isArray(letter?.followLeads)
+        ? letter.followLeads
+        : (RECORD_FOLLOW_LEADS[letter?.id] || []);
+      if (!isHistoricalLetter && followList.length > 0) {
+        for (const lead of followList) {
+          const isPinned = this.pinnedHighlight?.id === lead.id;
+          const ringing = lead.relayId ? Boolean(this.activeRelays?.has?.(lead.relayId)) : false;
+          const pinBtn = document.createElement('button');
+          pinBtn.type = 'button';
+          pinBtn.className = 'brass-btn guide-pin-btn' + (isPinned ? ' active' : '');
+          const prefix = lead.relayId ? (ringing ? '✓ ' : '✦ Pin ') : (isPinned ? '✦ Pinned: ' : '✦ Pin ');
+          pinBtn.textContent = `${prefix}${lead.shortTitle} (${lead.badge})`;
+          pinBtn.addEventListener('click', () => this._pinCompassTarget(lead));
+          leadsActions.appendChild(pinBtn);
+        }
+        const dirBtn = document.createElement('button');
+        dirBtn.type = 'button';
+        dirBtn.className = 'brass-btn guide-jump-btn';
+        dirBtn.textContent = 'Directory & Free Travel [G]';
+        dirBtn.addEventListener('click', () => this.openGuideModal('directory'));
+        leadsActions.appendChild(dirBtn);
+        leadsBar.classList.remove('hidden');
+      } else {
+        leadsBar.classList.add('hidden');
+      }
     }
 
     const srcBar = document.getElementById('letter-source-bar');

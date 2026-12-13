@@ -4646,11 +4646,21 @@ function makeNixieChronoscopeTexture(trialIdx = 0) {
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Unlit ghost cathode stack + blazing neon orange active cathode!
-    ctx.fillStyle = 'rgba(140, 58, 24, 0.28)';
-    ctx.font = 'bold 42px "Courier New", monospace';
-    ctx.fillText('0', tx + 13, 98);
+    // Unlit Burroughs honeycomb wire anode mesh + blazing neon orange active cathode!
+    ctx.strokeStyle = 'rgba(140, 58, 24, 0.24)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    for (let gy = 56; gy <= 104; gy += 8) {
+      ctx.moveTo(tx + 8, gy);
+      ctx.lineTo(tx + 44, gy);
+    }
+    for (let gx = 12; gx <= 40; gx += 7) {
+      ctx.moveTo(tx + gx, 50);
+      ctx.lineTo(tx + gx, 106);
+    }
+    ctx.stroke();
 
+    ctx.font = 'bold 42px "Courier New", monospace';
     ctx.save();
     ctx.shadowColor = '#ff6a18';
     ctx.shadowBlur = 14;
@@ -5861,10 +5871,10 @@ export class AntiquitySystem {
     g.rotation.y = yaw;
 
     const specs = [
-      { bx: -0.22, by: 0.14, bz: -0.05, ry: 0.05, mat: this.hollingerTan, lbl: 0 },
-      { bx: 0.23, by: 0.14, bz: 0.02, ry: -0.08, mat: this.hollingerGrey, lbl: 1 },
-      { bx: -0.22, by: 0.435, bz: -0.03, ry: -0.06, mat: this.hollingerGrey, lbl: 2 },
-      { bx: 0.22, by: 0.435, bz: 0.04, ry: 0.14, mat: this.hollingerTan, lbl: 3 },
+      { bx: -0.245, by: 0.14, bz: -0.05, ry: 0.05, mat: this.hollingerTan, lbl: 0 },
+      { bx: 0.255, by: 0.14, bz: 0.02, ry: -0.08, mat: this.hollingerGrey, lbl: 1 },
+      { bx: -0.245, by: 0.452, bz: -0.03, ry: -0.06, mat: this.hollingerGrey, lbl: 2 },
+      { bx: 0.245, by: 0.452, bz: 0.04, ry: 0.14, mat: this.hollingerTan, lbl: 3 },
     ];
     const baseIdx = Math.floor(rand() * this.archiveLabels.length);
     for (let i = 0; i < specs.length; i++) {
@@ -9632,8 +9642,19 @@ export class AntiquitySystem {
       const LOOP_SPECS = [
         {
           id: 'LOOP_A',
-          short: 'Loop A · Tug-3 Stub',
-          title: 'Loop A · Severed Tug-3 Collar Stub',
+          short: 'Loop A · C2–B33 Shield',
+          title: 'Loop A · C2–B33 Mineral-Insulated Shield',
+          rInsMohm: 240.0,
+          rInsLabel: '240.0 MΩ',
+          ratioAB: 0.25,
+          ratioLabel: '0.25 (1:4)',
+          rxOhm: 355.0,
+          rxLabel: '355.0 Ω',
+        },
+        {
+          id: 'LOOP_B',
+          short: 'Loop B · Tug-3 Stub',
+          title: 'Loop B · Severed Tug-3 Collar Stub',
           rInsMohm: 0.8,
           rInsLabel: '0.8 MΩ',
           ratioAB: 0.10,
@@ -9642,9 +9663,9 @@ export class AntiquitySystem {
           rxLabel: '124.0 Ω',
         },
         {
-          id: 'LOOP_B',
-          short: 'Loop B · Sump Trace',
-          title: 'Loop B · Sub-Slab Sump Heater Loop',
+          id: 'LOOP_C',
+          short: 'Loop C · Sump Trace',
+          title: 'Loop C · Sub-Slab Sump Heater Loop',
           rInsMohm: 12.0,
           rInsLabel: '12.0 MΩ',
           ratioAB: 1.00,
@@ -9652,28 +9673,17 @@ export class AntiquitySystem {
           rxOhm: 640.0,
           rxLabel: '640.0 Ω',
         },
-        {
-          id: 'LOOP_C',
-          short: 'Loop C · C2–B33 Shield',
-          title: 'Loop C · C2–B33 Mineral-Insulated Shield',
-          rInsMohm: 240.0,
-          rInsLabel: '240.0 MΩ',
-          ratioAB: 0.25,
-          ratioLabel: '0.25 (1:4)',
-          rxOhm: 355.0,
-          rxLabel: '355.0 Ω',
-        },
       ];
 
       const DECADE_CHOICES = [
         { ohm: 88.75, label: '88.75 Ω', dials: [-0.95, 0.0, -0.35, -0.35, -0.70] },  // Inverted ratio trap: 0.25 * 355!
         { ohm: 355.0, label: '355.0 Ω', dials: [0.0, 0.0, -0.52, -0.70, -0.70] },    // Unity ratio trap: 1.00 * 355
-        { ohm: 1240.0, label: '1,240 Ω', dials: [-0.52, -1.05, -0.35, -0.70, 0.0] }, // Loop A decoy
+        { ohm: 1240.0, label: '1,240 Ω', dials: [-0.52, -1.05, -0.35, -0.70, 0.0] }, // Loop B decoy
         { ohm: 1420.0, label: '1,420 Ω', dials: [-0.72, -1.05, -0.70, -0.35, 0.0] }, // Exact null: 355.0 / 0.25 = 1,420 Ω!
       ];
 
       const wState = {
-        loopIdx: 0,
+        loopIdx: 1,
         decadeIdx: 0,
         tested: [false, false, false],
         solved: false,
@@ -9928,7 +9938,7 @@ export class AntiquitySystem {
         subject: 'D’ARSONVAL ZERO-CURRENT NULL ON C2–B33 MINERAL-INSULATED SHIELD TRUNK',
         salutation: 'Calibrated Manganin Bridge Certificate Clipped Inside the Type S Lid:',
         body: [
-          '1. MEGGER INSULATION & RATIO-ARM BALANCE: Following the 04:00:00 tug-collar severance shot at Bulkhead C4, the severed Tug-3 umbilical stub (Loop A, 0.8 MΩ) and damp sump heater line (Loop B, 12.0 MΩ) leak microamperes into the bedrock slab. By contrast, the mineral-insulated copper reference trunk linking Vault C2 to Sub-Rotunda Riser 219-0 in Basement B33 (Loop C) holds 240.0 MΩ to ground. At bridge ratio A/B = 0.25 and loop resistance R_x = 355.0 Ω, dialing R_s = R_x / (A/B) = 355.0 / 0.25 = 1,420 Ω damps the D’Arsonval mirror spot dead-center on 0.00 µA.',
+          '1. MEGGER INSULATION & RATIO-ARM BALANCE: Following the 04:00:02 tug-collar bolt detonation at Bulkhead C4 (04:00:00 timer command), the severed Tug-3 umbilical stub (0.8 MΩ) and damp sump heater line (12.0 MΩ) leak microamperes into the bedrock slab. By contrast, the mineral-insulated copper reference trunk linking Vault C2 to Sub-Rotunda Riser 219-0 in Basement B33 holds 240.0 MΩ to ground. At bridge ratio A/B = 0.25 and loop resistance R_x = 355.0 Ω, dialing R_s = R_x / (A/B) = 355.0 / 0.25 = 1,420 Ω damps the D’Arsonval mirror spot dead-center on 0.00 µA.',
           '2. SUB-DECK STRUCTURAL INTEGRITY: Zero resistance drift against our 1918 NBS bifilar manganin standard confirms the 2.4 g separation impulse caused zero conductor stretch or mineral-sheath cracking anywhere beneath Porter Hall.',
         ],
         signoff: '— SUB-BASEMENT METROLOGY VAULT C1 (LEEDS & NORTHRUP No. 5300 CERTIFIED) —',
@@ -9999,7 +10009,7 @@ export class AntiquitySystem {
         kickSpotX = 0.10;
         syncBridge3D(gm);
         sound?.playDiscoveryMotif?.() || sound?.playWheatstoneAction?.(0) || sound?.playClockTick?.();
-        return `D’ARSONVAL ZERO-CURRENT NULL CERTIFIED${newlyUnlocked ? ' [Discovery Logged]' : ''} — On Loop C (R_ins = 240.0 MΩ, A/B = 0.25, R_x = 355.0 Ω), dialing R_s = 355.0 / 0.25 = 1,420 Ω damps the mirror hairline dead-center on 0.00 µA! Press [5] to read the 1918 Leeds & Northrup assay.`;
+        return `D’ARSONVAL ZERO-CURRENT NULL CERTIFIED${newlyUnlocked ? ' [Discovery Logged]' : ''} — On Loop A (R_ins = 240.0 MΩ, A/B = 0.25, R_x = 355.0 Ω), dialing R_s = 355.0 / 0.25 = 1,420 Ω damps the mirror hairline dead-center on 0.00 µA! Press [5] to read the 1918 Leeds & Northrup assay.`;
       };
 
       const openLnMemo = (sound, gm) => {
@@ -10097,7 +10107,7 @@ export class AntiquitySystem {
             const sharedTag = fxActive && !noteReady ? ` · [Shared Mirror-Beam Glow (${remSec}s)]` : '';
             return {
               status: noteReady
-                ? `D’ARSONVAL NULL CERTIFIED (${fxActive ? `${remSec}s` : 'Personal Log'}) · Loop C · R_s = 1,420 Ω`
+                ? `D’ARSONVAL NULL CERTIFIED (${fxActive ? `${remSec}s` : 'Personal Log'}) · Loop A · R_s = 1,420 Ω`
                 : `${rawLine} · R_s ${dec.label} (${testedCount}/3 loops tested)${sharedTag}`,
               meter: {
                 label: noteReady ? 'D’ARSONVAL NULL' : 'LOOP SURVEY',
@@ -10322,9 +10332,9 @@ export class AntiquitySystem {
           sideRail.position.set(rx, 0.0, 0.388 - trayDepth * 0.5);
           dGrp.add(sideRail);
         }
-        // Stack of archival linen sheets inside drawer
-        const underStack = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.014, trayDepth - 0.06), this.manilaMat);
-        underStack.position.set(0, -0.012, 0.37 - trayDepth * 0.5);
+        // Stack of archival linen sheets inside drawer (>= 6mm separation between bottom, stack & print)
+        const underStack = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.008, trayDepth - 0.06), this.manilaMat);
+        underStack.position.set(0, -0.010, 0.37 - trayDepth * 0.5);
         dGrp.add(underStack);
 
         const topPrint = new THREE.Mesh(
@@ -10333,7 +10343,7 @@ export class AntiquitySystem {
         );
         topPrint.rotation.x = -Math.PI / 2;
         topPrint.rotation.z = isMainOpen ? -0.018 : 0.01;
-        topPrint.position.set(0.01, -0.003, 0.36 - 0.27);
+        topPrint.position.set(0.01, 0.004, 0.36 - 0.27);
         dGrp.add(topPrint);
 
         // Classic hinged brass front sheet-depressor hood (prevents blueprints from curling into the upper track)
@@ -10348,28 +10358,28 @@ export class AntiquitySystem {
       g.add(dGrp);
     }
 
-    // 4. Overhanging Drafting Worktop + Rear Pencil Stop Ledge
-    const topCap = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.034, 0.84), this.mats.oak);
-    topCap.position.set(0, 0.935, 0.005);
+    // 4. Overhanging Drafting Worktop + Rear Pencil Stop Ledge (clean non-overlapping vertical tiers!)
+    const topCap = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.024, 0.84), this.mats.oak);
+    topCap.position.set(0, 0.940, 0.005);
     g.add(topCap);
     const topTrim = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.014, 0.85), this.mats.mahogany);
-    topTrim.position.set(0, 0.922, 0.005);
+    topTrim.position.set(0, 0.916, 0.005);
     g.add(topTrim);
     const backStop = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.028, 0.026), this.mats.mahogany);
-    backStop.position.set(0, 0.964, -0.398);
+    backStop.position.set(0, 0.966, -0.398);
     g.add(backStop);
 
     // 5. Detailed Hornbostel Cyanotype Blueprint on Top + Brass Paperweights + T-Square + Rolled Linen Tubes!
     const underLinen = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.58), this.manilaMat);
     underLinen.rotation.x = -Math.PI / 2;
     underLinen.rotation.z = -0.03;
-    underLinen.position.set(-0.09, 0.953, 0.03);
+    underLinen.position.set(-0.09, 0.960, 0.03);
     g.add(underLinen);
 
     const topBlueprint = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.56), this.cyanotypeSheetMat);
     topBlueprint.rotation.x = -Math.PI / 2;
     topBlueprint.rotation.z = 0.045;
-    topBlueprint.position.set(-0.07, 0.955, 0.04);
+    topBlueprint.position.set(-0.07, 0.968, 0.04);
     g.add(topBlueprint);
 
     // Two knurled solid-brass cylindrical blueprint weights holding corners flat
@@ -12038,21 +12048,9 @@ export class AntiquitySystem {
           crtPane: 1,
         },
         {
-          id: 'DM_13',
-          short: 'Chunk B · DM-13',
-          title: 'Chunk B · DM-13 (:TUG-PANIC-PRIOR)',
-          baseB: '0.605',
-          spreadS: '-0.200',
-          actA: 0.405,
-          actLabel: '0.405',
-          expNegA: 0.667,
-          expLabel: '0.667',
-          crtPane: 3,
-        },
-        {
           id: 'DM_29',
-          short: 'Chunk C · DM-29',
-          title: 'Chunk C · DM-29 (:CUPOLA-1912-DWG)',
+          short: 'Chunk B · DM-29',
+          title: 'Chunk B · DM-29 (:CUPOLA-1912-DWG)',
           baseB: '0.536',
           spreadS: '+0.850',
           actA: 1.386,
@@ -12060,6 +12058,18 @@ export class AntiquitySystem {
           expNegA: 0.250,
           expLabel: '0.250',
           crtPane: 2,
+        },
+        {
+          id: 'DM_13',
+          short: 'Chunk C · DM-13',
+          title: 'Chunk C · DM-13 (:TUG-PANIC-PRIOR)',
+          baseB: '0.605',
+          spreadS: '-0.200',
+          actA: 0.405,
+          actLabel: '0.405',
+          expNegA: 0.667,
+          expLabel: '0.667',
+          crtPane: 3,
         },
       ];
 
@@ -12164,13 +12174,13 @@ export class AntiquitySystem {
         rCtx.fillText('RULE 2 — ACT-R EXPONENTIAL LATENCY LAW:', 26, 192, 460);
         rCtx.fillStyle = '#e2e8f0';
         rCtx.font = '13.5px "Courier New", monospace';
-        rCtx.fillText('• Latency Scale Factor  F = 600 ms', 32, 218, 452);
+        rCtx.fillText('• Scale F = 600 ms · T_ret = F · exp(-A_i)', 32, 218, 452);
         rCtx.fillStyle = '#bbf7d0';
-        rCtx.font = 'bold 14.5px "Courier New", monospace';
-        rCtx.fillText('• T_ret  =  F · exp(-A_i)', 32, 246, 452);
+        rCtx.font = 'bold 13px "Courier New", monospace';
+        rCtx.fillText('• Log Table: ln 2 = 0.693 · ln 3 = 1.099 · ln 4 = 1.386', 32, 246, 452);
         rCtx.fillStyle = '#fca5a5';
         rCtx.font = '12.5px "Courier New", monospace';
-        rCtx.fillText('  (Higher A_i speeds retrieval — beware exp(+A_i)!)', 32, 272, 452);
+        rCtx.fillText('  (Sum A_i = B_i + S_i; higher A_i speeds retrieval!)', 32, 272, 452);
 
         rCtx.strokeStyle = 'rgba(214, 168, 79, 0.45)';
         rCtx.lineWidth = 2;
@@ -12238,9 +12248,9 @@ export class AntiquitySystem {
           if (lState.traced[idx]) {
             sCtx.fillStyle = '#e2e8f0';
             sCtx.font = '12.5px "Courier New", monospace';
-            sCtx.fillText(`B=${sp.baseB}, S=${sp.spreadS} -> A_i = ${sp.actLabel}`, 210, ry - 4, 300);
+            sCtx.fillText(`Base-level B_i = ${sp.baseB}  ·  Cue spread S_i = ${sp.spreadS}`, 210, ry - 4, 300);
             sCtx.fillStyle = '#93c5fd';
-            sCtx.fillText(`exp(-A_i) = ${sp.expLabel}  (Scale F = 600 ms)`, 210, ry + 14, 300);
+            sCtx.fillText('Raw memory registers logged (sum A_i = B_i + S_i)', 210, ry + 14, 300);
           } else {
             sCtx.fillStyle = '#94a3b8';
             sCtx.font = 'italic 13px Georgia, serif';
@@ -12266,7 +12276,7 @@ export class AntiquitySystem {
           certified
             ? '★ PRODUCTION FIRED: DM-29 RETRIEVED IN 150 ms (:PHASE-LOCK) ★'
             : (isTraced
-                ? `TRACED A_i = ${ck.actLabel} — COMPUTE T_ret = F · exp(-A_i) & PRESS [4]`
+                ? `RAW TRACE: B_i = ${ck.baseB}, S_i = ${ck.spreadS} — APPLY RULES 1 & 2, PRESS [4]`
                 : 'PRESS [2] TO CHORD HYPER-META-TRACE ON SELECTED CHUNK'),
           272,
           326,
@@ -12327,7 +12337,7 @@ export class AntiquitySystem {
         sound?.playLispMachineAction?.(lState.chunkIdx) || sound?.playClockTick?.();
         syncLisp3D(gm);
         const ck = CHUNK_SPECS[lState.chunkIdx];
-        return `Traced ${ck.short} — base B_i = ${ck.baseB}, spreading S_i = ${ck.spreadS} -> total activation A_i = ${ck.actLabel}, decay factor exp(-A_i) = ${ck.expLabel} (F = 600 ms).`;
+        return `Traced ${ck.short} — raw declarative registers: base-level B_i = ${ck.baseB}, spreading cue S_i = ${ck.spreadS} (sum A_i = B_i + S_i against τ = 1.00, then compute T_ret = F · exp(-A_i) with F = 600 ms).`;
       };
 
       const stepLatency = (sound, gm) => {
@@ -12370,7 +12380,7 @@ export class AntiquitySystem {
         evalTimer340A = 1.15;
         syncLisp3D(gm);
         sound?.playDiscoveryMotif?.() || sound?.playLispMachineAction?.(0) || sound?.playClockTick?.();
-        return `ACT-R DECLARATIVE RETRIEVAL & SPICE LISP PRODUCTION LOCKED${newlyUnlocked ? ' [Discovery Logged]' : ''} — Chunk C (DM-29, A = 1.386 >= 1.00, exp(-A) = 0.250) fires in T_ret = 600 × 0.250 = 150 ms! Press [5] to read the 1984 Anderson & Fahlman memo.`;
+        return `ACT-R DECLARATIVE RETRIEVAL & SPICE LISP PRODUCTION LOCKED${newlyUnlocked ? ' [Discovery Logged]' : ''} — Chunk B (DM-29, A = 0.536 + 0.850 = 1.386 = ln 4 >= 1.00) fires in T_ret = 600 / 4 = 150 ms! Press [5] to read the 1984 Anderson & Fahlman memo.`;
       };
 
       const openActrMemo = (sound, gm) => {
@@ -12469,7 +12479,7 @@ export class AntiquitySystem {
               });
             }
             const rawLine = lState.traced[lState.chunkIdx]
-              ? `${ck.short}: A=${ck.actLabel}, exp(-A)=${ck.expLabel}`
+              ? `${ck.short}: B=${ck.baseB}, S=${ck.spreadS}`
               : `${ck.short}: untraced (press [2])`;
             const sharedTag = fxActive && !noteReady ? ` · [Shared SPICE Ivory Glow (${remSec}s)]` : '';
             return {
@@ -13467,14 +13477,14 @@ export class AntiquitySystem {
       // Agent B box & state circles
       pCtx.strokeRect(296, 54, 188, 134);
       pCtx.font = 'bold 12px "Courier New", monospace';
-      pCtx.fillText('AGENT B: L4 REFLECTOR', 306, 74, 168);
+      pCtx.fillText('AGENT B: L4 COUNTERPART?', 306, 74, 168);
       pCtx.beginPath(); pCtx.arc(342, 124, 24, 0, Math.PI * 2); pCtx.stroke();
       pCtx.beginPath(); pCtx.arc(436, 124, 24, 0, Math.PI * 2); pCtx.stroke();
       pCtx.fillText('L:13', 326, 128, 34);
-      pCtx.fillText('P:RF', 420, 128, 34);
+      pCtx.fillText('Q:0', 422, 128, 30);
       pCtx.font = '10.5px "Courier New", monospace';
-      pCtx.fillText('out: 13-reply', 304, 174, 96);
-      pCtx.fillText('out: 1420MHz', 404, 174, 76);
+      pCtx.fillText('if 11: 13-reply', 302, 174, 98);
+      pCtx.fillText('if nil: quiet', 402, 174, 80);
 
       // Coupling arrows between Agent A and Agent B
       pCtx.strokeStyle = '#1d4ed8';
@@ -13487,9 +13497,9 @@ export class AntiquitySystem {
       // Empirical transition log (03:30 -> 03:49)
       pCtx.fillStyle = '#1e293b';
       pCtx.font = '13.5px Georgia, serif';
-      pCtx.fillText('03:30  A: C -> D (2 forks pulled for polish)', 60, 222, 434);
-      pCtx.fillText('03:32  B: L -> P (1420 MHz resync search!)', 60, 248, 434);
-      pCtx.fillText('03:49  Committees read B=P as “attack” & flee.', 60, 274, 434);
+      pCtx.fillText('03:30–31 A: C -> D (Pens 3 & 4 drop; 11 stops)', 60, 222, 434);
+      pCtx.fillText('03:31    B: L -> Q (13 stops; local 1420MHz hums)', 60, 248, 434);
+      pCtx.fillText('03:49    Quorum reads Q + 1420MHz as L4 threat.', 60, 274, 434);
 
       pCtx.fillStyle = '#991b1b';
       pCtx.font = 'bold 13px "Courier New", monospace';
@@ -13745,9 +13755,9 @@ export class AntiquitySystem {
       subject: 'EMERGENT EVACUATION PANIC IN COUPLED MASONRY AUTOMATA',
       salutation: 'Abstract Penciled Across Sheets 1–2 of Canary Legal Pad:',
       body: [
-        '1. TWO FINITE-STATE MACHINES IN ORBIT: Why did I wave off Tug #3? Because at 03:34 I patched our hull pickup into my bench counter and recognized a two-state Moore automaton (cf. Miller 1996, JEBO) within ninety seconds. Station A (this building) and its counter-anchor out at Saturn L4 are coupled by a tiny Generous Tit-for-Tat handshake: when A hums on all four departmental forks (State C: 2 · 3 · 5 · 7 · 11), B stays quiet in State L and returns 13.',
-        '2. BOUNDED RATIONALITY & THE 03:49 STAMPEDE: When two forks went offline at 03:30, A slipped into State D (silent). B dutifully transitioned to State P—broadcasting a 1420.405 MHz acquisition comb to ask “Are you still there?” Every department held one shard of the transition table, yet under a twenty-minute clock, specialized committees aggregated private uncertainty into a textbook El Farol coordination failure and evacuated to Miami!',
-        '3. EMPIRICAL TEST: No heroic shutdown is needed—and certainly no panic. Simply return Agent A to State C by striking all four departmental tuning-fork relays (D4 · F#4 · A4 · D5). If the automaton sketch on my pad is right, the 1420.405 MHz search hash will drop to zero and B will lock straight back onto 13.',
+        '1. A TWO-STATE BEHAVIORAL MODEL (WRITTEN 03:58 IN PORTER 208D): Why did I dissent 4–1 in 319H and wave off Tug #3? Because at 03:34 I patched our corridor pickup into my bench counter and noticed the timing fits a coupled two-state Moore machine (cf. Miller 1996, JEBO). Whether our L4 counter-anchor is an automated relay or a purely passive mechanical mirror—I haven’t walked down to the sub-basement vaults to check its 1912 drawings—its observable transition rule is Tit-for-Tat: when Baker–Porter drives all four departmental forks (State C: 2 · 3 · 5 · 7 · 11), L4 returns 13 (State L).',
+        '2. BOUNDED RATIONALITY & THE 03:49 STAMPEDE: When Pens 3 and 4 dropped flat at 03:30–03:31, our outbound 11-carrier cut off (State D), L4’s 13-return went silent (State Q) in the same minute, and our own unloaded 1420.405 MHz spine reference began ringing unquenched through the masonry. Under a ten-minute tug-severance deadline, four specialized departments aggregated private uncertainty into a textbook El Farol coordination failure—reading simultaneous 13-silence and local 1420 MHz hum as an external L4 lock-on or tether break!',
+        '3. FALSIFIABLE INTERVENTION: My sketch on the pad could be wrong! Here is how to test it physically: return Agent A to State C by striking all four departmental tuning-fork relays (D4 · F#4 · A4 · D5). If L4 is ruptured or independent, nothing we do locally will bring 13 back (or toggle it when one fork is damped). If my coupled conjecture holds, restoring 4/4 forks will quench our 1420.405 MHz hash and lock Pen 6 straight back onto 13.',
       ],
       signoff: '— JOHN H. MILLER, PORTER 208D (STILL WAITING FOR THE SANTA FE CONNECTING SHUTTLE) —',
       postscript: 'Permanently logged in your personal investigation record.',
