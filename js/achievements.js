@@ -149,6 +149,7 @@ export class AchievementSystem {
     this.visitedFloors = new Set(['1']);
     this.sawEastBaker = false;
     this.sawWestPorter = false;
+    this.leftWakeSuiteOnce = false;
     this.computerKinds = new Set();
     this.labKinds = new Set();
     this.viewedPortraits = new Set();
@@ -202,6 +203,7 @@ export class AchievementSystem {
     this.visitedFloors = new Set(['1']);
     this.sawEastBaker = false;
     this.sawWestPorter = false;
+    this.leftWakeSuiteOnce = false;
     this.computerKinds.clear();
     this.labKinds.clear();
     this.viewedPortraits.clear();
@@ -371,7 +373,8 @@ export class AchievementSystem {
   // GAMEPLAY HOOKS
   // -------------------------------------------------------------------------
   onEnterStation() {
-    this.unlock('overslept_evacuation');
+    // Defer 'overslept_evacuation' until the traveler steps out of Suite 161 into the vacated station
+    // so the opening wake-up scene & 03:46 discrepancy note are never drowned out by premature badge toasts.
   }
 
   onFloorArrival(floorId, via) {
@@ -407,11 +410,15 @@ export class AchievementSystem {
     }
 
     if (room) {
+      if (floorId !== '1' || (room.id !== '161D' && room.id !== '161')) {
+        this.leftWakeSuiteOnce = true;
+        this.unlock('overslept_evacuation');
+      }
       if (room.is219Suite) this.unlock('suite_219_pilgrim');
       if (floorId === '1' && (room.id === '100' || room.spaceType === 'auditorium')) {
         this.unlock('porter_100');
       }
-      if (floorId === '1' && room.spaceType === 'lounge' && x > 95) {
+      if (floorId === '1' && room.spaceType === 'lounge' && x > 95 && this.leftWakeSuiteOnce) {
         this.unlock('grad_lounge_napper');
       }
     }

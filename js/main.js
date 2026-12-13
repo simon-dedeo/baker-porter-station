@@ -5,9 +5,9 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=156';
-import { SteampunkPropSystem } from './steampunk.js?v=170';
+import { SteampunkPropSystem } from './steampunk.js?v=171';
 import { SoundEngine } from './audio.js?v=137';
-import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=93';
+import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
 import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=156';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
@@ -20,6 +20,104 @@ const CHAT_OPEN_RADIUS = 8.5;
 const CHAT_KEEP_RADIUS = 14.0;
 
 const STATION_HIGHLIGHTS = [
+  {
+    id: 'w3vc_446h',
+    floor: '4',
+    room: '446H',
+    shortTitle: 'W3VC 04:00 Evacuation Tape',
+    title: 'W3VC Attic Radio Studio — Recorded 04:00:02 Tug-3 Tape',
+    badge: 'LEAD · FLOOR 4 · ROOM 446G/H',
+    desc: 'Inspect the punched Creed teleprinter tape logged as Tug #3 cast off, and tune W3VC’s pi-network to strip 1420.405 MHz interference.',
+    pinX: 91.67,
+    pinZ: 4.10,
+    jumpX: 90.01,
+    jumpZ: 3.41,
+    jumpYaw: Math.atan2(-1.66, -0.69),
+  },
+  {
+    id: 'chronograph_319',
+    floor: '3',
+    room: '319',
+    shortTitle: 'Suite 319 Chronograph',
+    title: 'Suite 319 Overlook — Six-Pen Harmonic Strip-Chart & 319H Ballot',
+    badge: 'LEAD · FLOOR 3 · SUITE 319 / 319H',
+    desc: 'Compare the live six-pen prime recorder overlooking the Orb against the torn 03:25–03:49 chart and 4–1 evacuation ballot next door in 319H.',
+    pinX: -109.72,
+    pinZ: -2.04,
+    jumpX: -107.60,
+    jumpZ: -2.04,
+    jumpYaw: Math.PI * 0.5,
+  },
+  {
+    id: 'stern_b6',
+    floor: 'B',
+    room: 'B6',
+    shortTitle: 'Porter B6 Chronometer Tap',
+    title: 'Porter B6 — 1420.405 MHz Maser & Coaxial Tap B6-E to BH 161D',
+    badge: 'LEAD · BASEMENT B · ROOM B6',
+    desc: 'Trace the copper coaxial clock line from BH 161D’s east wall down to Otto Stern and O. Simpson’s dual-chronometer bench.',
+    pinX: -114.60,
+    pinZ: 10.42,
+    jumpX: -114.60,
+    jumpZ: 12.60,
+    jumpYaw: 0,
+  },
+  {
+    id: 'a27b_trunk',
+    floor: 'A',
+    room: 'A27B',
+    shortTitle: 'Level A Trunk & Reed Board',
+    title: 'Room A27B — 1914 Frahm Four-Relay Reed Board & Service Trolley',
+    badge: 'LEAD · LEVEL A · ROOM A27B',
+    desc: 'Check the four-room vibrating-reed trunk monitor (BH 145C, PH 132, PH A27B, BH 254) and the 03:30 acoustic maintenance trolley.',
+    pinX: -58.35,
+    pinZ: -8.20,
+    jumpX: -58.35,
+    jumpZ: -8.60,
+    jumpYaw: 0,
+  },
+  {
+    id: 'suite_219',
+    floor: '2',
+    room: '278',
+    shortTitle: 'Suite 219 Orb',
+    title: 'Suite 219 — The Containment Rotunda & Meridian Ocular',
+    badge: 'FLOOR 2 · SUITE 219',
+    desc: 'Step inside the western rotunda where Dietrich College’s two-story Containment Orb focuses the East–West spine wave.',
+    pinX: -117.08,
+    pinZ: -2.49,
+    jumpX: -111.40,
+    jumpZ: -2.50,
+    jumpYaw: Math.PI * 0.5,
+  },
+  {
+    id: 'miller_208d',
+    floor: '2',
+    room: '208D',
+    shortTitle: 'John Miller’s Lab',
+    title: 'John Miller’s Workshop — The Sole Dissenting Quorum Voter',
+    badge: 'FLOOR 2 · ROOM 208D',
+    desc: 'Talk with Prof. John H. Miller in Social & Decision Sciences and inspect his coupled-automaton conjecture pad.',
+    pinX: -79.32,
+    pinZ: 38.42,
+    jumpX: -77.66,
+    jumpZ: 37.73,
+    jumpYaw: Math.atan2(1.66, -0.69),
+  },
+  {
+    id: 'moniac_222d',
+    floor: '2',
+    room: '222D',
+    shortTitle: 'MONIAC-IX Computer',
+    title: 'MONIAC-IX — Giant Water-Powered Hydraulic Integrator',
+    badge: 'FLOOR 2 · ROOM 222D',
+    desc: 'Probe fixed Venturi head inflows and balance GSIA sluice gates on Phillips’s circulating fluidic computer.',
+    pinX: -70.00,
+    pinZ: 33.48,
+    jumpX: -70.00,
+    jumpZ: 35.28,
+    jumpYaw: 0,
+  },
   {
     id: 'eva_pod_4',
     floor: '3',
@@ -35,91 +133,43 @@ const STATION_HIGHLIGHTS = [
     jumpYaw: 0,
     on380Roof: true,
   },
-  {
-    id: 'suite_219',
-    floor: '2',
-    room: '278',
-    shortTitle: 'Suite 219 Orb',
-    title: 'Suite 219 — The Containment Rotunda & Orb',
-    badge: 'FLOOR 2 · SUITE 219',
-    desc: 'Step inside the sealed western rotunda where Dietrich College’s two-story Containment Orb hums with Riemannian prime harmonics.',
-    pinX: -117.08,
-    pinZ: -2.49,
-    jumpX: -111.40,
-    jumpZ: -2.50,
-    jumpYaw: Math.PI * 0.5,
-  },
-  {
-    id: 'moniac_222d',
-    floor: '2',
-    room: '222D',
-    shortTitle: 'MONIAC-IX Computer',
-    title: 'MONIAC-IX — Giant Water-Powered Computer',
-    badge: 'FLOOR 2 · ROOM 222D',
-    desc: 'Operate Phillips’s hydraulic economic integrator: open sluice valves, watch colored water reservoirs surge, and balance fiscal flow.',
-    pinX: -70.00,
-    pinZ: 33.48,
-    jumpX: -70.00,
-    jumpZ: 35.28,
-    jumpYaw: 0,
-  },
-  {
-    id: 'miller_208d',
-    floor: '2',
-    room: '208D',
-    shortTitle: 'John Miller’s Lab',
-    title: 'John Miller’s Agent-Based Workshop',
-    badge: 'FLOOR 2 · ROOM 208D',
-    desc: 'Visit Prof. John H. Miller at his glowing cellular-automata and Sugarscape emergence bench in Social & Decision Sciences.',
-    pinX: -79.32,
-    pinZ: 38.42,
-    jumpX: -77.66,
-    jumpZ: 37.73,
-    jumpYaw: Math.atan2(1.66, -0.69),
-  },
-  {
-    id: 'gyrostat_b50',
-    floor: 'B.5',
-    room: 'B50',
-    shortTitle: 'Sperry Gyrostat',
-    title: 'Sperry Twin-Gimbal Hull Attitude Gyrostat',
-    badge: 'MEZZANINE B.5 · ROOM B50',
-    desc: 'Time the precession cage on the 3-axis Cardan-gimballed flywheel to lock Baker–Porter’s 2.65° Hornbostel orbital trim.',
-    pinX: -102.60,
-    pinZ: -24.63,
-    jumpX: -102.60,
-    jumpZ: -27.33,
-    jumpYaw: Math.PI,
-  },
-  {
-    id: 'pluto_a7c',
-    floor: 'A',
-    room: 'A7C',
-    shortTitle: 'CMU Pluto Rover',
-    title: 'Hans Moravec’s 1983 CMU “Pluto” Sonar Rover',
-    badge: 'FLOOR A · ROOM A7C',
-    desc: 'Ping the Polaroid ultrasonic transducer ring on Moravec’s pioneering autonomous rover and watch its Bayesian occupancy grid sweep.',
-    pinX: -152.60,
-    pinZ: 36.80,
-    jumpX: -153.60,
-    jumpZ: 35.30,
-    jumpYaw: Math.atan2(-1.00, -1.50),
-  },
-  {
-    id: 'w3vc_446h',
-    floor: '4',
-    room: '446H',
-    shortTitle: 'W3VC Attic Studio',
-    title: 'W3VC Carnegie Tech Radio Club CW Beacon',
-    badge: 'FLOOR 4 · ROOM 446G/H',
-    desc: 'Tune the pi-network plate tank in the 1913 attic radio shack to lock onto Miami Gaiasphere and clear Riemannian static station-wide.',
-    pinX: 91.67,
-    pinZ: 4.10,
-    jumpX: 90.01,
-    jumpZ: 3.41,
-    jumpYaw: Math.atan2(-1.66, -0.69),
-  },
 ];
+
+const DISCOVERY_NOTEBOOK_CATALOG = {
+  wakeup_161d_discrepancy: { badge: 'FL 1 · BH 161D', floor: '1', room: '161D', pinX: 147.55, pinZ: -16.95, docId: 'evacuation_warden_wakeup_161d', title: '03:46 Doorglass Discrepancy (BH 161D)', summary: 'Warden Hornbostel checked BH 161D through the south doorglass at 03:46:00 and wrote “sofa empty, mug still steaming”—yet you just woke up on that exact sofa.' },
+  w3vc_severance_log: { badge: 'FL 4 · RM 446G/H', floor: '4', room: '446H', pinX: 91.67, pinZ: 4.10, docId: 'w3vc_severance_tape_decoded', title: 'Decoded 04:00:02 Tug-3 Severance Tape', summary: 'Collar bolts detonated at 04:00:02; at 04:00:19 Tug #3 logged a −1,127 s (−18m 47s) Doppler step along 219–B50–161D, and at 04:02:08 aft IR spotted a sleeper on the 161D sofa.' },
+  b6_hyperfine_lag_plate: { badge: 'LV B · RM B6', floor: 'B', room: 'B6', pinX: -114.60, pinZ: 9.74, title: 'Porter B6 Bragg Slow-Light Group-Delay Slate', summary: 'The 1420.405 MHz coaxial end-node into BH 161D accumulated Δt = −18m 47s of Bragg group delay: at 03:46:00 hull time, corridor doorlight showed 03:27:13 (while you stood at the west samovar).' },
+  b6_chronometer_equalized: { badge: 'LV B · RM B6', floor: 'B', room: 'B6', pinX: -114.60, pinZ: 10.42, docId: 'b6_hyperfine_chronometer_log', title: 'B6 Dual-Chronometer Phase Comparison', summary: 'Compared Hull Master Clock A against BH 161D Coaxial Tap B6-E (Δt = −18m 47s pre-lock -> 0.000 s once all 4/4 relays synchronize).' },
+  b6_161d_clock_reconciled: { badge: 'FL 1 · BH 161D', floor: '1', room: '161D', pinX: 150.16, pinZ: -20.15, title: 'BH 161D Coaxial Slave Clock (Tap B6-E)', summary: 'Confirmed hair-cracked 3:27 slave dial on BH 161D’s east wall matches Porter B6’s −18m 47s group-delay log.' },
+  a27b_polishing_docket: { badge: 'LV A · PH A27B', floor: 'A', room: 'A27B', pinX: -58.35, pinZ: -10.15, docId: 'a27b_quarterly_tine_polishing_order', title: 'Work Order 41208-Q3 (03:30 Tine Buffing)', summary: 'Technicians Mestrovic and Sato clamped Relays A4 (A27B at 03:30) and D5 (BH 254 at 03:31) for routine rouge buffing, then pulled both clamps free at 03:41 before evacuating.' },
+  a27b_reed_board_complete: { badge: 'LV A · PH A27B', floor: 'A', room: 'A27B', pinX: -58.40, pinZ: -6.29, title: '1914 Frahm Four-Relay Reed Board Locked', summary: 'All four departmental reeds (BH 145C · D4, PH 132 · F#4, PH A27B · A4, BH 254 · D5) and the fifth sum-comb reed oscillate in D-major phase.' },
+  bh254_sato_clamp_stool: { badge: 'FL 2 · BH 254', floor: '2', room: '254', pinX: 103.98, pinZ: 12.68, docId: 'bh254_sato_east_stair_slip', title: 'Apprentice Sato’s 03:31 Step-Stool & Unbuckled D5 Clamp', summary: 'Clamp #4 sits unbuckled beside Relay D5 (587.31 Hz); Sato descended East Stair E-2 at 03:42 and armed Foyer 176’s harbor beacon to AUTO-CLEAR.' },
+  bh145c_causal_cutout_observed: { badge: 'FL 1 · BH 145C', floor: '1', room: '145C', pinX: 87.05, pinZ: -24.45, docId: 'bh145c_lindqvist_screening_note', title: 'BH 145C Spirtes–Glymour DAG & 04:00:02 D4 Cutout', summary: '2.0 g gravity-pendulum sustain cutout tripped on the 04:00:02 2.4 g collar detonation, letting Relay D4 ring down over τ = 49.3 s.' },
+  bh145c_d4_sustain_latched: { badge: 'FL 1 · BH 145C', floor: '1', room: '145C', pinX: 87.05, pinZ: -24.45, docId: 'bh145c_lindqvist_screening_note', title: 'Philosophy Relay D4 Sustain Re-Latched (18.4 mA)', summary: 'Striking D4 reset its 2.0 g seismic drop-flag and restored 293.66 Hz regenerative hold.' },
+  ph132_bayes_odds_observed: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'PH 132 DeGroot–Kadane Odds Model & F#4 Cutout', summary: 'Inspected Statistics Relay F#4’s 04:00:02 seismic cutout (τ = 39.1 s) and Chakraborty’s falsifiable log-odds model (H1 rupture vs. H2 clamp + passive mirror).' },
+  ph132_posterior_converged: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'PH 132 Empirical Test Passed (H2 Unfalsified)', summary: 'Restoring 4/4 relays woke p6 = 13 rather than falsifying H2, tipping the brass log-odds balance firmly to H2.' },
+  b33_subrotunda_riser_observed: { badge: 'LV B · RM B33', floor: 'B', room: 'B33', pinX: -114.34, pinZ: -2.61, docId: 'b33_milnes_coincidence_gate_card', title: 'Sub-Rotunda Riser 219-0 (4-of-4 Coincidence Gate)', summary: 'Directly beneath Suite 219, Milnes’s 4-of-4 coincidence gate blanks outbound carrier p5 = 11 whenever fewer than 4 forks oscillate.' },
+  b33_p11_coincidence_locked: { badge: 'LV B · RM B33', floor: 'B', room: 'B33', pinX: -114.34, pinZ: -2.61, docId: 'b33_milnes_coincidence_gate_card', title: 'Riser 219-0 Outbound Carrier p5 = 11 Restored', summary: 'All four tuning-fork conduits closed the D-major Lissajous knot and re-energized p5 = 11 into the Orb above.' },
+  chronograph_319_observed: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, title: 'Suite 319 Six-Pen Harmonic Strip-Chart Observed', summary: 'Below the jagged 03:49 tear bar, the six-pen chart tracks D4 (2), F#4 (3), A4 (5), D5 (7), Sum (11), and L4 Reply (13).' },
+  chronograph_319_p13_locked: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: 'Crimson Pen 6 Locked (p6 = 13 L4 Reply · 0.000 mm/s)', summary: 'With 4/4 relays singing, Crimson Pen 6 resumed inking Station B’s p6 = 13 counter-phase reply.' },
+  chronograph_319_hypothesis_tested: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: '03:31 D5 Clamp Replicated by Live Intervention (319)', summary: 'Predicted and verified by clamping Pen 4 (D5) live: damping one local fork blanks Pen 5 (11) and extinguishes Station B’s Pen 6 (13) reply, falsifying any active L4 transmitter model.' },
+  quorum_319h_ballot_plate: { badge: 'FL 3 · RM 319H', floor: '3', room: '319H', pinX: -101.60, pinZ: -1.58, docId: 'quorum_319h_evacuation_minutes', title: 'Torn 03:25–03:49 Strip-Chart & 4–1 Quorum Ballot', summary: 'Torn chart shows Pens 3 & 4 stepping flat on :30 and :31; Quorum voted 4–1 (Miller dissenting) to meet the 04:00:00 tug cast-off timer and 5–0 to leave Pod 4 fuelled in Shaft 380.' },
+  orb_219_aperture_witnessed: { badge: 'FL 2 · SUITE 219', floor: '2', room: '278', pinX: -117.08, pinZ: -2.49, docId: 'orb_219_standing_wave_sightline_record', title: 'Suite 219 Meridian Ocular (Two-Path 03:46 Echo)', summary: 'Resolved both 03:46 optical paths: corridor doorbeam (−18m 47s -> 03:27:13 empty sofa) vs. direct grazing sleeper reflection in the North Mall pane.' },
+  miller_208d_automaton_pad: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, docId: 'miller_208d_working_paper', title: 'John Miller’s Coupled-Automaton Conjecture Pad', summary: 'Sketches Baker–Porter (Agent A) and L4 Transponder (Agent B) as a testable 2-state Tit-for-Tat handshake.' },
+  miller_208d_coop_verified: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Cooperative Equilibrium Verified with Prof. Miller', summary: 'Confirmed mutual 11 ⇄ 13 phase lock on Miller’s 208D lattice display.' },
+  brashear_434_l4_silhouette: { badge: 'FL 4 · RM 434', floor: '4', room: '434', pinX: -1.20, pinZ: 3.44, title: 'Brashear 9-Inch Refractor Projection at Saturn L4', summary: 'Optical projection of Saturn L4 (λ + 60.00°) reveals the octagonal 1912 brick-and-copper Hamerschlag machinery cupola.' },
+  brashear_434_blink_plates: { badge: 'FL 4 · RM 434', floor: '4', room: '434', pinX: 1.95, pinZ: 1.75, docId: 'brashear_434_blink_comparator_log', title: 'Keeler Blink-Comparator Occultation Plates', summary: 'Zero secular drift of the L4 Hamerschlag cupola across 10,000 orbits.' },
+  c2_cupola_blueprint_observed: { badge: 'LV C · RM C2', floor: 'C', room: 'C2', pinX: -86.42, pinZ: -15.48, docId: 'c2_hamerschlag_passive_cupola_dossier', title: '1912 Station B Section Blueprint (Zero Crew / Zero Power)', summary: 'Cutaway DWG C2-1912/23 shows a sealed vacuum dome with no hatch, boiler, or battery—only coupled bronze tines 11 & 13.' },
+  c2_sympathetic_jar_verified: { badge: 'LV C · RM C2', floor: 'C', room: 'C2', pinX: -86.42, pinZ: -15.48, docId: 'c2_hamerschlag_passive_cupola_dossier', title: 'Evacuated 11 ⇄ 13 Bell-Jar Prototype Verified', summary: 'Unwired Tine 11 and Crimson Tine 13 inside Room C2’s vacuum bell jar blurred into live counter-phase resonance upon 4/4 fork lock.' },
+  b50_severance_locker_observed: { badge: 'LV B.5 · RM B50', floor: 'B.5', room: 'B50', pinX: -100.40, pinZ: -34.20, docId: 'b50_scaife_severance_locker_log', title: 'STA. 3+80 N Twin-Key Severance Locker (Bus 4 Un-Squibbed)', summary: 'Pyro Buses 1–3 released Miami Tugs #1–3 at 04:00:02; Bus 4 (L4/L5 tether) is a solid un-squibbed brass bypass bar.' },
+  bh360a_muster_board_observed: { badge: 'FL 3 · BH 360A', floor: '3', room: '360A', pinX: 139.35, pinZ: -2.66, docId: 'bh360a_hornbostel_muster_ledger', title: 'Holtzer-Cabot Muster Board (141 -> 142 Campus Roll)', summary: 'Found Hornbostel’s 03:54 muster tally (140 on Tugs #1–3 + Miller in 208D + 1 unaccounted in 161D) and red grease-pencil.' },
+  w3vc_446g_skiff_ack_logged: { badge: 'FL 4 · RM 446G', floor: '4', room: '446G', pinX: 96.36, pinZ: 5.10, docId: 'w3vc_446g_tug3_all_clear_ack', title: 'Tug #3 All-Clear CW Ack & Skiff #7 Diversion', summary: 'At 184,200 km, Lindqvist and Vance copied the 4/4 all-clear and diverted New Santa Fe Ring-Mail Packet Skiff #7.' },
+  bh259_whipple_periscope_observed: { badge: 'FL 2 · BH 259', floor: '2', room: '259', pinX: 152.95, pinZ: -11.40, docId: 'bh259_whipple_bolide_ledger', title: 'Whipple East-Facade Periscope & 161F Chondrule Log', summary: 'Logged Orbit 41,194’s 161F chondrule seal and Azimuth 088° East micrometeoroid repeller curtain.' },
+  a60g_mail_scale_observed: { badge: 'LV A · RM A60G', floor: 'A', room: 'A60G', pinX: 150.25, pinZ: -2.10, docId: 'a60g_delgado_santa_fe_mail_manifest', title: 'Sub-Portico A60G Toledo Scale & 14.2 kg Legal Pads', summary: 'Miller’s 14.2 kg canary legal-pad bundle and Lamson Drop T-140F staged for New Santa Fe Packet Skiff #7.' },
+  shaft380_pod4_unlatch_observed: { badge: 'FL 3 · RM 319H', floor: '3', room: '319H', pinX: -102.95, pinZ: -3.65, docId: 'shaft380_pod4_quorum_unlatch_tag', title: 'Shaft 380 Discovery Pod 4 Magnetic Unlatch Pedestal', summary: 'Both red crane safety pins pulled per unanimous 5–0 Quorum rider; Pod 4 fuelled at 2,400 PSI.' },
+  foyer_176_berth_observed: { badge: 'FL 1 · BH 176', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, title: 'East Portico Fresnel Harbor Pedestal Observed', summary: 'Sato’s 03:43 auto-clear latch holds Collar Berth #1 waiting on 4/4 harmonic relays.' },
+  chapter1_custody_complete: { badge: 'CHAPTER I COMPLETE', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, docId: 'foyer_176_east_forecourt_berth_card', title: 'Chapter I Complete — Green Harbor Lock & Epilogue', summary: 'East Portico Fresnel beacon lit green on Azimuth 088° East for Packet Skiff #7 (berths logged for BH 161D & PH 208D; free roam active across all 8 decks).' },
+};
 
 class BakerPorterGame {
   constructor() {
@@ -434,19 +484,33 @@ class BakerPorterGame {
   }
 
   _loadInvestigationState() {
+    if (!this.savedDocs) this.savedDocs = new Map();
+    this._guideTab = this._guideTab || 'directory';
     try {
       if (typeof localStorage === 'undefined') return;
       const raw = localStorage.getItem('bp_investigation_v1');
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return;
-      for (const id of (parsed.relays || [])) if (typeof id === 'string' && id) this.activeRelays.add(id);
-      for (const id of (parsed.journals || [])) if (typeof id === 'string' && id) this.foundJournals.add(id);
-      for (const id of (parsed.letters || [])) if (typeof id === 'string' && id) this.foundLetters.add(id);
-      for (const id of (parsed.discoveries || [])) if (typeof id === 'string' && id) this.discoveries.add(id);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          for (const id of (parsed.relays || [])) if (typeof id === 'string' && id) this.activeRelays.add(id);
+          for (const id of (parsed.journals || [])) if (typeof id === 'string' && id) this.foundJournals.add(id);
+          for (const id of (parsed.letters || [])) if (typeof id === 'string' && id) this.foundLetters.add(id);
+          for (const id of (parsed.discoveries || [])) if (typeof id === 'string' && id) this.discoveries.add(id);
+        }
+      }
+      const rawDocs = localStorage.getItem('bp_investigation_docs_v1');
+      if (rawDocs) {
+        const docsArr = JSON.parse(rawDocs);
+        if (Array.isArray(docsArr)) {
+          for (const doc of docsArr) {
+            if (doc && typeof doc.id === 'string') this.savedDocs.set(doc.id, doc);
+          }
+        }
+      }
       if (this.sound && this.activeRelays.size > 0) {
         this.sound.setHarmonicCount(this.activeRelays.size);
       }
+      this._syncNotebookTabCount?.();
     } catch (_) {
       /* ignore unavailable storage */
     }
@@ -460,9 +524,13 @@ class BakerPorterGame {
         relays: [...this.activeRelays].slice(0, 16),
         journals: [...this.foundJournals].slice(0, 32),
         letters: [...this.foundLetters].slice(0, 128),
-        discoveries: [...this.discoveries].slice(0, 64),
+        discoveries: [...this.discoveries].slice(0, 96),
       };
       localStorage.setItem('bp_investigation_v1', JSON.stringify(payload));
+      if (this.savedDocs && this.savedDocs.size > 0) {
+        localStorage.setItem('bp_investigation_docs_v1', JSON.stringify([...this.savedDocs.values()].slice(-40)));
+      }
+      this._syncNotebookTabCount?.();
     } catch (_) {
       /* ignore unavailable storage */
     }
@@ -1550,6 +1618,9 @@ class BakerPorterGame {
       if (code === 'KeyG') {
         e.preventDefault();
         this.toggleGuideModal();
+      } else if (code === 'KeyJ') {
+        e.preventDefault();
+        this.openGuideModal('notebook');
       } else if (code === 'KeyM') {
         e.preventDefault();
         this.toggleFullMap();
@@ -1587,6 +1658,8 @@ class BakerPorterGame {
     // HUD buttons
     document.getElementById('minimap-wrap').addEventListener('click', () => this.toggleFullMap());
     document.getElementById('btn-guide')?.addEventListener('click', () => this.toggleGuideModal());
+    document.getElementById('guide-tab-dir')?.addEventListener('click', () => this._setGuideTab('directory'));
+    document.getElementById('guide-tab-notes')?.addEventListener('click', () => this._setGuideTab('notebook'));
     document.getElementById('close-guide')?.addEventListener('click', () => this._closeModals());
     document.getElementById('guide-clear-pin')?.addEventListener('click', () => {
       this.pinnedHighlight = null;
@@ -3312,6 +3385,39 @@ class BakerPorterGame {
     }, 580);
   }
 
+  _syncNotebookTabCount() {
+    const notesBtn = document.getElementById('guide-tab-notes');
+    if (!notesBtn) return;
+    const docCnt = this.savedDocs ? this.savedDocs.size : 0;
+    const discCnt = this.discoveries ? this.discoveries.size : 0;
+    const total = Math.max(discCnt, docCnt);
+    notesBtn.textContent = `Evidence Notebook (${total})`;
+  }
+
+  _setGuideTab(tab = 'directory') {
+    this._guideTab = tab === 'notebook' ? 'notebook' : 'directory';
+    const isNotes = this._guideTab === 'notebook';
+    document.getElementById('guide-tab-dir')?.classList.toggle('active', !isNotes);
+    document.getElementById('guide-tab-notes')?.classList.toggle('active', isNotes);
+    document.getElementById('guide-grid')?.classList.toggle('hidden', isNotes);
+    document.getElementById('guide-notebook')?.classList.toggle('hidden', !isNotes);
+    const hEl = document.getElementById('guide-heading');
+    const sEl = document.getElementById('guide-subtitle');
+    if (hEl) {
+      hEl.textContent = isNotes
+        ? 'Personal Investigation Notebook & Collected Records'
+        : 'Investigation Leads & Notable Apparatus';
+    }
+    if (sEl) {
+      sEl.textContent = isNotes
+        ? 'Every physical observation and station document you have personally logged—persisted across sessions (shortcut [J])'
+        : 'Pin a compass bearing to walk there through the halls, step directly to a deck, or switch to your Evidence Notebook';
+    }
+    this._syncNotebookTabCount();
+    if (isNotes) this._renderNotebookCards();
+    else this._renderGuideCards();
+  }
+
   toggleGuideModal() {
     const modal = document.getElementById('guide-modal');
     if (!modal.classList.contains('hidden')) {
@@ -3322,16 +3428,147 @@ class BakerPorterGame {
     this.openGuideModal();
   }
 
-  openGuideModal() {
+  openGuideModal(tab = null) {
     this._closeModals();
     document.exitPointerLock?.();
-    this._renderGuideCards();
+    this._setGuideTab(tab || this._guideTab || 'directory');
     document.getElementById('guide-modal').classList.remove('hidden');
     this.telemetry.send('guide_open', {
       started: this.started,
+      tab: this._guideTab,
       floor: this.activeFloorId,
       room: this.currentRoom?.id || '',
     });
+  }
+
+  _renderNotebookCards() {
+    const box = document.getElementById('guide-notebook');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!this.savedDocs) this.savedDocs = new Map();
+
+    const activeRelayCount = this.activeRelays ? this.activeRelays.size : 0;
+    const summaryCard = document.createElement('div');
+    summaryCard.className = 'guide-item';
+    summaryCard.innerHTML = `
+      <div>
+        <div class="guide-item-meta"><span>PERSONAL INVESTIGATION STATUS · STRICTLY YOUR OWN OBSERVATIONS</span></div>
+        <div class="guide-item-title">Harmonic Relays Restored: ${activeRelayCount} / 4 · Logged Clues: ${this.discoveries.size}</div>
+        <div class="guide-item-desc">${
+          this.hasDiscovery('chapter1_custody_complete')
+            ? 'Chapter I Complete — East Portico Harbor Beacon is green for Packet Skiff #7 (BH 161D & PH 208D). All 8 decks remain open for free exploration.'
+            : (activeRelayCount === 4
+                ? 'All 4/4 departmental tuning-fork relays are ringing in phase! Check the Suite 319 Six-Pen Chronograph (Fl. 3) and the East Portico Harbor Lantern in Grand Foyer 176 (Fl. 1).'
+                : 'Investigate why Warden Hornbostel saw an empty sofa beside your steaming mug at 03:46, and why the station evacuated at 04:00:02.')
+        }</div>
+      </div>
+    `;
+    box.appendChild(summaryCard);
+
+    const shownDocIds = new Set();
+    const discList = [...this.discoveries].reverse();
+    for (const id of discList) {
+      const meta = DISCOVERY_NOTEBOOK_CATALOG[id];
+      const card = document.createElement('div');
+      card.className = 'guide-item';
+      const top = document.createElement('div');
+      const metaRow = document.createElement('div');
+      metaRow.className = 'guide-item-meta';
+      const bSpan = document.createElement('span');
+      bSpan.textContent = meta?.badge || 'LOGGED DISCOVERY';
+      metaRow.appendChild(bSpan);
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'guide-item-title';
+      titleEl.textContent = meta?.title || id.replace(/_/g, ' ').toUpperCase();
+
+      const descEl = document.createElement('div');
+      descEl.className = 'guide-item-desc';
+      descEl.textContent = meta?.summary || 'Recorded in your personal station investigation log.';
+      top.append(metaRow, titleEl, descEl);
+      card.appendChild(top);
+
+      const actions = document.createElement('div');
+      actions.className = 'guide-item-actions';
+      if (meta?.docId && this.savedDocs.has(meta.docId)) {
+        shownDocIds.add(meta.docId);
+        const doc = this.savedDocs.get(meta.docId);
+        const readBtn = document.createElement('button');
+        readBtn.type = 'button';
+        readBtn.className = 'brass-btn guide-jump-btn';
+        readBtn.textContent = 'Re-Read Record';
+        readBtn.addEventListener('click', () => this.openLetterModal(doc));
+        actions.appendChild(readBtn);
+      }
+      if (meta?.floor && Number.isFinite(meta.pinX)) {
+        const pinBtn = document.createElement('button');
+        pinBtn.type = 'button';
+        pinBtn.className = 'brass-btn guide-pin-btn';
+        pinBtn.textContent = 'Pin Room';
+        pinBtn.addEventListener('click', () => {
+          this.pinnedHighlight = {
+            id: `note_${id}`,
+            floor: meta.floor,
+            room: meta.room || '',
+            shortTitle: meta.title,
+            badge: meta.badge,
+            pinX: meta.pinX,
+            pinZ: meta.pinZ,
+          };
+          this._closeModals();
+          this._updateBreadcrumbHUD();
+          this._drawMinimap();
+          this.showToast(`Pinned compass breadcrumb: ${meta.badge}.`);
+        });
+        actions.appendChild(pinBtn);
+      }
+      if (actions.childNodes.length > 0) card.appendChild(actions);
+      box.appendChild(card);
+    }
+
+    // Also list any saved station records/letters not already attached to a discovery card above
+    for (const [docId, doc] of [...this.savedDocs.entries()].reverse()) {
+      if (shownDocIds.has(docId)) continue;
+      const card = document.createElement('div');
+      card.className = 'guide-item';
+      const top = document.createElement('div');
+      const metaRow = document.createElement('div');
+      metaRow.className = 'guide-item-meta';
+      const bSpan = document.createElement('span');
+      bSpan.textContent = doc.sourceUrl ? 'ARCHIVAL CORRESPONDENCE' : 'STATION RECORD';
+      metaRow.appendChild(bSpan);
+      const titleEl = document.createElement('div');
+      titleEl.className = 'guide-item-title';
+      titleEl.textContent = doc.subject || docId;
+      const descEl = document.createElement('div');
+      descEl.className = 'guide-item-desc';
+      descEl.textContent = `${doc.from || ''} · ${doc.date || ''}`;
+      top.append(metaRow, titleEl, descEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'guide-item-actions';
+      const readBtn = document.createElement('button');
+      readBtn.type = 'button';
+      readBtn.className = 'brass-btn guide-jump-btn';
+      readBtn.textContent = 'Re-Read Record';
+      readBtn.addEventListener('click', () => this.openLetterModal(doc));
+      actions.appendChild(readBtn);
+      card.append(top, actions);
+      box.appendChild(card);
+    }
+
+    if (this.discoveries.size === 0 && this.savedDocs.size === 0) {
+      const emptyCard = document.createElement('div');
+      emptyCard.className = 'guide-item';
+      emptyCard.innerHTML = `
+        <div>
+          <div class="guide-item-meta"><span>NO ENTRIES LOGGED YET</span></div>
+          <div class="guide-item-title">Start Beside the Grad Lounge Settee (BH 161D)</div>
+          <div class="guide-item-desc">Read Warden Hornbostel’s 03:46 note beside the steaming mug on the side table and inspect the secondary brass clock on BH 161D’s east wall—every physical clue and record you uncover will appear here.</div>
+        </div>
+      `;
+      box.appendChild(emptyCard);
+    }
   }
 
   _renderGuideCards() {
@@ -3956,9 +4193,31 @@ class BakerPorterGame {
   openLetterModal(letter) {
     this._closeModals();
     document.exitPointerLock?.();
-    this.foundLetters.add(letter.id);
+    if (!this.savedDocs) this.savedDocs = new Map();
+    const isHistoricalLetter = Boolean(letter?.sourceUrl || letter?.verbatim);
+    if (letter?.id) {
+      this.savedDocs.set(letter.id, {
+        id: letter.id,
+        from: letter.from || '',
+        to: letter.to || '',
+        date: letter.date || '',
+        subject: letter.subject || '',
+        salutation: letter.salutation || '',
+        body: Array.isArray(letter.body) ? letter.body : [],
+        signoff: letter.signoff || '',
+        postscript: letter.postscript || '',
+        sourceTitle: letter.sourceTitle || '',
+        sourceUrl: letter.sourceUrl || '',
+        verbatim: Boolean(letter.verbatim),
+      });
+    }
+    if (isHistoricalLetter) {
+      this.foundLetters.add(letter.id);
+    }
     this._saveInvestigationState();
-    document.getElementById('letter-kicker').textContent = `DROPPED CORRESPONDENCE · (${this.foundLetters.size} FOUND)`;
+    document.getElementById('letter-kicker').textContent = isHistoricalLetter
+      ? `DROPPED CORRESPONDENCE · (${this.foundLetters.size} FOUND)`
+      : `STATION INVESTIGATION RECORD · SAVED TO NOTEBOOK [G / J]`;
     document.getElementById('letter-subject').textContent = letter.subject || 'Correspondence';
     document.getElementById('letter-meta').textContent = `From ${letter.from}  →  To ${letter.to}  ·  ${letter.date}`;
     document.getElementById('letter-salutation').textContent = letter.salutation || '';
@@ -4009,7 +4268,9 @@ class BakerPorterGame {
     }
 
     document.getElementById('letter-modal').classList.remove('hidden');
-    this.achievements.onLetterRead(letter.id, this.foundLetters.size);
+    if (isHistoricalLetter) {
+      this.achievements.onLetterRead(letter.id, this.foundLetters.size);
+    }
     this.telemetry.send('letter_open', {
       letterId: String(letter.id || ''),
       from: String(letter.from || '').slice(0, 60),

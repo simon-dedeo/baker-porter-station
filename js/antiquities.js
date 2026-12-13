@@ -6944,6 +6944,7 @@ export class AntiquitySystem {
             const sr = SR_CHOICES[pState.srIdx];
             const fx = game?.collab?.getWorldEffect?.('pdp11_a55a_crossbar');
             const fxActive = Boolean(fx?.active);
+            const remSec = Math.max(0, Math.ceil(fx?.remainSec ?? fx?.remainingSec ?? 0));
             const noteReady = Boolean(pState.solved || isHydraNoteUnlocked(game));
             const probedCount = pState.probed.filter(Boolean).length;
             const buttons = [
@@ -6965,7 +6966,7 @@ export class AntiquitySystem {
               {
                 key: '4',
                 primary: true,
-                label: fxActive ? 'Re-Latch HYDRA Quorum' : 'Throw LOAD ADRS + START',
+                label: noteReady ? 'Re-Latch HYDRA Quorum' : 'Throw LOAD ADRS + START',
                 onClick: (s, gm) => latchLoadAdrsStart(s, gm),
               },
             ];
@@ -6979,13 +6980,14 @@ export class AntiquitySystem {
             const rawLine = pState.probed[pState.portIdx]
               ? `${port.short}: TAU=${port.tauNs} ns, PFN=${port.pfn}`
               : `${port.short}: unprobed (press [2])`;
+            const sharedTag = fxActive && !noteReady ? ` · [Shared Console Glow (${remSec}s)]` : '';
             return {
-              status: fxActive
-                ? `HYDRA QUORUM ACTIVE (${Math.ceil(fx.remainingSec)}s) · MP-13 · SR 135203`
-                : `${rawLine} · SR ${sr.oct} (${probedCount}/3 ports probed)`,
+              status: noteReady
+                ? `HYDRA QUORUM CERTIFIED (${fxActive ? `${remSec}s` : 'Personal Log'}) · MP-13 · SR 135203`
+                : `${rawLine} · SR ${sr.oct} (${probedCount}/3 ports probed)${sharedTag}`,
               meter: {
-                label: fxActive ? 'HYDRA QUORUM' : 'PORT SURVEY',
-                value: fxActive ? 1.0 : Number((0.14 + 0.18 * probedCount).toFixed(2)),
+                label: noteReady ? 'HYDRA QUORUM' : 'PORT SURVEY',
+                value: noteReady ? 1.0 : Number((0.14 + 0.18 * probedCount).toFixed(2)),
               },
               buttons,
             };
@@ -7671,6 +7673,7 @@ export class AntiquitySystem {
             const stg = STAGE_CHOICES[iState.stageIdx];
             const fx = game?.collab?.getWorldEffect?.('interferometer_436d_cadmium');
             const fxActive = Boolean(fx?.active);
+            const remSec = Math.max(0, Math.ceil(fx?.remainSec ?? fx?.remainingSec ?? 0));
             const noteReady = Boolean(iState.solved || isNoteUnlocked(game));
             const sweptCount = iState.swept.filter(Boolean).length;
             const buttons = [
@@ -7692,7 +7695,7 @@ export class AntiquitySystem {
               {
                 key: '4',
                 primary: true,
-                label: fxActive ? 'Re-Lock Zero-OPD Fringe' : 'Lock Zero-OPD Compensator',
+                label: noteReady ? 'Re-Lock Zero-OPD Fringe' : 'Lock Zero-OPD Compensator',
                 onClick: (s, gm) => lockZeroOpd(s, gm),
               },
             ];
@@ -7706,13 +7709,14 @@ export class AntiquitySystem {
             const rawLine = iState.swept[iState.lampIdx]
               ? `${lamp.short}: V=${lamp.vis.toFixed(2)}, ΔN=${lamp.deltaN}`
               : `${lamp.short}: unswept (press [2])`;
+            const sharedTag = fxActive && !noteReady ? ` · [Shared Cadmium Glow (${remSec}s)]` : '';
             return {
-              status: fxActive
-                ? `ZERO-OPD FRINGE LOCKED (${Math.ceil(fx.remainingSec)}s) · Cd-Red · Δd = +16.10 µm`
-                : `${rawLine} · Δd ${stg.label} (${sweptCount}/3 lamps swept)`,
+              status: noteReady
+                ? `ZERO-OPD FRINGE LOCKED (${fxActive ? `${remSec}s` : 'Personal Log'}) · Cd-Red · Δd = +16.10 µm`
+                : `${rawLine} · Δd ${stg.label} (${sweptCount}/3 lamps swept)${sharedTag}`,
               meter: {
-                label: fxActive ? 'ZERO-OPD LOCK' : 'LAMP SURVEY',
-                value: fxActive ? 1.0 : Number((0.15 + 0.18 * sweptCount).toFixed(2)),
+                label: noteReady ? 'ZERO-OPD LOCK' : 'LAMP SURVEY',
+                value: noteReady ? 1.0 : Number((0.15 + 0.18 * sweptCount).toFixed(2)),
               },
               buttons,
             };
@@ -9428,6 +9432,7 @@ export class AntiquitySystem {
           const drv = DRIVE_FREQS[cState.freqIdx];
           const fx = game?.collab?.getWorldEffect?.('chladni_107h_cymatic');
           const fxActive = Boolean(fx?.active);
+          const remSec = Math.max(0, Math.ceil(fx?.remainSec ?? fx?.remainingSec ?? 0));
           const noteReady = Boolean(cState.solved || isZenerNoteUnlocked(game));
           const bowedCount = cState.bowed.filter(Boolean).length;
           const buttons = [
@@ -9449,7 +9454,7 @@ export class AntiquitySystem {
             {
               key: '4',
               primary: true,
-              label: fxActive ? 'Re-Lock Adiabatic Mode' : 'Lock HP 200CD Transducer',
+              label: noteReady ? 'Re-Lock Adiabatic Mode' : 'Lock HP 200CD Transducer',
               onClick: (s, gm) => commitResonanceLock(s, gm),
             },
           ];
@@ -9463,15 +9468,16 @@ export class AntiquitySystem {
           const rawLine = cState.bowed[cState.pinIdx]
             ? `${pin.short}: m=${pin.m}, n=${pin.n}, Q⁻¹=${pin.qInv.toFixed(2)}×10⁻⁴`
             : `${pin.short}: unbowed (press [2])`;
+          const sharedTag = fxActive && !noteReady ? ` · [Shared Cymatic Glow (${remSec}s)]` : '';
           return {
-            status: fxActive
-              ? `CYMATIC GOLD ACTIVE (${Math.ceil(fx.remainingSec)}s) · PIN C (5, 2) @ 580 Hz`
-              : `${rawLine} · Dial ${drv.hz} Hz (${bowedCount}/3 pins bowed)`,
+            status: noteReady
+              ? `CYMATIC MANDALA CERTIFIED (${fxActive ? `${remSec}s` : 'Personal Log'}) · PIN C (5, 2) @ 580 Hz`
+              : `${rawLine} · Dial ${drv.hz} Hz (${bowedCount}/3 pins bowed)${sharedTag}`,
             meter: {
-              label: fxActive ? 'ADIABATIC Q' : 'PIN SURVEY',
-              value: fxActive ? 1.0 : Number((0.14 + 0.18 * bowedCount).toFixed(2)),
-              text: fxActive ? 'Q = 45,450 LOCKED' : `${bowedCount} / 3 BOWED`,
-              good: fxActive,
+              label: noteReady ? 'ADIABATIC Q' : 'PIN SURVEY',
+              value: noteReady ? 1.0 : Number((0.14 + 0.18 * bowedCount).toFixed(2)),
+              text: noteReady ? 'Q = 45,450 LOCKED' : `${bowedCount} / 3 BOWED`,
+              good: noteReady,
             },
             buttons,
           };
@@ -10052,6 +10058,7 @@ export class AntiquitySystem {
             const dec = DECADE_CHOICES[wState.decadeIdx];
             const fx = game?.collab?.getWorldEffect?.('wheatstone_c1_galvano');
             const fxActive = Boolean(fx?.active);
+            const remSec = Math.max(0, Math.ceil(fx?.remainSec ?? fx?.remainingSec ?? 0));
             const noteReady = Boolean(wState.solved || isNoteUnlocked(game));
             const testedCount = wState.tested.filter(Boolean).length;
             const buttons = [
@@ -10073,7 +10080,7 @@ export class AntiquitySystem {
               {
                 key: '4',
                 primary: true,
-                label: fxActive ? 'Re-Certify D’Arsonval Null' : 'Certify D’Arsonval Null',
+                label: noteReady ? 'Re-Certify D’Arsonval Null' : 'Certify D’Arsonval Null',
                 onClick: (s, gm) => certifyNull(s, gm),
               },
             ];
@@ -10087,13 +10094,14 @@ export class AntiquitySystem {
             const rawLine = wState.tested[wState.loopIdx]
               ? `${lp.short}: R_ins=${lp.rInsLabel}, A/B=${lp.ratioAB.toFixed(2)}, R_x=${lp.rxLabel}`
               : `${lp.short}: untested (press [2])`;
+            const sharedTag = fxActive && !noteReady ? ` · [Shared Mirror-Beam Glow (${remSec}s)]` : '';
             return {
-              status: fxActive
-                ? `D’ARSONVAL NULL CERTIFIED (${Math.ceil(fx.remainingSec)}s) · Loop C · R_s = 1,420 Ω`
-                : `${rawLine} · R_s ${dec.label} (${testedCount}/3 loops tested)`,
+              status: noteReady
+                ? `D’ARSONVAL NULL CERTIFIED (${fxActive ? `${remSec}s` : 'Personal Log'}) · Loop C · R_s = 1,420 Ω`
+                : `${rawLine} · R_s ${dec.label} (${testedCount}/3 loops tested)${sharedTag}`,
               meter: {
-                label: fxActive ? 'D’ARSONVAL NULL' : 'LOOP SURVEY',
-                value: fxActive ? 1.0 : Number((0.15 + 0.18 * testedCount).toFixed(2)),
+                label: noteReady ? 'D’ARSONVAL NULL' : 'LOOP SURVEY',
+                value: noteReady ? 1.0 : Number((0.15 + 0.18 * testedCount).toFixed(2)),
               },
               buttons,
             };
@@ -11720,6 +11728,7 @@ export class AntiquitySystem {
             const tor = TORSION_CHOICES[vState.torsionIdx];
             const fx = game?.collab?.getWorldEffect?.('vacjar_b52_nichols');
             const fxActive = Boolean(fx?.active);
+            const remSec = Math.max(0, Math.ceil(fx?.remainSec ?? fx?.remainingSec ?? 0));
             const noteReady = Boolean(vState.solved || isNoteUnlocked(game));
             const gaugedCount = vState.gauged.filter(Boolean).length;
             const buttons = [
@@ -11741,7 +11750,7 @@ export class AntiquitySystem {
               {
                 key: '4',
                 primary: true,
-                label: fxActive ? 'Re-Certify B6 Crossover' : 'Open B6 Foreline Crossover',
+                label: noteReady ? 'Re-Certify B6 Crossover' : 'Open B6 Foreline Crossover',
                 onClick: (s, gm) => lockCrossover(s, gm),
               },
             ];
@@ -11755,13 +11764,14 @@ export class AntiquitySystem {
             const rawLine = vState.gauged[vState.stageIdx]
               ? `${stg.short}: p=${stg.pLabel}, ${stg.hvLabel}`
               : `${stg.short}: ungauged (press [2])`;
+            const sharedTag = fxActive && !noteReady ? ` · [Shared Mirror-Silver Glow (${remSec}s)]` : '';
             return {
-              status: fxActive
-                ? `B6 FORELINE CERTIFIED (${Math.ceil(fx.remainingSec)}s) · 1.0e-4 Torr · P_rad = 5.00 µPa`
-                : `${rawLine} · P_rad ${tor.label} (${gaugedCount}/3 stages gauged)`,
+              status: noteReady
+                ? `B6 FORELINE CERTIFIED (${fxActive ? `${remSec}s` : 'Personal Log'}) · 1.0e-4 Torr · P_rad = 5.00 µPa`
+                : `${rawLine} · P_rad ${tor.label} (${gaugedCount}/3 stages gauged)${sharedTag}`,
               meter: {
-                label: fxActive ? 'FORELINE LOCK' : 'VACUUM SURVEY',
-                value: fxActive ? 1.0 : Number((0.15 + 0.18 * gaugedCount).toFixed(2)),
+                label: noteReady ? 'FORELINE LOCK' : 'VACUUM SURVEY',
+                value: noteReady ? 1.0 : Number((0.15 + 0.18 * gaugedCount).toFixed(2)),
               },
               buttons,
             };
@@ -12042,7 +12052,7 @@ export class AntiquitySystem {
         {
           id: 'DM_29',
           short: 'Chunk C · DM-29',
-          title: 'Chunk C · DM-29 (:PASSIVE-L4-SCHEMA)',
+          title: 'Chunk C · DM-29 (:CUPOLA-1912-DWG)',
           baseB: '0.536',
           spreadS: '+0.850',
           actA: 1.386,
@@ -12293,7 +12303,7 @@ export class AntiquitySystem {
         subject: 'SPREADING ACTIVATION OVER CORRIDOR PANIC & 150 ms PRODUCTION LOCK',
         salutation: 'Zmacs Buffer Printout Clipped Beside the Space-Cadet Keyboard:',
         body: [
-          '1. ACT-R RETRIEVAL THRESHOLD & EXPONENTIAL LATENCY (ANDERSON 1983/1984): Unverified corridor rumors (DM-11, A = 0.693) and negative-evidence panic priors (DM-13, A = 0.405) fall below τ = 1.00 unless artificially rehearsed. Once associative cues from the :03-30-CLAMP and :PASSIVE-L4 slots spread S = +0.850 into DM-29 (:PASSIVE-L4-SCHEMA, A = ln 4 = 1.386 >= 1.00, exp(−A) = 0.250), retrieval latency drops to T_ret = F · exp(−A) = 600 ms × 0.250 = 150 ms—matching human chronometric Sternberg and fan-effect data here on Baker Floor 3.',
+          '1. ACT-R RETRIEVAL THRESHOLD & EXPONENTIAL LATENCY (ANDERSON 1983/1984): Under time pressure, human operators act on whichever memory chunk crosses τ = 1.00 within the production cycle. Here DM-11 (:CORRIDOR-RUMOR, A = 0.693) and DM-13 (:TUG-PANIC-PRIOR, A = 0.405) sit below threshold, while associative cues spread S = +0.850 into archival chunk DM-29 (:CUPOLA-1912-DWG, A = 1.386 >= 1.00, exp(−A) = 0.250), yielding T_ret = F · exp(−A) = 600 ms × 0.250 = 150 ms. Note the cognitive boundary: retrieving Hornbostel’s 1912 blueprint chunk quickly only surfaces a candidate engineering model—proving whether the L4 cupola is actually intact requires physical testing on the harmonic relays and Suite 319 recorder.',
           '2. SCOTT FAHLMAN’S CMU SPICE LISP (1984): Running ACT-R and Allen Newell’s Soar side-by-side on 36-bit CDR-coded tagged memory with Hyper-Super-Meta bucky-bit bindings turned Baker Hall’s third floor into the birthplace of unified cognitive architectures—bridging Porter 321’s 1956 Logic Theorist and 332P’s Just–Carpenter mental-rotation rig.',
         ],
         signoff: '— BAKER HALL 340A COGNITIVE ARCHITECTURE LAB (ACT-R & SPICE LISP CERTIFIED) —',
@@ -12425,6 +12435,7 @@ export class AntiquitySystem {
             const lat = LATENCY_CHOICES[lState.latIdx];
             const fx = game?.collab?.getWorldEffect?.('lisp_340a_actr');
             const fxActive = Boolean(fx?.active);
+            const remSec = Math.max(0, Math.ceil(fx?.remainSec ?? fx?.remainingSec ?? 0));
             const noteReady = Boolean(lState.solved || isNoteUnlocked(game));
             const tracedCount = lState.traced.filter(Boolean).length;
             const buttons = [
@@ -12446,7 +12457,7 @@ export class AntiquitySystem {
               {
                 key: '4',
                 primary: true,
-                label: fxActive ? 'Re-Eval (retrieve-chunk)' : 'Eval (retrieve-chunk)',
+                label: noteReady ? 'Re-Eval (retrieve-chunk)' : 'Eval (retrieve-chunk)',
                 onClick: (s, gm) => evalRetrieve(s, gm),
               },
             ];
@@ -12460,13 +12471,14 @@ export class AntiquitySystem {
             const rawLine = lState.traced[lState.chunkIdx]
               ? `${ck.short}: A=${ck.actLabel}, exp(-A)=${ck.expLabel}`
               : `${ck.short}: untraced (press [2])`;
+            const sharedTag = fxActive && !noteReady ? ` · [Shared SPICE Ivory Glow (${remSec}s)]` : '';
             return {
-              status: fxActive
-                ? `ACT-R PRODUCTION FIRED (${Math.ceil(fx.remainingSec)}s) · DM-29 · T_ret = 150 ms`
-                : `${rawLine} · T_ret ${lat.label} (${tracedCount}/3 chunks traced)`,
+              status: noteReady
+                ? `ACT-R PRODUCTION FIRED (${fxActive ? `${remSec}s` : 'Personal Log'}) · DM-29 · T_ret = 150 ms`
+                : `${rawLine} · T_ret ${lat.label} (${tracedCount}/3 chunks traced)${sharedTag}`,
               meter: {
-                label: fxActive ? 'ACT-R LOCK' : 'CHUNK TRACE',
-                value: fxActive ? 1.0 : Number((0.15 + 0.18 * tracedCount).toFixed(2)),
+                label: noteReady ? 'ACT-R LOCK' : 'CHUNK TRACE',
+                value: noteReady ? 1.0 : Number((0.15 + 0.18 * tracedCount).toFixed(2)),
               },
               buttons,
             };
@@ -13481,8 +13493,8 @@ export class AntiquitySystem {
 
       pCtx.fillStyle = '#991b1b';
       pCtx.font = 'bold 13px "Courier New", monospace';
-      pCtx.fillText('IT’S NOT AN ATTACK — IT’S GENEROUS TIT-FOR-TAT!', 60, 316, 436);
-      pCtx.fillText('PUT AGENT A BACK IN STATE C (4/4 FORKS) -> B=L!', 60, 342, 436);
+      pCtx.fillText('CONJECTURE: COUPLED TIT-FOR-TAT MIRROR?', 60, 316, 436);
+      pCtx.fillText('TEST: DRIVE A -> STATE C (4/4 FORKS), WATCH B!', 60, 342, 436);
       pCtx.fillStyle = '#475569';
       pCtx.font = 'italic 12px Georgia, serif';
       pCtx.fillText('— J. H. Miller, SFI / SDS Working Note #11,984-04', 60, 368, 436);
@@ -13862,7 +13874,7 @@ export class AntiquitySystem {
         const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playClockTick?.();
-          return `OBSERVED ON CANARY LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Beside a terracotta coffee-mug ring, black marker circles map two coupled 2-state Moore automata: “AGENT A: BAKER-PORTER” (State C: 4/4 forks -> 2·3·5·7·11; State D: <4 forks -> nil) and “AGENT B: L4 REFLECTOR” (State L -> 13-reply; State P -> 1420 MHz). Below a 03:30 -> 03:49 transition trace, red ink underlines: “IT’S NOT AN ATTACK — IT’S GENEROUS TIT-FOR-TAT! PUT AGENT A BACK IN STATE C!” Press [Space] to read Miller’s working paper draft.`;
+          return `OBSERVED ON CANARY LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Beside a terracotta coffee-mug ring, black marker circles sketch a testable 2-state Moore-automaton conjecture: “AGENT A: BAKER-PORTER” (State C: 4/4 forks -> 2·3·5·7·11; State D: <4 forks -> nil) coupled to “AGENT B: L4 TRANSPONDER” (State L -> 13-reply; State P -> 1420 MHz). Below a 03:30 -> 03:49 trace, red ink asks: “CONJECTURE: COUPLED TIT-FOR-TAT MIRROR? TEST: DRIVE A -> STATE C (4/4 FORKS), WATCH B!” Press [Space] to read Miller’s working paper draft.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(millerWorkingPaper);
@@ -14835,8 +14847,10 @@ export class AntiquitySystem {
         getControls: (game) => {
           mState.gameRef = game || mState.gameRef;
           const fx = game?.collab?.getWorldEffect('moniac_222d_aquamarine');
+          const fxActive = Boolean(fx?.active);
+          const remSec = Math.max(0, Math.ceil(fx?.remainSec ?? fx?.remainingSec ?? 0));
           const myMemo = isGsiaMemoUnlocked(game);
-          const verifiedNow = (fx?.active && myMemo) || mState.solved;
+          const verifiedNow = Boolean(myMemo || mState.solved);
           const gVal = G_STEPS[mState.gIdx];
           const tVal = T_STEPS[mState.tIdx];
           const pLine = PROBE_LINES[mState.probeIdx];
@@ -14873,11 +14887,12 @@ export class AntiquitySystem {
               onClick: (s, gm) => openGsiaMemo(s, gm),
             });
           }
+          const sharedTag = fxActive && !verifiedNow ? ` · [Shared Aquamarine Flow (${remSec}s)]` : '';
           return {
             kicker: '1955 GSIA FLUIDIC INTEGRATOR · VENTURI FLOW CONSERVATION',
             status: verifiedNow
-              ? `5.0 dm EQUILIBRIUM LOCKED${fx?.by ? ` (by ${fx.by})` : ''} — H_eq = 5.0 dm, Savings Buffer T = 3.0 L/min`
-              : `Probe=${pLine.id} (${probedCnt}/2 fixed lines measured) · Armed G=+${gVal.toFixed(1)}, T=-${tVal.toFixed(1)} L/min`,
+              ? `5.0 dm EQUILIBRIUM LOCKED (${fxActive ? `${remSec}s` : 'Personal Log'}) — H_eq = 5.0 dm, Savings Buffer T = 3.0 L/min`
+              : `Probe=${pLine.id} (${probedCnt}/2 fixed lines measured) · Armed G=+${gVal.toFixed(1)}, T=-${tVal.toFixed(1)} L/min${sharedTag}`,
             hint: '1–3: Probe Manifold & Set Valves G, T · 4 / Space: Release Sluice Latch' + (myMemo ? ' · 5: Read GSIA Slip' : ''),
             meter: {
               label: 'Equilibrium',

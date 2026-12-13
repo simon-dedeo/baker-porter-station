@@ -715,7 +715,7 @@ props.setLiftFloor('porter_west', '1');
     throw new Error(`Expected spawn in Floor 1 Room 161D Graduate Lounge, got ${spawnRm?.id} (${spawnRm?.spaceType})!`);
   }
   const wakeNote = f1Props.interactables.find(
-    (it) => it.label && it.label.includes('Emergency Evacuation & Shutdown Directive')
+    (it) => it.label && it.label.includes('Evacuation Directive')
   );
   const dirBoard = f1Props.interactables.find((it) => it.label && it.label.includes('Station Directory'));
   const foyerLogbook = f1Props.interactables.find(
@@ -1815,9 +1815,9 @@ props.setLiftFloor('porter_west', '1');
       throw new Error(`Suite 319 Chronograph failed 4/4 observation-first lock: ${cLockObs}`);
     }
     ch8Game.inspectState.active = true;
-    chrono319.action(sound, ch8Game);
+    chrono319.minigame.getControls(ch8Game).buttons.find((b) => b.key === '3').onClick(sound, ch8Game);
     if (!ch8Modal || ch8Modal.id !== 'chronograph_319_l4_reply_ledger') {
-      throw new Error(`Expected chronograph_319_l4_reply_ledger on second press, got ${ch8Modal?.id}`);
+      throw new Error(`Expected chronograph_319_l4_reply_ledger on [3] Read Calibration Ledger, got ${ch8Modal?.id}`);
     }
 
     // 4) Verify Mode B Minigame #12 (?v=158): Floor 2 Room 233A Porter Garnett Laboratory Hand Press (C05 & C09)!
@@ -2333,9 +2333,10 @@ props.setLiftFloor('porter_west', '1');
 
       ch11Modal = null;
       ch11Game.inspectState.active = false;
+      // Because ch11Game just logged E2 (bh145c_causal_cutout_observed: +1.47), log10 O = -1.20 + 1.47 = +0.27 -> P = 0.651!
       const obs132Pre = statDesk.action(sound, ch11Game);
-      if (!String(obs132Pre).includes('0/4 RELAYS') || !String(obs132Pre).includes('0.059') || ch11Modal !== null || ch11Disc.has('ph132_posterior_converged')) {
-        throw new Error(`Expected observation-first 0/4 Bayesian state in PH 132 despite shared collab effect, got: ${obs132Pre}`);
+      if (!String(obs132Pre).includes('0/4 RELAYS') || !String(obs132Pre).includes('0.651') || ch11Modal !== null || ch11Disc.has('ph132_posterior_converged')) {
+        throw new Error(`Expected observation-first 0/4 + E2 Bayesian state (P=0.651) in PH 132 despite shared collab effect, got: ${obs132Pre}`);
       }
 
       // Activate personal relay_phil & all 4 relays -> verify immediate C09 latch & posterior convergence
@@ -2350,9 +2351,16 @@ props.setLiftFloor('porter_west', '1');
       for (const id of ['relay_stat', 'relay_eng', 'relay_hist']) ch11Relays.add(id);
       collab.effects?.clear?.();
       for (const fn of f1Props.animators) fn(3.5, 0.016, 1.0);
+      // With E2 (145C cutout) + E3 (4/4 relays) but WITHOUT E1 (:30/:31 clamps), posterior is 0.999 (< 0.99998)
+      const obs132PartialEv = statDesk.action(sound, ch11Game);
+      if (!String(obs132PartialEv).includes('4/4 RELAYS') || !String(obs132PartialEv).includes('0.999')) {
+        throw new Error(`Expected evidence-conditioned posterior (~0.999) before E1 clamp discovery, got: ${obs132PartialEv}`);
+      }
+      // Once E1 (a27b_polishing_docket) is also logged, posterior reaches full +4.70 / 0.99998!
+      ch11Disc.add('a27b_polishing_docket');
       const obs132Post = statDesk.action(sound, ch11Game);
       if (!String(obs132Post).includes('4/4 RELAYS') || !String(obs132Post).includes('0.99998') || !ch11Disc.has('ph132_fsharp_sustain_latched') || !ch11Disc.has('ph132_posterior_converged')) {
-        throw new Error(`Expected 4/4 Bayesian convergence P=0.99998 in PH 132 even with collab cleared, got: ${obs132Post}`);
+        throw new Error(`Expected 4/4 + E1+E2+E3 Bayesian convergence P=0.99998 in PH 132 even with collab cleared, got: ${obs132Post}`);
       }
       ch11Game.inspectState.active = true;
       statDesk.action(sound, ch11Game);
@@ -3009,6 +3017,108 @@ props.setLiftFloor('porter_west', '1');
       if (!lModal || lModal.id !== 'lisp_340a_anderson_fahlman_memo') {
         throw new Error(`Expected lisp_340a_anderson_fahlman_memo on [5], got: ${lModal?.id}`);
       }
+    }
+
+    // --- Consolidation ?v=171 (R12-1, R12-2, R12-3): Fresh-Visitor C09 Status/Meter/Countdown Audit, Opening Pacing & Suite 319 Causal Test ---
+    {
+      // 1) R12-1: Build a fresh prop instance with 0 personal progress and activate every shared fxId:
+      //    verify 0 NaNs, meter.value < 0.99, no Re-* button leak, no [5] memo leak, and no solution strings in status!
+      const freshCollab = new StationCollabStore();
+      const freshProps = new SteampunkPropSystem(world, building, dummyTex, freshCollab);
+      const freshVisitor = {
+        collab: freshCollab,
+        activeRelays: new Set(),
+        inspectState: { active: true },
+        hasDiscovery: () => false,
+        recordDiscovery: () => false,
+      };
+      const FORBIDDEN_SPOILERS = [
+        '135203',
+        '+16.10 µm',
+        'PIN C (5, 2) @ 580 Hz',
+        'Loop C · R_s = 1,420 Ω',
+        '1.0e-4 Torr · P_rad = 5.00 µPa',
+        'DM-29 · T_ret = 150 ms',
+        '5.0 dm EQUILIBRIUM LOCKED',
+        'Fr_1 = 6.0',
+        '120° ISOMETRIC TRIAL CERTIFIED',
+        'SPECIMEN NO. 219 LOCKED',
+      ];
+      let auditedFxMinigames = 0;
+      for (const fid of ALL_FLOORS) {
+        const pf = freshProps.buildFloorProps(fid);
+        for (const it of pf.interactables) {
+          if (!it.minigame?.fxId) continue;
+          auditedFxMinigames++;
+          freshCollab.triggerWorldEffect(it.minigame.fxId, { preset: 'harmonic_gold', durSec: 420 });
+          const ctl = it.minigame.getControls(freshVisitor);
+          const stStr = String(ctl?.status || '');
+          if (/NaN/i.test(stStr)) {
+            throw new Error(`R12-1 NaN countdown defect on ${it.minigame.id}: ${stStr}`);
+          }
+          if ((ctl?.meter?.value ?? 0) >= 0.99) {
+            throw new Error(`R12-1 fresh visitor meter leaked 1.0 on ${it.minigame.id} under shared fx: ${ctl?.meter?.value}`);
+          }
+          for (const sp of FORBIDDEN_SPOILERS) {
+            if (stStr.includes(sp)) {
+              throw new Error(`R12-1 fresh visitor status leaked solution "${sp}" on ${it.minigame.id}: ${stStr}`);
+            }
+          }
+          for (const b of (ctl?.buttons || [])) {
+            if (/^Re-(Certify|Lock|Latch|Eval)/i.test(String(b.label || ''))) {
+              throw new Error(`R12-1 primary button leaked personal completion wording on ${it.minigame.id}: ${b.label}`);
+            }
+          }
+          freshCollab.effects?.clear?.();
+        }
+      }
+      if (auditedFxMinigames !== 18) {
+        throw new Error(`Expected to audit all 18 fxId minigames for R12-1, audited: ${auditedFxMinigames}`);
+      }
+
+      // 2) R12-3 Opening Pacing: zero badge unlocks while waking & reading in BH 161D; unlocks on stepping into Foyer 176!
+      const freshAch = new AchievementSystem(null, null);
+      freshAch.onEnterStation();
+      freshAch.onPositionSample('1', 146.55, -17.15, { id: '161D', spaceType: 'lounge' }, 1);
+      if (freshAch.unlocked.size !== 0) {
+        throw new Error(`Expected 0 premature achievements in BH 161D on spawn, got: ${[...freshAch.unlocked].join(',')}`);
+      }
+      freshAch.onPositionSample('1', 151.0, -2.0, { id: '176', spaceType: 'corridor' }, 3);
+      if (!freshAch.unlocked.has('overslept_evacuation') || freshAch.unlocked.has('grad_lounge_napper')) {
+        throw new Error(`Expected overslept_evacuation (only) upon entering Foyer 176, got: ${[...freshAch.unlocked].join(',')}`);
+      }
+
+      // 3) R12-3 Suite 319 Hypothesis-Discrimination Causal Intervention Test:
+      const f3Props = props.builtFloors.get('3');
+      const chrono = f3Props?.interactables.find((it) => it.is319Chronograph);
+      if (!chrono?.minigame) {
+        throw new Error('Expected Suite 319 Chronograph interactive causal test controls (chronograph_319)!');
+      }
+      const cDisc = new Set();
+      const cRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+      props.setpieces.activeRelayIds = cRelays;
+      const cGame = {
+        collab,
+        activeRelays: cRelays,
+        inspectState: { active: true },
+        recordDiscovery: (id) => { const f = !cDisc.has(id); cDisc.add(id); return f; },
+        hasDiscovery: (id) => cDisc.has(id),
+      };
+      // Model A predicted -> pull D5 test clamp -> falsified!
+      let cCtl = chrono.minigame.getControls(cGame);
+      const falsifyMsg = cCtl.buttons[1].onClick(sound, cGame);
+      if (!String(falsifyMsg).includes('FALSIFIED BY OBSERVATION') || cDisc.has('chronograph_319_hypothesis_tested')) {
+        throw new Error(`Expected Model A falsification when clamping D5 on Suite 319 recorder, got: ${falsifyMsg}`);
+      }
+      // Release D5 clamp, commit Model B, pull & release D5 clamp -> confirmed!
+      chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame); // release
+      chrono.minigame.getControls(cGame).buttons[0].onClick(sound, cGame); // -> Model B
+      const matchMsg = chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame); // clamp
+      const confMsg = chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame);  // release
+      if (!String(matchMsg).includes('MATCH TO 03:31 TORN STRIP') || !String(confMsg).includes('MODEL B CONFIRMED BY INTERVENTION') || !cDisc.has('chronograph_319_hypothesis_tested')) {
+        throw new Error(`Expected Model B confirmation on Suite 319 D5 clamp cycle, got: ${matchMsg} / ${confMsg}`);
+      }
+      props.setpieces.activeRelayIds = new Set();
     }
 
     if (globalThis.__verifyTextOverflows.length > 0) {

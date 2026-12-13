@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=156';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=170';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=171';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -7052,7 +7052,7 @@ export class SteampunkPropSystem {
         salutation: 'Optical Meridian Transit Survey Note (4/4 Departmental Relays Locked):',
         body: [
           '1. OBSERVED OPTICAL FIELD (03:46 ECHO): With Philosophy (D4), Statistics (F#4), Level A Engineering (A4), and Upper Archive History (D5) humming in unison, the four equatorial rings damp flat and hold a stationary 1420.405 MHz lens down the East–West spine into BH 161D.',
-          '2. TIMELINE RECONCILIATION (03:38 → 03:46 → 04:00:02 → 04:02:08): In the resolved 03:46 frame, Warden Hornbostel-IX’s corridor-doorglass beam crosses empty leather cushions beside the steaming crimson mug—while five meters behind the sofa, the dark-green North Mall windowpane holds a phase-inverted reflection (Δφ = π) of a curled sleeper. That corroborates why both 03:38 and 03:46 room checks saw an empty couch before 04:00:02 umbilical collar severance triggered the 04:00:19 (−18m 47s) Doppler collapse and the sleeper’s 04:02:08 infrared reappearance.',
+          '2. TWO-PATH OPTICAL RECONCILIATION (03:46:00 → 04:00:02 → 04:02:08): In the resolved 03:46:00 frame, two optical paths coexist in the same room. Through the south corridor doorglass—fed along the Bragg-dispersed spine carrier (−18m 47s group delay, showing 03:27:13)—the cordovan sofa is still empty while tea was being poured at the west samovar before lying down at 03:29. Simultaneously, five meters behind the sofa, direct grazing specular reflection in the dark-green North Mall windowpane (bypassing the corridor waveguide, invisible from the doorway angle) already holds the curled sleeper on the cushions. At 04:00:02 pyrotechnic collar detonation, the standing-wave pocket collapsed (−18m 47s Doppler step at 04:00:19), making the sleeper directly visible on Tug #3’s 04:02:08 aft infrared scan.',
           has321
             ? '3. RIM TICKS & EASTERN BEARING: Etched along the lower caustic are grouped vernier ticks (2 · 3 · 5 · 7 · 11)—matching the prime-spaced IPL-V pointer cadence you recovered in Sky-Gallery 321. Past BH 161D’s window glass, a faint collimated ray continues outward toward a crosshaired coordinate at Saturn L4 (λ + 60.00°).'
             : '3. UNEXPLAINED RIM MARKINGS & EASTERN BEARING: Etched along the lower caustic are unfamiliar grouped vernier ticks (••  •••  •••••  •••••••  ••••••••••• — counts of 2, 3, 5, 7, 11). Past BH 161D’s window glass, a faint collimated ray continues outward toward an unlabeled crosshair at Saturn L4 (λ + 60.00°).',
@@ -11241,12 +11241,12 @@ export class SteampunkPropSystem {
           sState.gameRef = game || sState.gameRef;
           const fx = game?.collab?.getWorldEffect('seismo_c1_bedrock');
           const myStrip = isSeismoUnlocked(game);
-          const verifiedNow = (fx?.active && myStrip) || sState.solved;
+          const verifiedNow = Boolean(myStrip || sState.solved);
           let status = `${PIERS[sState.pierIdx].short} · ${SCALES[sState.scaleIdx].short} · GATE ${GATES[sState.gateIdx]} FT`;
-          if (fx?.active && myStrip) {
-            status = `380 FT GUILLOTINE LOCKED (${fx.remainSec}s) · Copper stillness active & T=0 Recoil Strip unlocked [5]`;
-          } else if (fx?.active && !myStrip) {
-            status = `SHARED COPPER STILLNESS (${fx.remainSec}s) · Your T=0 Strip Still Unresolved — Measure 0.05s/div Lag & Press [4]!`;
+          if (verifiedNow) {
+            status = `380 FT GUILLOTINE LOCKED (${fx?.active ? `${fx.remainSec}s` : 'Personal Log'}) · T=0 Recoil Strip unlocked [5]`;
+          } else if (fx?.active) {
+            status += ` · ${sState.verdict} · [Shared Copper Stillness (${fx.remainSec}s)]`;
           } else {
             status += ` · ${sState.verdict}`;
           }
@@ -12890,6 +12890,7 @@ export class SteampunkPropSystem {
         renderGalvanometer(false);
         return `THERMAL SMEAR (R = ${resPower} < 15.8) — Adjust [1] Fizeau Chopper RPM and [2] Magnet Gradient until ${iso.sym} splits into two crisp m_s = ±½ peaks!`;
       }
+      sState.solved = true;
       renderGalvanometer(true);
       if (gm?.collab?.triggerWorldEffect) {
         const by = gm.playerName ? String(gm.playerName).trim() : '';
@@ -12945,12 +12946,12 @@ export class SteampunkPropSystem {
           const fx = game?.collab?.getWorldEffect?.('stern_vacuum_violet');
           const { iso, quality, resPower, rpmVal, kGauss, ready } = calcDoublet();
           let status = `${iso.sym} · Chopper ${rpmVal} RPM · dB/dz ${kGauss} kG/cm · R=${resPower}`;
-          if (fx?.active) {
-            status = `SPIN-½ DOUBLET LOCKED (${fx.remainSec}s) · Mercury-vapor vacuum violet active station-wide`;
+          if (sState.solved) {
+            status = `SPIN-½ DOUBLET LOCKED (${fx?.active ? `${fx.remainSec}s` : 'Personal Lock'}) · Mercury-vapor vacuum violet`;
           } else if (ready) {
-            status += ' · ★ DOUBLET RESOLVED! Press [3] Pulse Atomic Beam!';
+            status += ' · ★ DOUBLET RESOLVED! Press [3] Pulse Atomic Beam!' + (fx?.active ? ` [Shared Glow (${fx.remainSec}s)]` : '');
           } else {
-            status += ' · Tune R >= 15.8';
+            status += ' · Tune R >= 15.8' + (fx?.active ? ` [Shared Glow (${fx.remainSec}s)]` : '');
           }
           return {
             status,
@@ -14096,8 +14097,9 @@ export class SteampunkPropSystem {
         getControls: (game) => {
           fState.gameRef = game || fState.gameRef;
           const fx = game?.collab?.getWorldEffect('flume_b7_riverglass');
+          const fxActive = Boolean(fx?.active);
           const myMemo = isFlumeNoteUnlocked(game);
-          const verifiedNow = (fx?.active && myMemo) || fState.solved;
+          const verifiedNow = Boolean(myMemo || fState.solved);
           const gr = CHUTE_GRADES[fState.slopeIdx];
           const weirCm = WEIR_SILLS[fState.weirIdx];
           const probedCnt = fState.probed.filter(Boolean).length;
@@ -14133,11 +14135,12 @@ export class SteampunkPropSystem {
               onClick: (s, gm) => openFlumeMemo(s, gm),
             });
           }
+          const sharedTag = fxActive && !verifiedNow ? ` · [Shared Riverglass Glow (${fx.remainSec}s)]` : '';
           return {
             kicker: '1936 CARNEGIE TECH OPEN-CHANNEL STILLING BASIN · BELANGER JUMP',
             status: verifiedNow
-              ? `STATIONARY HYDRAULIC JUMP LOCKED${fx?.by ? ` (by ${fx.by})` : ''} — Fr_1 = 6.0, Sequent Sill y_2 = 16.0 cm`
-              : `Grade S=${gr.id} (${fState.probed[fState.slopeIdx] ? `y_1=${gr.y1Cm.toFixed(1)} cm, Fr_1=${gr.fr1.toFixed(1)}` : 'unprobed'}) · Weir=${weirCm.toFixed(1)} cm`,
+              ? `STATIONARY HYDRAULIC JUMP LOCKED (${fxActive ? `${fx.remainSec}s` : 'Personal Log'}) — Fr_1 = 6.0, Sequent Sill y_2 = 16.0 cm`
+              : `Grade S=${gr.id} (${fState.probed[fState.slopeIdx] ? `y_1=${gr.y1Cm.toFixed(1)} cm, Fr_1=${gr.fr1.toFixed(1)}` : 'unprobed'}) · Weir=${weirCm.toFixed(1)} cm${sharedTag}`,
             hint: '1: Tilt Grade · 2: Drop Hook-Gauge · 3: Set Tailwater Weir · 4 / Space: Release Gate' + (myMemo ? ' · 5: Read Note' : ''),
             meter: {
               label: 'Apron Lock',
@@ -14538,7 +14541,7 @@ export class SteampunkPropSystem {
       ltState.testedProgress = 0.22;
       ltState.lastVerdict = `CANDIDATE METHOD -> ${METHODS[ltState.methodIdx].short} (PRESS [4])`;
       ltState.verdictColor = '#93c5fd';
-      drawLogicCrt(Boolean(game?.collab?.getWorldEffect('lt_321_harmonic_gold')?.active));
+      drawLogicCrt(Boolean(ltState.solved || isLtTraceUnlocked(game)));
       sound?.playClockTick?.();
       const desc = [
         'Unifies variable patterns directly within a single clause.',
@@ -14555,7 +14558,7 @@ export class SteampunkPropSystem {
       ltState.testedProgress = 0.22;
       ltState.lastVerdict = `CANDIDATE SUBGOAL -> ${PIVOTS[ltState.pivotIdx].short} (PRESS [4])`;
       ltState.verdictColor = '#93c5fd';
-      drawLogicCrt(Boolean(game?.collab?.getWorldEffect('lt_321_harmonic_gold')?.active));
+      drawLogicCrt(Boolean(ltState.solved || isLtTraceUnlocked(game)));
       sound?.playClockTick?.();
       const desc = ltState.pivotIdx === 1
         ? 'Applies Principia *2.06 syllogistic transform on the right implication.'
@@ -14570,7 +14573,7 @@ export class SteampunkPropSystem {
       ltState.testedProgress = 0.22;
       ltState.lastVerdict = `CANDIDATE AXIOM -> ${AXIOMS[ltState.axiomIdx].short} (PRESS [4])`;
       ltState.verdictColor = '#93c5fd';
-      drawLogicCrt(Boolean(game?.collab?.getWorldEffect('lt_321_harmonic_gold')?.active));
+      drawLogicCrt(Boolean(ltState.solved || isLtTraceUnlocked(game)));
       sound?.playClockTick?.();
       return `AXIOM LEAF [3]: ${AXIOMS[ltState.axiomIdx].code} — Path ${getActiveTreePath().join(' -> ')} armed; press [4] Execute Proof to test unification.`;
     };
@@ -14667,12 +14670,12 @@ export class SteampunkPropSystem {
           ltState.gameRef = game || ltState.gameRef;
           const fx = game?.collab?.getWorldEffect('lt_321_harmonic_gold');
           const myTrace = isLtTraceUnlocked(game);
-          const verifiedNow = (fx?.active && myTrace) || ltState.solved;
+          const verifiedNow = Boolean(myTrace || ltState.solved);
           let status = `${METHODS[ltState.methodIdx].short} -> ${PIVOTS[ltState.pivotIdx].short} -> ${AXIOMS[ltState.axiomIdx].short}`;
-          if (fx?.active && myTrace) {
-            status = `*2.85 PROVED IN 3 STEPS (${fx.remainSec}s) · Golden clarity active & IPL-V Trace unlocked [5]`;
-          } else if (fx?.active && !myTrace) {
-            status = `SHARED CLARITY ACTIVE (${fx.remainSec}s) · Your IPL-V Trace Still Locked — Derive 3-Step *2.85 & Press [4]!`;
+          if (verifiedNow) {
+            status = `*2.85 PROVED IN 3 STEPS (${fx?.active ? `${fx.remainSec}s` : 'Personal Log'}) · IPL-V Trace unlocked [5]`;
+          } else if (fx?.active) {
+            status += ` · ${ltState.lastVerdict} · [Shared Golden Clarity (${fx.remainSec}s)]`;
           } else {
             status += ` · ${ltState.lastVerdict}`;
           }
@@ -15223,8 +15226,9 @@ export class SteampunkPropSystem {
         getControls: (game) => {
           tState.gameRef = game || tState.gameRef;
           const fx = game?.collab?.getWorldEffect('tachisto_332p_indigo');
+          const fxActive = Boolean(fx?.active);
           const mySlip = isPsychSlipUnlocked(game);
-          const verifiedNow = (fx?.active && mySlip) || tState.solved;
+          const verifiedNow = Boolean(mySlip || tState.solved);
           const card = STIM_CARDS[tState.cardIdx];
           const gateMs = SHUTTER_GATES[tState.gateIdx];
           const seenCnt = tState.seenCards.filter(Boolean).length;
@@ -15255,11 +15259,12 @@ export class SteampunkPropSystem {
               onClick: (s, gm) => openPsychSlip(s, gm),
             });
           }
+          const sharedTag = fxActive && !verifiedNow ? ` · [Shared Indigo Clarity (${fx.remainSec}s)]` : '';
           return {
             kicker: '1976 JUST–CARPENTER MENTAL ROTATION & DODGE SHUTTER BENCH',
             status: verifiedNow
-              ? `120° ISOMETRIC TRIAL CERTIFIED${fx?.by ? ` (by ${fx.by})` : ''} — RT = 840 ms, Foveal Gate = 100 ms`
-              : `${card.id}: theta=${card.theta} deg, RT=${card.rtMs} ms · Armed Shutter tau=${gateMs} ms (${seenCnt}/4 cards surveyed)`,
+              ? `120° ISOMETRIC TRIAL CERTIFIED (${fxActive ? `${fx.remainSec}s` : 'Personal Log'}) — RT = 840 ms, Foveal Gate = 100 ms`
+              : `${card.id}: theta=${card.theta} deg, RT=${card.rtMs} ms · Armed Shutter tau=${gateMs} ms (${seenCnt}/4 cards surveyed)${sharedTag}`,
             hint: '1: Step Gerbrands Drum · 2: Set Shutter Gate · 3 / Space: Flash & Certify' + (mySlip ? ' · 4: Read Slip' : ''),
             meter: {
               label: 'Foveal Lock',
@@ -15452,6 +15457,7 @@ export class SteampunkPropSystem {
         gState.targetPitch = (gState.targetPitch + 2) % 8;
       }
       gState.boost = 1.2;
+      gState.solved = false;
       sound?.playSteamHiss?.(0.08);
       renderClinometer(false);
       return 'Simulated B-ring micro-meteoroid shear impulse — re-null Pitch [1] and Roll [2] into the bullseye!';
@@ -15467,6 +15473,7 @@ export class SteampunkPropSystem {
         renderClinometer(false);
         return `PRECESSION UNBALANCED (${driftDeg.toFixed(2)}° drift > 0.12° limit) — Adjust [1] Pitch Counterweight and [2] Roll Vernier until the spirit bubble centers in the bullseye before caging!`;
       }
+      gState.solved = true;
       renderClinometer(true);
       if (gm?.collab?.triggerWorldEffect) {
         const by = gm.playerName ? String(gm.playerName).trim() : '';
@@ -15520,12 +15527,12 @@ export class SteampunkPropSystem {
           const fx = game?.collab?.getWorldEffect?.('gyrostat_trim_steady');
           const { driftDeg, align, ready } = calcTrim();
           let status = `Pitch [${gState.pitchTap}/7] · Roll [${gState.rollTap}/7] · Drift ${driftDeg.toFixed(2)}°`;
-          if (fx?.active) {
-            status = `HORNBOSTEL DATUM CAGED (${fx.remainSec}s) · Tidal precession nulled across all 8 decks`;
+          if (gState.solved && ready) {
+            status = `HORNBOSTEL DATUM CAGED (${fx?.active ? `${fx.remainSec}s` : 'Personal Lock'}) · Tidal precession nulled`;
           } else if (ready) {
-            status += ' · ★ BULLSEYE CENTERED! Press [3] Cage Hornbostel Datum!';
+            status += ' · ★ BULLSEYE CENTERED! Press [3] Cage Hornbostel Datum!' + (fx?.active ? ` [Shared Trim (${fx.remainSec}s)]` : '');
           } else {
-            status += ' · Null drift <= 0.12°';
+            status += ' · Null drift <= 0.12°' + (fx?.active ? ` [Shared Trim (${fx.remainSec}s)]` : '');
           }
           return {
             status,
@@ -16452,12 +16459,12 @@ export class SteampunkPropSystem {
           pState.gameRef = game || pState.gameRef;
           const fx = game?.collab?.getWorldEffect('pluto_a7c_aurora');
           const myLog = isPlutoLogUnlocked(game);
-          const verifiedNow = (fx?.active && myLog) || pState.solved;
+          const verifiedNow = Boolean(myLog || pState.solved);
           let status = `${SECTORS[pState.sectorIdx].short} · ${STEREO_MODES[pState.stereoIdx].short}`;
-          if (fx?.active && myLog) {
-            status = `CENTER CORRIDOR TRAVERSED (${fx.remainSec}s) · Aurora clarity active & Custodian Dump unlocked [4]`;
-          } else if (fx?.active && !myLog) {
-            status = `SHARED AURORA CLARITY (${fx.remainSec}s) · Your VAX Custodian Dump Still Locked — Fuse 34 cm Stereo & Drive [3]!`;
+          if (verifiedNow) {
+            status = `CENTER CORRIDOR TRAVERSED (${fx?.active ? `${fx.remainSec}s` : 'Personal Log'}) · Custodian Dump unlocked [4]`;
+          } else if (fx?.active) {
+            status += ` · ${pState.verdict} · [Shared Aurora Clarity (${fx.remainSec}s)]`;
           } else {
             status += ` · ${pState.verdict}`;
           }
@@ -17400,14 +17407,14 @@ export class SteampunkPropSystem {
           rState.gameRef = game || rState.gameRef;
           const fx = game?.collab?.getWorldEffect('registrar_140f_parchment');
           const mySlip = isRegSlipUnlocked(game);
-          const verifiedNow = (fx?.active && mySlip) || rState.solved;
+          const verifiedNow = Boolean(mySlip || rState.solved);
           const tr = TRUNKS[rState.trunkIdx];
           const pSet = PRESSURES[rState.pressIdx];
           let status = `${tr.short} (Draw ${tr.drawPsi.toFixed(1)} PSI) · Reg ${pSet.toFixed(1)} PSI`;
-          if (fx?.active && mySlip) {
-            status = `CAPSULE #19 DELIVERED (${fx.remainSec}s) · Archival glow active & Form 140-R unlocked [4]`;
-          } else if (fx?.active && !mySlip) {
-            status = `SHARED ARCHIVAL GLOW (${fx.remainSec}s) · Your Return Basket Empty — Route Capsule #19 & Press [3]!`;
+          if (verifiedNow) {
+            status = `CAPSULE #19 DELIVERED (${fx?.active ? `${fx.remainSec}s` : 'Personal Log'}) · Form 140-R unlocked [4]`;
+          } else if (fx?.active) {
+            status += ` · ${rState.verdict} · [Shared Archival Glow (${fx.remainSec}s)]`;
           } else {
             status += ` · ${rState.verdict}`;
           }
@@ -17981,8 +17988,9 @@ export class SteampunkPropSystem {
         getControls: (game) => {
           aState.gameRef = game || aState.gameRef;
           const fx = game?.collab?.getWorldEffect('albion_233a_vermilion');
+          const fxActive = Boolean(fx?.active);
           const myColophon = isAlbionColophonUnlocked(game);
-          const verifiedNow = (fx?.active && myColophon) || aState.solved;
+          const verifiedNow = Boolean(myColophon || aState.solved);
           const fm = FORME_SPECS[aState.formeIdx];
           const pk = PACKING_SPECS[aState.packIdx];
           const gaugedCnt = aState.gauged.filter(Boolean).length;
@@ -18018,11 +18026,12 @@ export class SteampunkPropSystem {
               onClick: (s, gm) => openGarnettColophon(s, gm),
             });
           }
+          const sharedTag = fxActive && !verifiedNow ? ` · [Shared Vermilion Glow (${fx.remainSec}s)]` : '';
           return {
             kicker: '1923 CARNEGIE TECH LABORATORY PRESS · +0.12 MM SERIF KISS-BITE',
             status: verifiedNow
-              ? `SPECIMEN NO. 219 LOCKED${fx?.by ? ` (by ${fx.by})` : ''} — 18-pt Goudy Garamond, 24.32 mm Stack, 56% RH Rag`
-              : `${fm.id} (${aState.gauged[aState.formeIdx] ? `H=${fm.hMm.toFixed(2)} mm, T_rag=${fm.ragMm.toFixed(2)} mm, ${fm.rhPct}% RH` : 'ungauged'}) · Pack=${pk.mm.toFixed(2)} mm`,
+              ? `SPECIMEN NO. 219 LOCKED (${fxActive ? `${fx.remainSec}s` : 'Personal Log'}) — 18-pt Goudy Garamond, 24.32 mm Stack, 56% RH Rag`
+              : `${fm.id} (${aState.gauged[aState.formeIdx] ? `H=${fm.hMm.toFixed(2)} mm, T_rag=${fm.ragMm.toFixed(2)} mm, ${fm.rhPct}% RH` : 'ungauged'}) · Pack=${pk.mm.toFixed(2)} mm${sharedTag}`,
             hint: '1: Select Forme · 2: Gauge Forme & Rag · 3: Tympan Packing · 4 / Space: Pull Bar' + (myColophon ? ' · 5: Read Colophon' : ''),
             meter: {
               label: 'Kiss-Bite',
@@ -18338,15 +18347,16 @@ export class SteampunkPropSystem {
           const blastNames = ['OFF', 'LOW (9 PSI)', 'HIGH (25 PSI)'];
           const inWindow = state.carbon >= 0.05 && state.carbon <= 0.22;
           let status = `Carbon: ${state.carbon.toFixed(2)}% C · Blast: ${blastNames[state.blastLevel]}`;
-          if (state.phase === 'poured' || fx?.active) {
+          const sharedTag = fx?.active && state.phase !== 'poured' ? ` · [Shared Hearth-Glow (${fx.remainSec}s)]` : '';
+          if (state.phase === 'poured') {
             const rem = fx?.active ? `${fx.remainSec}s` : 'cooling';
             status = `INGOTS POURING & COOLING (${rem}) · Station bathed in Monongahela Hearth-Glow`;
           } else if (state.phase === 'ruined') {
-            status = `CHARGE RUINED (${state.carbon.toFixed(2)}% C) · Press [4] to dump slag & re-charge`;
+            status = `CHARGE RUINED (${state.carbon.toFixed(2)}% C) · Press [4] to dump slag & re-charge${sharedTag}`;
           } else if (inWindow) {
-            status += ' · ★ FLAME DROP! Dose [2] & Pour [3] NOW!';
+            status += ` · ★ FLAME DROP! Dose [2] & Pour [3] NOW!${sharedTag}`;
           } else {
-            status += ' · Target: 0.05%–0.22% C';
+            status += ` · Target: 0.05%–0.22% C${sharedTag}`;
           }
           const prog = carbonToProgress(state.carbon);
           const meterCol = state.phase === 'ruined'
@@ -18824,20 +18834,20 @@ export class SteampunkPropSystem {
 
     const wakeUpLetter = {
       id: 'evacuation_warden_wakeup_161d',
-      from: 'Office of the Chief Warden & Dean’s Watch (Dietrich Habitat)',
-      to: 'All Department Chairs & Floor Wardens — Suite 161 Distribution Copy',
-      date: 'Orbit 41,208 · T − 00h 14m to Umbilical Severance',
-      subject: 'DIRECTIVE 219-OMEGA — MANUAL SHUTDOWN ABORTED · ABANDON IN PLACE',
-      salutation: 'IMMEDIATE EVACUATION ORDER:',
+      from: 'H. V. Hornbostel-IX, Chief Station Warden (Dietrich Habitat)',
+      to: 'Suite 161 Graduate Lounge · Left Weighted Beside Steaming Ceramic Mug',
+      date: 'Orbit 41,208 · Stamped 03:41 · Handwritten Margin Note 03:46:00',
+      subject: '03:46 DOORGLASS CHECK (“SOFA EMPTY”) & DIRECTIVE 219-OMEGA',
+      salutation: 'RED GREASE-PENCIL MARGIN NOTE (03:46:00 STATION TIME):',
       body: [
-        'Effective immediately, all manual shutdown checklists across Baker and Porter Halls are CANCELLED. At 03:41 Station Time, the Riemannians’ 21-cm prime-harmonic carrier coupled directly into the Suite 219 Containment Core, driving torsional phase shear down the sloped Baker spine faster than the main breakers can damp. Sending crews back into the sub-decks or upper rotunda to pull damper rods by hand now carries an unacceptable risk of phase-locking the docking collar and dragging the Miami Gaiasphere tugs into the resonance well with us.',
-        'Explosive severance bolts are armed for 04:00 sharp. Every laboratory and stabilization plant is to be abandoned live under current load — DO NOT dispatch technicians to safe, drain, or spin down any of the following:',
-        '• SUITE 219 CONTAINMENT ROTUNDA (Floor 2 West · Room 278): Primary Orb remains unquenched at harmonic lock; corridor shear inside the West Wing exceeds safe manual entry.\n• ATTITUDE & VACUUM SUB-DECKS (Rooms B50 & B6): The Sperry Twin-Gimbal Gyrostat is still spinning at full datum RPM and the Otto Stern molecular-beam manifold remains under high vacuum and live filament current.\n• METALLURGICAL, HYDRAULIC & ATTIC ARRAYS (Rooms 225C, 222D & 446H): The Bessemer vessel was left mid-blow, MONIAC-IX is still circulating live head, and the W3VC plate tank remains keyed to the emergency distress band.\n• UPPER HOISTWAY DOCK (Floor 3 · Shaft 380): Discovery EVA Pod 4 could not be craned aboard Tug #3 in time and has been left fuelled on its magnetic umbilical.',
-        'Suite 161 personnel: leave loose seminar binders where they lie, proceed east out of 161D and south through the double glass doors into the Grand East Atrium (176), strike your name in the Foyer Logbook only if passing the lectern, and board Miami Gaiasphere Tug #3 at once.',
+        '“03:46 — 161D CHECKED BY SIGHT THROUGH SOUTH DOORGLASS: CORDOVAN SOFA EMPTY, CRIMSON MUG STILL STEAMING ON SIDE STAND. ASSUMED DEPARTED WITH PHILOSOPHY GROUP. SEALING EAST PAVILION FOR 04:00:00 TUG CAST-OFF. — H.V.H.”',
+        'PRINTED DIRECTIVE 219-OMEGA (ISSUED 03:41): All manual shutdown checklists across Baker and Porter Halls are ABORTED. At 03:39 Station Time, the outbound prime-harmonic carrier into Suite 219 collapsed, driving uncompensated libration down the sloped Baker spine. Rather than risk missing the 04:12 Miami Gaiasphere Hohmann burn, explosive tug-collar bolts are armed for 04:00:00 (detonation 04:00:02).',
+        'SYSTEMS ABANDONED LIVE UNDER LOAD:\n• SUITE 219 ROTUNDA & 319 OVERLOOK (Floors 2–3 West): Primary Orb and Six-Pen Harmonic Chronograph left energized.\n• SUB-DECKS (Rooms B6 & B50): Otto Stern 1420.405 MHz hyperfine clock tap (wired to BH 161D’s east wall) and Sperry Attitude Gyrostat left running.\n• ATTIC & HOISTWAY (Rooms 446H & 380): W3VC guard-band teleprinter recording collar telemetry; Discovery EVA Pod 4 left fuelled in Upper Shaft 380.',
+        'Suite 161 personnel: step east out of 161D and south into the Grand East Foyer (176). (Press [G] anytime to pin an investigation lead or review your collected Evidence Notebook.)',
       ],
       signoff: 'By order of the Evacuation Watch,\nH. V. Hornbostel-IX, Chief Station Warden',
-      postscript: 'Handwritten in red grease-pencil across bottom margin: “03:46 — 161D CHECKED BY SIGHT THROUGH DOORGLASS: SOFA EMPTY, MUG STILL STEAMING ON STAND. ASSUMED DEPARTED WITH PHIL. GROUP. SEALING EAST PAVILION. — H.V.H.”  (Press [G] anytime for the Station Directory & deck telemetry.)',
-      sourceTitle: 'Stamped copy of Directive 219-Omega left beside the coffee mug on the BH 161D Graduate Lounge table.',
+      postscript: 'First discrepancy logged in your Investigation Notebook [G]: You just woke up on this exact sofa, and the secondary wall-clock on the east wall behind you is wired to Porter B6 (“03:46 ECHO: 3:27:13”).',
+      sourceTitle: 'Stamped copy of Directive 219-Omega left beside the steaming coffee mug on the BH 161D Graduate Lounge table.',
     };
 
     interactables.push({
@@ -18846,9 +18856,10 @@ export class SteampunkPropSystem {
       z: sideZ,
       radius: 2.40,
       noInspect: true,
-      label: 'Read Emergency Evacuation & Shutdown Directive (Beside Couch)',
+      label: 'Read 03:46 Warden Note & Evacuation Directive (Beside Couch)',
       action: (sound, game) => {
         sound?.playPageTurn?.() || sound?.playClockTick?.();
+        game?.recordDiscovery?.('wakeup_161d_discrepancy');
         if (game && game.openLetterModal) {
           game.openLetterModal(wakeUpLetter);
         }
@@ -20019,18 +20030,45 @@ export class SteampunkPropSystem {
       penPivots.push(piv);
     }
 
-    // Top L4 p6=13 Transponder Lock Jewel
+    // Top L4 p6=13 Transponder Lock Jewel + 3D Spring-Return D5 Test-Clamp Lever (R12-3 causal intervention!)
     const lockJewelMat = new THREE.MeshBasicMaterial({ color: '#78350f' });
     const lockJewel = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), lockJewelMat);
     lockJewel.position.set(0.145, 0.068, -0.105);
-    platenGrp.add(lockJewel);
+    const testClampPivot = new THREE.Group();
+    testClampPivot.position.set(0.025, 0.064, -0.045);
+    const clampArm = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.062), this.mats.brass);
+    clampArm.position.set(0, 0, 0.024);
+    const clampPad = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.016), this.mats.darkIron);
+    clampPad.position.set(0, -0.006, 0.052);
+    testClampPivot.add(clampArm, clampPad);
+    platenGrp.add(lockJewel, testClampPivot);
+
+    const c319State = {
+      predIdx: 0, // 0 = Hypothesis A (Active L4 Transmitter), 1 = Hypothesis B (4-of-4 Gate + Passive L4 Mirror)
+      d5TestClamped: false,
+      sawClampedDrop: false,
+      gameRef: null,
+    };
+    const PREDICTIONS = [
+      {
+        id: 'HYP_A',
+        short: 'Model A (Independent L4 Source)',
+        claim: 'Damping D5 drops Pen 4 only; Pen 6 (L4 · 13) keeps transmitting independently.',
+      },
+      {
+        id: 'HYP_B',
+        short: 'Model B (Passive L4 Mirror + 4-of-4 Gate)',
+        claim: 'Damping D5 blanks Sum Pen 5 (11) AND extinguishes Pen 6 (13), matching 03:31!',
+      },
+    ];
 
     const getRelayMask = (game) => {
-      const activeSet = game?.activeRelays || this.setpieces?.activeRelayIds;
+      const activeSet = (game || c319State.gameRef)?.activeRelays || this.setpieces?.activeRelayIds;
       let m = 0;
       for (let i = 0; i < 4; i++) {
         if (activeSet?.has?.(RELAY_DEFS[i].id)) m |= (1 << i);
       }
+      if (c319State.d5TestClamped) m &= ~(1 << 3); // Momentary local test clamp damps Pen 4 (7:D5)!
       return m;
     };
 
@@ -20041,6 +20079,7 @@ export class SteampunkPropSystem {
         drawnMask = mask;
         drawChartMask(mask);
       }
+      testClampPivot.rotation.x += ((c319State.d5TestClamped ? 0.38 : -0.22) - testClampPivot.rotation.x) * Math.min(1, dt * 10);
       const allFour = mask === 15;
       lockJewelMat.color.set(allFour ? '#ef4444' : '#78350f');
       for (let i = 0; i < 4; i++) {
@@ -20057,17 +20096,69 @@ export class SteampunkPropSystem {
       id: 'chronograph_319_l4_reply_ledger',
       from: 'Leeds & Northrup Six-Pen Harmonic Chronograph · Log 319-E (Suite 319 Overlook)',
       to: 'Station Harmonic Governance & Orbital Trim Record',
-      date: 'Orbit 41,208 · Post-Evacuation Live Verification (4/4 Relays Locked)',
-      subject: 'CRIMSON PEN 6 (p6 = 13) RESTORED — Station B Counter-Phase Reply Confirmed',
+      date: 'Orbit 41,208 · Live Causal Intervention & Strip-Chart Calibration',
+      subject: 'CRIMSON PEN 6 (p6 = 13) & THE 03:31 D5 CLAMP REPLICATION',
       salutation: 'Calibration & Strip-Chart Continuity Note (Inside Recorder Lid):',
       body: [
-        '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2, F#4 = 3, A4 = 5, D5 = 7); Pen 5 records the Suite 219 / 319 summed optical-spine carrier (p5 = 11); Crimson Pen 6 records the narrowband counter-phase reply (p6 = 13) returned from Station B (the 1912 Hamerschlag machinery cupola anchored at Saturn L4, λ + 60.00°).',
-        '2. WHAT HAPPENED AT 03:49: Above the serrated tear bar, the chart stub shows Pens 3 and 4 dropping to zero on the 03:30 and 03:31 minute marks, extinguishing Pen 5’s outbound carrier. Without the 2·3·5·7·11 chord, Pen 6 ceased drawing p6 = 13 and registered only periodic acquisition pips. At 03:49:12 the Emergency Quorum tore off the upper sheet and carried it into Lounge 319H—leaving the chart drive energized.',
-        '3. LIVE POST-04:00 CONFIRMATION: With all four departmental relays once again ringing in D-major phase, Pen 5 has resumed the p5 = 11 carrier and Crimson Pen 6 has locked back onto Station B’s p6 = 13 counter-phase reply (Δφ = 180.0°, longitudinal hull drift 0.000 mm/s). Neither anchor was damaged; the L4 tether simply waited for its partner chord.',
+        '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2, F#4 = 3, A4 = 5, D5 = 7); Pen 5 records the Suite 219 / B33 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband counter-phase reply (p6 = 13) returned from Station B (the 1912 Hamerschlag cupola anchored at Saturn L4, λ + 60.00°).',
+        '2. REPRODUCING 03:31 BY DIRECT INTERVENTION: Above the tear bar (see the torn 03:25–03:49 sheet next door in Lounge 319H), Pens 3 and 4 dropped flat on :30 and :31. Pulling the local D5 Test-Clamp Lever [2] on this bridge while 4/4 relays are active reproduces that transition live: clamping Pen 4 (D5) alone trips the 4-of-4 coincidence gate on Pen 5 (11), and Crimson Pen 6 (13) immediately ceases oscillating—falsifying any independent L4 transmitter model and confirming passive sympathetic reflection.',
+        '3. LIVE POST-04:00 CONFIRMATION: Releasing the test clamp with all four relays singing restores p5 = 11 and locks Crimson Pen 6 back onto p6 = 13 (Δφ = 180.0°, longitudinal hull drift 0.000 mm/s).',
       ],
       signoff: '— SUITE 319 HARMONIC CHRONOGRAPH (CHANNELS 2 · 3 · 5 · 7 · 11 ⇄ 13 LOCKED) —',
-      postscript: 'Permanently logged in your personal investigation record.',
+      postscript: 'Permanently logged in your Investigation Notebook [G].',
       sourceTitle: 'Recorded from the live six-pen Leeds & Northrup strip-chart chronograph on the Suite 319 East Overlook (Floor 3).',
+    };
+
+    const rawAllFourActive = (game) => {
+      const activeSet = (game || c319State.gameRef)?.activeRelays || this.setpieces?.activeRelayIds;
+      return RELAY_DEFS.every((d) => Boolean(activeSet?.has?.(d.id)));
+    };
+
+    const togglePrediction319 = (sound, game) => {
+      c319State.gameRef = game || c319State.gameRef;
+      c319State.predIdx = (c319State.predIdx + 1) % PREDICTIONS.length;
+      sound?.playClockTick?.();
+      const pr = PREDICTIONS[c319State.predIdx];
+      return `Committed prediction: ${pr.short} — “${pr.claim}” Pull [2] D5 Test-Clamp while 4/4 relays are active to test it!`;
+    };
+
+    const toggleD5TestClamp = (sound, game) => {
+      c319State.gameRef = game || c319State.gameRef;
+      const baseFour = rawAllFourActive(game);
+      if (!baseFour && !c319State.d5TestClamped) {
+        sound?.playClockTick?.();
+        return 'INTERVENTION REQUIRES BASELINE LOCK — Strike all 4/4 departmental tuning-fork relays first (BH 145C, PH 132, PH A27B, BH 254) so Pen 6 is inking p6 = 13, then pull [2] to test what clamping D5 alone does to Pens 5 and 6!';
+      }
+      c319State.d5TestClamped = !c319State.d5TestClamped;
+      sound?.playLeverClunk?.() || sound?.playClockTick?.();
+      const mask = getRelayMask(game);
+      drawnMask = mask;
+      drawChartMask(mask);
+
+      if (c319State.d5TestClamped) {
+        c319State.sawClampedDrop = true;
+        if (c319State.predIdx === 0) {
+          return 'D5 TEST-CLAMP ENGAGED — PREDICTION A FALSIFIED BY OBSERVATION! Look at the moving chart: clamping Pen 4 (D5) alone ALSO dropped Cyan Pen 5 (11) AND extinguished Crimson Pen 6 (13) while Pens 1–3 kept singing! Switch [1] to Model B and release [2] to verify recovery.';
+        }
+        return 'D5 TEST-CLAMP ENGAGED — MATCH TO 03:31 TORN STRIP! Clamping Pen 4 (D5) alone blanked Cyan Pen 5 (11) and dropped Crimson Pen 6 (13) to search pips while Pens 1–3 stayed live. Release [2] D5 Test-Clamp to verify immediate p6 = 13 recovery!';
+      }
+
+      if (baseFour) {
+        game?.recordDiscovery?.('chronograph_319_observed');
+        game?.recordDiscovery?.('chronograph_319_p13_locked');
+        if (c319State.sawClampedDrop && c319State.predIdx === 1) {
+          const freshTest = Boolean(game?.recordDiscovery?.('chronograph_319_hypothesis_tested'));
+          sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
+          return `D5 TEST-CLAMP RELEASED — MODEL B CONFIRMED BY INTERVENTION${freshTest ? ' [Discovery Logged]' : ''}! Releasing D5 immediately restored p5 = 11 on Pen 5 and Station B’s p6 = 13 reply on Crimson Pen 6—proving the 03:31 blackout was caused by clamping a local fork across a passive L4 mirror.`;
+        }
+      }
+      return 'D5 TEST-CLAMP RELEASED — Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) have returned to live counter-phase lock.';
+    };
+
+    const openChronoLedger = (sound, game) => {
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      game?.openLetterModal?.(chronographLedger);
+      return 'Opened Suite 319 Harmonic Chronograph Calibration & Causal Replication Ledger.';
     };
 
     const chronoItem = {
@@ -20079,22 +20170,71 @@ export class SteampunkPropSystem {
       inspectObj: g,
       label: 'Inspect Six-Pen Harmonic Strip-Chart Chronograph (319)',
       customInspect: {
-        kicker: 'SIX-PEN HARMONIC CHRONOGRAPH · SUITE 319 OVERLOOK',
+        kicker: 'SIX-PEN HARMONIC CHRONOGRAPH & CAUSAL TEST · SUITE 319',
         title: 'Leeds & Northrup Prime-Channel Strip-Chart (2·3·5·7·11 ⇄ 13)',
         fyOffset: 1.14,
         pitch: -0.44,
         dist: 0.72,
-        operateLabel: 'Check Pen 6 Status [Space]',
+        operateLabel: 'Pull / Release D5 Test-Clamp [Space]',
+      },
+      minigame: {
+        id: 'chronograph_319',
+        getControls: (game) => {
+          c319State.gameRef = game || c319State.gameRef;
+          const baseFour = rawAllFourActive(game);
+          const mask = getRelayMask(game);
+          const tested = Boolean(game?.hasDiscovery?.('chronograph_319_hypothesis_tested'));
+          const p13Ready = Boolean(baseFour || game?.hasDiscovery?.('chronograph_319_p13_locked'));
+          const pr = PREDICTIONS[c319State.predIdx];
+          let activeCnt = 0;
+          for (let i = 0; i < 4; i++) if (mask & (1 << i)) activeCnt++;
+          const buttons = [
+            {
+              key: '1',
+              label: `Predict: ${c319State.predIdx === 0 ? 'Model A (Active L4)' : 'Model B (Passive Mirror)'}`,
+              onClick: (s, gm) => togglePrediction319(s, gm),
+            },
+            {
+              key: '2',
+              primary: true,
+              label: c319State.d5TestClamped ? 'Release D5 Test-Clamp' : 'Pull D5 Test-Clamp (03:31 Test)',
+              onClick: (s, gm) => toggleD5TestClamp(s, gm),
+            },
+          ];
+          if (p13Ready) {
+            buttons.push({
+              key: '3',
+              label: 'Read Calibration Ledger',
+              onClick: (s, gm) => openChronoLedger(s, gm),
+            });
+          }
+          const status = c319State.d5TestClamped
+            ? `D5 TEST-CLAMP HELD: Pen 4, Pen 5 (11), & Pen 6 (13) FLAT · Release [2] to test recovery`
+            : (tested
+                ? `03:31 CLAMP REPLICATED · Pen 6 = 13 counter-phase verified (${pr.short})`
+                : (baseFour
+                    ? `6/6 PENS LOCKED (p6 = 13) · Select [1] Prediction & pull [2] D5 Test-Clamp to test 03:31 cause!`
+                    : `${activeCnt}/4 relay pens active · Pen 5 (11) & Pen 6 (13) awaiting 4/4 forks · ${pr.short}`));
+          return {
+            status,
+            meter: {
+              label: tested ? 'CAUSAL TEST' : 'PEN LOCK',
+              value: tested ? 1.0 : (c319State.d5TestClamped ? 0.62 : Number((0.12 + activeCnt * 0.18).toFixed(2))),
+            },
+            buttons,
+          };
+        },
       },
       action: (sound, game) => {
+        c319State.gameRef = game || c319State.gameRef;
         const mask = getRelayMask(game);
         if (mask !== drawnMask) {
           drawnMask = mask;
           drawChartMask(mask);
         }
-        const allFour = mask === 15;
-        if (!allFour) {
-          chronoItem.customInspect.operateLabel = 'Check Pen 6 Status [Space]';
+        const baseFour = rawAllFourActive(game);
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (!baseFour && !c319State.d5TestClamped) {
           const freshObs = Boolean(game?.recordDiscovery?.('chronograph_319_observed'));
           const activeLabels = [];
           const flatLabels = [];
@@ -20105,18 +20245,13 @@ export class SteampunkPropSystem {
           sound?.playClockTick?.();
           return `OBSERVED ON SIX-PEN STRIP-CHART (${activeLabels.length}/4 RELAY PENS MOVING)${freshObs ? ' [Discovery Logged]' : ''} — Below a jagged 03:49 tear bar stamped “TEAR -> 319H QUORUM”, the paper roll is still advancing. Oscillating: ${activeLabels.length ? activeLabels.join(', ') : 'none'}. Resting flat on zero stop: ${flatLabels.join(', ')}. Sum Pen 5 (p5 = 11) is idle and Crimson Pen 6 (p6 = 13 · L4 Echo) ticks only empty search pips.`;
         }
-
-        chronoItem.customInspect.operateLabel = 'Read Recorder Calibration Ledger [Space]';
         game?.recordDiscovery?.('chronograph_319_observed');
         const freshLock = Boolean(game?.recordDiscovery?.('chronograph_319_p13_locked'));
-        const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
-          return `OBSERVED ON SIX-PEN STRIP-CHART (ALL 6 PENS IN PHASE LOCK)${freshLock ? ' [Discovery Logged]' : ''} — Below the jagged 03:49 tear bar, Pens 1–4 (2 · 3 · 5 · 7) and Cyan Pen 5 (11 · SUM) hum in unison—and Crimson Pen 6 (p6 = 13 · L4 ECHO) has sprung alive, inking a steady counter-phase wave stamped “STATION B (L4) REPLY VERIFIED · DRIFT 0.000 mm/s”. Press [Space] to read the calibration ledger inside the lid.`;
+          return `OBSERVED ON SIX-PEN STRIP-CHART (ALL 6 PENS IN PHASE LOCK)${freshLock ? ' [Discovery Logged]' : ''} — Below the jagged 03:49 tear bar, Pens 1–4 (2 · 3 · 5 · 7) and Cyan Pen 5 (11 · SUM) hum in unison—and Crimson Pen 6 (p6 = 13 · L4 ECHO) has sprung alive in counter-phase! Use [1] to commit a causal prediction and [2] to test-clamp D5 against the torn 03:31 strip, or [3] to read the calibration ledger.`;
         }
-        sound?.playPageTurn?.() || sound?.playClockTick?.();
-        game?.openLetterModal?.(chronographLedger);
-        return `SIX-PEN HARMONIC CHRONOGRAPH (p6 = 13 L4 REPLY VERIFIED)${freshLock ? ' [Discovery Logged]' : ''} — Opened Recorder Calibration Ledger 319-E.`;
+        return toggleD5TestClamp(sound, game);
       },
     };
     interactables.push(chronoItem);
@@ -20437,7 +20572,7 @@ export class SteampunkPropSystem {
       salutation: 'Recorded on Torn Suite 319 Strip-Chart Backing Sheet:',
       body: [
         '1. EVIDENCE BEFORE THE QUORUM (03:44): Chief Trim Engineer Scaife-VII laid the torn 03:25–03:49 strip-chart from Suite 319 across the seminar table. Prior to 03:30, all five outbound prime pens (2 · 3 · 5 · 7 · 11) and Crimson Pen 6 (p6 = 13 from L4) held steady lock. At 03:30 and 03:31 Pens 3 and 4 dropped flat, Pen 5 cut out, and Pen 6 reverted to 1420.405 MHz search pulses.',
-        '2. THE CONDORCET CORRELATION DEBATE (03:46): Pointing up at the 1785 Condorcet slate on the south wall, Prof. J. H. Miller objected that four departmental alarms did not constitute four independent votes: every instrument was conditioning on the same missing chord, and sharp on-the-minute drops at :30 and :31 looked like scheduled Facilities clamping rather than structural failure. Ops Chief Vance countered that Tugs #1–3 lost their Saturn-shadow transfer trajectory to the Miami Gaiasphere at 04:01 sharp—leaving zero margin if the L4 tether sheared.',
+        '2. THE CONDORCET CORRELATION DEBATE (03:46): Pointing up at the 1785 Condorcet slate on the south wall, Prof. J. H. Miller objected that four departmental alarms did not constitute four independent votes: every instrument was conditioning on the same missing chord, and sharp on-the-minute drops at :30 and :31 looked like scheduled Facilities clamping rather than structural failure. Ops Chief Vance countered that Tugs #1–3 had to sever collars on the 04:00:00 timer (detonation 04:00:02) to clear the 400 m keep-out sphere before their 04:12:00 Miami Gaiasphere Hohmann burn—leaving under eleven minutes, not enough time to sweep eight decks for silent forks.',
         '3. RESOLUTION (03:49:12): Motion to evacuate carried 4–1 (Miller dissenting and returning downstairs to Porter 208D). On Miller and Warden Hornbostel’s joint motion, the Quorum voted 5–0 to leave the Suite 319 chronograph energized and to leave Discovery EVA Pod 4 fuelled, pressurized, and unlatched on its magnetic umbilical three steps north in Upper Hoistway 380.',
       ],
       signoff: '— ADJOURNED 03:49:20 · TUGS #1–3 BOARDING AT EAST & WEST COLLARS —',
@@ -20523,7 +20658,7 @@ export class SteampunkPropSystem {
       bpCtx.fillStyle = '#f8fafc';
       bpCtx.font = 'bold 17px "Courier New", monospace';
       bpCtx.textAlign = 'left';
-      bpCtx.fillText('DWG C2-1912/23 · STATION B (L4 HAMERSCHLAG CUPOLA) — UNMANNED!', 28, 44, 712);
+      bpCtx.fillText('DWG C2-1912/23 · STATION B (L4 HAMERSCHLAG CUPOLA) — SECTION', 28, 44, 712);
 
       // Cutaway octagonal 1912 brick & copper cupola dome on left (x = 70..350, y = 90..390)
       bpCtx.strokeStyle = '#e0f2fe';
@@ -20573,16 +20708,16 @@ export class SteampunkPropSystem {
       bpCtx.font = 'bold 13.5px "Courier New", monospace';
       specs.forEach((ln, idx) => bpCtx.fillText(ln, 344, 144 + idx * 32, 392));
 
-      bpCtx.strokeStyle = '#fca5a5';
+      bpCtx.strokeStyle = '#93c5fd';
       bpCtx.lineWidth = 2.5;
       bpCtx.strokeRect(344, 316, 388, 96);
-      bpCtx.fillStyle = '#fecaca';
+      bpCtx.fillStyle = '#bae6fd';
       bpCtx.font = 'bold 13.5px "Courier New", monospace';
-      bpCtx.fillText('NOTE TO FUTURE WATCH-ENGINEERS:', 356, 342, 364);
+      bpCtx.fillText('1912 CONSTRUCTION SCHEDULE (STA. 3+80 N):', 356, 342, 364);
       bpCtx.fillStyle = '#ffffff';
       bpCtx.font = '13px "Courier New", monospace';
-      bpCtx.fillText('If p6 = 13 stops, DO NOT fear an L4 mutiny.', 356, 368, 364);
-      bpCtx.fillText('A mirror cannot shine in a dark room!', 356, 392, 364);
+      bpCtx.fillText('RIVETED VACUUM DOME · NO ACCESS HATCH', 356, 368, 364);
+      bpCtx.fillText('NO FEEDER CONDUIT · TINES 11 & 13 ONLY', 356, 392, 364);
 
       bpCtx.fillStyle = '#bae6fd';
       bpCtx.font = 'bold 12.5px "Courier New", monospace';
@@ -20932,7 +21067,7 @@ export class SteampunkPropSystem {
         eCtx.stroke();
         eCtx.fillStyle = '#67e8f9';
         eCtx.beginPath(); eCtx.arc(224, 224, 5, 0, Math.PI * 2); eCtx.fill();
-        eCtx.fillText('SKIFF #7 (SANTA FE RUN) -> ETA 06h 15m', 148, 254, 296);
+        eCtx.fillText('SKIFF #7 (SANTA FE CIRCUIT · 6h ORBIT)', 148, 254, 296);
       }
 
       // Bottom decoded CW status strip
@@ -21372,7 +21507,7 @@ export class SteampunkPropSystem {
         bCtx.fillText('CIRCUIT: ENCELADUS->SANTA FE', 30, 204, 286);
         bCtx.fillStyle = '#fde047';
         bCtx.font = 'bold 13px "Courier New", monospace';
-        bCtx.fillText('ETA 06h 15m · 2 BERTHS LOGGED', 30, 232, 286);
+        bCtx.fillText('CHAPTER I COMPLETE · 2 BERTHS LOGGED', 30, 232, 286);
       }
 
       // Right forecourt range-azimuth dial (cx = 408, cy = 160, r = 50)
@@ -21517,16 +21652,16 @@ export class SteampunkPropSystem {
       id: 'foyer_176_east_forecourt_berth_card',
       from: 'Dietrich East Portico Automatic Harbor Desk & Ring-Mail Packet Skiff #7 (Callsign W5SFE/7)',
       to: 'Baker Hall Grand Entrance Foyer (Room 176 · Collar Berth #1)',
-      date: 'Orbit 41,208 · Automatic Harbor Lock Logged upon 4/4 Harmonic Phase',
-      subject: 'COLLAR BERTH #1 GREEN — Packet Skiff #7 Inbound (New Santa Fe Circuit)',
-      salutation: 'Automatic Harbor-Master Berth Slip Stamped at the East Portico Threshold:',
+      date: 'Orbit 41,208 · Chapter I Investigation Complete (4/4 Harmonic Phase Restored)',
+      subject: 'CHAPTER I CONCLUSION — Collar Berth #1 Green & Custodians’ Epilogue',
+      salutation: 'Harbor-Master Berth Manifest & Custodians’ Epilogue (East Portico Threshold):',
       body: [
-        '1. EAST FORECOURT QUARANTINE CLEARED: With Philosophy D4 (BH 145C), Statistics F#4 (PH 132), Engineering A4 (PH A27B), and Upper Archive D5 (BH 254) locked back in D-major phase—and passive Counter-Anchor B out at Saturn L4 returning p6 = 13 with 0.000 mm/s hull drift—Apprentice T. Sato’s 03:43 auto-clear latch has shifted the East Portico Fresnel beacon from Amber Quarantine to Green Harbor Lock.',
-        '2. INBOUND BERTH ASSIGNMENT (AZIMUTH 088° EAST · ETA 06h 15m): Ring-Mail Packet Skiff #7 (Enceladus -> Baker–Porter -> New Santa Fe postal circuit, diverted by Tug #3 at 184,200 km) has locked onto the East Portico Fresnel lens. Two outbound passenger berths are reserved on the manifest: Resident #1 (Dietrich Graduate Lounge BH 161D) and Prof. John H. Miller (Porter Hall Room 208D).',
-        '3. STATION CUSTODY NOTE: Per University Registrar Charter 140F-09, Baker–Porter Station remains in certified self-stabilizing equilibrium at Saturn L5. Until Skiff #7 sounds her docking bell outside these east glass doors, all eight decks, laboratories, chalkboards, and observatories remain open under your watch.',
+        '1. MYSTERY RECONCILED: You have pieced together and physically reversed the Orbit 41,208 false-alarm evacuation. Routine 03:30 and 03:31 quarterly tine clamping in PH A27B and BH 254 blanked Sub-Rotunda B33’s 4-of-4 p5 = 11 carrier, silencing passive 1912 Counter-Anchor B out at Saturn L4; meanwhile Porter B6’s −18m 47s slow-light Bragg pocket hid your sofa from Warden Hornbostel’s 03:46 doorglass sweep until 04:00:02 tug-collar detonation.',
+        '2. PACKET SKIFF #7 MANIFEST (AZIMUTH 088° EAST · IN-WORLD ORBITAL TRANSFER): Diverted by Tug #3 at 184,200 km, Ring-Mail Packet Skiff #7 (Enceladus -> Baker–Porter -> New Santa Fe postal circuit) is locked onto this green Fresnel lens for two passengers—Resident #1 (BH 161D) and Prof. John H. Miller (PH 208D, whose 14.2 kg bundle of canary yellow legal pads and Registrar Capsule #140F sit ready in Sub-Portico A60G). (Note: 6h 15m is in-world orbital coast time—there is no real-time countdown to wait out!)',
+        '3. CHAPTER I COMPLETE — FREE CUSTODIAN ROAM: Baker–Porter Station sits in certified 0.000 mm/s equilibrium at Saturn L5. Close this epilogue anytime to keep exploring all eight decks, fly Discovery EVA Pod 4 from Shaft 380, or review your collected Evidence Notebook in [G] Guide.',
       ],
-      signoff: '— DIETRICH EAST PORTICO HARBOR DESK · GREEN FRESNEL BEACON ACTIVE —',
-      postscript: 'Permanently logged in your personal investigation record.',
+      signoff: '— CHAPTER I COMPLETE · GREEN HARBOR LOCK ACTIVE AT BAKER EAST PORTICO —',
+      postscript: 'Recorded in your Investigation Notebook [G] — free exploration continues across all 8 decks.',
       sourceTitle: 'Printed at the 1914 Hornbostel East Portico Harbor-Lantern Pedestal inside the Grand East Entrance (Floor 1 · Room 176).',
     };
 
@@ -21559,17 +21694,18 @@ export class SteampunkPropSystem {
           return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (AMBER QUARANTINE STANDBY)${freshObs ? ' [Discovery Logged]' : ''} — Standing just inside the East Entrance glass looking out toward Saturn’s rings, the caged dioptric Fresnel lantern glows dim amber while the brass azimuth pointer rests on COLLAR STBY. The telegraph slate reads “FORK INTERLOCK: ${n}/4 ACTIVE — ARMED 03:43 BY T. SATO (E-1) — RESTORE ALL 4 HARMONIC RELAYS TO CLEAR QUARANTINE & LIGHT EAST PORTICO HOMING LENS.”`;
         }
 
-        harborItem.customInspect.operateLabel = 'Read East Forecourt Berth Card [Space]';
+        harborItem.customInspect.operateLabel = 'Read Chapter I Conclusion & Berth Epilogue [Space]';
         game?.recordDiscovery?.('foyer_176_berth_observed');
         const freshLit = Boolean(game?.recordDiscovery?.('foyer_176_skiff_beacon_lit'));
+        game?.recordDiscovery?.('chapter1_custody_complete');
         const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
-          return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (GREEN HARBOR LOCK!)${freshLit ? ' [Discovery Logged]' : ''} — The caged Fresnel harbor lantern shines steady cyan-emerald out through the East Portico glass toward Saturn’s rings! On the walnut telegraph desk, the 3D brass pointer locks onto AZ 088° EAST beside “VESSEL: PACKET SKIFF #7 (ENCELADUS->SANTA FE) · ETA 06h 15m · MANIFEST CLEARED: SLEEPER (BH 161D) & PROF. MILLER (208D)”. Press [Space] to read the East Forecourt Berth Card.`;
+          return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (GREEN HARBOR LOCK · CHAPTER I COMPLETE!)${freshLit ? ' [Discovery Logged]' : ''} — The caged Fresnel harbor lantern shines steady cyan-emerald out through the East Portico glass toward Saturn’s rings! On the walnut telegraph desk, the 3D brass pointer locks onto AZ 088° EAST beside “VESSEL: PACKET SKIFF #7 (ENCELADUS->SANTA FE) · CHAPTER I COMPLETE · MANIFEST CLEARED: SLEEPER (BH 161D) & PROF. MILLER (208D)”. Press [Space] to read the Chapter I Conclusion & Custodians’ Epilogue.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(berthCard);
-        return `EAST PORTICO HARBOR TELEGRAPH (COLLAR BERTH #1 GREEN · SKIFF #7 INBOUND)${freshLit ? ' [Discovery Logged]' : ''} — Opened East Forecourt Berth Card 176-10.`;
+        return `EAST PORTICO HARBOR TELEGRAPH (CHAPTER I COMPLETE · COLLAR BERTH #1 GREEN)${freshLit ? ' [Discovery Logged]' : ''} — Opened Chapter I Conclusion & Berth Epilogue.`;
       },
     };
     interactables.push(harborItem);
@@ -21667,7 +21803,7 @@ export class SteampunkPropSystem {
       cCtx.fillStyle = '#e2e8f0';
       cCtx.font = '14.5px "Courier New", monospace';
       cCtx.fillText('• 03:22–03:59: Sustain coil (18.4 mA) holds D4 ringing on 319 chart.', 44, 338, 680);
-      cCtx.fillText('• 04:00:00: 2.4g tug-bolt jolt trips 2.0g gravity cutout -> coil 0 mA.', 44, 366, 680);
+      cCtx.fillText('• 04:00:02: 2.4g collar detonation trips 2.0g cutout -> coil 0 mA.', 44, 366, 680);
       cCtx.fillStyle = '#a7f3d0';
       cCtx.fillText('• Free Zener ring-down τ = Q/(π·f) = 45,450/(π·293.66) = 49.3 s.', 44, 394, 680);
     }
@@ -21731,7 +21867,7 @@ export class SteampunkPropSystem {
 
       dCtx.fillStyle = latched ? '#34d399' : '#fbbf24';
       dCtx.font = 'bold 13.5px "Courier New", monospace';
-      dCtx.fillText(latched ? 'PENDULUM: LATCHED' : 'TRIPPED @ 04:00:00', 110, 74, 160);
+      dCtx.fillText(latched ? 'PENDULUM: LATCHED' : 'TRIPPED @ 04:00:02', 110, 74, 160);
       dCtx.fillStyle = '#cbd5e1';
       dCtx.font = '12.5px "Courier New", monospace';
       dCtx.fillText(latched ? 'SHOCK LOCK ARMED' : 'PEAK: 2.4 g JOLT', 110, 148, 160);
@@ -21901,7 +22037,7 @@ export class SteampunkPropSystem {
           if (latched) {
             return `OBSERVED ON BH 145C SUSTAIN CUTOUT & CAUSAL SLATE (D4 SUSTAIN LATCHED!)${freshObs || freshLatch ? ' [Discovery Logged]' : ''} — With Philosophy Relay D4 ringing across the room, the 3D brass seismic drop-flag stands upright (“PENDULUM: LATCHED”) and the copper ammeter needle holds 18.4 mA beneath an emerald lamp! Behind the table, a 1993 Spirtes–Glymour–Scheines chalkboard diagrams [CLAMPS :30/:31] -> [p5 = 11 NIL] -> [p6 = 13 NIL]. Press [Space] to read M. Lindqvist’s 03:38 note.`;
           }
-          return `OBSERVED ON BH 145C SUSTAIN CUTOUT & CAUSAL SLATE (04:00 SHOCK TRIPPED)${freshObs ? ' [Discovery Logged]' : ''} — On the walnut table, a 1914 brass gravity-pendulum cutout sits tilted to TRIPPED @ 04:00:00 (“PEAK: 2.4 g JOLT · COIL: 0.0 mA OFF · τ = 49.3s -> REST”), physically showing why Relay D4 stayed singing through 03:49 yet rang down after the 04:00 tug bolts fired! Behind it stands a 1993 Spirtes–Glymour–Scheines causal-screening chalkboard. Press [Space] to read M. Lindqvist’s folio.`;
+          return `OBSERVED ON BH 145C SUSTAIN CUTOUT & CAUSAL SLATE (04:00 SHOCK TRIPPED)${freshObs ? ' [Discovery Logged]' : ''} — On the walnut table, a 1914 brass gravity-pendulum cutout sits tilted to TRIPPED @ 04:00:02 (“PEAK: 2.4 g JOLT · COIL: 0.0 mA OFF · τ = 49.3s -> REST”), physically showing why Relay D4 stayed singing through 03:49 yet rang down after the 04:00:02 collar detonation! Behind it stands a 1993 Spirtes–Glymour–Scheines causal-screening chalkboard. Press [Space] to read M. Lindqvist’s folio.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(lindqvistNote);
@@ -21924,13 +22060,25 @@ export class SteampunkPropSystem {
     g.rotation.y = yaw;
 
     const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    let lastGameRef132 = null;
     const getRelayState = (game) => {
-      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      const gm = game || lastGameRef132;
+      const set = gm?.activeRelays || this.setpieces?.activeRelayIds;
       let count = 0;
       for (const id of RELAY_IDS) {
         if (set?.has?.(id)) count++;
       }
-      return { fSharpOn: Boolean(set?.has?.('relay_stat')), count };
+      const hasE1 = Boolean(gm?.hasDiscovery?.('a27b_polishing_docket') || gm?.hasDiscovery?.('bh254_sato_clamp_stool') || gm?.hasDiscovery?.('quorum_319h_ballot_plate'));
+      const hasE2 = Boolean(gm?.hasDiscovery?.('chladni_107h_zener_note') || gm?.hasDiscovery?.('bh145c_causal_cutout_observed'));
+      const hasE3 = Boolean(count === 4 || gm?.hasDiscovery?.('chronograph_319_p13_locked'));
+      let logOdds = -1.20;
+      if (hasE1) logOdds += 1.48;
+      if (hasE2) logOdds += 1.47;
+      if (hasE3) logOdds += 2.95;
+      const prob = 1 / (1 + Math.pow(10, -logOdds));
+      const logStr = (logOdds >= 0 ? '+' : '') + logOdds.toFixed(2);
+      const probStr = prob >= 0.9995 ? prob.toFixed(5) : prob.toFixed(3);
+      return { fSharpOn: Boolean(set?.has?.('relay_stat')), count, hasE1, hasE2, hasE3, logOdds, logStr, probStr };
     };
 
     // 1. Mahogany CMU Statistics Seminar Table (1.38m × 0.68m, y = 0.76m)
@@ -21966,33 +22114,31 @@ export class SteampunkPropSystem {
     const sTex = new THREE.CanvasTexture(sCanv);
     sTex.colorSpace = THREE.SRGBColorSpace;
 
-    const LOG_ODDS_BY_COUNT = ['-1.20', '+0.28', '+1.75', '+3.22', '+4.70'];
-    const POST_PROB_BY_COUNT = ['0.059', '0.656', '0.983', '0.9994', '0.99998'];
-
     let prevKey = '';
-    const drawBayesianLedger = (fSharpOn, count) => {
+    const drawBayesianLedger = (st) => {
       if (!sCtx) return;
+      const { fSharpOn, count, hasE1, hasE2, hasE3, logStr, probStr } = st;
       const allFour = count === 4;
       sCtx.fillStyle = '#151e29';
       sCtx.fillRect(0, 0, 704, 368);
-      sCtx.strokeStyle = allFour ? '#34d399' : '#d6a84f';
+      sCtx.strokeStyle = hasE3 ? '#34d399' : '#d6a84f';
       sCtx.lineWidth = 4;
       sCtx.strokeRect(12, 12, 680, 344);
 
       sCtx.textAlign = 'left';
       sCtx.fillStyle = '#fde68a';
       sCtx.font = 'bold 15px Georgia, serif';
-      sCtx.fillText('PH 132 · STATISTICS · M. H. DeGROOT & J. B. KADANE BAYESIAN ODDS', 28, 42, 648);
+      sCtx.fillText('PH 132 · STATISTICS · DeGROOT & KADANE ODDS MODEL (03:44)', 28, 42, 648);
 
       sCtx.fillStyle = '#93c5fd';
-      sCtx.font = 'bold 13.5px "Courier New", monospace';
-      sCtx.fillText('H1: L4 RUPTURE (03:49 PANIC PRIOR)   vs   H2: CLAMP + 04:00 CUTOUT', 28, 72, 648);
+      sCtx.font = 'bold 13px "Courier New", monospace';
+      sCtx.fillText('MODEL H1: L4 RUPTURE   vs   MODEL H2: CLAMP + PASSIVE MIRROR', 28, 72, 648);
 
       const rows = [
         ['PRIOR (03:39 CORRIDOR ALARM)', 'log10 O0 = -1.20', '#fda4af'],
-        ['+ E1 (:30 & :31 EXACT MINUTE DROPS)', 'Δlog10 Λ1 = +1.48', '#fde68a'],
-        ['+ E2 (ZENER Q=45,450 + 04:00 2.4g CUTOUT)', 'Δlog10 Λ2 = +1.47', '#67e8f9'],
-        ['+ E3 (LIVE 4-FORK PHASE & p6=13 RETURN)', `ACTIVE: ${count}/4 FORKS`, allFour ? '#34d399' : '#fbbf24'],
+        ['+ E1 (:30/:31 CLAMP EVIDENCE)', hasE1 ? 'LOGGED (+1.48)' : 'UNINSPECTED (+0.00)', hasE1 ? '#fde68a' : '#94a3b8'],
+        ['+ E2 (ZENER Q / 2.0g CUTOUT)', hasE2 ? 'LOGGED (+1.47)' : 'UNINSPECTED (+0.00)', hasE2 ? '#67e8f9' : '#94a3b8'],
+        ['+ E3 (4/4 FORKS -> p6=13 TEST)', hasE3 ? 'VERIFIED (+2.95)' : `PENDING (${count}/4 FORKS)`, hasE3 ? '#34d399' : '#fbbf24'],
       ];
       rows.forEach(([ev, val, col], idx) => {
         const ry = 112 + idx * 42;
@@ -22000,30 +22146,30 @@ export class SteampunkPropSystem {
         sCtx.fillRect(26, ry - 22, 652, 32);
         sCtx.fillStyle = '#e2e8f0';
         sCtx.font = '13.5px "Courier New", monospace';
-        sCtx.fillText(ev, 36, ry, 424);
+        sCtx.fillText(ev, 36, ry, 420);
         sCtx.fillStyle = col;
-        sCtx.font = 'bold 13.5px "Courier New", monospace';
-        sCtx.fillText(val, 476, ry, 192);
+        sCtx.font = 'bold 13px "Courier New", monospace';
+        sCtx.fillText(val, 470, ry, 198);
       });
 
-      sCtx.strokeStyle = allFour ? 'rgba(52, 211, 153, 0.7)' : 'rgba(214, 168, 79, 0.55)';
+      sCtx.strokeStyle = hasE3 ? 'rgba(52, 211, 153, 0.7)' : 'rgba(214, 168, 79, 0.55)';
       sCtx.lineWidth = 2;
       sCtx.strokeRect(26, 268, 652, 72);
       sCtx.textAlign = 'center';
-      sCtx.fillStyle = allFour ? '#6ee7b7' : '#fde68a';
-      sCtx.font = 'bold 15px "Courier New", monospace';
+      sCtx.fillStyle = hasE3 ? '#6ee7b7' : '#fde68a';
+      sCtx.font = 'bold 14.5px "Courier New", monospace';
       sCtx.fillText(
-        `LIVE POSTERIOR (${count}/4 RELAYS): log10 O = ${LOG_ODDS_BY_COUNT[count]}  ·  P(H2 | E) = ${POST_PROB_BY_COUNT[count]}`,
+        `YOUR LOGGED EVIDENCE (${count}/4 RELAYS): log10 O = ${logStr}  ·  P(H2 | E) = ${probStr}`,
         352,
         298,
         628
       );
       sCtx.fillStyle = '#cbd5e1';
-      sCtx.font = '13px "Courier New", monospace';
+      sCtx.font = '12.5px "Courier New", monospace';
       sCtx.fillText(
         fSharpOn
-          ? 'F#4 (369.99 Hz) SUSTAIN LATCHED (19.2 mA) — RING-DOWN CUTOUT RESET'
-          : 'F#4 CUTOUT TRIPPED AT 04:00:00 (τ = 39.1 s) — STRIKE F#4 RELAY NEARBY',
+          ? 'F#4 SUSTAIN LATCHED (19.2 mA) · FALSIFY H2 IF 4/4 FORKS FAIL TO WAKE p6=13'
+          : 'F#4 CUTOUT TRIPPED AT 04:00:02 (τ = 39.1 s) — STRIKE F#4 RELAY NEARBY',
         352,
         324,
         628
@@ -22063,7 +22209,7 @@ export class SteampunkPropSystem {
       fCtx.fillStyle = fSharpOn ? '#34d399' : '#fbbf24';
       fCtx.font = 'bold 14px "Courier New", monospace';
       fCtx.fillText(
-        fSharpOn ? 'SEMAPHORE: LATCHED · 19.2 mA' : '04:00:00 JOLT (2.4 g): TRIPPED',
+        fSharpOn ? 'SEMAPHORE: LATCHED · 19.2 mA' : '04:00:02 JOLT (2.4 g): TRIPPED',
         208,
         74,
         376
@@ -22071,7 +22217,7 @@ export class SteampunkPropSystem {
       fCtx.fillStyle = '#e2e8f0';
       fCtx.font = '13px "Courier New", monospace';
       fCtx.fillText(
-        fSharpOn ? 'ADIABATIC HOLD Q = 45,450' : 'RING-DOWN τ = 39.1s -> QUIET 04:00:39',
+        fSharpOn ? 'ADIABATIC HOLD Q = 45,450' : 'RING-DOWN τ = 39.1s -> QUIET 04:00:41',
         208,
         112,
         376
@@ -22088,9 +22234,9 @@ export class SteampunkPropSystem {
     };
 
     const initSt = getRelayState(null);
-    drawBayesianLedger(initSt.fSharpOn, initSt.count);
+    drawBayesianLedger(initSt);
     drawFSharpDial(initSt.fSharpOn);
-    prevKey = `${initSt.fSharpOn ? 1 : 0}:${initSt.count}`;
+    prevKey = `${initSt.fSharpOn ? 1 : 0}:${initSt.count}:${initSt.logStr}`;
 
     const ledgerMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(1.18, 0.58),
@@ -22156,33 +22302,33 @@ export class SteampunkPropSystem {
 
     animators.push(() => {
       const st = getRelayState(null);
-      const key = `${st.fSharpOn ? 1 : 0}:${st.count}`;
+      const key = `${st.fSharpOn ? 1 : 0}:${st.count}:${st.logStr}`;
       if (key !== prevKey) {
         prevKey = key;
-        drawBayesianLedger(st.fSharpOn, st.count);
+        drawBayesianLedger(st);
         drawFSharpDial(st.fSharpOn);
       }
       statJewelMat.color.set(st.fSharpOn ? '#34d399' : '#d97706');
       semaPivot.rotation.z = st.fSharpOn ? 0.0 : -0.64;
-      // Tilts from +0.20 rad (left H1 panic prior heavy at 0/4) to -0.24 rad (right H2 confirmed heavy at 4/4)
-      beamPivot.rotation.z = 0.20 - (st.count / 4) * 0.44;
-      riderWeight.position.x = -0.10 + (st.count / 4) * 0.22;
+      const norm = Math.max(0, Math.min(1, (st.logOdds + 1.20) / 5.90));
+      beamPivot.rotation.z = 0.20 - norm * 0.44;
+      riderWeight.position.x = -0.10 + norm * 0.22;
     });
 
     const chakrabortySlip = {
       id: 'ph132_degroot_kadane_margin_slip',
       from: 'Dr. N. Chakraborty · DeGroot–Kadane Bayesian Decision Seminar (CMU Statistics, PH 132)',
       to: 'Prof. J. H. Miller (PH 208D) & Floor 1 Relay Custodians',
-      date: 'Orbit 41,208 · 03:44 Station Time (T − 16m to Umbilical Severance)',
-      subject: 'SEQUENTIAL BAYESIAN ODDS ON STATION B & 04:00 RING-DOWN OF F#4',
+      date: 'Orbit 41,208 · 03:44 Station Time (T − 16m to Collar Timer)',
+      subject: 'SUBJECTIVE BAYESIAN ODDS MODEL (H1 vs. H2) & FALSIFICATION RULE',
       salutation: 'Statistical Watch Card Pinned Beneath the Brass Log-Odds Balance:',
       body: [
-        '1. SEQUENTIAL BAYESIAN UPDATE (DeGROOT 1970 / KADANE 1986): Even granting the Evacuation Watch’s panicked 03:39 prior (log10 O0 = −1.20, ~16:1 in favor of an L4 tether failure), two likelihood ratios already flip the posterior past 98%: (a) Pens 3 and 4 dropped on the exact :30 and :31 quarterly maintenance marks rather than simultaneously, and (b) Clarence Zener’s Q = 45,450 bronze forks in PH 107H cannot step instantaneously to zero without a physical service clamp.',
-        '2. 04:00:00 SEISMIC CUTOUT PREDICTION (τ = 39.1 s): Statistics Relay F#4 (369.99 Hz) is still humming behind me as I pack my DeGroot lecture notes, just as Philosophy D4 is still humming over in BH 145C. When the explosive tug-severance bolts fire at 04:00:00, the 2.4 g hull impulse will trip both 2.0 g sustain-coil breakers; F#4 will decay exponentially to silence by 04:00:39 (τ = Q / πf = 39.1 s). Do not mistake four silent forks after 04:01 for four broken trunks—every one of them simply awaits a mallet stroke!',
-        '3. EMPIRICAL CONVERGENCE: Once all 4/4 forks are re-struck, the posterior odds climb to log10 O = +4.70 (P = 0.99998) as Station B’s passive cupola returns p6 = 13.',
+        '1. EXPLICIT SUBJECTIVE MODEL (DeGROOT 1970 / KADANE 1986): This slate states my personal log-likelihood model comparing H1 (L4 structural rupture, 03:39 corridor prior log10 O0 = −1.20) against H2 (scheduled :30/:31 maintenance clamping + passive L4 reflector). Each row adds weight ONLY as you personally verify that physical evidence aboard the station.',
+        '2. 04:00 COLLAR-DETONATION PREDICTION (τ = 39.1 s): Statistics Relay F#4 (369.99 Hz) is still humming behind me at 03:44, just as Philosophy D4 is humming in BH 145C. When the 04:00:00 collar timer fires its pyrotechnic bolts (~04:00:02), a >2.0 g hull jolt will trip both sustain-coil breakers and let F#4 decay to silence in τ = Q / πf = 39.1 s (~04:00:41). Four quiet forks after 04:01 therefore remain consistent with H2.',
+        '3. FALSIFICATION CRITERION: Probability models do not prove physical state—an experiment does. Re-strike all four forks: if Crimson Pen 6 on the Suite 319 recorder stays flat at zero once 2·3·5·7·11 is restored, H2 is FALSIFIED outright.',
       ],
       signoff: '— N. CHAKRABORTY, DEPT. OF STATISTICS & DATA SCIENCE (PORTER 132) —',
-      postscript: 'Permanently logged in your personal investigation record.',
+      postscript: 'Permanently logged in your Investigation Notebook [G].',
       sourceTitle: 'Clipped beneath the 3D brass log-odds balance scale on the DeGroot & Kadane seminar table in Room PH 132 (Floor 1).',
     };
 
@@ -22203,22 +22349,23 @@ export class SteampunkPropSystem {
         operateLabel: 'Read Dr. Chakraborty’s 03:44 Bayesian Note [Space]',
       },
       action: (sound, game) => {
+        lastGameRef132 = game || lastGameRef132;
         const st = getRelayState(game);
-        const key = `${st.fSharpOn ? 1 : 0}:${st.count}`;
+        const key = `${st.fSharpOn ? 1 : 0}:${st.count}:${st.logStr}`;
         if (key !== prevKey) {
           prevKey = key;
-          drawBayesianLedger(st.fSharpOn, st.count);
+          drawBayesianLedger(st);
           drawFSharpDial(st.fSharpOn);
         }
         const freshObs = Boolean(game?.recordDiscovery?.('ph132_bayes_odds_observed'));
         const freshF = st.fSharpOn ? Boolean(game?.recordDiscovery?.('ph132_fsharp_sustain_latched')) : false;
-        const freshPost = st.count === 4 ? Boolean(game?.recordDiscovery?.('ph132_posterior_converged')) : false;
+        const freshPost = st.hasE3 ? Boolean(game?.recordDiscovery?.('ph132_posterior_converged')) : false;
         const anyFresh = freshObs || freshF || freshPost;
         const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game?.inspectState && !alreadyZoomed) {
-          if (st.count === 4) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
+          if (st.hasE3) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
           else sound?.playClockTick?.();
-          return `OBSERVED ON PH 132 BAYESIAN LOG-ODDS DESK (${st.count}/4 RELAYS · P(H2|E) = ${POST_PROB_BY_COUNT[st.count]})${anyFresh ? ' [Discovery Logged]' : ''} — The DeGroot & Kadane sequential ledger registers log10 O = ${LOG_ODDS_BY_COUNT[st.count]} while the 3D brass balance beam tilts toward ${st.count >= 1 ? 'H2 (CLAMP + 04:00 CUTOUT)' : 'H1 (03:49 PANIC PRIOR)'}. Beside it, the 369.99 Hz sustain cutout reads “${st.fSharpOn ? 'SEMAPHORE: LATCHED · 19.2 mA' : '04:00:00 JOLT (2.4 g): TRIPPED · RING-DOWN τ = 39.1s -> QUIET 04:00:39'}”. Press [Space] to read Dr. Chakraborty’s 03:44 note.`;
+          return `OBSERVED ON PH 132 BAYESIAN LOG-ODDS DESK (${st.count}/4 RELAYS · P(H2|E) = ${st.probStr})${anyFresh ? ' [Discovery Logged]' : ''} — Conditioning on your personally logged evidence, the DeGroot & Kadane ledger registers log10 O = ${st.logStr} while the 3D brass balance beam tilts toward ${st.logOdds >= 0 ? 'H2 (CLAMP + PASSIVE MIRROR)' : 'H1 (03:39 ALARM PRIOR)'}. Beside it, the 369.99 Hz sustain cutout reads “${st.fSharpOn ? 'SEMAPHORE: LATCHED · 19.2 mA' : '04:00:02 JOLT (2.4 g): TRIPPED · RING-DOWN τ = 39.1s -> QUIET 04:00:41'}”. Press [Space] to read Dr. Chakraborty’s 03:44 model & falsification rule.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(chakrabortySlip);
@@ -22334,12 +22481,12 @@ export class SteampunkPropSystem {
       sCtx.fillText('QUORUM TWO-KEY SEVERANCE BATTERY · B50', 320, 42, 588);
       sCtx.fillStyle = '#93c5fd';
       sCtx.font = 'bold 12.5px "Courier New", monospace';
-      sCtx.fillText('ARMED 03:52 (HORNBOSTEL + SCAIFE) · AUTO-FIRED 04:00:00', 320, 68, 588);
+      sCtx.fillText('ARMED 03:52 (HORNBOSTEL + SCAIFE) · CMD 04:00:00 / DET 04:00:02', 320, 68, 588);
 
       const circuits = [
-        ['BUS 1–3: MIAMI TUGS #1–3 COLLARS', 'SQUIBS FIRED 04:00 (2.4 g)', '#fca5a5'],
+        ['BUS 1–3: MIAMI TUGS #1–3 COLLARS', 'SQUIBS FIRED 04:00:02 (2.4 g)', '#fca5a5'],
         ['BUS 4: L4 / L5 HARMONIC TETHER', 'SOLID BRASS — NO SQUIBS!', '#67e8f9'],
-        ['AUTO-ABORT INTERLOCK (<04:00)', `POST-04:00 CHORD: ${nRelays}/4`, allFour ? '#34d399' : '#fbbf24'],
+        ['POST-CASTOFF STRAIN TELEMETRY', `ACTIVE CHORD: ${nRelays}/4`, allFour ? '#34d399' : '#fbbf24'],
       ];
       sCtx.textAlign = 'left';
       circuits.forEach(([lhs, rhs, col], idx) => {
@@ -22444,9 +22591,9 @@ export class SteampunkPropSystem {
       subject: 'WHY WE ARMED TUG BUSES 1–3 ONLY — Bus 4 (L4 Harmonic Tether) Carries Zero Charges',
       salutation: 'Carbon Engineering Slip Clipped Inside the Two-Key Severance Cover:',
       body: [
-        '1. WHY I VOTED AYE AT 03:49 DESPITE MILLER’S PROOF: John Miller was very likely right at the 319H table that Pens 3 and 4 dropped from routine 03:30 tine buffing rather than an L4 failure. Even so, Miami Gaiasphere Tugs #1–3 hit the end of their Hohmann departure window at 04:00:00 sharp—if we held three loaded passenger tugs docked past 04:00 while searching eight decks for two un-struck bronze forks, all three tugs would miss the Miami transfer arc for nineteen months.',
-        '2. WHAT ACTUALLY FIRED AT 04:00:00 (LOOK AT BUS 4): Warden Hornbostel and I turned Keys A and B on Pyro Buses 1–3 ONLY—the explosive mooring collars holding Tugs #1–3 and the temporary Hamerschlag transfer umbilical at Sub-Basement Bulkhead C4 (4.4 meters directly beneath your boots). Look at Bus 4: it is a solid, un-squibbed brass bar! Baker–Porter’s Saturn L5 <-> L4 standing-wave tether is purely optical and acoustic—nothing in the 04:00 guillotine shot damaged our orbit or our hull.',
-        '3. AUTO-ABORT & POST-04:00 TRIM: Had anyone re-struck all four forks before 04:00:00, the harmonic interlock would have held Tug #3 ten extra minutes. After 04:00, re-striking D4, F#4, A4, and D5 restores p6 = 13 immediately and damps STA. 3+80 N foundation libration from ±0.14 mm/s to 0.000 mm/s.',
+        '1. THE 04:00:00 CAST-OFF DEADLINE (WRITTEN 03:53, T − 07m): John Miller made a strong case at 03:49 in 319H that Pens 3 and 4 dropped from routine :30/:31 tine buffing rather than an L4 failure. Even so, Tugs #1–3 must sever mooring collars on the 04:00:00 timer (2.0 s capacitor charge -> 04:00:02 detonation) to clear the 400 m keep-out sphere before their 04:12:00 Miami Gaiasphere Hohmann burn. With seven minutes left, sending runners across eight decks to hunt un-struck forks would take twenty minutes and cost all three tugs their nineteen-month transfer window.',
+        '2. ONLY TUG BUSES 1–3 ARE ARMED (INSPECT BUS 4): Warden Hornbostel and I have rotated Keys A and B on Pyro Buses 1–3 ONLY—the explosive mooring collars for Tugs #1–3 and the temporary transfer umbilical at Sub-Basement Bulkhead C4 (4.4 m directly below this floor). Bus 4 (L4 / L5 Harmonic Tether) is a solid, un-squibbed brass bypass bar: the 04:00:00 timer will release the tugs cleanly without touching Baker–Porter’s L5 orbit.',
+        '3. POST-CASTOFF CUSTODY CHECK: Once the tugs clear at 04:00:02, anyone remaining aboard with Miller can re-strike all four departmental forks; if Miller is right, p6 = 13 will return on the Suite 319 chart and damp STA. 3+80 N foundation libration from ±0.14 mm/s to 0.000 mm/s.',
       ],
       signoff: '— M. K. SCAIFE-VII, CHIEF HULL-TRIM ENGINEER (BOARDING TUG #2) —',
       postscript: 'Permanently logged in your personal investigation record.',
@@ -23262,9 +23409,9 @@ export class SteampunkPropSystem {
       subject: 'UNEXPLAINED 141 / 142 MUSTER SHORTFALL IN SUITE 161 & SPARE DIRECTIVE COPY',
       salutation: 'Carbon Muster Sheet Left Beside the Directive 219-Omega Stamp Carousel:',
       body: [
-        '1. THE ONE-SOUL DISCREPANCY (141 OF 142): At 03:44, Tug #3’s gangway tally came up one short of the Registrar’s 142-person campus roll (52 on Tug #1, 47 on Tug #2, 41 on Tug #3, plus Prof. J. H. Miller logged in Porter 208D under Charter 140F). M. Lindqvist in Philosophy insisted a colleague had stayed behind in Graduate Lounge BH 161D for tea.',
-        '2. THE 03:46 RETURN SWEEP: I grabbed a freshly stamped Suite 161 copy of Directive 219-Omega and my red grease-pencil from this desk, sprinted two flights down East Stair E-3, and checked BH 161D at 03:46:00. Through the doorglass the cordovan settee was empty, though a ceramic mug was still steaming on the octagonal stand! Not knowing Porter B6’s coaxial tap was holding the lounge window light 18 minutes and 47 seconds behind hull time (03:27:13, while you stood over by the west samovar), I jotted my 03:46 grease-pencil postscript across the bottom margin and weighted the sheet beside the mug before sealing the East Pavilion.',
-        '3. AUTOMATIC ROLL RECONCILIATION: Once all 4/4 departmental forks re-lock Riser 219-0 and the East Portico beacon clears Packet Skiff #7 for two passengers (BH 161D and PH 208D), the Holtzer-Cabot annunciator automatically closes the roll at 142 / 142.',
+        '1. THE ONE-SOUL DISCREPANCY (141 OF 142 AT 03:54): At 03:44, Tug #3’s gangway tally came up one short of the Registrar’s 142-person campus roll (52 on Tug #1, 47 on Tug #2, 41 on Tug #3, plus Prof. J. H. Miller logged in Porter 208D under Charter 140F). M. Lindqvist in Philosophy insisted a colleague had stayed behind in Graduate Lounge BH 161D.',
+        '2. MY 03:46 DOORGLASS CHECK: I grabbed a freshly stamped Suite 161 copy of Directive 219-Omega and my red grease-pencil from this desk, ran two flights down East Stair E-3, and peered through BH 161D’s south corridor doorglass at 03:46:00. I cannot explain what I saw: the cordovan settee was empty and no one answered my knock, yet a crimson mug was still steaming on the side table! Assuming the fellow had slipped out toward Foyer 176 ahead of me, I wrote a 03:46 red-pencil note across the bottom margin and left the sheet weighted beside the mug before sealing the East Pavilion.',
+        '3. ANNUNCIATOR CUSTODY INTERLOCK: I have left this Holtzer-Cabot annunciator wired to Sub-Rotunda Riser 219-0 and the East Portico harbor desk; if anyone really did remain inside Suite 161, restoring the station’s 4/4 harmonic custody circuit will trip the 161D drop-shutter and close the campus roll at 142 / 142.',
       ],
       signoff: '— H. V. HORNBOSTEL-IX, CHIEF STATION WARDEN (BOARDING TUG #3 AT 03:56) —',
       postscript: 'Permanently logged in your personal investigation record.',

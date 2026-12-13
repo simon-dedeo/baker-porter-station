@@ -103,7 +103,7 @@
     <span class="kb-only"><b>Shift</b> Stride</span>
     <span class="kb-only"><b>Mouse</b> Look</span>
     <span class="kb-only"><b>E</b> Interact</span>
-    <button id="btn-guide" class="brass-btn"><b>G</b> Guide</button>
+    <button id="btn-guide" class="brass-btn"><b>G</b> Guide &amp; Notes</button>
     <button id="btn-map" class="brass-btn"><b>M</b> Map</button>
     <button id="btn-lift" class="brass-btn"><b>F</b> Floors</button>
     <button id="btn-badges" class="brass-btn"><b>B</b> Badges 0/32</button>
@@ -221,21 +221,24 @@
     </div>
   </div>
 
-  <!-- Station Directory, Active Anomalies & Highlight Postcards Modal (Press G) -->
+  <!-- Station Directory, Investigation Leads & Personal Evidence Notebook Modal (Press G or J) -->
   <div id="guide-modal" class="modal hidden">
     <div class="modal-card guide-card">
       <div class="modal-header">
         <div>
-          <div class="reader-dept">STATION DIRECTORY &amp; ACTIVE ANOMALIES · NIGHT-WATCH DISPATCH</div>
-          <h2>Notable Apparatus &amp; Curiosities</h2>
-          <p id="guide-subtitle">Pin a compass bearing to walk there through the halls, or step directly to any deck</p>
+          <div class="reader-dept">STATION DIRECTORY, LEADS &amp; PERSONAL EVIDENCE NOTEBOOK</div>
+          <h2 id="guide-heading">Investigation Leads &amp; Notable Apparatus</h2>
+          <p id="guide-subtitle">Pin a compass bearing to walk there through the halls, step directly to a deck, or review your logged evidence</p>
         </div>
         <div class="guide-header-btns">
+          <button id="guide-tab-dir" type="button" class="brass-btn active">Directory &amp; Leads</button>
+          <button id="guide-tab-notes" type="button" class="brass-btn">Evidence Notebook (0)</button>
           <button id="guide-clear-pin" type="button" class="brass-btn hidden">Clear Pin</button>
           <button id="close-guide" type="button" class="brass-btn">Close [G]</button>
         </div>
       </div>
       <div id="guide-grid" class="guide-grid"></div>
+      <div id="guide-notebook" class="guide-grid hidden"></div>
     </div>
   </div>
 
@@ -443,6 +446,6 @@
   <!-- Floor Transition Curtain -->
   <div id="fade-curtain" class="fade-curtain"></div>
 
-  <script type="module" src="js/main.js?v=170"></script>
+  <script type="module" src="js/main.js?v=171"></script>
 </body>
 </html>
