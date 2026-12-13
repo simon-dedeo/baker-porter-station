@@ -21808,17 +21808,25 @@ export class SteampunkPropSystem {
       const has = (id) => Boolean(game?.hasDiscovery?.(id));
       const hasTest319 = has('chronograph_319_hypothesis_tested');
       const hasObsLock = has('chronograph_319_p13_locked') || has('c2_sympathetic_jar_verified') || has('miller_208d_coop_verified');
-      const hasClamps = has('a27b_polishing_docket') || has('bh254_sato_clamp_stool') || has('quorum_319h_ballot_plate');
+      const hasA27B = has('a27b_polishing_docket');
+      const has254 = has('bh254_sato_clamp_stool');
+      const hasDirectClamps = hasA27B || has254;
+      const hasQuorum = has('quorum_319h_ballot_plate');
+      const hasHistOrigin = hasDirectClamps || hasQuorum;
       const hasB6 = has('b6_hyperfine_lag_plate') || has('b6_chronometer_equalized');
       const hasW3vc = has('w3vc_severance_log');
       const has219 = has('orb_219_aperture_witnessed');
 
       let l4Para = '';
-      if (hasTest319 && hasClamps) {
-        l4Para = '1. VERIFIED GATE MECHANISM & 03:30 CAUSE: Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13—explaining why Mestrovic’s 03:30 A4 polishing clamp in PH A27B first cut off L4’s reply (followed by Sato’s 03:31 D5 clamp in BH 254) and triggered the 03:49 4–1 evacuation vote.';
+      if (hasTest319 && hasA27B) {
+        l4Para = `1. VERIFIED GATE MECHANISM & CONFIRMED 03:30 MAINTENANCE CLAMPS: Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13—explaining how Mestrovic’s 03:30 A4 buffing clamp in PH A27B first cut off L4’s reply (followed by Sato’s 03:31 D5 clamp in BH 254) and triggered ${hasQuorum ? 'the 03:49 4–1 evacuation vote' : 'the Directive 219-Omega evacuation'}.`;
+      } else if (hasTest319 && has254) {
+        l4Para = `1. VERIFIED GATE MECHANISM & CONFIRMED TINE-BUFFING CLAMPS (BH 254 SLIP): Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13. Apprentice T. Sato’s BH 254 slip confirms routine Brashear-rouge tine-buffing clamps on D5 at 03:31 while K. V. Mestrovic buffed A4 in PH A27B (matching the 03:30 A4-first drop) prior to ${hasQuorum ? 'the 03:49 4–1 evacuation vote' : 'the 03:41 Directive 219-Omega evacuation'}.`;
+      } else if (hasTest319 && hasQuorum) {
+        l4Para = '1. VERIFIED GATE MECHANISM & 03:30 A4-FIRST SEQUENCE (CLAMPING INFERRED FROM 319H): Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13. Combined with Lounge 319H’s torn 03:25–03:49 chart, this establishes that Pen 3 (A4) dropping first at 03:30 extinguished L4’s reply (before Pen 4 D5 dropped at 03:31) ahead of the 03:49 4–1 evacuation vote—supporting Prof. Miller’s inference of scheduled :30/:31 Facilities clamping (physical relay benches in Room A27B or BH 254 remain available for direct confirmation).';
       } else if (hasTest319) {
-        l4Para = '1. VERIFIED 4-OF-4 GATE MECHANISM (03:30 ORIGIN UNINSPECTED): Your live D5 gate intervention in Suite 319 proved that L4’s p6 = 13 return depends on our 4-of-4 local fork gate rather than an active transmitter—though you have not yet inspected the maintenance records (such as Level A Room A27B or Lounge 319H) showing which fork first dropped at 03:30.';
-      } else if (hasObsLock || hasClamps) {
+        l4Para = '1. VERIFIED 4-OF-4 GATE MECHANISM (03:30 ORIGIN UNINSPECTED): Your live D5 gate intervention in Suite 319 proved that L4’s p6 = 13 return depends on our 4-of-4 local fork gate rather than an active transmitter—though you have not yet inspected the historical records (Room A27B, Room BH 254, or Lounge 319H) showing which fork first dropped at 03:30.';
+      } else if (hasObsLock || hasHistOrigin) {
         l4Para = '1. HARMONIC LOCK RESTORED (CAUSAL GATE UNTESTED): Restoring all 4/4 departmental forks cleared hull libration and brought p6 = 13 back online, though you have not yet run the spring-return D5 gate intervention on Suite 319’s Six-Pen Chronograph to test competing L4 models directly.';
       } else {
         l4Para = '1. HARBOR CLEARANCE BY EQUIPMENT RESET (CAUSE UNINVESTIGATED): Striking all four departmental tuning-fork relays restored 0.000 mm/s hull trim and switched Collar Berth #1 green for Packet Skiff #7. Why the prime carrier failed at 03:30—and whether L4 is an active source or a passive mirror—remains open to investigate on Suite 319’s Six-Pen Chronograph.';
@@ -21844,7 +21852,7 @@ export class SteampunkPropSystem {
       if (!hasTest319) {
         followLeads.push({ id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph (Gate Test)', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 });
       }
-      if (!hasClamps) {
+      if (!hasHistOrigin) {
         followLeads.push({ id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B 03:30 Service Cart', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 });
       }
       if (!hasB6) {
@@ -21854,7 +21862,7 @@ export class SteampunkPropSystem {
         followLeads.push({ id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 });
       }
 
-      const fullyVerified = hasTest319 && hasClamps && hasB6 && has219;
+      const fullyVerified = hasTest319 && hasHistOrigin && hasB6 && has219;
       return {
         id: 'foyer_176_east_forecourt_berth_card',
         from: 'Dietrich East Portico Automatic Harbor Desk & Ring-Mail Packet Skiff #7 (Callsign W5SFE/7)',
@@ -21919,13 +21927,20 @@ export class SteampunkPropSystem {
           game._saveInvestigationState?.();
         }
         const fullyVerified = Array.isArray(card.followLeads) && card.followLeads.length === 0;
-        const openLeadSummary = !fullyVerified && Array.isArray(card.followLeads) && card.followLeads.length
-          ? ` Open investigation leads remain (${card.followLeads.map((l) => l.shortTitle).join(', ')}).`
-          : '';
+        const hasDirectClamps = Boolean(
+          game?.hasDiscovery?.('a27b_polishing_docket') || game?.hasDiscovery?.('bh254_sato_clamp_stool')
+        );
+        const statusDetail = fullyVerified
+          ? (hasDirectClamps
+              ? ' Confirmed 03:30/03:31 tine-buffing clamps, 4-of-4 gate dependence, and two-path BH 161D delay are all directly logged.'
+              : ' 319H’s 03:30 A4-first sequence, 4-of-4 gate dependence, and two-path BH 161D delay are reconciled (scheduled clamping inferred from Miller’s 319H dissent; Room A27B / BH 254 optional for direct bench confirmation).')
+          : (Array.isArray(card.followLeads) && card.followLeads.length
+              ? ` Open investigation leads remain (${card.followLeads.map((l) => l.shortTitle).join(', ')}).`
+              : '');
         const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
-          return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (GREEN HARBOR LOCK · ${fullyVerified ? 'CHAPTER I VERIFIED' : 'OPEN THREADS REMAIN'})${freshLit ? ' [Discovery Logged]' : ''} — The caged Fresnel harbor lantern shines steady cyan-emerald out through the East Portico glass toward Saturn’s rings! On the walnut telegraph desk, the 3D brass pointer locks onto AZ 088° EAST for Packet Skiff #7 (Sleeper BH 161D & Prof. Miller PH 208D).${openLeadSummary} Press [Space] to read your Harbor Clearance & Epilogue.`;
+          return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (GREEN HARBOR LOCK · ${fullyVerified ? 'CHAPTER I VERIFIED' : 'OPEN THREADS REMAIN'})${freshLit ? ' [Discovery Logged]' : ''} — The caged Fresnel harbor lantern shines steady cyan-emerald out through the East Portico glass toward Saturn’s rings! On the walnut telegraph desk, the 3D brass pointer locks onto AZ 088° EAST for Packet Skiff #7 (Sleeper BH 161D & Prof. Miller PH 208D).${statusDetail} Press [Space] to read your Harbor Clearance & Epilogue.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(card);
@@ -22292,7 +22307,8 @@ export class SteampunkPropSystem {
       for (const id of RELAY_IDS) {
         if (set?.has?.(id)) count++;
       }
-      const hasE1 = Boolean(gm?.hasDiscovery?.('a27b_polishing_docket') || gm?.hasDiscovery?.('bh254_sato_clamp_stool') || gm?.hasDiscovery?.('quorum_319h_ballot_plate'));
+      const hasDirectE1 = Boolean(gm?.hasDiscovery?.('a27b_polishing_docket') || gm?.hasDiscovery?.('bh254_sato_clamp_stool'));
+      const hasE1 = Boolean(hasDirectE1 || gm?.hasDiscovery?.('quorum_319h_ballot_plate'));
       const hasE2 = Boolean(gm?.hasDiscovery?.('chladni_107h_zener_note') || gm?.hasDiscovery?.('bh145c_causal_cutout_observed'));
       const hasObsLock = Boolean(count === 4 || gm?.hasDiscovery?.('chronograph_319_p13_locked'));
       const hasE3 = Boolean(gm?.hasDiscovery?.('chronograph_319_hypothesis_tested'));
@@ -22303,7 +22319,7 @@ export class SteampunkPropSystem {
       const prob = 1 / (1 + Math.pow(10, -logOdds));
       const logStr = (logOdds >= 0 ? '+' : '') + logOdds.toFixed(2);
       const probStr = prob >= 0.9995 ? prob.toFixed(5) : prob.toFixed(3);
-      return { fSharpOn: Boolean(set?.has?.('relay_stat')), count, hasE1, hasE2, hasObsLock, hasE3, logOdds, logStr, probStr };
+      return { fSharpOn: Boolean(set?.has?.('relay_stat')), count, hasDirectE1, hasE1, hasE2, hasObsLock, hasE3, logOdds, logStr, probStr };
     };
 
     // 1. Mahogany CMU Statistics Seminar Table (1.38m × 0.68m, y = 0.76m)
@@ -22342,7 +22358,7 @@ export class SteampunkPropSystem {
     let prevKey = '';
     const drawBayesianLedger = (st) => {
       if (!sCtx) return;
-      const { fSharpOn, count, hasE1, hasE2, hasObsLock, hasE3, logStr, probStr } = st;
+      const { fSharpOn, count, hasDirectE1, hasE1, hasE2, hasObsLock, hasE3, logStr, probStr } = st;
       sCtx.fillStyle = '#151e29';
       sCtx.fillRect(0, 0, 704, 368);
       sCtx.strokeStyle = hasE3 ? '#34d399' : '#d6a84f';
@@ -22360,7 +22376,7 @@ export class SteampunkPropSystem {
 
       const rows = [
         ['PRIOR (03:39 CORRIDOR ALARM)', 'log10 O0 = -1.20', '#fda4af'],
-        ['+ E1 (:30/:31 CLAMP EVIDENCE)', hasE1 ? 'LOGGED (+1.48)' : 'UNINSPECTED (+0.00)', hasE1 ? '#fde68a' : '#94a3b8'],
+        ['+ E1 (:30/:31 TRACE OR DOCKET)', hasDirectE1 ? 'CLAMPS (+1.48)' : (hasE1 ? '319H TRACE (+1.48)' : 'UNINSPECTED (+0.00)'), hasE1 ? '#fde68a' : '#94a3b8'],
         ['+ E2 (ZENER Q / 2.0g CUTOUT)', hasE2 ? 'LOGGED (+1.47)' : 'UNINSPECTED (+0.00)', hasE2 ? '#67e8f9' : '#94a3b8'],
         ['+ E3 (SUITE 319 GATE TEST)', hasE3 ? 'VERIFIED (+2.95)' : (hasObsLock ? '4/4 LOCK · TEST 319' : `PENDING (${count}/4 FORKS)`), hasE3 ? '#34d399' : '#fbbf24'],
       ];

@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=178';
-import { SteampunkPropSystem } from './steampunk.js?v=178';
+import { SteampunkPropSystem } from './steampunk.js?v=179';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -682,17 +682,25 @@ class BakerPorterGame {
     if (docId === 'foyer_176_east_forecourt_berth_card') {
       const hasTest319 = has('chronograph_319_hypothesis_tested');
       const hasObsLock = has('chronograph_319_p13_locked') || has('c2_sympathetic_jar_verified') || has('miller_208d_coop_verified');
-      const hasClamps = has('a27b_polishing_docket') || has('bh254_sato_clamp_stool') || has('quorum_319h_ballot_plate');
+      const hasA27B = has('a27b_polishing_docket');
+      const has254 = has('bh254_sato_clamp_stool');
+      const hasDirectClamps = hasA27B || has254;
+      const hasQuorum = has('quorum_319h_ballot_plate');
+      const hasHistOrigin = hasDirectClamps || hasQuorum;
       const hasB6 = has('b6_hyperfine_lag_plate') || has('b6_chronometer_equalized');
       const hasW3vc = has('w3vc_severance_log');
       const has219 = has('orb_219_aperture_witnessed');
 
       let l4Para = '';
-      if (hasTest319 && hasClamps) {
-        l4Para = '1. VERIFIED GATE MECHANISM & 03:30 CAUSE: Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13—explaining why Mestrovic’s 03:30 A4 polishing clamp in PH A27B first cut off L4’s reply (followed by Sato’s 03:31 D5 clamp in BH 254) and triggered the 03:49 4–1 evacuation vote.';
+      if (hasTest319 && hasA27B) {
+        l4Para = `1. VERIFIED GATE MECHANISM & CONFIRMED 03:30 MAINTENANCE CLAMPS: Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13—explaining how Mestrovic’s 03:30 A4 buffing clamp in PH A27B first cut off L4’s reply (followed by Sato’s 03:31 D5 clamp in BH 254) and triggered ${hasQuorum ? 'the 03:49 4–1 evacuation vote' : 'the Directive 219-Omega evacuation'}.`;
+      } else if (hasTest319 && has254) {
+        l4Para = `1. VERIFIED GATE MECHANISM & CONFIRMED TINE-BUFFING CLAMPS (BH 254 SLIP): Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13. Apprentice T. Sato’s BH 254 slip confirms routine Brashear-rouge tine-buffing clamps on D5 at 03:31 while K. V. Mestrovic buffed A4 in PH A27B (matching the 03:30 A4-first drop) prior to ${hasQuorum ? 'the 03:49 4–1 evacuation vote' : 'the 03:41 Directive 219-Omega evacuation'}.`;
+      } else if (hasTest319 && hasQuorum) {
+        l4Para = '1. VERIFIED GATE MECHANISM & 03:30 A4-FIRST SEQUENCE (CLAMPING INFERRED FROM 319H): Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13. Combined with Lounge 319H’s torn 03:25–03:49 chart, this establishes that Pen 3 (A4) dropping first at 03:30 extinguished L4’s reply (before Pen 4 D5 dropped at 03:31) ahead of the 03:49 4–1 evacuation vote—supporting Prof. Miller’s inference of scheduled :30/:31 Facilities clamping (physical relay benches in Room A27B or BH 254 remain available for direct confirmation).';
       } else if (hasTest319) {
-        l4Para = '1. VERIFIED 4-OF-4 GATE MECHANISM (03:30 ORIGIN UNINSPECTED): Your live D5 gate intervention in Suite 319 proved that L4’s p6 = 13 return depends on our 4-of-4 local fork gate rather than an active transmitter—though you have not yet inspected the maintenance records (such as Level A Room A27B or Lounge 319H) showing which fork first dropped at 03:30.';
-      } else if (hasObsLock || hasClamps) {
+        l4Para = '1. VERIFIED 4-OF-4 GATE MECHANISM (03:30 ORIGIN UNINSPECTED): Your live D5 gate intervention in Suite 319 proved that L4’s p6 = 13 return depends on our 4-of-4 local fork gate rather than an active transmitter—though you have not yet inspected the historical records (Room A27B, Room BH 254, or Lounge 319H) showing which fork first dropped at 03:30.';
+      } else if (hasObsLock || hasHistOrigin) {
         l4Para = '1. HARMONIC LOCK RESTORED (CAUSAL GATE UNTESTED): Restoring all 4/4 departmental forks cleared hull libration and brought p6 = 13 back online, though you have not yet run the spring-return D5 gate intervention on Suite 319’s Six-Pen Chronograph to test competing L4 models directly.';
       } else {
         l4Para = '1. HARBOR CLEARANCE BY EQUIPMENT RESET (CAUSE UNINVESTIGATED): Striking all four departmental tuning-fork relays restored 0.000 mm/s hull trim and switched Collar Berth #1 green for Packet Skiff #7. Why the prime carrier failed at 03:30—and whether L4 is an active source or a passive mirror—remains open to investigate on Suite 319’s Six-Pen Chronograph.';
@@ -718,7 +726,7 @@ class BakerPorterGame {
       if (!hasTest319) {
         followLeads.push({ id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph (Gate Test)', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 });
       }
-      if (!hasClamps) {
+      if (!hasHistOrigin) {
         followLeads.push({ id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B 03:30 Service Cart', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 });
       }
       if (!hasB6) {
@@ -728,7 +736,7 @@ class BakerPorterGame {
         followLeads.push({ id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 });
       }
 
-      const fullyVerified = hasTest319 && hasClamps && hasB6 && has219;
+      const fullyVerified = hasTest319 && hasHistOrigin && hasB6 && has219;
       return {
         id: 'foyer_176_east_forecourt_berth_card',
         from: 'Dietrich East Portico Automatic Harbor Desk & Ring-Mail Packet Skiff #7 (Callsign W5SFE/7)',
@@ -975,11 +983,14 @@ class BakerPorterGame {
     }
     if (id === 'chapter1_custody_complete') {
       if (this.isChapter1InvestigationVerified()) {
+        const hasDirectClamps = this.hasDiscovery('a27b_polishing_docket') || this.hasDiscovery('bh254_sato_clamp_stool');
         return {
           ...base,
           badge: 'CHAPTER I VERIFIED',
           title: 'Chapter I Investigation Verified & Collar Berth #1 Green',
-          summary: 'East Portico Fresnel beacon lit green on Azimuth 088° East with both the 03:30 4-of-4 gate mechanism and 03:46 two-path BH 161D discrepancy verified.',
+          summary: hasDirectClamps
+            ? 'East Portico Fresnel beacon lit green on Azimuth 088° East with the 4-of-4 gate mechanism, confirmed 03:30/03:31 tine-buffing clamps, and 03:46 two-path BH 161D discrepancy verified.'
+            : 'East Portico Fresnel beacon lit green on Azimuth 088° East with the 4-of-4 gate mechanism, 319H’s 03:30 A4-first chart sequence (scheduled clamping inferred from Miller’s dissent), and 03:46 two-path BH 161D discrepancy verified.',
         };
       }
       return {
@@ -4094,27 +4105,37 @@ class BakerPorterGame {
 
     const hasTest319 = this.hasDiscovery('chronograph_319_hypothesis_tested');
     const hasObsLock319 = this.hasDiscovery('chronograph_319_p13_locked') || this.hasDiscovery('c2_sympathetic_jar_verified') || this.hasDiscovery('miller_208d_coop_verified');
-    const hasClamps = this.hasDiscovery('a27b_polishing_docket') || this.hasDiscovery('bh254_sato_clamp_stool');
+    const hasA27B = this.hasDiscovery('a27b_polishing_docket');
+    const has254 = this.hasDiscovery('bh254_sato_clamp_stool');
+    const hasDirectClamps = hasA27B || has254;
+    const hasQuorum319H = this.hasDiscovery('quorum_319h_ballot_plate');
+    const hasMillerPad = this.hasDiscovery('miller_208d_automaton_pad');
+    const hasQuorum = hasQuorum319H || hasMillerPad;
+    const hasClamps = hasDirectClamps;
     const hasCutouts = this.hasDiscovery('bh145c_causal_cutout_observed') || this.hasDiscovery('ph132_bayes_odds_observed');
-    const hasQuorum = this.hasDiscovery('quorum_319h_ballot_plate') || this.hasDiscovery('miller_208d_automaton_pad');
     const harborDone = this.hasDiscovery('chapter1_custody_complete');
     const harborPrefix = harborDone ? 'East Portico Harbor Beacon is green for Packet Skiff #7. ' : '';
 
     let thread2Text = 'Open question: Why did the prime-harmonic carrier into Suite 219 collapse prior to the 04:00:02 tug-collar cast-off?';
-    if (hasTest319 && hasClamps) {
-      thread2Text = `${harborPrefix}Verified by live D5 gate intervention in Suite 319 + maintenance logs: damping any single fork blanks p5 = 11 and silences L4’s p6 = 13 return, explaining why clamping A4 at 03:30 (then D5 at 03:31) silenced L4.${harborDone ? '' : ' Visit Foyer 176’s East Portico Harbor Lantern to clear Collar Berth #1.'}`;
+    if (hasTest319 && hasA27B) {
+      thread2Text = `${harborPrefix}Verified by live D5 gate intervention in Suite 319 + Room A27B Work Order 41208-Q3: damping any single fork blanks p5 = 11 and silences L4’s p6 = 13 return, confirming that Mestrovic’s 03:30 A4 buffing clamp (and Sato’s 03:31 D5 clamp) silenced L4.${harborDone ? '' : ' Visit Foyer 176’s East Portico Harbor Lantern to clear Collar Berth #1.'}`;
+    } else if (hasTest319 && has254) {
+      thread2Text = `${harborPrefix}Verified by live D5 gate intervention in Suite 319 + Sato’s BH 254 maintenance slip: damping any single fork blanks p5 = 11 and silences L4’s p6 = 13 return, confirming routine Brashear-rouge tine-buffing clamps on D5 (03:31) and A4 in PH A27B (matching the 03:30 A4-first drop).${harborDone ? '' : ' Visit Foyer 176’s East Portico Harbor Lantern to clear Collar Berth #1.'}`;
+    } else if (hasTest319 && hasQuorum319H) {
+      thread2Text = `${harborPrefix}Verified by live D5 gate intervention in Suite 319 + Lounge 319H’s torn 03:25–03:49 chart: Pen 3 (A4) dropping first at 03:30 blanked p5 = 11 and silenced passive L4 return p6 = 13 (before Pen 4 D5 dropped at 03:31), supporting Miller’s 4–1 dissent that scheduled :30/:31 clamping silenced L4 (maintenance benches in Room A27B / BH 254 optional for direct confirmation).${harborDone ? '' : ' Visit Foyer 176’s East Portico Harbor Lantern to clear Collar Berth #1.'}`;
     } else if (hasTest319) {
-      thread2Text = `${harborPrefix}Verified by live D5 gate intervention in Suite 319: L4’s p6 = 13 return depends on our 4-of-4 local fork gate rather than an active transmitter. Still uninspected: which fork first dropped at 03:30 (check Room A27B or Lounge 319H).`;
+      thread2Text = `${harborPrefix}Verified by live D5 gate intervention in Suite 319: L4’s p6 = 13 return depends on our 4-of-4 local fork gate rather than an active transmitter. Still uninspected: which fork first dropped at 03:30 (check Room A27B, Room BH 254, or Lounge 319H).`;
     } else if (activeRelayCount === 4 || harborDone) {
-      const clueNote = (hasClamps || hasCutouts || hasQuorum || hasObsLock319)
+      const clueNote = (hasDirectClamps || hasCutouts || hasQuorum || hasObsLock319)
         ? '4/4 forks restored, though you have not yet run the spring-return D5 gate intervention on Suite 319’s Six-Pen Chronograph (Fl. 3) to test competing L4 models causally.'
         : '4/4 forks restored by equipment reset; why the carrier failed at 03:30 and how L4 responds to a single damped fork remain open to test on Suite 319’s Six-Pen Chronograph (Fl. 3).';
       thread2Text = `${harborPrefix}${clueNote}`;
-    } else if (hasClamps || hasCutouts || hasQuorum) {
+    } else if (hasDirectClamps || hasCutouts || hasQuorum) {
       const parts = [];
-      if (hasClamps) parts.push('A4 (:30) & D5 (:31) were clamped for buffing and left unstruck');
+      if (hasDirectClamps) parts.push('A4 (:30) & D5 (:31) were clamped for routine tine buffing and left unstruck');
+      else if (hasQuorum319H) parts.push('319H’s torn chart shows A4 dropping first at 03:30 (then D5 at 03:31), with Miller dissenting 4–1 that scheduled clamping silenced L4');
       if (hasCutouts) parts.push('D4 & F#4 tripped 2.0 g seismic cutouts on 04:00:02 collar shear');
-      if (hasQuorum) parts.push('319H voted 4–1 over Miller’s coupled-mirror dissent');
+      if (hasMillerPad && !hasQuorum319H) parts.push('Miller’s 208D pad models L4 as a passive coupled mirror');
       thread2Text = `Observed so far: ${parts.join('; ')}. Restore ${4 - activeRelayCount} remaining tuning-fork relay${4 - activeRelayCount === 1 ? '' : 's'} and test the 4-of-4 gate on Suite 319’s Chronograph.`;
     }
 

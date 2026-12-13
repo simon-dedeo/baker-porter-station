@@ -3275,7 +3275,7 @@ props.setLiftFloor('porter_west', '1');
       hDisc.add('orb_219_aperture_witnessed');
       f1Harbor.action(sound, hGame);
       const fullBody = (hCard?.body || []).join(' ');
-      if (!fullBody.includes('VERIFIED GATE MECHANISM & 03:30 CAUSE') || !fullBody.includes('03:46 LOUNGE DISCREPANCY RECONCILED') || !String(hCard?.subject).includes('Investigation Verified')) {
+      if (!fullBody.includes('VERIFIED GATE MECHANISM & CONFIRMED 03:30 MAINTENANCE CLAMPS') || !fullBody.includes('03:46 LOUNGE DISCREPANCY RECONCILED') || !String(hCard?.subject).includes('Investigation Verified')) {
         throw new Error(`Expected full verified Foyer 176 conclusion once all threads are logged, got: ${hCard?.subject} / ${fullBody}`);
       }
 
@@ -3661,6 +3661,112 @@ props.setLiftFloor('porter_west', '1');
           leadResFn.call(freshDirGame, { id: 'suite_219' })
         ) {
           throw new Error('Directory status pills or _isFollowLeadResolved failed to track verified vs. open leads accurately!');
+        }
+
+        // ?v=179 Codex 16:37 EST Validation — Compare otherwise identical completed investigations using
+        // (1) Room A27B, (2) Sato's BH 254 slip, or (3) 319H Quorum record across all 4 surfaces before & after reload:
+        const rlStart = mainSrc.indexOf('const HARMONIC_RELAY_LEADS = [');
+        const rlEnd = mainSrc.indexOf('\n];\n', rlStart);
+        if (rlStart < 0 || rlEnd < 0) throw new Error('Could not locate HARMONIC_RELAY_LEADS in js/main.js');
+        const relayLeadsArr = new Function(`${mainSrc.slice(rlStart, rlEnd + 3)}; return HARMONIC_RELAY_LEADS;`)();
+        const nbIdx = mainSrc.indexOf('  _renderNotebookCards(');
+        if (nbIdx < 0) throw new Error('Could not locate _renderNotebookCards in js/main.js');
+        let nbDepth = 0, nbOpened = false, nbEnd = nbIdx;
+        for (let i = nbIdx; i < mainSrc.length; i++) {
+          if (mainSrc[i] === '{') { nbDepth++; nbOpened = true; }
+          else if (mainSrc[i] === '}') { nbDepth--; if (nbOpened && nbDepth === 0) { nbEnd = i + 1; break; } }
+        }
+        const renderNbFn = new Function(
+          'DISCOVERY_NOTEBOOK_CATALOG',
+          'HARMONIC_RELAY_LEADS',
+          `return (function ${mainSrc.slice(nbIdx, nbEnd).trim()});`
+        )(catalogObj, relayLeadsArr);
+
+        const renderThreadIIFor = (stub) => {
+          const makeDomNode = (tag = 'div') => ({
+            tag,
+            className: '',
+            textContent: '',
+            innerHTML: '',
+            type: '',
+            childNodes: [],
+            classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+            addEventListener() {},
+            appendChild(c) { this.childNodes.push(c); return c; },
+            append(...cs) { this.childNodes.push(...cs); },
+          });
+          const box = makeDomNode('div');
+          const prevGetById = globalThis.document.getElementById;
+          const prevCreateEl = globalThis.document.createElement;
+          globalThis.document.getElementById = (id) => (id === 'guide-notebook' ? box : null);
+          globalThis.document.createElement = (tag) => makeDomNode(tag);
+          try {
+            renderNbFn.call(stub);
+          } finally {
+            globalThis.document.getElementById = prevGetById;
+            globalThis.document.createElement = prevCreateEl;
+          }
+          const summaryHtml = box.childNodes[0]?.innerHTML || '';
+          const m = summaryHtml.match(/THREAD II[\s\S]*?<div class="notebook-thread-text">([\s\S]*?)<\/div>/);
+          if (!m) throw new Error(`Could not extract Thread II from rendered notebook HTML: ${summaryHtml}`);
+          return m[1].trim();
+        };
+
+        for (const route of [
+          { name: 'A27B', flag: 'a27b_polishing_docket', expectDirect: true },
+          { name: 'BH254', flag: 'bh254_sato_clamp_stool', expectDirect: true },
+          { name: 'Quorum319H', flag: 'quorum_319h_ballot_plate', expectDirect: false },
+        ]) {
+          memStore.clear();
+          const stPre = makeFullStub();
+          stPre.recordDiscovery('chronograph_319_hypothesis_tested');
+          stPre.recordDiscovery('b6_hyperfine_lag_plate');
+          stPre.recordDiscovery('orb_219_aperture_witnessed');
+          stPre.recordDiscovery(route.flag);
+
+          stPre.inspectState = { active: false };
+          const toastPre = f1Harbor.action(sound, stPre);
+          stPre.inspectState = { active: true };
+          let berthPre = null;
+          stPre.openLetterModal = (d) => { berthPre = d; stPre.savedDocs.set(d.id, d); stPre._saveInvestigationState(); };
+          f1Harbor.action(sound, stPre);
+          const cardPre = stPre._getNotebookCardMeta('chapter1_custody_complete');
+          const thread2Pre = renderThreadIIFor(stPre);
+
+          // Simulate reload and re-check all 4 surfaces:
+          const stPost = makeFullStub();
+          loadFn.call(stPost);
+          stPost.inspectState = { active: false };
+          const toastPost = f1Harbor.action(sound, stPost);
+          const berthPost = stPost.savedDocs.get('foyer_176_east_forecourt_berth_card');
+          const cardPost = stPost._getNotebookCardMeta('chapter1_custody_complete');
+          const thread2Post = renderThreadIIFor(stPost);
+
+          for (const [phase, toast, berth, chCard, th2] of [
+            ['pre-reload', toastPre, berthPre, cardPre, thread2Pre],
+            ['post-reload', toastPost, berthPost, cardPost, thread2Post],
+          ]) {
+            if (
+              !/CHAPTER I VERIFIED/.test(toast) ||
+              !/Investigation Verified/.test(berth?.subject || '') ||
+              (berth?.followLeads || []).length !== 0 ||
+              chCard?.badge !== 'CHAPTER I VERIFIED' ||
+              /Still uninspected/i.test(th2)
+            ) {
+              throw new Error(`Route ${route.name} (${phase}) failed completion/Thread-II agreement: toast=${toast} | subj=${berth?.subject} | card=${chCard?.badge} | th2=${th2}`);
+            }
+            const allFourTexts = `${toast}\n${berth.body[0]}\n${chCard.summary}\n${th2}`;
+            if (route.expectDirect) {
+              if (!/Mestrovic|Sato/.test(berth.body[0]) || !/Mestrovic|Sato/.test(th2) || /4–1/.test(berth.body[0])) {
+                throw new Error(`Direct maintenance route ${route.name} (${phase}) misattributed clamps or unvisited 4–1 vote: berth=${berth.body[0]} | th2=${th2}`);
+              }
+            } else {
+              // Quorum-only route: must credit 03:30 A4-first sequence & Miller's clamping inference, with ZERO Mestrovic/Sato/rouge claims!
+              if (/Mestrovic|Sato|rouge/i.test(allFourTexts) || !/inferred|supporting Miller/i.test(berth.body[0]) || !/inferred/.test(chCard.summary) || !/supporting Miller/.test(th2)) {
+                throw new Error(`Quorum-only route (${phase}) leaked unobtained maintenance names or missed inference bound: ${allFourTexts}`);
+              }
+            }
+          }
         }
       } finally {
         globalThis.localStorage = prevLS;
