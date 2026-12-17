@@ -6425,6 +6425,8 @@ export class SteampunkPropSystem {
 
     const podLight = new THREE.PointLight('#eef6ff', 1.75, 7.5, 1.4);
     podLight.position.set(0, 0.78, 0.12);
+    podLight.visible = false;
+    headSpot.visible = false;
     podGrp.add(podLight);
 
     this.evaPodRig = {
@@ -6432,6 +6434,7 @@ export class SteampunkPropSystem {
       podGrp,
       rearHatch,
       headSpot,
+      podLight,
       beamCones,
       lampMat,
       dorsalBeacon,
@@ -6488,8 +6491,12 @@ export class SteampunkPropSystem {
     // Show seated shadow pilot to observers inside the building when another ghost is flying Pod 4!
     rig.pilotSilhouette.visible = st.status === 1 && !st.isLocalPilot;
 
-    // Headlamps & SpotLight
+    // Headlamps & SpotLight (keep global SpotLight/PointLight disabled while docked & far from Pod Bay 4
+    // so indoor floors do not compile or evaluate NUM_SPOT_LIGHTS=1 across every PBR material!)
     const lampsOn = (st.flags & 1) !== 0;
+    const lightsNear = st.status !== 0 || Boolean(this._evaLightsNearCamera);
+    rig.headSpot.visible = lampsOn && lightsNear;
+    if (rig.podLight) rig.podLight.visible = lightsNear;
     rig.headSpot.intensity = lampsOn ? (st.status === 0 ? 1.8 : 4.6) : 0.0;
     rig.lampMat.color.setHex(lampsOn ? 0xeef8ff : 0x334155);
     for (const bc of rig.beamCones) bc.visible = lampsOn && st.status !== 0;

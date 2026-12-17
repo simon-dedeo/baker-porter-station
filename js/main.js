@@ -4,8 +4,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
-import { BuildingEngine } from './building.js?v=180';
-import { SteampunkPropSystem } from './steampunk.js?v=179';
+import { BuildingEngine } from './building.js?v=181';
+import { SteampunkPropSystem } from './steampunk.js?v=181';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -21,6 +21,12 @@ const WALK_SPEED = 5.6;
 const SPRINT_SPEED = 11.4;
 const CHAT_OPEN_RADIUS = 8.5;
 const CHAT_KEEP_RADIUS = 14.0;
+
+const _origUpdateMatrixWorld = THREE.Object3D.prototype.updateMatrixWorld;
+function _cullableUpdateMatrixWorld(force) {
+  if (!this.visible && !force) return;
+  _origUpdateMatrixWorld.call(this, force);
+}
 
 const STATION_HIGHLIGHTS = [
   {
@@ -409,8 +415,21 @@ class BakerPorterGame {
     }
     // Skip synchronous gl.getProgramParameter/getProgramInfoLog shader stalls & lost-context null crashes
     this.renderer.debug.checkShaderErrors = false;
+    this._gpuSummary = this._getGpuSummary();
+    this.isIntegratedGpu = /\b(intel\b(?!.*\barc\b)|uhd graphics|hd graphics|iris|swiftshader|llvmpipe|mesa|microsoft basic render|software)/i.test(
+      this._gpuSummary
+    );
+    this._perfTier = (this.isTouch || this.isIntegratedGpu) ? 1 : 0;
+    this._dprReduced = this._perfTier >= 1;
+    this._animFrameParity = 0;
+    this._lastCullX = NaN;
+    this._lastCullZ = NaN;
+    this._lastCullRoomId = '';
+    this._lastCullTier = -1;
+    this._lightCandidatesScratch = [];
     this._targetPixelRatio = () => {
-      if (this._dprReduced) return 1.0;
+      if (this._perfTier >= 2) return this.isSmallViewport ? 0.75 : 0.85;
+      if (this._perfTier === 1 || this._dprReduced) return 1.0;
       const raw = window.devicePixelRatio || 1;
       if (this.isTouch) return this.isSmallViewport ? 1.0 : Math.min(raw, 1.25);
       return Math.min(raw, 1.5);
@@ -436,8 +455,19 @@ class BakerPorterGame {
 
     this.playerLantern = new THREE.PointLight('#ffcf86', 1.65, 18, 1.5);
     this.scene.add(this.playerLantern);
+    // Keep inspectLight off-scene as a highest-priority virtual candidate driven by _lightPool!
     this.inspectLight = new THREE.PointLight('#fff0d2', 0, 4.8, 1.35);
-    this.scene.add(this.inspectLight);
+
+    // Fixed-size spatial PointLight pool (6 on discrete desktop, 3 on integrated/touch) so distant corridor/room
+    // lights never inflate per-fragment PBR shader light loops and NUM_POINT_LIGHTS stays constant while walking!
+    this._lightPool = [];
+    for (let i = 0; i < 6; i++) {
+      const pt = new THREE.PointLight('#ffcf84', 0, 22, 1.55);
+      pt.position.set(0, -9999, 0);
+      this.scene.add(pt);
+      this._lightPool.push(pt);
+    }
+    this._syncLightPoolSize();
 
     // Baseline lighting & fog palette (decays smoothly back here after shared atmospheric minigames)
     this._baseAtmo = {
@@ -1511,6 +1541,8 @@ class BakerPorterGame {
         const cabY = this.building.getFloorY(this.getLiftFloor('porter_west'), -103.51);
         this.pos.y = cabY + 3.72 + EYE_HEIGHT;
         this._updateRoomHUD(true);
+        this._syncIndoorDistanceCulling(true);
+        this._syncSpatialLightPool();
       }
       this._syncReturningTravelerUI();
 
@@ -1562,8 +1594,384 @@ class BakerPorterGame {
     if (hull && !hull.parent) {
       this.scene.add(hull);
     }
+    if (hull && (isExtView || this._perfTier < 2)) {
+      hull.visible = true;
+    }
     if (this.activeBuilding) {
       this.activeBuilding.group.visible = !isExtView;
+    }
+    this._syncIndoorDistanceCulling(true);
+  }
+
+  _syncLightPoolSize() {
+    const activeSlots = (this._perfTier >= 1 || this.isTouch) ? 3 : 6;
+    this._activeLightPoolCount = activeSlots;
+    if (!this._lightPool) return;
+    for (let i = 0; i < this._lightPool.length; i++) {
+      const slot = this._lightPool[i];
+      slot.visible = i < activeSlots;
+      if (i >= activeSlots) {
+        slot.intensity = 0;
+        slot.position.set(0, -9999, 0);
+      }
+    }
+  }
+
+  _setPerfTier(nextTier) {
+    const clamped = Math.max(0, Math.min(2, nextTier | 0));
+    if (clamped <= this._perfTier) return;
+    this._perfTier = clamped;
+    this._dprReduced = true;
+    try {
+      this.renderer.setPixelRatio(this._targetPixelRatio());
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    } catch (_) {}
+    this._syncLightPoolSize();
+    this._syncExteriorHull();
+    this._syncIndoorDistanceCulling(true);
+  }
+
+  _ensureFloorSpatialIndex(floorId) {
+    const bf = this.building?.builtFloors?.get(floorId);
+    const pf = this.props?.builtFloors?.get(floorId);
+    if (!bf || !pf || pf._spatialIndexed) return;
+    pf._spatialIndexed = true;
+
+    bf.group.updateMatrixWorld(true);
+    pf.group.updateMatrixWorld(true);
+
+    const extRoomIds = new Set();
+    for (const r of (bf.rooms || [])) {
+      const hasExtEdge = (r.edges || []).some((e) => Boolean(e.exterior));
+      const cxR = Array.isArray(r.center) ? r.center[0] : 0;
+      const czR = Array.isArray(r.center) ? r.center[1] : 0;
+      const nearAtrium =
+        Boolean(r.is219Suite) ||
+        Math.hypot(cxR + 114.0, czR) < 16.0 ||
+        (cxR > 133.0 && czR > -7.5 && czR < 3.5);
+      if (hasExtEdge || nearAtrium) extRoomIds.add(r.id);
+    }
+
+    const adjRoomMap = new Map();
+    const linkRooms = (a, b) => {
+      if (!a || !b || a === b) return;
+      if (!adjRoomMap.has(a)) adjRoomMap.set(a, new Set());
+      if (!adjRoomMap.has(b)) adjRoomMap.set(b, new Set());
+      adjRoomMap.get(a).add(b);
+      adjRoomMap.get(b).add(a);
+    };
+    for (const dp of (bf.doorPassages || [])) {
+      const rA = this.building.findRoomAt(floorId, dp.x + dp.nx * 0.45, dp.z + dp.nz * 0.45);
+      const rB = this.building.findRoomAt(floorId, dp.x - dp.nx * 0.45, dp.z - dp.nz * 0.45);
+      if (rA && rB) linkRooms(rA.id, rB.id);
+    }
+    bf._extRoomIds = extRoomIds;
+    bf._adjRoomMap = adjRoomMap;
+
+    for (const door of (bf.doors || [])) {
+      if (door.group) door.group.updateMatrixWorld = _cullableUpdateMatrixWorld;
+    }
+
+    const wp = new THREE.Vector3();
+    const propLights = [];
+    pf.group.traverse((o) => {
+      if (o.isPointLight) {
+        o.getWorldPosition(wp);
+        o.visible = false;
+        propLights.push({ light: o, x: wp.x, y: wp.y, z: wp.z });
+      }
+    });
+    pf._propLightSources = propLights;
+
+    const box = new THREE.Box3();
+    const clusters = [];
+    for (const ch of pf.group.children) {
+      if (ch.isLight) continue;
+      box.setFromObject(ch);
+      if (box.isEmpty()) continue;
+      const cx = (box.min.x + box.max.x) * 0.5;
+      const cz = (box.min.z + box.max.z) * 0.5;
+      const rad = Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.5;
+      const rm = this.building.findRoomAt(floorId, cx, cz);
+      const isLandmarkAtrium =
+        Boolean(rm && rm.is219Suite) ||
+        Math.hypot(cx + 114.0, cz) < 16.0 ||
+        (cx > 133.5 && cz > -7.5 && cz < 3.5) ||
+        Math.hypot(cx + 103.5, cz + 7.7) < 8.5;
+      const isOpenCirculation =
+        isLandmarkAtrium ||
+        !rm ||
+        rm.spaceType === 'corridor' ||
+        rm.spaceType === 'stairway' ||
+        rm.spaceType === 'elevator';
+      const hasExtWindow = isOpenCirculation || Boolean(rm && extRoomIds.has(rm.id));
+      ch.updateMatrixWorld = _cullableUpdateMatrixWorld;
+      clusters.push({
+        obj: ch,
+        baseVisible: ch.visible,
+        cx,
+        cz,
+        rad,
+        roomId: rm ? rm.id : '',
+        isLandmarkAtrium,
+        isOpenCirculation,
+        hasExtWindow,
+      });
+    }
+    pf._cullClusters = clusters;
+    pf._allRestored = true;
+    bf._allRestored = true;
+  }
+
+  _restoreFloorVisibility(floorId) {
+    const bf = this.building?.builtFloors?.get(floorId);
+    const pf = this.props?.builtFloors?.get(floorId);
+    if (pf && pf._cullClusters && !pf._allRestored) {
+      for (let i = 0; i < pf._cullClusters.length; i++) {
+        const c = pf._cullClusters[i];
+        if (c.obj.visible !== c.baseVisible) {
+          c.obj.visible = c.baseVisible;
+          if (c.baseVisible) c.obj.matrixWorldNeedsUpdate = true;
+        }
+      }
+      pf._allRestored = true;
+    }
+    if (bf && !bf._allRestored) {
+      for (const d of (bf.doors || [])) {
+        if (d.group && !d.group.visible) {
+          d.group.visible = true;
+          d.group.matrixWorldNeedsUpdate = true;
+        }
+      }
+      for (const sp of (bf.signPlates || [])) {
+        if (!sp.mesh.visible) sp.mesh.visible = true;
+      }
+      bf._allRestored = true;
+    }
+  }
+
+  _syncIndoorDistanceCulling(force = false) {
+    if (this.props) {
+      this.props._evaLightsNearCamera =
+        !this.started ||
+        this.podFlight.active ||
+        (this.activeFloorId === '3' &&
+          Math.hypot(this.camera.position.x + 103.51, this.camera.position.z + 11.6) < 28.0);
+    }
+    if (!this.activeFloorId || !this.activeBuilding || !this.activeProps) return;
+    this._ensureFloorSpatialIndex(this.activeFloorId);
+
+    if (!this.started || this.podFlight.active) {
+      this._restoreFloorVisibility(this.activeFloorId);
+      for (const fid of this._evaVisiblePropFloors) {
+        this._restoreFloorVisibility(fid);
+      }
+      if (this.building?.exteriorHullRoot) {
+        this.building.exteriorHullRoot.visible = true;
+      }
+      this._lastCullX = NaN;
+      return;
+    }
+
+    const useCamPos = !this.started || this.podFlight.active || this.inspectState.active || this.inspectState.closing;
+    const camX = useCamPos ? this.camera.position.x : this.pos.x;
+    const camZ = useCamPos ? this.camera.position.z : this.pos.z;
+    const curRoomId = this.currentRoom?.id || '';
+    const tier = this._perfTier;
+    if (
+      !force &&
+      tier === this._lastCullTier &&
+      curRoomId === this._lastCullRoomId &&
+      Math.hypot(camX - this._lastCullX, camZ - this._lastCullZ) < 0.65
+    ) {
+      return;
+    }
+    this._lastCullX = camX;
+    this._lastCullZ = camZ;
+    this._lastCullRoomId = curRoomId;
+    this._lastCullTier = tier;
+
+    const bf = this.activeBuilding;
+    const pf = this.activeProps;
+    const extIds = bf._extRoomIds;
+    const adjSet = curRoomId && bf._adjRoomMap ? bf._adjRoomMap.get(curRoomId) : null;
+    let curHasExtView =
+      !curRoomId ||
+      Boolean(extIds && extIds.has(curRoomId)) ||
+      Boolean(this._on380CabRoof) ||
+      camX > 130.0 ||
+      Math.hypot(camX + 114.0, camZ) < 22.0;
+    if (!curHasExtView && adjSet && extIds) {
+      for (const nid of adjSet) {
+        if (extIds.has(nid)) {
+          curHasExtView = true;
+          break;
+        }
+      }
+    }
+
+    if (this.building?.exteriorHullRoot) {
+      this.building.exteriorHullRoot.visible = tier >= 2 ? curHasExtView : true;
+    }
+
+    const corrDist = tier >= 2 ? 38.0 : (tier === 1 ? 52.0 : 86.0);
+    const extOfficeDist = tier >= 2 ? 22.0 : (tier === 1 ? 28.0 : 44.0);
+    const intOfficeDist = tier >= 2 ? 15.0 : (tier === 1 ? 18.0 : 24.0);
+    const doorDist = tier >= 2 ? 40.0 : (tier === 1 ? 54.0 : 86.0);
+    const signDist = tier >= 2 ? 18.0 : (tier === 1 ? 24.0 : 36.0);
+    const hyst = 1.6;
+
+    const clusters = pf._cullClusters || [];
+    for (let i = 0; i < clusters.length; i++) {
+      const c = clusters[i];
+      if (!c.baseVisible) {
+        if (c.obj.visible) c.obj.visible = false;
+        continue;
+      }
+      const d = Math.max(0, Math.hypot(c.cx - camX, c.cz - camZ) - c.rad);
+      let lim = intOfficeDist;
+      if (c.isLandmarkAtrium) lim = Math.max(corrDist, 96.0);
+      else if (c.isOpenCirculation) lim = corrDist;
+      else if (c.roomId && c.roomId === curRoomId) lim = Math.max(extOfficeDist, 32.0);
+      else if (c.roomId && adjSet && adjSet.has(c.roomId)) lim = Math.max(intOfficeDist, tier >= 2 ? 18.0 : 24.0);
+      else if (c.hasExtWindow && curHasExtView) lim = extOfficeDist;
+      if (c.obj.visible) lim += hyst;
+      const wantVis = d <= lim;
+      if (c.obj.visible !== wantVis) {
+        c.obj.visible = wantVis;
+        if (wantVis) c.obj.matrixWorldNeedsUpdate = true;
+      }
+    }
+    pf._allRestored = false;
+
+    const doors = bf.doors || [];
+    for (let i = 0; i < doors.length; i++) {
+      const d = doors[i];
+      const grp = d.group;
+      if (!grp) continue;
+      const dist = Math.hypot(d.x - camX, d.z - camZ);
+      const lim = grp.visible ? doorDist + hyst : doorDist;
+      const wantVis = d.openAmount > 0.001 || d.targetOpen > 0 || dist <= lim;
+      if (grp.visible !== wantVis) {
+        grp.visible = wantVis;
+        if (wantVis) grp.matrixWorldNeedsUpdate = true;
+      }
+    }
+
+    const signs = bf.signPlates || [];
+    for (let i = 0; i < signs.length; i++) {
+      const sp = signs[i];
+      const dist = Math.hypot(sp.x - camX, sp.z - camZ);
+      const lim = sp.mesh.visible ? signDist + hyst : signDist;
+      const wantVis = dist <= lim;
+      if (sp.mesh.visible !== wantVis) {
+        sp.mesh.visible = wantVis;
+      }
+    }
+    bf._allRestored = false;
+  }
+
+  _syncSpatialLightPool() {
+    if (!this._lightPool || this._activeLightPoolCount <= 0) return;
+    const kMax = this._activeLightPoolCount;
+    const useCamPos = !this.started || this.podFlight.active || this.inspectState.active || this.inspectState.closing;
+    const camX = useCamPos ? this.camera.position.x : this.pos.x;
+    const camY = useCamPos ? this.camera.position.y : this.pos.y;
+    const camZ = useCamPos ? this.camera.position.z : this.pos.z;
+    const cands = this._lightCandidatesScratch;
+    cands.length = 0;
+
+    if (this.inspectLight && this.inspectLight.intensity > 0.001) {
+      cands.push({
+        score: -9999,
+        x: this.inspectLight.position.x,
+        y: this.inspectLight.position.y,
+        z: this.inspectLight.position.z,
+        colorHex: null,
+        colorObj: this.inspectLight.color,
+        intensity: this.inspectLight.intensity,
+        distance: this.inspectLight.distance,
+        decay: this.inspectLight.decay,
+      });
+    }
+
+    const gatherFloorLights = (fid) => {
+      const bf = this.building?.builtFloors?.get(fid);
+      if (bf?.lightSources && (!this.podFlight.active || fid === this.activeFloorId)) {
+        const ls = bf.lightSources;
+        for (let i = 0; i < ls.length; i++) {
+          const s = ls[i];
+          const d = Math.hypot(s.x - camX, s.y - camY, s.z - camZ);
+          if (d > s.distance + 46.0) continue;
+          const fade = d <= s.distance + 28.0 ? 1.0 : Math.max(0, 1.0 - (d - (s.distance + 28.0)) / 18.0);
+          if (fade <= 0.001) continue;
+          cands.push({
+            score: d - s.distance * 0.65,
+            x: s.x,
+            y: s.y,
+            z: s.z,
+            colorHex: s.colorHex,
+            colorObj: null,
+            intensity: s.intensity * fade,
+            distance: s.distance,
+            decay: s.decay,
+          });
+        }
+      }
+      const pf = this.props?.builtFloors?.get(fid);
+      if (pf?._propLightSources) {
+        const pls = pf._propLightSources;
+        for (let i = 0; i < pls.length; i++) {
+          const s = pls[i];
+          const L = s.light;
+          if (!L || L.intensity <= 0.001) continue;
+          const rad = L.distance || 10.0;
+          const d = Math.hypot(s.x - camX, s.y - camY, s.z - camZ);
+          if (d > rad + 44.0) continue;
+          const fade = d <= rad + 26.0 ? 1.0 : Math.max(0, 1.0 - (d - (rad + 26.0)) / 18.0);
+          if (fade <= 0.001) continue;
+          cands.push({
+            score: d - rad * 0.75,
+            x: s.x,
+            y: s.y,
+            z: s.z,
+            colorHex: null,
+            colorObj: L.color,
+            intensity: L.intensity * fade,
+            distance: rad,
+            decay: L.decay ?? 2,
+          });
+        }
+      }
+    };
+
+    if (this.podFlight.active && this._evaVisiblePropFloors.size > 0) {
+      for (const fid of this._evaVisiblePropFloors) {
+        this._ensureFloorSpatialIndex(fid);
+        gatherFloorLights(fid);
+      }
+    } else if (this.activeFloorId) {
+      gatherFloorLights(this.activeFloorId);
+    }
+
+    if (cands.length > 1) {
+      cands.sort((a, b) => a.score - b.score);
+    }
+
+    for (let i = 0; i < kMax; i++) {
+      const slot = this._lightPool[i];
+      if (i < cands.length) {
+        const c = cands[i];
+        slot.position.set(c.x, c.y, c.z);
+        if (c.colorObj) slot.color.copy(c.colorObj);
+        else slot.color.setHex(c.colorHex);
+        slot.intensity = c.intensity;
+        slot.distance = c.distance;
+        slot.decay = c.decay;
+      } else {
+        slot.intensity = 0;
+        slot.position.set(0, -9999, 0);
+      }
     }
   }
 
@@ -1651,6 +2059,7 @@ class BakerPorterGame {
       this.activeBuilding = this.building.buildFloor(floorId);
       this.activeProps = this.props.buildFloorProps(floorId);
       this.props?.setpieces?.setActiveFloor(floorId);
+      this._ensureFloorSpatialIndex(floorId);
 
       this.scene.add(this.activeBuilding.group);
       this.scene.add(this.activeProps.group);
@@ -1702,6 +2111,8 @@ class BakerPorterGame {
       }
 
       this._updateRoomHUD(true);
+      this._syncIndoorDistanceCulling(true);
+      this._syncSpatialLightPool();
       if ((via === 'lift' || via === 'compass_219') && this.activeBuilding?.doors) {
         // Start destination elevator doors shut so they glide open right in front of you upon arrival!
         const arrivalDoor = this.activeBuilding.doors.find(
@@ -1793,8 +2204,9 @@ class BakerPorterGame {
       }
       const recentLosses = this._ctxLossTimes.length;
 
-      // Step down pixel ratio immediately so any subsequent restore uses minimal framebuffer VRAM
+      // Step down performance tier & pixel ratio immediately so any subsequent restore uses minimal VRAM
       this._dprReduced = true;
+      if (this._perfTier < 1) this._setPerfTier(1);
       try {
         this.renderer.setPixelRatio(Math.min(1.0, this._targetPixelRatio()));
       } catch (_) {}
@@ -1976,6 +2388,8 @@ class BakerPorterGame {
         visitNum: this.travelerVisits,
       });
       this._updateRoomHUD(true);
+      this._syncIndoorDistanceCulling(true);
+      this._syncSpatialLightPool();
       this._syncReturningTravelerUI();
       this.achievements.onEnterStation();
       this.achievements.onPositionSample(this.activeFloorId, this.pos.x, this.pos.z, this.currentRoom, this._visitedRooms.size);
@@ -2953,6 +3367,8 @@ class BakerPorterGame {
         if (!alreadyBuilt && builtUncachedThisFrame) continue;
         if (!alreadyBuilt) builtUncachedThisFrame = true;
         const built = this.props.buildFloorProps(fid);
+        this._ensureFloorSpatialIndex(fid);
+        this._restoreFloorVisibility(fid);
         if (built?.group) {
           built.group.visible = true;
           if (!built.group.parent) this.scene.add(built.group);
@@ -4506,6 +4922,8 @@ class BakerPorterGame {
           this.pos.set(h.jumpX, cabY + 3.72 + EYE_HEIGHT, h.jumpZ);
           this.yaw = h.jumpYaw;
           this._updateRoomHUD(true);
+          this._syncIndoorDistanceCulling(true);
+          this._syncSpatialLightPool();
           this.showToast(`${h.shortTitle} — walk forward to Pod Bay 4 and press [E] to launch your spacewalk!`);
         }
       }, 310);
@@ -5659,13 +6077,16 @@ class BakerPorterGame {
             this.getLiftFloor(door.liftId) !== this.activeFloorId &&
             !(this.currentRoom && this.currentRoom.spaceType === 'elevator');
           door.targetOpen = (!door.isSealed && !forceShut && !liftAway && d < (door.isElevator ? 2.15 : 2.65)) ? 1 : 0;
-          door.openAmount += (door.targetOpen - door.openAmount) * Math.min(1, dt * 8.5);
-          if (door.leftLeaf && door.rightLeaf) {
-            const remain = Math.max(0.05, 1 - door.openAmount * 0.93);
-            door.leftLeaf.scale.x = remain;
-            door.rightLeaf.scale.x = remain;
-            door.leftLeaf.position.x = -door.halfW * (1 - remain * 0.5);
-            door.rightLeaf.position.x = door.halfW * (1 - remain * 0.5);
+          if (door.targetOpen !== 0 || door.openAmount > 0) {
+            door.openAmount += (door.targetOpen - door.openAmount) * Math.min(1, dt * 8.5);
+            if (door.targetOpen === 0 && door.openAmount < 1e-4) door.openAmount = 0;
+            if (door.leftLeaf && door.rightLeaf) {
+              const remain = Math.max(0.05, 1 - door.openAmount * 0.93);
+              door.leftLeaf.scale.x = remain;
+              door.rightLeaf.scale.x = remain;
+              door.leftLeaf.position.x = -door.halfW * (1 - remain * 0.5);
+              door.rightLeaf.position.x = door.halfW * (1 - remain * 0.5);
+            }
           }
         }
       }
@@ -5954,13 +6375,16 @@ class BakerPorterGame {
         } else if (door.targetOpen === 0 && door.openAmount < 0.05) {
           door.slid = false;
         }
-        door.openAmount += (door.targetOpen - door.openAmount) * Math.min(1, dt * 8.5);
-        if (door.leftLeaf && door.rightLeaf) {
-          const remain = Math.max(0.05, 1 - door.openAmount * 0.93);
-          door.leftLeaf.scale.x = remain;
-          door.rightLeaf.scale.x = remain;
-          door.leftLeaf.position.x = -door.halfW * (1 - remain * 0.5);
-          door.rightLeaf.position.x = door.halfW * (1 - remain * 0.5);
+        if (door.targetOpen !== 0 || door.openAmount > 0) {
+          door.openAmount += (door.targetOpen - door.openAmount) * Math.min(1, dt * 8.5);
+          if (door.targetOpen === 0 && door.openAmount < 1e-4) door.openAmount = 0;
+          if (door.leftLeaf && door.rightLeaf) {
+            const remain = Math.max(0.05, 1 - door.openAmount * 0.93);
+            door.leftLeaf.scale.x = remain;
+            door.rightLeaf.scale.x = remain;
+            door.leftLeaf.position.x = -door.halfW * (1 - remain * 0.5);
+            door.rightLeaf.position.x = door.halfW * (1 - remain * 0.5);
+          }
         }
       }
     }
@@ -6389,6 +6813,7 @@ class BakerPorterGame {
     }
 
     // Update animated instruments, lifts, projectors & 219 Suite Orb
+    this._animFrameParity = (this._animFrameParity + 1) & 1;
     if (this.podFlight.active && this.props) {
       const pst = this.props.evaPodState;
       this._syncEvaExteriorProps(pst.y, pst.x);
@@ -6401,10 +6826,19 @@ class BakerPorterGame {
         }
       }
     } else if (this.activeProps) {
-      for (let i = 0; i < this.activeProps.animators.length; i++) {
-        this.activeProps.animators[i](t, dt, this.machineryBoost);
+      const anims = this.activeProps.animators;
+      const throttleBg = this._perfTier >= 2 && !this.inspectState.active && !this.inspectState.closing;
+      const stepDt = throttleBg ? Math.min(0.1, dt * 2) : dt;
+      const parity = this._animFrameParity;
+      for (let i = 0; i < anims.length; i++) {
+        if (throttleBg && (i & 1) !== parity) continue;
+        anims[i](t, stepDt, this.machineryBoost);
       }
     }
+
+    // Distance-cull occluded interior rooms/doors/plaques & update fixed-size nearest PointLight pool
+    this._syncIndoorDistanceCulling(false);
+    this._syncSpatialLightPool();
 
     // Client-side 30-minute idle eviction guard for non-CMU visitors (mirrors server enforcement)
     if (this.started && !this.isCMU && (performance.now() - this.lastActivityAt > this.idleLimitMs)) {
@@ -6496,18 +6930,22 @@ class BakerPorterGame {
       this.renderer.render(this.scene, this.camera);
     }
 
-    // Sustained low-FPS diagnostic sample (5s rolling window while active, visible, focused & context healthy)
+    // Sustained low-FPS diagnostic & tiered GPU fallback (4s rolling window while active, visible, focused & context healthy)
     if (!this._contextLost && !this._contextHalted && this.started && document.visibilityState === 'visible' && (!document.hasFocus || document.hasFocus())) {
       this._fpsFrames++;
       const now = performance.now();
       const elapsedSec = (now - this._fpsWindowStart) / 1000;
-      if (elapsedSec >= 5.0) {
+      if (elapsedSec >= 4.0) {
         const avgFps = this._fpsFrames / elapsedSec;
         this._fpsFrames = 0;
         this._fpsWindowStart = now;
-        if (avgFps < 22 && !this._dprReduced && this.renderer.getPixelRatio() > 1.01) {
+        if (avgFps < 22 && this._perfTier === 0) {
+          this._setPerfTier(1);
+        } else if (avgFps < 19.5 && this._perfTier === 1) {
+          this._setPerfTier(2);
+        } else if (avgFps < 22 && !this._dprReduced && this.renderer.getPixelRatio() > 1.01) {
           this._dprReduced = true;
-          this.renderer.setPixelRatio(1.0);
+          this.renderer.setPixelRatio(this._targetPixelRatio());
           this.renderer.setSize(window.innerWidth, window.innerHeight);
         }
         if (avgFps < 20 && now - this._lastLowFpsAt > 60000) {
@@ -6519,6 +6957,8 @@ class BakerPorterGame {
             x: Math.round(this.pos.x * 100) / 100,
             z: Math.round(this.pos.z * 100) / 100,
             touch: this.isTouch,
+            tier: this._perfTier,
+            pr: Math.round(this.renderer.getPixelRatio() * 100) / 100,
           });
         }
       }

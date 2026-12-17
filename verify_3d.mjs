@@ -3865,6 +3865,148 @@ props.setLiftFloor('porter_west', '1');
           }
         }
       }
+      // ?v=181 Integrated-GPU Draw-Call Culling, Door Consolidation, & Spatial Light-Pool Regression Suite:
+      {
+        const gpuReMatch = mainCode.match(/this\.isIntegratedGpu\s*=\s*(\/[^;]+\/[a-z]*)\.test/);
+        if (!gpuReMatch) {
+          throw new Error('Missing this.isIntegratedGpu regex detector in js/main.js');
+        }
+        const gpuRe = eval(gpuReMatch[1]);
+        if (!gpuRe.test('ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)')) {
+          throw new Error('isIntegratedGpu failed to match visitor Intel(R) Graphics D3D11 telemetry string');
+        }
+        if (gpuRe.test('ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11)') || gpuRe.test('Apple M3 Pro')) {
+          throw new Error('isIntegratedGpu falsely flagged discrete Intel Arc or Apple M3 Pro GPU');
+        }
+
+        const bf1 = building.builtFloors.get('1');
+        const pf1 = props.builtFloors.get('1');
+        let bf1MeshCount = 0;
+        let bf1LiveLights = 0;
+        bf1.group.traverse((o) => {
+          if (o.isMesh) bf1MeshCount++;
+          if (o.isLight && o.visible) bf1LiveLights++;
+        });
+        if (bf1MeshCount > 1400) {
+          throw new Error(`Expected merged sliding door leaves & plaque frames to keep Floor 1 building meshes <= 1400, got ${bf1MeshCount}`);
+        }
+        if (bf1LiveLights !== 0 || !Array.isArray(bf1.lightSources) || bf1.lightSources.length < 10) {
+          throw new Error(`Expected Floor 1 corridor lights to be virtual lightSources (live=${bf1LiveLights}, anchors=${bf1.lightSources?.length})`);
+        }
+
+        // Verify global EVA Pod 4 SpotLight & PointLight stay disabled when parked & far from Pod Bay 4:
+        const evaTestScene = new THREE.Scene();
+        const evaRig = props.buildGlobalEvaPod4(evaTestScene);
+        props._evaLightsNearCamera = false;
+        props.evaPodState.status = 0;
+        props.updateGlobalEvaPod4(5.0, 0.016);
+        if (evaRig.headSpot.visible || evaRig.podLight.visible) {
+          throw new Error('Expected EVA Pod 4 SpotLight and PointLight to remain visible=false while docked & far from Pod Bay 4');
+        }
+        props._evaLightsNearCamera = true;
+        props.updateGlobalEvaPod4(5.1, 0.016);
+        if (!evaRig.headSpot.visible || !evaRig.podLight.visible) {
+          throw new Error('Expected EVA Pod 4 lights to activate when near Pod Bay 4 or flying');
+        }
+        props._evaLightsNearCamera = false;
+        props.updateGlobalEvaPod4(5.2, 0.016);
+
+        // Extract and exercise runtime _ensureFloorSpatialIndex, _syncIndoorDistanceCulling, _restoreFloorVisibility, & _syncSpatialLightPool:
+        const idxStart = mainCode.indexOf('  _ensureFloorSpatialIndex(');
+        const idxEnd = mainCode.indexOf('  async ensureFloorLoaded(');
+        if (idxStart < 0 || idxEnd <= idxStart) {
+          throw new Error('Could not locate spatial index / culling methods in js/main.js');
+        }
+        const origUMW = THREE.Object3D.prototype.updateMatrixWorld;
+        const cullUMW = function (force) {
+          if (!this.visible && !force) return;
+          origUMW.call(this, force);
+        };
+        const CullHarness = new Function('THREE', '_cullableUpdateMatrixWorld', `return class { ${mainCode.slice(idxStart, idxEnd)} };`)(
+          THREE,
+          cullUMW
+        );
+        const testScene = new THREE.Scene();
+        const hull1 = building.getExteriorHullGroupForFloor('1');
+        testScene.add(bf1.group, pf1.group, hull1);
+        const cam = new THREE.PerspectiveCamera(68, 1280 / 665, indoorNear, 1250);
+        cam.rotation.order = 'YXZ';
+        const lightPool = Array.from({ length: 6 }, (_, i) => {
+          const pt = new THREE.PointLight('#ffcf84', 0, 22, 1.55);
+          pt.visible = i < 3;
+          testScene.add(pt);
+          return pt;
+        });
+        const lantern = new THREE.PointLight('#ffcf86', 1.65, 18, 1.5);
+        testScene.add(lantern);
+        const h = Object.assign(new CullHarness(), {
+          building,
+          props,
+          activeFloorId: '1',
+          activeBuilding: bf1,
+          activeProps: pf1,
+          started: true,
+          podFlight: { active: false },
+          inspectState: { active: false, closing: false },
+          _evaVisiblePropFloors: new Set(),
+          camera: cam,
+          pos: new THREE.Vector3(),
+          currentRoom: null,
+          _perfTier: 1,
+          _activeLightPoolCount: 3,
+          _lightCandidatesScratch: [],
+          _lightPool: lightPool,
+          inspectLight: new THREE.PointLight('#fff0d2', 0, 4.8, 1.35),
+        });
+
+        for (const [label, vx, vz] of [
+          ['161D', 146.55, -17.15],
+          ['176_east', 105.92, -1.62],
+          ['140E', 52.38, 10.09],
+          ['176_mid', 22.72, -2.91],
+        ]) {
+          const fy = building.getFloorY('1', vx);
+          h.pos.set(vx, fy + 1.68, vz);
+          h.currentRoom = building.findRoomAt('1', vx, vz);
+          cam.position.copy(h.pos);
+          cam.rotation.set(0, Math.PI * 0.5, 0);
+          cam.updateMatrixWorld(true);
+          cam.updateProjectionMatrix();
+          h._syncIndoorDistanceCulling(true);
+          h._syncSpatialLightPool();
+          testScene.updateMatrixWorld();
+
+          const frustum = new THREE.Frustum().setFromProjectionMatrix(
+            new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+          );
+          let drawCalls = 0;
+          let activeLights = 0;
+          const walkVis = (o) => {
+            if (!o.visible) return;
+            if (o.isPointLight) activeLights++;
+            if (o.isMesh) {
+              if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+              const sph = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);
+              if (!o.frustumCulled || frustum.intersectsSphere(sph)) drawCalls++;
+            }
+            for (const ch of o.children) walkVis(ch);
+          };
+          walkVis(testScene);
+          if (drawCalls > 1600) {
+            throw new Error(`Expected Tier-1 Floor 1 drawCalls <= 1600 at ${label}, got ${drawCalls}`);
+          }
+          if (activeLights !== 4) {
+            throw new Error(`Expected constant 4 active PointLights (lantern + 3 pool) in Tier 1 at ${label}, got ${activeLights}`);
+          }
+        }
+
+        // Verify returning to exterior title / EVA flight restores 100% of floor visibility cleanly:
+        h.started = false;
+        h._syncIndoorDistanceCulling(true);
+        if (!pf1._allRestored || !bf1._allRestored || pf1._cullClusters.some((c) => c.obj.visible !== c.baseVisible)) {
+          throw new Error('Failed to restore all culled Floor 1 prop/door meshes on exterior view transition');
+        }
+      }
     }
 
     if (globalThis.__verifyTextOverflows.length > 0) {

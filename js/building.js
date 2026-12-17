@@ -764,6 +764,7 @@ export class BuildingEngine {
     const rawColliders = []; // { x1, z1, x2, z2, nx, nz, isExt }
     const doorPassages = []; // { x, z, dx, dz, nx, nz, hw, hd }
     const doors = [];        // interactive sliding doors
+    const signPlates = [];   // transom department/room sign front plates for distance culling
     const doorDedup = new Set();
     const lightAnchors = []; // positions for warm corridor sconces
     const wallFixtures = []; // { x, z, nx, nz, halfSpan, kind } for corkboards, wall flyers & sconces
@@ -2083,116 +2084,112 @@ export class BuildingEngine {
                   const leafH = openH - 0.08;
                   const slideDist = halfW * 0.92;
 
+                  const makeBoxAt = (w, h, d, tx0, ty0, tz0) => {
+                    const g = new THREE.BoxGeometry(w, h, d);
+                    g.translate(tx0, ty0, tz0);
+                    return g;
+                  };
+                  const addStaticLeafMesh = (leaf, geo, mat) => {
+                    if (!geo) return;
+                    geo.computeBoundingSphere();
+                    const m = new THREE.Mesh(geo, mat);
+                    m.matrixAutoUpdate = false;
+                    leaf.add(m);
+                  };
+
                   const makeSlidingLeaf = (side) => {
                     const leaf = new THREE.Group();
                     if (isElevatorDoor || isShaftDoor) {
                       // Solid satin-bronze elevator / hoistway door with crisp 12mm proud panels & 20mm brass stiles!
-                      const slab = new THREE.Mesh(
-                        new THREE.BoxGeometry(halfW - 0.008, leafH, 0.038),
+                      addStaticLeafMesh(
+                        leaf,
+                        makeBoxAt(halfW - 0.008, leafH, 0.038, 0, leafH * 0.5, 0),
                         this.materials.elevatorDoorBronze
                       );
-                      slab.position.set(0, leafH * 0.5, 0);
-                      leaf.add(slab);
 
                       const pW = Math.max(0.14, halfW - 0.14);
                       const loH = Math.max(0.42, leafH * 0.34);
-                      const loP = new THREE.Mesh(
-                        new THREE.BoxGeometry(pW, loH, 0.062),
-                        this.materials.elevatorDoorRecess
-                      );
-                      loP.position.set(0, 0.20 + loH * 0.5, 0);
-                      leaf.add(loP);
-
                       const hiH = Math.max(0.62, leafH * 0.46);
-                      const hiP = new THREE.Mesh(
-                        new THREE.BoxGeometry(pW, hiH, 0.062),
+                      addStaticLeafMesh(
+                        leaf,
+                        mergeGeometries([
+                          makeBoxAt(pW, loH, 0.062, 0, 0.20 + loH * 0.5, 0),
+                          makeBoxAt(pW, hiH, 0.062, 0, leafH - 0.16 - hiH * 0.5, 0),
+                        ]),
                         this.materials.elevatorDoorRecess
                       );
-                      hiP.position.set(0, leafH - 0.16 - hiH * 0.5, 0);
-                      leaf.add(hiP);
 
-                      const kick = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.14, 0.078), this.materials.brassTrim);
-                      kick.position.set(0, 0.07, 0);
-                      leaf.add(kick);
-                      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.07, 0.078), this.materials.brassTrim);
-                      topBar.position.set(0, leafH - 0.035, 0);
-                      leaf.add(topBar);
-                      const midRail = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.055, 0.078), this.materials.brassTrim);
-                      midRail.position.set(0, 0.24 + loH + 0.06, 0);
-                      leaf.add(midRail);
-                      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.048, leafH, 0.082), this.materials.brassTrim);
-                      seam.position.set(-side * (halfW * 0.5 - 0.024), leafH * 0.5, 0);
-                      leaf.add(seam);
+                      addStaticLeafMesh(
+                        leaf,
+                        mergeGeometries([
+                          makeBoxAt(halfW, 0.14, 0.078, 0, 0.07, 0),
+                          makeBoxAt(halfW, 0.07, 0.078, 0, leafH - 0.035, 0),
+                          makeBoxAt(halfW, 0.055, 0.078, 0, 0.24 + loH + 0.06, 0),
+                          makeBoxAt(0.048, leafH, 0.082, -side * (halfW * 0.5 - 0.024), leafH * 0.5, 0),
+                        ]),
+                        this.materials.brassTrim
+                      );
                       if (isShaftDoor) {
                         const warnMat = this._getShaftWarningMaterial(side < 0 ? 'door_left' : 'door_right');
                         for (const fzSign of [-1, 1]) {
                           const wPlate = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.28, halfW - 0.12), 0.24), warnMat);
                           wPlate.position.set(0, 1.48, fzSign * 0.050);
                           if (fzSign < 0) wPlate.rotation.y = Math.PI;
+                          wPlate.updateMatrix();
+                          wPlate.matrixAutoUpdate = false;
                           leaf.add(wPlate);
                         }
                       }
                     } else if (isRestroomDoor) {
                       // 100% opaque solid dark-walnut paneled door for public restrooms!
-                      const slab = new THREE.Mesh(
-                        new THREE.BoxGeometry(halfW - 0.01, leafH, 0.024),
+                      addStaticLeafMesh(
+                        leaf,
+                        makeBoxAt(halfW - 0.01, leafH, 0.024, 0, leafH * 0.5, 0),
                         this.materials.restroomDoorWood
                       );
-                      slab.position.set(0, leafH * 0.5, 0);
-                      leaf.add(slab);
 
                       const panelW = Math.max(0.14, halfW - 0.15);
                       const lowPanelH = Math.max(0.36, leafH * 0.36 - 0.24);
-                      const lowPanel = new THREE.Mesh(
-                        new THREE.BoxGeometry(panelW, lowPanelH, 0.062),
-                        this.materials.restroomDoorPanel
-                      );
-                      lowPanel.position.set(0, 0.22 + lowPanelH * 0.5, 0);
-                      leaf.add(lowPanel);
-
                       const hiPanelH = Math.max(0.55, leafH * 0.44);
-                      const hiPanel = new THREE.Mesh(
-                        new THREE.BoxGeometry(panelW, hiPanelH, 0.062),
+                      addStaticLeafMesh(
+                        leaf,
+                        mergeGeometries([
+                          makeBoxAt(panelW, lowPanelH, 0.062, 0, 0.22 + lowPanelH * 0.5, 0),
+                          makeBoxAt(panelW, hiPanelH, 0.062, 0, leafH - 0.12 - hiPanelH * 0.5, 0),
+                        ]),
                         this.materials.restroomDoorPanel
                       );
-                      hiPanel.position.set(0, leafH - 0.12 - hiPanelH * 0.5, 0);
-                      leaf.add(hiPanel);
 
-                      // Brass kickplate, stiles & vertical push-plate
-                      const kick = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.18, 0.078), this.materials.brassTrim);
-                      kick.position.set(0, 0.09, 0);
-                      leaf.add(kick);
-                      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.06, 0.076), this.materials.brassTrim);
-                      topBar.position.set(0, leafH - 0.03, 0);
-                      leaf.add(topBar);
-                      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.045, leafH, 0.080), this.materials.brassTrim);
-                      seam.position.set(-side * (halfW * 0.5 - 0.022), leafH * 0.5, 0);
-                      leaf.add(seam);
-                      const pushPlate = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.26, 0.084), this.materials.brassTrim);
-                      pushPlate.position.set(-side * Math.max(0.08, halfW * 0.5 - 0.09), 1.08, 0);
-                      leaf.add(pushPlate);
+                      // Brass kickplate, stiles & vertical push-plate merged into 1 draw call per leaf
+                      addStaticLeafMesh(
+                        leaf,
+                        mergeGeometries([
+                          makeBoxAt(halfW, 0.18, 0.078, 0, 0.09, 0),
+                          makeBoxAt(halfW, 0.06, 0.076, 0, leafH - 0.03, 0),
+                          makeBoxAt(0.045, leafH, 0.080, -side * (halfW * 0.5 - 0.022), leafH * 0.5, 0),
+                          makeBoxAt(0.055, 0.26, 0.084, -side * Math.max(0.08, halfW * 0.5 - 0.09), 1.08, 0),
+                        ]),
+                        this.materials.brassTrim
+                      );
                     } else {
                       // Translucent etched glass panel so you can see deeper into rooms & suites!
-                      const pane = new THREE.Mesh(
-                        new THREE.BoxGeometry(halfW - 0.02, leafH, 0.032),
+                      addStaticLeafMesh(
+                        leaf,
+                        makeBoxAt(halfW - 0.02, leafH, 0.032, 0, leafH * 0.5, 0),
                         this.materials.slidingDoorGlass
                       );
-                      pane.position.set(0, leafH * 0.5, 0);
-                      leaf.add(pane);
 
-                      // Slim brass top/bottom/inner stiles & center divider mullion
-                      const topBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.06, 0.055), this.materials.brassTrim);
-                      topBar.position.set(0, leafH - 0.03, 0);
-                      leaf.add(topBar);
-                      const botBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.14, 0.055), this.materials.brassTrim);
-                      botBar.position.set(0, 0.07, 0);
-                      leaf.add(botBar);
-                      const midBar = new THREE.Mesh(new THREE.BoxGeometry(halfW, 0.045, 0.05), this.materials.brassTrim);
-                      midBar.position.set(0, leafH * 0.44, 0);
-                      leaf.add(midBar);
-                      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.045, leafH, 0.06), this.materials.brassTrim);
-                      seam.position.set(-side * (halfW * 0.5 - 0.022), leafH * 0.5, 0);
-                      leaf.add(seam);
+                      // Slim brass top/bottom/inner stiles & center divider mullion merged into 1 draw call per leaf
+                      addStaticLeafMesh(
+                        leaf,
+                        mergeGeometries([
+                          makeBoxAt(halfW, 0.06, 0.055, 0, leafH - 0.03, 0),
+                          makeBoxAt(halfW, 0.14, 0.055, 0, 0.07, 0),
+                          makeBoxAt(halfW, 0.045, 0.05, 0, leafH * 0.44, 0),
+                          makeBoxAt(0.045, leafH, 0.06, -side * (halfW * 0.5 - 0.022), leafH * 0.5, 0),
+                        ]),
+                        this.materials.brassTrim
+                      );
                     }
 
                     leaf.position.x = side * (halfW * 0.5);
@@ -2231,20 +2228,23 @@ export class BuildingEngine {
                     const plaqueY = baseY + this.getSlopeY(wallX) + openH + 0.16 + plaqueH * 0.5;
                     const faceYaw = Math.atan2(outNx, outNz);
 
-                    const frame = new THREE.Mesh(this.unitBoxGeo, this.materials.brassTrim);
-                    frame.scale.set(plaqueW + 0.028, plaqueH + 0.028, 0.036);
-                    frame.position.set(wallX + outNx * 0.020, plaqueY, wallZ + outNz * 0.020);
-                    frame.rotation.y = faceYaw;
-                    group.add(frame);
+                    addGeo(
+                      'brassTrim',
+                      makeOrientedBox(wallX + outNx * 0.020, plaqueY, wallZ + outNz * 0.020, plaqueW + 0.028, plaqueH + 0.028, 0.036, faceYaw)
+                    );
 
                     const frontPlate = new THREE.Mesh(this.unitPlaneGeo, signMat);
                     frontPlate.scale.set(plaqueW, plaqueH, 1);
                     frontPlate.position.set(wallX + outNx * 0.045, plaqueY, wallZ + outNz * 0.045);
                     frontPlate.rotation.y = faceYaw;
+                    frontPlate.updateMatrix();
+                    frontPlate.matrixAutoUpdate = false;
                     group.add(frontPlate);
+                    signPlates.push({ mesh: frontPlate, x: wallX, z: wallZ });
                   }
 
                   doors.push({
+                    group: doorGroup,
                     leftLeaf,
                     rightLeaf,
                     halfW,
@@ -2332,19 +2332,20 @@ export class BuildingEngine {
       this._buildOrb219TwoStoryAtrium(floorId, addGeo, rawColliders, lightAnchors);
     }
 
-    // Merge every material bucket into a SINGLE draw call!
+    // Merge every material bucket into a SINGLE draw call with precomputed world bounding spheres!
     let meshCount = 0;
     for (const [matKey, geoList] of Object.entries(buckets)) {
       const merged = mergeGeometries(geoList);
       if (!merged) continue;
+      merged.computeBoundingSphere();
       const mesh = new THREE.Mesh(merged, this.materials[matKey]);
-      mesh.frustumCulled = false;
+      mesh.matrixAutoUpdate = false;
       group.add(mesh);
       meshCount++;
     }
 
-    // Add a warm atmospheric pool of real Three.js PointLights (budgeted carefully for high FPS!)
-    // Pick up to 16 well-spaced corridor sconce lights
+    // Record up to 16 well-spaced corridor sconce light anchors (driven by main.js's fixed-size spatial PointLight pool
+    // so distant corridor lights never inflate per-fragment PBR shader light loops!)
     const chosenLights = [];
     for (const la of lightAnchors) {
       if (chosenLights.every((c) => Math.hypot(c.x - la.x, c.z - la.z) > 17.5)) {
@@ -2352,11 +2353,15 @@ export class BuildingEngine {
         if (chosenLights.length >= this.maxLights) break;
       }
     }
-    for (const la of chosenLights) {
-      const pt = new THREE.PointLight('#ffcf84', 2.4, 22, 1.55);
-      pt.position.set(la.x + la.nx * 0.4, la.y, la.z + la.nz * 0.4);
-      group.add(pt);
-    }
+    const lightSources = chosenLights.map((la) => ({
+      x: la.x + la.nx * 0.4,
+      y: la.y,
+      z: la.z + la.nz * 0.4,
+      colorHex: 0xffcf84,
+      intensity: 2.4,
+      distance: 22,
+      decay: 1.55,
+    }));
 
     // Carve guaranteed pass-through channels through every doorway/archway so ZERO interior colliders can block a door!
     const colliders = this._carveDoorwayPassages(rawColliders, doorPassages);
@@ -2367,6 +2372,8 @@ export class BuildingEngine {
       colliders,
       doorPassages,
       doors,
+      signPlates,
+      lightSources,
       wallFixtures,
       roomOpenings,
       rooms: flObj.rooms,
@@ -3742,8 +3749,9 @@ export class BuildingEngine {
       for (const [matKey, list] of Object.entries(bMap)) {
         const merged = mergeGeometries(list);
         if (!merged) continue;
+        merged.computeBoundingSphere();
         const m = new THREE.Mesh(merged, this.materials[matKey]);
-        m.frustumCulled = false;
+        m.matrixAutoUpdate = false;
         grp.add(m);
       }
     };
@@ -4584,8 +4592,9 @@ export class BuildingEngine {
     for (const [matKey, list] of Object.entries(buckets)) {
       const merged = mergeGeometries(list);
       if (!merged) continue;
+      merged.computeBoundingSphere();
       const m = new THREE.Mesh(merged, this.materials[matKey]);
-      m.frustumCulled = false;
+      m.matrixAutoUpdate = false;
       grp.add(m);
     }
     return grp;
