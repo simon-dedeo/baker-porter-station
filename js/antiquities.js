@@ -7585,16 +7585,16 @@ export class AntiquitySystem {
 
       const brashearMemo = {
         id: 'interferometer_436d_brashear_michelson_memo',
-        from: 'John A. Brashear Optical Works (Allegheny, Pa., 1893) · Station Optics Log 436D',
+        from: 'John A. Brashear Optical Works (1893 Assay) & Attic Observatory Metrology Watch (436D)',
         to: 'Attic Observatory Metrology Archive (Baker–Porter Station · Floor 4)',
         date: '1893 BIPM Cadmium-Red Assay / Orbit 41,208 Post-Severance Check',
         subject: 'CERTIFICATION OF λ/20 PARALLEL COMPENSATOR FLATS & ATTIC SPINE FLEXURE',
         salutation: 'Engraved Optical-Shop Assay Card Fitted Inside the Compensator Case:',
         body: [
           '1. CADMIUM-RED COHERENCE & FOLDED-ARM PATH LAW (1893): Sodium’s 589.0/589.6 nm D-doublet washes out near its beat node (V = 0.24), whereas Michelson’s single-isotope 643.85 nm cadmium-red line holds V = 0.94 across all 50 Haidinger rings. Because the east arm reflects back off Mirror M1 (OPD = 2 · Δd), advancing M1 by Δd = (50 × 0.64385 µm) / 2 = +16.10 µm lands dead on the zero-OPD white-light central fringe.',
-          '2. BAKER–PORTER ATTIC SPINE CHECK (ORBIT 41,208): This Gaertner breadboard is bolted directly to the Floor 4 ridge girder halfway between the Brashear 9-inch refractor in West Pavilion 434 and the W3VC transmitter in 446H. Even after the 04:00 umbilical guillotine shock, the central achromatic fringe holds stationary within λ/20 (0.03 µm)—proving Hornbostel’s 2.65° Baker spine suffered zero structural warp.',
+          '2. [ORBIT 41,208 OPTICS WATCH ENDORSEMENT — POST-SEVERANCE SPINE CHECK]: This Gaertner breadboard is bolted directly to the Floor 4 ridge girder halfway between the Brashear 9-inch refractor in West Pavilion 434 and the W3VC transmitter in 446H. Even after the 04:00:02 umbilical guillotine shock, the central achromatic fringe holds stationary within λ/20 (0.03 µm)—confirming Hornbostel’s +2.65° Baker spine suffered zero structural warp.',
         ],
-        signoff: '— J. A. BRASHEAR & A. A. MICHELSON (ALLEGHENY / SEVRES STANDARD METER FLATS) —',
+        signoff: '— J. A. BRASHEAR & A. A. MICHELSON (1893) · ATTIC OPTICS WATCH 436D (ORBIT 41,208) —',
         postscript: 'Permanently logged in your personal investigation record.',
         sourceTitle: 'Recovered from the 1893 Brashear & Michelson Folded-Arm Interferometer Bench in Attic Optics Lab 436D (Floor 4).',
       };
@@ -9322,14 +9322,14 @@ export class AntiquitySystem {
     const zenerAssayDoc = {
       id: 'chladni_107h_clarence_zener_assay',
       from: 'Prof. Clarence Zener · Porter Hall 107H Mechanics & Anelasticity Lab',
-      to: 'Departmental Acoustic Relay & L4 Cupola Metallurgy File (1948 / Orbit 41,208)',
-      date: '1948 Metallurgical Specification · Verified Orbit 41,208',
-      subject: 'ASSAY PH 107H-48 — Why the Four Bronze Relays & L4 Bell-Jar Plates Never Creep',
+      to: 'Departmental Acoustic Relay & L4 Cupola Metallurgy File (1948 Specification)',
+      date: '1948 Metallurgical Specification · Porter Hall 107H',
+      subject: 'ASSAY PH 107H-48 — Adiabatic Low-Loss Bronze Eigenmodes & Decay-Constant Criterion',
       salutation: 'Foundry & Nodal-Plate Certification Note (Clipped Under Oscillator Chassis):',
       body: [
         '1. AVOIDING THE THERMOELASTIC PEAK: Whenever a bronze plate or tuning-fork tine flexes, its compressed face warms slightly while its stretched face cools. Near the transverse thermal diffusion rate (f_Z ≈ 255 Hz for a 2.50 mm sheet—Pin A’s 260 Hz (3, 2) mode), irreversible heat flow across the thickness converts acoustic energy straight into entropy (Q⁻¹ = 2.85 × 10⁻⁴), quenching the wave in fractions of a second.',
-        '2. ADIABATIC HIGH-Q LOCK (580 Hz · MODE 5, 2): Pinning the 0.10 L nodal line drives the (5, 2) octagonal mode at f = 20(5² + 2²) = 580 Hz—fast enough that flexing becomes nearly adiabatic (Q⁻¹ = 0.22 × 10⁻⁴, Q ≈ 45,450). Every phosphor-bronze fork installed in BH 145C, PH 132, PH A27B, BH 254, and the unmanned L4 Hamerschlag cupola resonator (see Vault C2) was thickness-ground here in PH 107H to sit cleanly in that adiabatic low-loss window.',
-        '3. IMPLICATION FOR THE 03:30 ALARM: A Zener-certified adiabatic bronze resonator cannot lose amplitude abruptly on the minute by metal fatigue or thermal drift. Only a physical rubber-jawed service clamp pressed onto the tines can step a Q = 45,000 relay dead flat in under a second.',
+        '2. ADIABATIC HIGH-Q LOCK (580 Hz · MODE 5, 2): Pinning the 0.10 L nodal line drives the (5, 2) octagonal mode at f = 20(5² + 2²) = 580 Hz—fast enough that flexing becomes nearly adiabatic (Q⁻¹ = 0.22 × 10⁻⁴, Q ≈ 45,450). Every phosphor-bronze fork installed in BH 145C, PH 132, PH A27B, BH 254, and the 1912 Hamerschlag cupola resonator (see Vault C2) was thickness-ground here in PH 107H to sit cleanly in that adiabatic low-loss window.',
+        '3. DIAGNOSTIC CRITERION FOR STRIP-CHART RECORDERS (1948): Because Q ≈ 45,450 in this alloy window, an unperturbed bronze relay whose drive coil drops out decays gradually over τ = Q / (π · f) ≈ 25–50 seconds. By contrast, any sub-second step to zero amplitude on a strip-chart cannot arise from metal fatigue, thermal drift, or coil loss—it requires direct mechanical contact against the vibrating tines.',
       ],
       signoff: '— CLARENCE ZENER, CARNEGIE INSTITUTE OF TECHNOLOGY (PORTER HALL 107H) —',
       postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] without re-tuning.',
@@ -14673,17 +14673,17 @@ export class AntiquitySystem {
 
     const gsiaDrumMemo = {
       id: 'moniac_222d_gsia_stabilization_memo',
-      from: 'Herbert A. Simon & Franco Modigliani · Graduate School of Industrial Administration',
+      from: 'H. A. Simon & F. Modigliani (1955 GSIA Note) · Endorsed by Deck 2 Fluidics Watch (222D)',
       to: 'Station Hydraulic & Ballast Watch (Room 222D -> Porter Mechanical 290 Spine)',
       date: '1955 Calibration Note · Re-Certified Orbit 41,208 (5.0 dm Equilibrium Lock)',
       subject: 'MEMO GSIA-55/222D — Closed-Loop Fluidic Stabilization & Second-Floor Ballast Damping',
       salutation: 'Chart-Drum Calibration Slip Unlatched Behind Recording Cylinder:',
       body: [
-        '1. CERTAINTY EQUIVALENCE IN DYED WATER: When Phillips built the first MONIAC at LSE, he meant water to stand in for sterling. Here on Deck 2 we run the isomorphism backwards: locking Treasury Gate G = 6.5 L/min against Savings Siphon T = 3.0 L/min (with I_pump = +5.5 and M_weir = -4.0 L/min) pins Column #6 at H_eq = 5.0 dm while keeping the amber Life-Cycle Savings column above cavitation.',
-        '2. ARCHITECTURAL COUPLING TO SUITE 219: Notice where the copper return header exits the ceiling flange at y = 4.14 m. Chief Engineer Scaife-VII cross-tied MONIAC-IX into the Floor 2 closed-loop water jacket feeding the Suite 219 / 319 induction rings—using Modigliani’s savings accumulator as a passive surge tank whenever all four departmental relays pull into phase.',
-        '3. MARGINAL HANDWRITING (H.A.S.): “A physical analog integrator never suffers rounding drift; if the station ever sheds its north counterweight, keep Column #3 at or above 3.0 L/min so the second-floor return line does not hammer.”',
+        '1. CERTAINTY EQUIVALENCE IN DYED WATER (1955): When Phillips built the first MONIAC at LSE, he meant water to stand in for sterling. Locking Treasury Gate G = 6.5 L/min against Savings Siphon T = 3.0 L/min (with I_pump = +5.5 and M_weir = -4.0 L/min) pins Column #6 at H_eq = 5.0 dm while keeping the amber Life-Cycle Savings column above cavitation.',
+        '2. [ORBIT 41,208 FLUIDICS WATCH ENDORSEMENT — SUITE 219 COOLING LOOP]: Notice where the copper return header exits the ceiling flange at y = 4.14 m. Chief Engineer Scaife-VII cross-tied MONIAC-IX into the Floor 2 closed-loop water jacket feeding the Suite 219 / 319 induction rings and draining to Porter B7’s tailwater sump—using Modigliani’s savings accumulator as a passive surge tank whenever all four departmental relays pull into phase.',
+        '3. 1955 MARGINAL PRINCIPLE (H.A.S.): “A physical hydraulic integrator never suffers floating-point rounding drift; keep Column #3 at or above 3.0 L/min whenever downstream head shifts so the return manifold never cavitates or hammers.”',
       ],
-      signoff: '— H. A. SIMON & F. MODIGLIANI · FLUIDIC COMPUTING LAB 222D —',
+      signoff: '— H. A. SIMON & F. MODIGLIANI (1955) · DECK 2 FLUIDICS WATCH 222D (ORBIT 41,208) —',
       postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] at MONIAC-IX.',
       sourceTitle: 'Unlatched from the mechanical chart-recorder drum after balancing MONIAC-IX at 5.0 dm (Floor 2 · Room 222D).',
     };

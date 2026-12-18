@@ -4080,6 +4080,51 @@ props.setLiftFloor('porter_west', '1');
         if (/tine buffing/i.test(openedDoc?.body?.join(' ') || '')) {
           throw new Error('Mezzanine B50 Scaife log leaked unverified tine buffing prior to A27B/254');
         }
+
+        // ?v=184 Bench Memo Physics, Historical Attribution, Witness Bounds, & Complete RECORD_FOLLOW_LEADS Coverage:
+        const antiqSrc184 = fs.readFileSync('./js/antiquities.js', 'utf8');
+        if (/Station B switched from its familiar 13-pulse confirmation beat to raw 1420\.405 MHz/i.test(spSrc182)) {
+          throw new Error('Floor 3 Room 332P slip still falsely claims passive Station B transmitted 1420.405 MHz combs at 03:32');
+        }
+        if (/Are the Riemannians bombarding the building/i.test(spSrc182) || !/2 -> 3 -> 5 -> 7 -> 11/.test(spSrc182)) {
+          throw new Error('Floor 3 Room 321 IPL-V trace missing (2 -> 3 -> 5 -> 7 -> 11) prime pointer cadence or retains stale prototype note');
+        }
+        if (/1,127-second acoustic phase relaxation/i.test(spSrc182)) {
+          throw new Error('Level A Room A7C Pluto log still leaks pre-B6 1,127-second timing figure');
+        }
+        if (/IMPLICATION FOR THE 03:30 ALARM|rubber-jawed service clamp/i.test(antiqSrc184)) {
+          throw new Error('Floor 1 Room 107H 1948 Zener assay still leaks anachronistic 03:30 alarm / rubber-jawed clamp spoiler');
+        }
+        const benchDocIds184 = [
+          'seismo_c1_guillotine_recoil_record',
+          'wheatstone_c1_leeds_northrup_assay',
+          'flume_b7_harold_thomas_flood_memo',
+          'vacjar_b52_nichols_stern_foreline_memo',
+          'pluto_a7c_custodian_occupancy_log',
+          'pdp11_a55a_wulf_bell_cmmp_memo',
+          'chladni_107h_clarence_zener_assay',
+          'registrar_140f_twin_campus_custody_slip',
+          'moniac_222d_gsia_stabilization_memo',
+          'albion_233a_porter_garnett_colophon',
+          'lt_321_ipl_v_orbital_subgoal_trace',
+          'tachisto_332p_perceptual_chunking_slip',
+          'lisp_340a_anderson_fahlman_memo',
+          'interferometer_436d_brashear_michelson_memo',
+        ];
+        const leadsBlock184 = mainCode.split('const RECORD_FOLLOW_LEADS = {')[1]?.split('\n};')[0] || '';
+        const resolverBlock184 = mainCode.split('_isFollowLeadResolved(lead) {')[1]?.split('\n  }\n')[0] || '';
+        for (const docId of benchDocIds184) {
+          if (!new RegExp(`^\\s*${docId}\\s*:\\s*\\[`, 'm').test(leadsBlock184)) {
+            throw new Error(`Missing RECORD_FOLLOW_LEADS entry for apparatus bench document ${docId}`);
+          }
+        }
+        for (const m of leadsBlock184.matchAll(/\{\s*id:\s*'([^']+)'([^}]*)\}/g)) {
+          const lid = m[1];
+          const rest = m[2] || '';
+          if (!/relayId\s*:/.test(rest) && !resolverBlock184.includes(`case '${lid}':`)) {
+            throw new Error(`Follow-lead id '${lid}' in RECORD_FOLLOW_LEADS lacks resolution case in _isFollowLeadResolved`);
+          }
+        }
       }
     }
 

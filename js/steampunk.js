@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=183';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=182';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=184';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -13948,16 +13948,16 @@ export class SteampunkPropSystem {
 
     const thomasFloodMemo = {
       id: 'flume_b7_harold_thomas_flood_memo',
-      from: 'Prof. Harold A. Thomas Sr. · Hydraulics Laboratory (Porter B7 · Civil Engineering)',
-      to: 'Pittsburgh Flood Commission & Station Lower-Hull Ballast Watch',
+      from: 'Prof. Harold A. Thomas Sr. (1936 Specification) & Lower-Hull Ballast Watch (Porter B7)',
+      to: 'Pittsburgh Flood Commission Archive & Station Lower-Hull Ballast Watch',
       date: '1936 St. Patrick’s Day Model Calibration · Re-Certified Orbit 41,208',
       subject: 'REPORT B7-36 — Stationary-Wave Energy Dissipation & Stern Vault Vibration Isolation',
       salutation: 'Waterproof Field Card Unclipped from Downstream Sump Bracket:',
       body: [
-        '1. PELL-EXACT BELANGER JUMP (Fr_1 = 6.0): Tilting the 3.08-meter glass channel to 5.2% accelerates the Monongahela ogee nappe to y_1 = 2.0 cm at Fr_1 = 6.0. Because 1 + 8(6.0)^2 = 289 = 17^2, the Belanger conjugate tailwater sill is exactly y_2 = 0.5 × 2.0 × (17 − 1) = 16.0 cm—pinning a steady roller dead on the brass apron datum and dissipating 58% of kinetic head into harmless eddy warmth.',
-        '2. PROTECTING OTTO STERN’S SLAB NEXT DOOR (ROOM B6): Why keep a 1924 open-channel flume running in orbit? Porter B7’s tailwater sump is cross-connected as the free-surface surge suppressor between Floor 2’s MONIAC-IX return line and the Sub-Basement C-4 steam-condensate header. An oscillating jump (Fr_1 = 2.5) or swept-out jet hammers the bedrock wall we share with Room B6; pinning the 16.0 cm jump keeps Otto Stern’s molecular-beam interferometry quiet to sub-micron tolerances.',
+        '1. PELL-EXACT BELANGER JUMP (1936 · Fr_1 = 6.0): Tilting the 3.08-meter glass channel to 5.2% accelerates the Monongahela ogee nappe to y_1 = 2.0 cm at Fr_1 = 6.0. Because 1 + 8(6.0)^2 = 289 = 17^2, the Belanger conjugate tailwater sill is exactly y_2 = 0.5 × 2.0 × (17 − 1) = 16.0 cm—pinning a steady roller dead on the brass apron datum and dissipating 58% of kinetic head into harmless eddy warmth.',
+        '2. [ORBIT 41,208 BALLAST WATCH ENDORSEMENT — PROTECTING ROOM B6]: Why keep Thomas’s 1924 open-channel flume running in orbit? Chief Engineer Scaife-VII cross-connected Porter B7’s tailwater sump as the free-surface surge suppressor between Floor 2’s MONIAC-IX return line and the Sub-Basement C-4 steam-condensate header. An oscillating jump (Fr_1 = 2.5) or swept-out jet hammers the bedrock wall shared with Room B6; pinning the 16.0 cm jump keeps Otto Stern’s molecular-beam interferometry quiet to sub-micron tolerances.',
       ],
-      signoff: '— H. A. THOMAS SR. · CARNEGIE TECH HYDRAULICS LAB B7 —',
+      signoff: '— H. A. THOMAS SR. (1936) · ENDORSED BY LOWER-HULL BALLAST WATCH B7 (ORBIT 41,208) —',
       postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] at the Thomas Hydraulic Flume.',
       sourceTitle: 'Unclipped from the tailwater sump after pinning the Fr_1 = 6.0 hydraulic jump at 16.0 cm weir head (Basement B · Room B7).',
     };
@@ -14576,9 +14576,9 @@ export class SteampunkPropSystem {
       subject: 'IPL-V SUBGOAL TRACE — Why the 4 Departmental Relays Act Like List Cells',
       salutation: 'Punched Paper-Tape Printout (Unlocked on 3-Step *2.85 Resonance):',
       body: [
-        'SUBGOAL 00 (MEANS–ENDS ANALYSIS): Maintain Baker–Porter Station at Saturn L4 Trojan equilibrium (Δv_drift -> 0.00 m/s) without firing chemical thrusters.',
-        'ANOMALY LOGGED AT 03:19:14 — Whenever the four departmental brass tuning-fork relays (Philosophy, Statistics, Level A Engineering, Floor 2 History) are all humming together, the 1420.405 MHz bursts from Suite 219 stop behaving like external jamming.',
-        'Instead, each prime-spaced pulse prunes dead orbital-trim branches across the hull in exact IPL-V pointer order—41% faster than Newell & Shaw’s 1956 heuristic. Note penciled in margin by J. H. Miller’s lab group: “Are the Riemannians bombarding the building, or did Dietrich’s four relays turn Suite 219 into a receiver that finishes their proofs?”',
+        'SUBGOAL 00 (MEANS–ENDS ANALYSIS): Maintain Baker–Porter Station along the +2.65° Saturn L4 Trojan chord (Δv_drift -> 0.00 m/s) without firing chemical thrusters.',
+        'ANOMALY LOGGED AT 03:19:14 — Whenever the four departmental bronze tuning-fork relays (Philosophy D4, Statistics F#4, Level A Engineering A4, Upper Archive D5) are humming together, Suite 219’s outbound sum-comb steps through exact IPL-V prime pointer cadence (2 -> 3 -> 5 -> 7 -> 11) and elicits the passive 13-pulse counter-beat from L4.',
+        'Instead of external jamming, the coupled (2 · 3 · 5 · 7 · 11 : 13) pointer loop prunes lateral orbital-trim branches across the hull 41% faster than Newell, Shaw & Simon’s 1956 single-list heuristic. Margin note penciled by J. H. Miller’s SDS group: “Check Suite 219’s lower meridian caustic and Porter 208D—the four relays aren’t fighting L4; they’re completing a passive two-state handshake.”',
       ],
       signoff: '— END OF IPL-V LIST MEMORY DUMP (CELLS L0 -> L2 -> L7 -> L12) —',
       postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] on the Logic Theorist console.',
@@ -15158,17 +15158,17 @@ export class SteampunkPropSystem {
 
     const psychChunkingSlip = {
       id: 'tachisto_332p_perceptual_chunking_slip',
-      from: 'W. G. Chase, H. A. Simon, M. A. Just & P. A. Carpenter · Psychology Pavilion 332P',
+      from: 'Chase & Simon (1973) / Just & Carpenter (1976) Protocol · Floor 3 Psychology Watch Log',
       to: 'Floor 3 Cognitive & Perceptual Watch Archive (Rooms 332P & 321)',
       date: '1973 / 1976 Calibration Protocol · Re-Logged Orbit 41,208',
       subject: 'PROTOCOL 332P-76 — Single-Fixation Chunking, Mental Rotation & Evacuation Tunnel Vision',
       salutation: 'Gerbrands Memory-Drum Calibration Slip Ejected Below Shutter:',
       body: [
-        '1. CHRONOMETRIC SIGNATURE OF TRUE ROTATION: At theta = 120 deg, an authentic superposable isometric block pair requires RT_iso = 420 + (3.5 × 120) = 840 ms of continuous mental rotation, whereas a 60 deg mirror enantiomorph (Card A) reaches 840 ms only because parity rejection adds a +210 ms post-rotation check. Gating the Dodge half-silvered mirror at tau_gate = 100 ms locks the retinal image cleanly ahead of the 150 ms saccade threshold.',
-        '2. WHY THE BRIDGE CREW MISREAD THE L4 SIGNAL (CHASE & SIMON, 1973): In a 100 ms tachistoscope flash, a chess master perceives an entire 24-piece middle-game as four familiar chunks, while a novice sees scattered wood. When Station B switched from its familiar 13-pulse confirmation beat to raw 1420.405 MHz acquisition combs at 03:32, fatigued watch officers outside SDS/Psychology experienced classic novice perceptual overload—reading a routine resynchronization query as hostile jamming.',
-        '3. FLOOR 3 MARGIN NOTE: “Compare our 2 · 3 · 5 · 7 · 11 chunking cards against Newell & Simon’s Logic Theorist rack down the hall in 321—both apparatuses are testing the exact same prime-spaced tether vocabulary.”',
+        '1. CHRONOMETRIC SIGNATURE OF TRUE ROTATION (1976): At theta = 120 deg, an authentic superposable isometric block pair requires RT_iso = 420 + (3.5 × 120) = 840 ms of continuous mental rotation, whereas a 60 deg mirror enantiomorph (Card A) reaches 840 ms only because parity rejection adds a +210 ms post-rotation check. Gating the Dodge half-silvered mirror at tau_gate = 100 ms locks the retinal image cleanly ahead of the 150 ms saccade threshold.',
+        '2. [ORBIT 41,208 PSYCHOLOGY WATCH NOTE — PERCEPTUAL MIS-CHUNKING AT 03:30]: In a 100 ms tachistoscope flash (Chase & Simon, 1973), a master perceives a 24-piece position as four structured chunks, whereas a fatigued observer conflates unrelated cues. When the familiar p6 = 13 L4 reply ceased at 03:30 and Baker–Porter’s own unloaded 1420.405 MHz Hydrogen-I spine reference began ringing through the hull, watch officers outside SDS/Psychology mis-chunked two local symptoms (13-silence + internal 1420.405 MHz carrier hum) into a single external threat.',
+        '3. FLOOR 3 MARGIN NOTE: “Compare our 2 · 3 · 5 · 7 · 11 stimulus chunking cards against Newell, Shaw & Simon’s Logic Theorist rack down the hall in Sky-Gallery 321—both benches test the exact prime-spaced pointer cadence etched into Suite 219’s ocular.”',
       ],
-      signoff: '— DEPARTMENT OF PSYCHOLOGY · SOUTH GLASS PAVILION 332P —',
+      signoff: '— CHASE, SIMON, JUST & CARPENTER PROTOCOL · ENDORSED BY PSYCHOLOGY WATCH 332P —',
       postscript: 'Permanently logged in your personal investigation record — readable anytime via [4] at the Mirror Tachistoscope.',
       sourceTitle: 'Unlatched from the Gerbrands drum tray after certifying Card C (120°, 840 ms) at 100 ms shutter gate (Floor 3 · Room 332P).',
     };
@@ -16344,8 +16344,8 @@ export class SteampunkPropSystem {
       salutation: 'VAX-11/780 Coax Occupancy Summary (Unlocked on Center-Gap Traverse):',
       body: [
         '03:52:10  [SONAR + 34CM STEREO FUSION]: Cleared multipath pipe echo in Bay A7C Center Gap (P_occ: 0.84 -> 0.06); verified 45° vitrine glass leaf across North Gap and overturned janitor bucket in South Gap.',
-        '03:58:40  [LEVEL A OCCUPANCY CENSUS]: Swept Porter West Machine Hall at 2.04 m/hr. Moving bipedal obstacles detected: 0. Stationary acoustic source detected down Level A Engineering hall: 440.00 Hz brass tuning-fork relay (A4) awaiting manual strike.',
-        '04:00:19  [OVERHEAD SLAB ACCELEROMETER]: Registered abrupt 1,127-second acoustic phase relaxation through the Floor 2 West Rotunda ceiling directly overhead—coincident with umbilical collar bolt signature from East Pavilion.',
+        '03:58:40  [LEVEL A OCCUPANCY & ACOUSTIC CENSUS]: Swept Porter West Machine Hall at 2.04 m/hr. Moving bipedal obstacles detected: 0. Expected 440.00 Hz trunk tone down Level A Alcove A27B reads 0.0 mV (silent; Relay A4 awaiting manual strike).',
+        '04:00:02  [CHASSIS ACCELEROMETER & COAX PICKUP]: Logged 2.4 g pyrotechnic collar-bolt shear from STA. 3+80 N; seventeen seconds later (04:00:19), registered high-frequency standing-wave relaxation transient overhead through West Rotunda Riser 219-0.',
       ],
       signoff: '— END OF PLUTO CUSTODIAN GRID DUMP · HOLDING STATION ON PAD A7C —',
       postscript: 'Permanently logged in your personal investigation record — readable anytime via [4] on the Pluto Rover console.',

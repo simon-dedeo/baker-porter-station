@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
-import { SteampunkPropSystem } from './steampunk.js?v=183';
+import { SteampunkPropSystem } from './steampunk.js?v=184';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -331,6 +331,7 @@ const RECORD_FOLLOW_LEADS = {
   ],
   lt_321_ipl_v_orbital_subgoal_trace: [
     { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
+    { id: 'miller_208d', floor: '2', room: '208D', shortTitle: 'John Miller’s Lab', badge: 'FL 2 · PH 208D', pinX: -79.32, pinZ: 38.42 },
     { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
   ],
   lisp_340a_anderson_fahlman_memo: [
@@ -348,6 +349,43 @@ const RECORD_FOLLOW_LEADS = {
   registrar_140f_twin_campus_custody_slip: [
     { id: 'lead_a60g_mail', floor: 'A', room: 'A60G', shortTitle: 'Sub-Portico A60G Mail Scale', badge: 'LV A · RM A60G', pinX: 153.80, pinZ: -2.65 },
     { id: 'lead_c2_cupola', floor: 'C', room: 'C2', shortTitle: 'Vault C2 1912 Cupola Section', badge: 'LV C · RM C2', pinX: -86.42, pinZ: -15.48 },
+  ],
+  seismo_c1_guillotine_recoil_record: [
+    { id: 'lead_b50_locker', floor: 'B.5', room: 'B50', shortTitle: 'Mezzanine B50 Severance Locker', badge: 'LV B.5 · RM B50', pinX: -100.40, pinZ: -34.20 },
+    { id: 'lead_c2_cupola', floor: 'C', room: 'C2', shortTitle: 'Vault C2 1912 Cupola Section', badge: 'LV C · RM C2', pinX: -86.42, pinZ: -15.48 },
+  ],
+  wheatstone_c1_leeds_northrup_assay: [
+    { id: 'lead_c2_cupola', floor: 'C', room: 'C2', shortTitle: 'Vault C2 1912 Cupola Section', badge: 'LV C · RM C2', pinX: -86.42, pinZ: -15.48 },
+    { id: 'lead_b33_riser', floor: 'B', room: 'B33', shortTitle: 'Basement B33 Coincidence Gate', badge: 'LV B · RM B33', pinX: -114.34, pinZ: -2.61 },
+  ],
+  flume_b7_harold_thomas_flood_memo: [
+    { id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 },
+    { id: 'lead_b33_riser', floor: 'B', room: 'B33', shortTitle: 'Basement B33 Coincidence Gate', badge: 'LV B · RM B33', pinX: -114.34, pinZ: -2.61 },
+  ],
+  vacjar_b52_nichols_stern_foreline_memo: [
+    { id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 },
+    { id: 'lead_b50_locker', floor: 'B.5', room: 'B50', shortTitle: 'Mezzanine B50 Severance Locker', badge: 'LV B.5 · RM B50', pinX: -100.40, pinZ: -34.20 },
+  ],
+  pluto_a7c_custodian_occupancy_log: [
+    { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Reed Board', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+    { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
+  ],
+  chladni_107h_clarence_zener_assay: [
+    { id: 'a27b_trunk', floor: 'A', room: 'A27B', shortTitle: 'Room A27B Reed Board', badge: 'LV A · PH A27B', pinX: -58.35, pinZ: -8.20 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  moniac_222d_gsia_stabilization_memo: [
+    { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
+    { id: 'miller_208d', floor: '2', room: '208D', shortTitle: 'John Miller’s Lab', badge: 'FL 2 · PH 208D', pinX: -79.32, pinZ: 38.42 },
+  ],
+  tachisto_332p_perceptual_chunking_slip: [
+    { id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 },
+    { id: 'chronograph_319', floor: '3', room: '319', shortTitle: 'Suite 319 Chronograph', badge: 'FL 3 · SUITE 319', pinX: -109.72, pinZ: -2.04 },
+  ],
+  interferometer_436d_brashear_michelson_memo: [
+    { id: 'lead_434_refractor', floor: '4', room: '434', shortTitle: 'Attic 434 Brashear Refractor', badge: 'FL 4 · RM 434', pinX: -1.20, pinZ: 3.44 },
+    { id: 'w3vc_446h', floor: '4', room: '446H', shortTitle: 'W3VC 04:00 Tape', badge: 'FL 4 · RM 446H', pinX: 91.67, pinZ: 4.10 },
+    { id: 'lead_b48_blueprint', floor: 'B.5', room: 'B48', shortTitle: 'Mezzanine B48 Chord Blueprint', badge: 'LV B.5 · RM B48', pinX: -98.18, pinZ: -17.20 },
   ],
 };
 
@@ -934,6 +972,8 @@ class BakerPorterGame {
         return has('c2_cupola_blueprint_observed') || has('c2_sympathetic_jar_verified');
       case 'lead_b50_locker':
         return has('b50_severance_locker_observed') || has('b50_l4_zero_strain_verified');
+      case 'lead_b48_blueprint':
+        return has('b48_hornbostel_blueprint') || has('b48_clinometer_equalized');
       case 'lead_434_refractor':
         return has('brashear_434_l4_silhouette') || has('brashear_434_blink_plates');
       case 'lead_a60g_mail':
