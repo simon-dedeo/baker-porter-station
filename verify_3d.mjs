@@ -4006,6 +4006,56 @@ props.setLiftFloor('porter_west', '1');
         if (!pf1._allRestored || !bf1._allRestored || pf1._cullClusters.some((c) => c.obj.visible !== c.baseVisible)) {
           throw new Error('Failed to restore all culled Floor 1 prop/door meshes on exterior view transition');
         }
+
+        // ?v=182 Floor 1 Witness-Boundary & 161D Spatial Sightline Regression Checks:
+        const spSrc182 = fs.readFileSync('./js/steampunk.js', 'utf8');
+        if (/03:46 ECHO:\s*3:27:13|PORTER B6 · 3:27:13/.test(spSrc182) || /PORTER B6 · 3:27:13/.test(mainCode)) {
+          throw new Error('Anachronistic 3:27:13 factory stamp remained on BH 161D pre-B6 clock tag or Thread I');
+        }
+        const f1Inter = pf1.interactables || [];
+        const clk161d = f1Inter.find((it) => /Lounge Secondary Wall-Clock/i.test(String(it.label)));
+        const sam161d = f1Inter.find((it) => /Graduate Lounge Tea Samovar/i.test(String(it.label)));
+        const note161d = f1Inter.find((it) => /03:46 Warden Note/i.test(String(it.label)));
+        const desk145c = f1Inter.find((it) => it.is145CCausalDesk);
+        const desk132 = f1Inter.find((it) => it.is132BayesDesk);
+        if (!clk161d || !sam161d || !note161d || !desk145c || !desk132) {
+          throw new Error('Missing expected Floor 1 narrative interactables (161D clock/samovar/note, 145C, or 132)');
+        }
+        let openedDoc = null;
+        const freshGm = {
+          activeRelays: new Set(),
+          discoveries: new Set(),
+          inspectState: { active: false },
+          hasDiscovery(id) { return this.discoveries.has(id); },
+          recordDiscovery(id) { const n = !this.discoveries.has(id); this.discoveries.add(id); return n; },
+          openLetterModal(d) { openedDoc = d; },
+        };
+        const preClkMsg = clk161d.action(sound, freshGm);
+        const preSamMsg = sam161d.action(sound, freshGm);
+        note161d.action(sound, freshGm);
+        const wakeDoc = openedDoc;
+        if (/3:27:13/.test(preClkMsg) || /3:27:13/.test(preSamMsg) || /3:27:13/.test(String(wakeDoc?.postscript || ''))) {
+          throw new Error('BH 161D pre-B6 clock, samovar, or wake-up note leaked 03:27:13 before Porter B6 was visited');
+        }
+        if (!/bookcase screen/i.test(preSamMsg) || !/ARM INSIDE THRESHOLD/i.test(wakeDoc.body.join(' '))) {
+          throw new Error('BH 161D samovar sightline or threshold slip detail missing');
+        }
+        freshGm.discoveries.add('b6_hyperfine_lag_plate');
+        const postClkMsg = clk161d.action(sound, freshGm);
+        const postSamMsg = sam161d.action(sound, freshGm);
+        if (!/03:27:13|-18m 47s|−18m 47s/.test(postClkMsg) || !/03:27:13/.test(postSamMsg)) {
+          throw new Error('BH 161D clock or samovar failed to upgrade after Porter B6 discovery');
+        }
+        openedDoc = null;
+        freshGm.inspectState.active = true;
+        desk145c.action(sound, freshGm);
+        const doc145c = openedDoc;
+        openedDoc = null;
+        desk132.action(sound, freshGm);
+        const doc132 = openedDoc;
+        if (/Maintenance Clamps|:30\/:31/i.test(doc145c?.body?.join(' ') || '') || /:30\/:31 maintenance clamping/i.test(doc132?.body?.[0] || '')) {
+          throw new Error('Floor 1 BH 145C or PH 132 seminar document leaked pre-A27B :30/:31 maintenance clamping');
+        }
       }
     }
 

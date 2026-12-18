@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
-import { SteampunkPropSystem } from './steampunk.js?v=181';
+import { SteampunkPropSystem } from './steampunk.js?v=182';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -171,7 +171,7 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   bh254_sato_clamp_stool: { badge: 'FL 2 · BH 254', floor: '2', room: '254', pinX: 103.98, pinZ: 12.68, docId: 'bh254_sato_east_stair_slip', title: 'Apprentice Sato’s 03:31 Step-Stool & Unbuckled D5 Clamp', summary: 'Clamp #4 sits unbuckled beside Relay D5 (587.31 Hz); Sato descended East Stair E-2 at 03:42 and armed Foyer 176’s harbor beacon to AUTO-CLEAR.' },
   bh145c_causal_cutout_observed: { badge: 'FL 1 · BH 145C', floor: '1', room: '145C', pinX: 87.05, pinZ: -24.45, docId: 'bh145c_lindqvist_screening_note', title: 'BH 145C Spirtes–Glymour DAG & 04:00:02 D4 Cutout', summary: '2.0 g gravity-pendulum sustain cutout tripped on the 04:00:02 2.4 g collar detonation, letting Relay D4 ring down over τ = 49.3 s.' },
   bh145c_d4_sustain_latched: { badge: 'FL 1 · BH 145C', floor: '1', room: '145C', pinX: 87.05, pinZ: -24.45, docId: 'bh145c_lindqvist_screening_note', title: 'Philosophy Relay D4 Sustain Re-Latched (18.4 mA)', summary: 'Striking D4 reset its 2.0 g seismic drop-flag and restored 293.66 Hz regenerative hold.' },
-  ph132_bayes_odds_observed: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'PH 132 DeGroot–Kadane Odds Model & F#4 Cutout', summary: 'Inspected Statistics Relay F#4’s 04:00:02 seismic cutout (τ = 39.1 s) and Chakraborty’s falsifiable log-odds model (H1 rupture vs. H2 clamp + passive mirror).' },
+  ph132_bayes_odds_observed: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'PH 132 DeGroot–Kadane Odds Model & F#4 Cutout', summary: 'Inspected Statistics Relay F#4’s 04:00:02 seismic cutout (τ = 39.1 s) and Chakraborty’s falsifiable log-odds model (H1 rupture vs. H2 local fork drop + passive mirror).' },
   ph132_fsharp_sustain_latched: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'Statistics Relay F#4 Sustain Re-Latched (19.2 mA)', summary: 'Striking F#4 reset its 04:00:02 seismic drop-flag and restored 369.99 Hz regenerative hold on trunk p2 = 3.' },
   ph132_posterior_converged: { badge: 'FL 1 · PH 132', floor: '1', room: '132', pinX: 4.18, pinZ: 8.42, docId: 'ph132_degroot_kadane_margin_slip', title: 'PH 132 Empirical Test Passed (H2 Unfalsified)', summary: 'Suite 319’s single-fork D5 gate intervention (+2.95 log-odds) passed Chakraborty’s falsification test, tipping the PH 132 log-odds balance firmly to H2.' },
   b33_subrotunda_riser_observed: { badge: 'LV B · RM B33', floor: 'B', room: 'B33', pinX: -114.34, pinZ: -2.61, docId: 'b33_milnes_coincidence_gate_card', title: 'Sub-Rotunda Riser 219-0 (4-of-4 Coincidence Gate)', summary: 'Directly beneath Suite 219, Milnes’s 4-of-4 coincidence gate blanks outbound carrier p5 = 11 whenever fewer than 4 forks oscillate.' },
@@ -4581,7 +4581,7 @@ class BakerPorterGame {
     } else if (hasW3vc) {
       thread1Text = 'W3VC’s 04:00 tape logged a −1,127 s (−18m 47s) Doppler step at 04:00:19 and a sleeper appearing on aft IR at 04:02:08. Trace coaxial clock line B6-E down to Porter B6 (Basement B).';
     } else if (has161d) {
-      thread1Text = 'Open question: Warden Hornbostel saw an empty sofa at 03:46:00 beside your steaming mug, while BH 161D’s east coaxial clock is stamped “PORTER B6 · 3:27:13”.';
+      thread1Text = 'Open question: Warden Hornbostel saw an empty bay sofa at 03:46:00 beside your steaming mug, while BH 161D’s east slave clock—cracked across 3:27—is wired to “1420.405 MHz <- PORTER B6”.';
     }
 
     const hasTest319 = this.hasDiscovery('chronograph_319_hypothesis_tested');

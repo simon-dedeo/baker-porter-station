@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=174';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=178';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=182';
 import { zetaCritical } from './zeta.js?v=25';
 
 const PLATE_TITLES = {
@@ -7730,12 +7730,24 @@ export class SteampunkPropSystem {
       ember.scale.setScalar(0.92 + 0.12 * Math.sin(t * 3.8 * warm + z));
     });
 
+    const isGradLounge161D = Math.abs(x - 144.48) < 1.0 && Math.abs(z + 17.55) < 1.0;
     interactables.push({
       x, y: y + 1.1, z, radius: 2.3,
-      label: 'Check Departmental Samovar Cart',
-      action: (sound) => {
+      label: isGradLounge161D ? 'Inspect Graduate Lounge Tea Samovar & Strainer (West Corner)' : 'Check Departmental Samovar Cart',
+      action: (sound, game) => {
         warm = warm === 1 ? 2.4 : 1;
         sound.playSteamHiss(0.07);
+        if (isGradLounge161D) {
+          const knowsDelay = Boolean(
+            game?.hasDiscovery?.('b6_hyperfine_lag_plate') ||
+            game?.hasDiscovery?.('b6_chronometer_equalized') ||
+            game?.hasDiscovery?.('orb_219_aperture_witnessed')
+          );
+          if (knowsDelay) {
+            return 'Standing in this west corner behind the bookcase screen—out of direct view of the corridor doorglass—reconstructs your 03:27 routine: after setting your freshly poured crimson mug on the threshold side-stand to cool, you stepped back here for lemon and the silver strainer just before curling up on the bay sofa, leaving the 03:27:13 delayed doorway frame showing an empty couch and a steaming cup.';
+          }
+          return 'Turned down to its low ruby keep-warm ring beside a half-sliced lemon, a silver strainer still damp with Earl Grey leaves, and a penciled card from M. Lindqvist (“Keep burner on LOW for late proof-readers”). From this west corner behind the bookcase screen, the corridor doorglass is completely out of direct sight.';
+        }
         return 'The copper samovar is still warm—someone brewed Earl Grey just before the evacuation bell.';
       },
     });
@@ -18757,9 +18769,9 @@ export class SteampunkPropSystem {
         tCtx.fillStyle = '#7dd3fc';
         tCtx.font = '13.5px "Courier New", monospace';
         tCtx.fillText('1420.405 MHz <- PORTER B6', 128, 66, 228);
-        tCtx.fillStyle = '#fca5a5';
-        tCtx.font = 'bold 13px "Courier New", monospace';
-        tCtx.fillText('03:46 ECHO: 3:27:13', 128, 92, 228);
+        tCtx.fillStyle = '#cbd5e1';
+        tCtx.font = 'bold 12px "Courier New", monospace';
+        tCtx.fillText('REF: H-I END-NODE MONITOR', 128, 92, 228);
       }
       const tagTex = new THREE.CanvasTexture(tagCanv);
       tagTex.colorSpace = THREE.SRGBColorSpace;
@@ -18897,12 +18909,12 @@ export class SteampunkPropSystem {
           const knowsB6 = Boolean(game?.hasDiscovery?.('b6_hyperfine_lag_plate'));
           if (knowsB6) {
             const fresh = Boolean(game?.recordDiscovery?.('b6_161d_clock_reconciled'));
-            return `LOUNGE SLAVE CLOCK (TAP B6-E · MATCHED TO PORTER B6 LOG)${fresh ? ' [Discovery Logged]' : ''} — Sighting from this east wall across to the west tea samovar and the cordovan sofa confirms Estermann & Simpson’s −18m 47s Bragg-delay plate: when Hornbostel peered in at 03:46:00, the light leaving BH 161D was still at 03:27:13 while you were standing over by the samovar! (${allFour ? '4/4 relays aligned: sweep hand locked in phase with Porter B6.' : `${lockedCount}/4 relays active: sweep hand still stuttering against residual waveguide dispersion.`})`;
+            return `LOUNGE SLAVE CLOCK (TAP B6-E · MATCHED TO PORTER B6 LOG)${fresh ? ' [Discovery Logged]' : ''} — Sighting from this east wall across the threshold side-stand to the west tea samovar and cordovan sofa confirms Simpson’s −18m 47s Bragg-delay log (03:27:13 at 03:46:00 Hull Time, matching the hairline shock crack across 3:27 on this dial): you had set your steaming mug down by the door and stepped behind the bookcase screen to the samovar! (${allFour ? '4/4 relays aligned: sweep hand locked in phase with Porter B6.' : `${lockedCount}/4 relays active: sweep hand still stuttering against residual waveguide dispersion.`})`;
           }
           if (allFour) {
-            return 'OBSERVED ON LOUNGE SLAVE CLOCK (TAP B6-E · 4/4 RELAYS IN PHASE) — Fed by a copper coaxial conduit stamped “1420.405 MHz <- PORTER B6”, the coax lamp glows steady emerald and the crimson sweep hand ticks without phase slip past a hairline crack across 3:27.';
+            return 'OBSERVED ON LOUNGE SLAVE CLOCK (TAP B6-E · 4/4 RELAYS IN PHASE) — Fed by a copper coaxial conduit stamped “1420.405 MHz <- PORTER B6”, the coax lamp glows steady emerald and the crimson sweep hand ticks without phase slip past a hairline stress crack across 3:27.';
           }
-          return `OBSERVED ON LOUNGE SLAVE CLOCK (TAP B6-E) — A 1914 brass secondary clock wired into a copper coaxial riser stamped “1420.405 MHz <- PORTER B6” and “03:46 ECHO: 3:27:13”. A hairline stress crack crosses 3:27 on the glass, and the crimson sweep hand stutters beside an amber phase lamp (${lockedCount}/4 relays active).`;
+          return `OBSERVED ON LOUNGE SLAVE CLOCK (TAP B6-E) — A 1914 brass secondary clock wired into a copper coaxial riser stamped “COAX TAP B6-E · 161D” and “1420.405 MHz <- PORTER B6”. A fresh hairline stress crack crosses 3:27 on the bevelled glass, and the crimson sweep hand stutters out of phase beside an amber coax lamp (${lockedCount}/4 relays active).`;
         },
       });
     }
@@ -18974,13 +18986,13 @@ export class SteampunkPropSystem {
       subject: '03:46 DOORGLASS CHECK (“SOFA EMPTY”) & DIRECTIVE 219-OMEGA',
       salutation: 'RED GREASE-PENCIL MARGIN NOTE (03:46:00 STATION TIME):',
       body: [
-        '“03:46 — 161D CHECKED BY SIGHT THROUGH SOUTH DOORGLASS: CORDOVAN SOFA EMPTY, CRIMSON MUG STILL STEAMING ON SIDE STAND. ASSUMED DEPARTED WITH PHILOSOPHY GROUP. SEALING EAST PAVILION FOR 04:00:00 TUG CAST-OFF. — H.V.H.”',
+        '“03:46 — 161D CHECKED BY SIGHT THROUGH CORRIDOR DOORGLASS: BAY CORDOVAN SOFA EMPTY, CRIMSON MUG STILL STEAMING ON ENTRY SIDE STAND. NO REPLY TO KNOCK; REACHED ONE ARM INSIDE THRESHOLD TO SLIP THIS COPY UNDER BRASS WEIGHT. ASSUMED DEPARTED WITH PHILOSOPHY GROUP. SEALING EAST PAVILION FOR 04:00:00 TUG CAST-OFF. — H.V.H.”',
         'PRINTED DIRECTIVE 219-OMEGA (ISSUED 03:41): All manual shutdown checklists across Baker and Porter Halls are ABORTED. At 03:39 Station Time, the outbound prime-harmonic carrier into Suite 219 collapsed, driving uncompensated libration down the sloped Baker spine. Rather than risk missing the 04:12 Miami Gaiasphere Hohmann burn, explosive tug-collar bolts are armed for 04:00:00 (detonation 04:00:02).',
         'SYSTEMS ABANDONED LIVE UNDER LOAD:\n• SUITE 219 ROTUNDA & 319 OVERLOOK (Floors 2–3 West): Primary Orb and Six-Pen Harmonic Chronograph left energized.\n• SUB-DECKS (Rooms B6 & B50): Otto Stern 1420.405 MHz hyperfine clock tap (wired to BH 161D’s east wall) and Sperry Attitude Gyrostat left running.\n• ATTIC & HOISTWAY (Rooms 446H & 380): W3VC guard-band teleprinter recording collar telemetry; Discovery EVA Pod 4 left fuelled in Upper Shaft 380.',
         'Suite 161 personnel: step east out of 161D and south into the Grand East Foyer (176). (Press [J] anytime to open your Evidence Notebook or [G] for the Station Directory.)',
       ],
       signoff: 'By order of the Evacuation Watch,\nH. V. Hornbostel-IX, Chief Station Warden',
-      postscript: 'First discrepancy logged in your Evidence Notebook [J]: You just woke up on this exact sofa, and the secondary wall-clock on the east wall behind you is wired to Porter B6 (“03:46 ECHO: 3:27:13”).',
+      postscript: 'First discrepancy logged in your Evidence Notebook [J]: You just woke up on that exact bay sofa, and the secondary wall-clock on the east wall behind you—cracked across 3:27 with a stuttering sweep hand—is wired to “1420.405 MHz <- PORTER B6”.',
       sourceTitle: 'Stamped copy of Directive 219-Omega left beside the steaming coffee mug on the BH 161D Graduate Lounge table.',
     };
 
@@ -22023,7 +22035,7 @@ export class SteampunkPropSystem {
       cCtx.fillStyle = 'rgba(248, 250, 252, 0.88)';
       cCtx.font = 'italic 19px Georgia, serif';
       cCtx.fillText('“In a faithful DAG, intermediate carrier p5 = 11 screens off upstream', 32, 82, 700);
-      cCtx.fillText('tine clamps from the passive L4 transponder p6 = 13.” — CPS, Ch. 3', 32, 110, 700);
+      cCtx.fillText('local fork loss from the passive L4 transponder p6 = 13.” — CPS, Ch. 3', 32, 110, 700);
 
       cCtx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
       cCtx.lineWidth = 1.5;
@@ -22034,9 +22046,9 @@ export class SteampunkPropSystem {
 
       cCtx.font = 'bold 16px "Courier New", monospace';
       cCtx.fillStyle = '#fda4af';
-      cCtx.fillText('G1 (L4 RUPTURE):   [L4 BROKEN] -> [p6 = 13 NIL]   (fails :30/:31 drops)', 32, 168, 700);
+      cCtx.fillText('G1 (L4 RUPTURE):   [L4 BROKEN] -> [p6 = 13 NIL]   (ignores p5 = 11 drop)', 32, 168, 700);
       cCtx.fillStyle = '#67e8f9';
-      cCtx.fillText('G2 (SCREENED DAG): [CLAMPS :30/:31] -> [p5 = 11 NIL] -> [p6 = 13 NIL]', 32, 206, 700);
+      cCtx.fillText('G2 (SCREENED DAG): [FORK SILENT] -> [p5 = 11 NIL] -> [p6 = 13 NIL]', 32, 206, 700);
       cCtx.fillStyle = '#bbf7d0';
       cCtx.fillText('INTERVENTION do(2·3·5·7 = ON):  Restores p5 = 11 => tests p6 = 13!', 32, 246, 700);
 
@@ -22244,9 +22256,9 @@ export class SteampunkPropSystem {
       subject: 'CAUSAL SCREENING-OFF OF p6 = 13 & THE 04:00 SEISMIC SUSTAIN CUTOUTS',
       salutation: 'Fountain-Pen Seminar Folio Left Beside Philosophy Relay D4:',
       body: [
-        '1. COMMON-CAUSE & SCREENING-OFF (SPIRTES, GLYMOUR & SCHEINES 1993): Everyone shouting in the corridor assumes [L4 Anchor Broken] -> [Pen 6 = nil]. Look at the faithful causal chain on our chalkboard instead: [03:30 / 03:31 Maintenance Clamps] -> [Outbound Carrier p5 = 11 nil] -> [Passive L4 Reply p6 = 13 nil]. Conditioning on p5 = 11 d-separates the L4 cupola from the two clamped forks—if p5 = 11 went silent first, Station B cannot possibly echo 13 even when 100% intact!',
+        '1. COMMON-CAUSE & SCREENING-OFF (SPIRTES, GLYMOUR & SCHEINES 1993): Everyone shouting in the corridor assumes [L4 Anchor Broken] -> [Pen 6 = nil]. Look at the faithful causal chain on our chalkboard instead: [Upstream Local Fork Silent] -> [Outbound Carrier p5 = 11 nil] -> [Passive L4 Reply p6 = 13 nil]. Here in 145C, D4 is still drawing 18.4 mA while the trunk pilot lamp for 4-of-4 sum p5 = 11 went dark at 03:30. Conditioning on p5 = 11 d-separates the L4 cupola from whichever local fork dropped—if p5 = 11 went silent first, Station B cannot possibly echo 13 even when 100% intact!',
         '2. WHY D4 (BH 145C) & F#4 (PH 132) WILL ALSO DROP AT 04:00: Right now D4 here in 145C (293.66 Hz) and F#4 over in Statistics 132 (369.99 Hz) are still singing on their 18 mA regenerative sustain coils. However, every tuning-fork pedestal carries a 2.0 g gravity-pendulum seismic cutout so an explosive umbilical separation (>2.2 g hull impulse) disconnects the drive coil rather than slamming the bronze tines against their pole-pieces. Once the 04:00 tug bolts fire, D4 and F#4 will ring down cleanly to rest in τ = Q/(π·f) ≈ 40–50 seconds.',
-        '3. DO-CALCULUS INTERVENTION: Warden Hornbostel is herding our seminar group out through Foyer 176 toward Tug #3, so I cannot run down to Level A myself. Whoever remains aboard after 04:01: strike all four unclamped forks (BH 145C, PH 132, PH A27B, BH 254) to re-latch their sustain coils and perform do(p5 = 11 ON). If Crimson Pen 6 springs back to 13, Glymour’s graph wins.',
+        '3. DO-CALCULUS INTERVENTION: Warden Hornbostel is herding our seminar group out through Foyer 176 toward Tug #3, so I cannot check Level A or the upper archive relays myself. Whoever remains aboard after 04:01: check all four departmental forks (BH 145C, PH 132, PH A27B, BH 254), strike each free fork back onto its sustain coil to perform do(p5 = 11 ON), and watch Crimson Pen 6 in Suite 319. If Pen 6 springs back to 13, Glymour’s graph wins.',
       ],
       signoff: '— M. LINDQVIST (DEPARTING FOR MIAMI TUG #3; SAMOVAR LEFT LOW IN 161D) —',
       postscript: 'Permanently logged in your personal investigation record.',
@@ -22281,7 +22293,7 @@ export class SteampunkPropSystem {
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playClockTick?.();
           if (latched) {
-            return `OBSERVED ON BH 145C SUSTAIN CUTOUT & CAUSAL SLATE (D4 SUSTAIN LATCHED!)${freshObs || freshLatch ? ' [Discovery Logged]' : ''} — With Philosophy Relay D4 ringing across the room, the 3D brass seismic drop-flag stands upright (“PENDULUM: LATCHED”) and the copper ammeter needle holds 18.4 mA beneath an emerald lamp! Behind the table, a 1993 Spirtes–Glymour–Scheines chalkboard diagrams [CLAMPS :30/:31] -> [p5 = 11 NIL] -> [p6 = 13 NIL]. Press [Space] to read M. Lindqvist’s 03:38 note.`;
+            return `OBSERVED ON BH 145C SUSTAIN CUTOUT & CAUSAL SLATE (D4 SUSTAIN LATCHED!)${freshObs || freshLatch ? ' [Discovery Logged]' : ''} — With Philosophy Relay D4 ringing across the room, the 3D brass seismic drop-flag stands upright (“PENDULUM: LATCHED”) and the copper ammeter needle holds 18.4 mA beneath an emerald lamp! Behind the table, a 1993 Spirtes–Glymour–Scheines chalkboard diagrams [FORK SILENT] -> [p5 = 11 NIL] -> [p6 = 13 NIL]. Press [Space] to read M. Lindqvist’s 03:38 note.`;
           }
           return `OBSERVED ON BH 145C SUSTAIN CUTOUT & CAUSAL SLATE (04:00 SHOCK TRIPPED)${freshObs ? ' [Discovery Logged]' : ''} — On the walnut table, a 1914 brass gravity-pendulum cutout sits tilted to TRIPPED @ 04:00:02 (“PEAK: 2.4 g JOLT · COIL: 0.0 mA OFF · τ = 49.3s -> REST”), physically showing why Relay D4 stayed singing through 03:49 yet rang down after the 04:00:02 collar detonation! Behind it stands a 1993 Spirtes–Glymour–Scheines causal-screening chalkboard. Press [Space] to read M. Lindqvist’s folio.`;
         }
@@ -22379,11 +22391,11 @@ export class SteampunkPropSystem {
 
       sCtx.fillStyle = '#93c5fd';
       sCtx.font = 'bold 13px "Courier New", monospace';
-      sCtx.fillText('MODEL H1: L4 RUPTURE   vs   MODEL H2: CLAMP + PASSIVE MIRROR', 28, 72, 648);
+      sCtx.fillText('MODEL H1: L4 RUPTURE   vs   MODEL H2: LOCAL FORK DROP + MIRROR', 28, 72, 648);
 
       const rows = [
         ['PRIOR (03:39 CORRIDOR ALARM)', 'log10 O0 = -1.20', '#fda4af'],
-        ['+ E1 (:30/:31 TRACE OR DOCKET)', hasDirectE1 ? 'CLAMPS (+1.48)' : (hasE1 ? '319H TRACE (+1.48)' : 'UNINSPECTED (+0.00)'), hasE1 ? '#fde68a' : '#94a3b8'],
+        ['+ E1 (UPSTREAM FORK RECORD)', hasDirectE1 ? 'CLAMPS (+1.48)' : (hasE1 ? '319H TRACE (+1.48)' : 'UNINSPECTED (+0.00)'), hasE1 ? '#fde68a' : '#94a3b8'],
         ['+ E2 (ZENER Q / 2.0g CUTOUT)', hasE2 ? 'LOGGED (+1.47)' : 'UNINSPECTED (+0.00)', hasE2 ? '#67e8f9' : '#94a3b8'],
         ['+ E3 (SUITE 319 GATE TEST)', hasE3 ? 'VERIFIED (+2.95)' : (hasObsLock ? '4/4 LOCK · TEST 319' : `PENDING (${count}/4 FORKS)`), hasE3 ? '#34d399' : '#fbbf24'],
       ];
@@ -22570,7 +22582,7 @@ export class SteampunkPropSystem {
       subject: 'SUBJECTIVE BAYESIAN ODDS MODEL (H1 vs. H2) & FALSIFICATION RULE',
       salutation: 'Statistical Watch Card Pinned Beneath the Brass Log-Odds Balance:',
       body: [
-        '1. EXPLICIT SUBJECTIVE MODEL (DeGROOT 1970 / KADANE 1986): This slate states my personal log-likelihood model comparing H1 (L4 structural rupture, 03:39 corridor prior log10 O0 = −1.20) against H2 (scheduled :30/:31 maintenance clamping + passive L4 reflector). Each row adds weight ONLY as you personally verify that physical evidence aboard the station.',
+        '1. EXPLICIT SUBJECTIVE MODEL (DeGROOT 1970 / KADANE 1986): This slate states my personal log-likelihood model comparing H1 (L4 structural rupture, 03:39 corridor prior log10 O0 = −1.20) against H2 (Miller’s upstream local fork-loss conjecture + passive L4 reflector). Each row adds weight ONLY as you personally verify that physical evidence aboard the station.',
         '2. 04:00 COLLAR-DETONATION PREDICTION (τ = 39.1 s): Statistics Relay F#4 (369.99 Hz) is still humming behind me at 03:44, just as Philosophy D4 is humming in BH 145C. When the 04:00:00 collar timer fires its pyrotechnic bolts (~04:00:02), a >2.0 g hull jolt will trip both sustain-coil breakers and let F#4 decay to silence in τ = Q / πf = 39.1 s (~04:00:41). Four quiet forks after 04:01 therefore remain consistent with H2.',
         '3. FALSIFICATION CRITERION: Probability models do not prove physical state—a causal intervention does. Re-strike all four forks and pull the spring-return D5 gate clamp on the Suite 319 recorder: if Crimson Pen 6 fails to wake under 4/4 lock—or keeps pulsing independently when one local fork is damped—H2 is FALSIFIED outright.',
       ],
@@ -22612,7 +22624,7 @@ export class SteampunkPropSystem {
         if (game?.inspectState && !alreadyZoomed) {
           if (st.hasE3) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
           else sound?.playClockTick?.();
-          return `OBSERVED ON PH 132 BAYESIAN LOG-ODDS DESK (${st.count}/4 RELAYS · P(H2|E) = ${st.probStr})${anyFresh ? ' [Discovery Logged]' : ''} — Conditioning on your personally logged evidence, the DeGroot & Kadane ledger registers log10 O = ${st.logStr} while the 3D brass balance beam tilts toward ${st.logOdds >= 0 ? 'H2 (CLAMP + PASSIVE MIRROR)' : 'H1 (03:39 ALARM PRIOR)'}. Beside it, the 369.99 Hz sustain cutout reads “${st.fSharpOn ? 'SEMAPHORE: LATCHED · 19.2 mA' : '04:00:02 JOLT (2.4 g): TRIPPED · RING-DOWN τ = 39.1s -> QUIET 04:00:41'}”. Press [Space] to read Dr. Chakraborty’s 03:44 model & falsification rule.`;
+          return `OBSERVED ON PH 132 BAYESIAN LOG-ODDS DESK (${st.count}/4 RELAYS · P(H2|E) = ${st.probStr})${anyFresh ? ' [Discovery Logged]' : ''} — Conditioning on your personally logged evidence, the DeGroot & Kadane ledger registers log10 O = ${st.logStr} while the 3D brass balance beam tilts toward ${st.logOdds >= 0 ? 'H2 (LOCAL FORK DROP + PASSIVE MIRROR)' : 'H1 (03:39 ALARM PRIOR)'}. Beside it, the 369.99 Hz sustain cutout reads “${st.fSharpOn ? 'SEMAPHORE: LATCHED · 19.2 mA' : '04:00:02 JOLT (2.4 g): TRIPPED · RING-DOWN τ = 39.1s -> QUIET 04:00:41'}”. Press [Space] to read Dr. Chakraborty’s 03:44 model & falsification rule.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(chakrabortySlip);
@@ -23657,7 +23669,7 @@ export class SteampunkPropSystem {
       salutation: 'Carbon Muster Sheet Left Beside the Directive 219-Omega Stamp Carousel:',
       body: [
         '1. THE ONE-SOUL DISCREPANCY (141 OF 142 AT 03:54): At 03:44, Tug #3’s gangway tally came up one short of the Registrar’s 142-person campus roll (52 on Tug #1, 47 on Tug #2, 41 on Tug #3, plus Prof. J. H. Miller logged in Porter 208D under Charter 140F). M. Lindqvist in Philosophy insisted a colleague had stayed behind in Graduate Lounge BH 161D.',
-        '2. MY 03:46 DOORGLASS CHECK: I grabbed a freshly stamped Suite 161 copy of Directive 219-Omega and my red grease-pencil from this desk, ran two flights down East Stair E-3, and peered through BH 161D’s south corridor doorglass at 03:46:00. I cannot explain what I saw: the cordovan settee was empty and no one answered my knock, yet a crimson mug was still steaming on the side table! Assuming the fellow had slipped out toward Foyer 176 ahead of me, I wrote a 03:46 red-pencil note across the bottom margin and left the sheet weighted beside the mug before sealing the East Pavilion.',
+        '2. MY 03:46 THRESHOLD CHECK: I grabbed a freshly stamped Suite 161 copy of Directive 219-Omega and my red grease-pencil from this desk, ran two flights down East Stair E-3, and peered through BH 161D’s corridor doorglass at 03:46:00. I cannot explain what I saw: the cordovan settee under the bay window was empty and no one answered my knock, yet a crimson mug was still steaming on the entry side-stand just inside the latch! Assuming the fellow had slipped out toward Foyer 176 ahead of me, I jotted a 03:46 red-pencil note across the bottom margin, cracked the door one arm’s-reach without stepping into the lounge, and tucked the sheet under the brass weight beside the mug before sealing the East Pavilion.',
         '3. ANNUNCIATOR CUSTODY INTERLOCK: I have left this Holtzer-Cabot annunciator wired to Sub-Rotunda Riser 219-0 and the East Portico harbor desk; if anyone really did remain inside Suite 161, restoring the station’s 4/4 harmonic custody circuit will trip the 161D drop-shutter and close the campus roll at 142 / 142.',
       ],
       signoff: '— H. V. HORNBOSTEL-IX, CHIEF STATION WARDEN (BOARDING TUG #3 AT 03:56) —',

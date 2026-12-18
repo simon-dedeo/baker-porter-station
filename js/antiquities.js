@@ -13910,7 +13910,7 @@ export class AntiquitySystem {
             coopLines.push(`“You traced all four tuning-fork conduits down into Milnes’s Sub-Rotunda Riser 219-0 in Basement B33?! That 4-of-4 coincidence gate is the exact mechanical reason ${a4Cause} blanked outbound eleven and silenced L4’s thirteen return.”`);
           }
           if (game?.hasDiscovery?.('bh360a_muster_board_observed')) {
-            coopLines.push('“And Hornbostel’s 141-of-142 Holtzer-Cabot muster board up in the Dietrich Dean’s Suite 360A explains the red grease-pencil directive beside your mug: Tug #3’s gangway tally came up one short, so Hornbostel sprinted back to 161D at 03:46 and left the spare sheet by your steaming cup!”');
+            coopLines.push('“And Hornbostel’s 141-of-142 Holtzer-Cabot muster board up in the Dietrich Dean’s Suite 360A explains the red grease-pencil directive on your entry stand: Tug #3’s gangway tally came up one short, so Hornbostel sprinted back to 161D at 03:46, saw an empty bay sofa through the delayed doorway, and reached one arm inside the latch to slip the spare sheet beside your steaming cup!”');
           }
           if (game?.hasDiscovery?.('bh259_whipple_periscope_observed')) {
             coopLines.push('“And Whipple’s ballistic periscope up in Lunette 259 directly over 161D shows the electrostatic ring-dust curtain has Azimuth 088° swept clean of E-ring grains for Packet Skiff #7’s approach!”');
