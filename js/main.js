@@ -5,11 +5,11 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
-import { SteampunkPropSystem } from './steampunk.js?v=182';
+import { SteampunkPropSystem } from './steampunk.js?v=183';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
-import { CHALK_PALETTE, renderSharedChalkboardCanvas } from './setpieces.js?v=174';
+import { CHALK_PALETTE, FIELD_JOURNALS, renderSharedChalkboardCanvas } from './setpieces.js?v=183';
 import { TouchControls, isTouchDevice } from './touch.js?v=25';
 
 const EYE_HEIGHT = 1.68;
@@ -193,7 +193,7 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   b50_l4_zero_strain_verified: { badge: 'LV B.5 · RM B50', floor: 'B.5', room: 'B50', pinX: -100.40, pinZ: -34.20, docId: 'b50_scaife_severance_locker_log', title: 'STA. 3+80 N Foundation Strain Damped (0.000 mm/s)', summary: 'With 4/4 forks singing, Bus 4’s solid brass bypass bar holds zero longitudinal drift across the severed C-4 pier.' },
   bh360a_muster_board_observed: { badge: 'FL 3 · BH 360A', floor: '3', room: '360A', pinX: 139.35, pinZ: -2.66, docId: 'bh360a_hornbostel_muster_ledger', title: 'Holtzer-Cabot Muster Board (141 -> 142 Campus Roll)', summary: 'Found Hornbostel’s 03:54 muster tally (140 on Tugs #1–3 + Miller in 208D + 1 unaccounted in 161D) and red grease-pencil.' },
   bh360a_roll_142_reconciled: { badge: 'FL 3 · BH 360A', floor: '3', room: '360A', pinX: 139.35, pinZ: -2.66, docId: 'bh360a_hornbostel_muster_ledger', title: 'Campus Muster Roll Closed (142 / 142 Accounted)', summary: 'Holtzer-Cabot brass drop-shutters snapped upright to 142 / 142 (140 aboard Miami Tugs + 2 custodians logged aboard).' },
-  bh259_whipple_periscope_observed: { badge: 'FL 2 · BH 259', floor: '2', room: '259', pinX: 148.10, pinZ: -8.95, docId: 'bh259_whipple_bolide_ledger', title: 'Whipple East-Facade Periscope & 161F Chondrule Log', summary: 'Logged Orbit 41,194’s 161F chondrule seal and Azimuth 088° East micrometeoroid repeller curtain.' },
+  bh259_whipple_periscope_observed: { badge: 'FL 2 · BH 259', floor: '2', room: '259', pinX: 148.10, pinZ: -8.95, docId: 'bh259_whipple_bolide_ledger', title: 'Whipple East-Facade Periscope & 161F Chondrite Log', summary: 'Logged Orbit 41,207’s 410 kg BH 161F chondrite bulkhead seal (0.4 s) and Azimuth 088° East micrometeoroid repeller curtain.' },
   bh259_glideslope_swept_clear: { badge: 'FL 2 · BH 259', floor: '2', room: '259', pinX: 148.10, pinZ: -8.95, docId: 'bh259_whipple_bolide_ledger', title: 'Azimuth 088° East Micrometeoroid Repeller Active', summary: 'Copper Whipple electrostatic vane unparked under 4/4 spine power, sweeping E-ring dust clear of Collar Berth #1.' },
   a60g_mail_scale_observed: { badge: 'LV A · RM A60G', floor: 'A', room: 'A60G', pinX: 153.80, pinZ: -2.65, docId: 'a60g_delgado_santa_fe_mail_manifest', title: 'Sub-Portico A60G Toledo Scale & 14.2 kg Legal Pads', summary: 'Miller’s 14.2 kg canary legal-pad bundle and Lamson Drop T-140F staged for New Santa Fe Packet Skiff #7.' },
   a60g_sfe_capsule_dropped: { badge: 'LV A · RM A60G', floor: 'A', room: 'A60G', pinX: 153.80, pinZ: -2.65, docId: 'a60g_delgado_santa_fe_mail_manifest', title: 'Lamson Custody Capsule #7-SFE Released (A60G)', summary: 'Sub-Portico Drop T-140F released brass Custody Capsule #7-SFE beside Miller’s 14.2 kg legal-pad bundle.' },
@@ -690,6 +690,7 @@ class BakerPorterGame {
   _loadInvestigationState() {
     if (!this.savedDocs) this.savedDocs = new Map();
     this._guideTab = this._guideTab || 'directory';
+    this._fieldJournalsCatalog = typeof FIELD_JOURNALS !== 'undefined' ? FIELD_JOURNALS : (this._fieldJournalsCatalog || null);
     try {
       if (typeof localStorage === 'undefined') return;
       const raw = localStorage.getItem('bp_investigation_v1');
@@ -4458,7 +4459,8 @@ class BakerPorterGame {
         if (!attachedDocIds.has(docId)) extraDocs++;
       }
     }
-    const total = discSet.size + extraDocs;
+    const journalCount = this.foundJournals ? this.foundJournals.size : 0;
+    const total = discSet.size + extraDocs + journalCount;
     const notesBtn = document.getElementById('guide-tab-notes');
     if (notesBtn) notesBtn.textContent = `Evidence Notebook (${total})`;
     const hudBtn = document.getElementById('btn-notebook');
@@ -4566,6 +4568,7 @@ class BakerPorterGame {
     const hasW3vc = this.hasDiscovery('w3vc_severance_log');
     const has219 = this.hasDiscovery('orb_219_aperture_witnessed');
     const has161d = this.hasDiscovery('wakeup_161d_discrepancy') || this.hasDiscovery('b6_161d_clock_reconciled');
+    const hasGradJournal = Boolean(this.foundJournals?.has?.('grad_lounge'));
 
     let thread1Text = 'Unread — check the 03:46 Warden Note beside the Grad Lounge sofa and the secondary brass clock on BH 161D’s east wall.';
     if (has219 && hasB6) {
@@ -4580,8 +4583,12 @@ class BakerPorterGame {
       thread1Text = 'Porter B6 shows coaxial tap B6-E (BH 161D) lagging Hull Master Clock A by 18m 47s (03:27:13 at 03:46:00 Hull Time). Check W3VC (Fl. 4 · 446H) or Suite 219 (Fl. 2) to test how 04:00 severance affected the lounge.';
     } else if (hasW3vc) {
       thread1Text = 'W3VC’s 04:00 tape logged a −1,127 s (−18m 47s) Doppler step at 04:00:19 and a sleeper appearing on aft IR at 04:02:08. Trace coaxial clock line B6-E down to Porter B6 (Basement B).';
+    } else if (has161d && hasGradJournal) {
+      thread1Text = 'Open question: M. Lindqvist (03:38) and Warden Hornbostel (03:46) both saw an empty bay sofa from the doorway—yet Lindqvist spotted your sleeping reflection in the dark North Mall windowpane while W3VC chattered in 446H, and BH 161D’s cracked 3:27 slave clock leads to Porter B6.';
     } else if (has161d) {
       thread1Text = 'Open question: Warden Hornbostel saw an empty bay sofa at 03:46:00 beside your steaming mug, while BH 161D’s east slave clock—cracked across 3:27—is wired to “1420.405 MHz <- PORTER B6”.';
+    } else if (hasGradJournal) {
+      thread1Text = 'Open question: M. Lindqvist’s 03:38 atlas note in BH 161D says the bay sofa looked empty from the doorway while the dark North Mall glass reflected you fast asleep (and W3VC’s teleprinter chattered upstairs in Attic 446H). Check the 03:46 note beside the couch and BH 161D’s east wall-clock.';
     }
 
     const hasTest319 = this.hasDiscovery('chronograph_319_hypothesis_tested');
@@ -4667,6 +4674,9 @@ class BakerPorterGame {
     const nextLeads = [];
     if ((has161d || hasW3vc || has219) && !hasB6) {
       nextLeads.push({ id: 'stern_b6', floor: 'B', room: 'B6', shortTitle: 'Porter B6 Clock Tap', badge: 'LV B · RM B6', pinX: -114.60, pinZ: 10.42 });
+    }
+    if ((hasGradJournal || has161d) && !hasW3vc && !has219) {
+      nextLeads.push({ id: 'w3vc_446h', floor: '4', room: '446H', shortTitle: 'W3VC Attic Radio Shack', badge: 'FL 4 · RM 446H', pinX: 91.67, pinZ: 4.10 });
     }
     if ((hasB6 || hasW3vc) && !has219) {
       nextLeads.push({ id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 });
@@ -4787,7 +4797,41 @@ class BakerPorterGame {
       box.appendChild(card);
     }
 
-    if (this.discoveries.size === 0 && this.savedDocs.size === 0) {
+    // Also list any recovered Illustrated Field Folios so players can re-open them from [J] anytime
+    const fjCatalog = this._fieldJournalsCatalog || {};
+    const journalIds = this.foundJournals ? [...this.foundJournals].reverse() : [];
+    for (const jid of journalIds) {
+      const j = fjCatalog[jid];
+      if (!j) continue;
+      const card = document.createElement('div');
+      card.className = 'guide-item';
+      const top = document.createElement('div');
+      const metaRow = document.createElement('div');
+      metaRow.className = 'guide-item-meta';
+      const bSpan = document.createElement('span');
+      bSpan.textContent = `ILLUSTRATED FIELD FOLIO · ${j.dept || 'STATION ARCHIVE'}`;
+      metaRow.appendChild(bSpan);
+      const titleEl = document.createElement('div');
+      titleEl.className = 'guide-item-title';
+      titleEl.textContent = j.title || jid;
+      const descEl = document.createElement('div');
+      descEl.className = 'guide-item-desc';
+      descEl.textContent = j.author || '';
+      top.append(metaRow, titleEl, descEl);
+
+      const actions = document.createElement('div');
+      actions.className = 'guide-item-actions';
+      const readBtn = document.createElement('button');
+      readBtn.type = 'button';
+      readBtn.className = 'brass-btn guide-jump-btn';
+      readBtn.textContent = 'Re-Open Folio';
+      readBtn.addEventListener('click', () => this.openJournalModal(j));
+      actions.appendChild(readBtn);
+      card.append(top, actions);
+      box.appendChild(card);
+    }
+
+    if (this.discoveries.size === 0 && this.savedDocs.size === 0 && journalIds.length === 0) {
       const emptyCard = document.createElement('div');
       emptyCard.className = 'guide-item';
       emptyCard.innerHTML = `
@@ -5569,6 +5613,7 @@ class BakerPorterGame {
     document.exitPointerLock?.();
     this.foundJournals.add(journal.id);
     this._saveInvestigationState();
+    this._syncNotebookTabCount?.();
     document.getElementById('journal-dept').textContent = `${journal.dept} · (${this.foundJournals.size}/5 journals found)`;
     document.getElementById('journal-title').textContent = journal.title;
     document.getElementById('journal-author').textContent = journal.author;

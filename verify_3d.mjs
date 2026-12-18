@@ -2892,7 +2892,7 @@ props.setLiftFloor('porter_west', '1');
       for (const fn of faProps.animators) fn(2.0, 0.016, 1.0);
 
       const periPre = periItem.action(sound, ch14Game);
-      if (!String(periPre).includes('2/4 RELAYS') || !String(periPre).includes('ORBIT 41,194') && !String(periPre).includes('41,194') || ch14Modal !== null || ch14Disc.has('bh259_glideslope_swept_clear')) {
+      if (!String(periPre).includes('2/4 RELAYS') || !String(periPre).includes('41,207') || ch14Modal !== null || ch14Disc.has('bh259_glideslope_swept_clear')) {
         throw new Error(`Expected observation-first 2/4 standby state on BH 259 Whipple Periscope, got: ${periPre}`);
       }
       ch14Game.inspectState.active = true;
@@ -4055,6 +4055,30 @@ props.setLiftFloor('porter_west', '1');
         const doc132 = openedDoc;
         if (/Maintenance Clamps|:30\/:31/i.test(doc145c?.body?.join(' ') || '') || /:30\/:31 maintenance clamping/i.test(doc132?.body?.[0] || '')) {
           throw new Error('Floor 1 BH 145C or PH 132 seminar document leaked pre-A27B :30/:31 maintenance clamping');
+        }
+
+        // ?v=183 Cross-Floor BH 161F <-> BH 259 Bolide Consistency, FIELD_JOURNALS Harmony, & B48/B50 Witness Bounds:
+        const setpSrc183 = fs.readFileSync('./js/setpieces.js', 'utf8');
+        if (/Orbit 41,194|1\.84 kg|0\.18 s/i.test(spSrc182) || /Orbit 41,194/i.test(mainCode)) {
+          throw new Error('Stale Orbit 41,194 / 1.84 kg / 0.18 s bolide figures remained in BH 259 or main.js');
+        }
+        if (/through Room 188|condensed between the desks|forty hours of the bombardment/i.test(setpSrc183)) {
+          throw new Error('Stale prototype lore contradictions remained in FIELD_JOURNALS (setpieces.js)');
+        }
+        const pf2 = props.builtFloors.get('2');
+        const peri259 = (pf2?.interactables || []).find((it) => it.is259WhipplePeriscope);
+        openedDoc = null;
+        freshGm.inspectState.active = true;
+        peri259?.action(sound, freshGm);
+        if (!/Orbit 41,207/i.test(openedDoc?.body?.[0] || '') || !/410-kilogram carbonaceous chondrite/i.test(openedDoc?.body?.[0] || '')) {
+          throw new Error('BH 259 Whipple log failed to match BH 161F Orbit 41,207 410 kg carbonaceous chondrite');
+        }
+        const pfB5 = props.builtFloors.get('B.5');
+        const lockerB50 = (pfB5?.interactables || []).find((it) => it.isB50SeveranceLocker);
+        openedDoc = null;
+        lockerB50?.action(sound, freshGm);
+        if (/tine buffing/i.test(openedDoc?.body?.join(' ') || '')) {
+          throw new Error('Mezzanine B50 Scaife log leaked unverified tine buffing prior to A27B/254');
         }
       }
     }

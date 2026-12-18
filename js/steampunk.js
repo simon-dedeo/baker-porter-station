@@ -2,7 +2,7 @@
 // Lift Stations, and the 219 Suite Luminous Orb for Baker-Porter Hall.
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
-import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=174';
+import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=183';
 import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=182';
 import { zetaCritical } from './zeta.js?v=25';
 
@@ -16014,7 +16014,7 @@ export class SteampunkPropSystem {
       salutation: 'Entry Written Beside the U-Tube Mercury Clinometer in Room B48:',
       body: [
         '1. WHY BAKER HALL SLOPES 2.65°: Hornbostel’s 1914 inclined corridor grade is not merely an Oakland hillside relic. Tilting the Suite 219 -> B50 -> BH 161D masonry spine by +2.65° aims our East–West standing-wave optical bench clear of E-ring scatter directly onto Station B—the unmanned 1912 Hamerschlag cupola drum (0.31 M₀) winched off the north steam-tunnel cliff four seconds behind us as a passive L4 counter-reflector.',
-        '2. TWO COMPETING READINGS AT 03:49: Just upstairs in 319H, four Quorum wardens read the sudden 03:30 loss of Pen 6 (p6 = 13) alongside 1420.405 MHz spine hum as a sheared L4 tether and voted 4–1 to cast off Tugs #1–3 on the 04:00:00 timer. John Miller dissented, pointing out on the torn strip that Pen 3 (A4) stepped flat at 03:30—cutting off Pen 5 (11) and Pen 6 (13) immediately—followed by Pen 4 (D5) at 03:31, consistent with scheduled quarterly tine clamping blanking our 4-of-4 outbound gate rather than any failure out at L4.',
+        '2. TWO COMPETING READINGS AT 03:49: Just upstairs in 319H, four Quorum wardens read the sudden 03:30 loss of Pen 6 (p6 = 13) alongside 1420.405 MHz spine hum as a sheared L4 tether and voted 4–1 to cast off Tugs #1–3 on the 04:00:00 timer. John Miller dissented, pointing out on the torn strip that Pen 3 (A4) stepped flat at 03:30—cutting off Pen 5 (11) and Pen 6 (13) immediately—followed by Pen 4 (D5) at 03:31, consistent with scheduled :30/:31 Facilities clamping blanking our 4-of-4 outbound gate rather than any failure out at L4.',
         '3. FALSIFIABLE POST-04:00 CLINOMETER CHECK: With nine minutes to the 04:00:00 collar sequence (04:00:02 bolt shear), I must head next door to B50 to verify Bus 4 stays un-squibbed so Tugs #1–3 do not miss their nineteen-month Miami burn. If Miller’s passive-mirror hypothesis is right, anyone who re-strikes all four departmental forks (D4 · F#4 · A4 · D5) after cast-off will level both mercury columns on my desk back onto +2.650° and restore p6 = 13 on Suite 319’s chart; if p6 = 13 stays dead under 4/4 drive, Miller’s conjecture is falsified.',
       ],
       signoff: '— M. K. SCAIFE-VII, CHIEF WATCH-ENGINEER (ROOM B48, STEPPING NEXT DOOR TO B50) —',
@@ -22850,7 +22850,7 @@ export class SteampunkPropSystem {
       subject: 'WHY WE ARMED TUG BUSES 1–3 ONLY — Bus 4 (L4 Harmonic Tether) Carries Zero Charges',
       salutation: 'Carbon Engineering Slip Clipped Inside the Two-Key Severance Cover:',
       body: [
-        '1. THE 04:00:00 CAST-OFF DEADLINE (WRITTEN 03:53, T − 07m): John Miller made a strong case at 03:49 in 319H that Pens 3 and 4 dropped from routine :30/:31 tine buffing rather than an L4 failure. Even so, Tugs #1–3 must sever mooring collars on the 04:00:00 timer (2.0 s capacitor charge -> 04:00:02 detonation) to clear the 400 m keep-out sphere before their 04:12:00 Miami Gaiasphere Hohmann burn. With seven minutes left, sending runners across eight decks to hunt un-struck forks would take twenty minutes and cost all three tugs their nineteen-month transfer window.',
+        '1. THE 04:00:00 CAST-OFF DEADLINE (WRITTEN 03:53, T − 07m): John Miller made a strong case at 03:49 in 319H that Pens 3 and 4 stepping flat on :30 and :31 pointed to scheduled Facilities clamping rather than an L4 failure. Even so, Tugs #1–3 must sever mooring collars on the 04:00:00 timer (2.0 s capacitor charge -> 04:00:02 detonation) to clear the 400 m keep-out sphere before their 04:12:00 Miami Gaiasphere Hohmann burn. With seven minutes left, sending runners across eight decks to hunt un-struck forks would take twenty minutes and cost all three tugs their nineteen-month transfer window.',
         '2. ONLY TUG BUSES 1–3 ARE ARMED (INSPECT BUS 4): Warden Hornbostel and I have rotated Keys A and B on Pyro Buses 1–3 ONLY—the explosive mooring collars for Tugs #1–3 and the temporary transfer umbilical at Sub-Basement Bulkhead C4 (4.4 m directly below this floor). Bus 4 (L4 / L5 Harmonic Tether) is a solid, un-squibbed brass bypass bar: the 04:00:00 timer will release the tugs cleanly without touching Baker–Porter’s L5 orbit.',
         '3. POST-CASTOFF CUSTODY CHECK: Once the tugs clear at 04:00:02, anyone remaining aboard with Miller can re-strike all four departmental forks; if Miller is right, p6 = 13 will return on the Suite 319 chart and damp STA. 3+80 N foundation libration from ±0.14 mm/s to 0.000 mm/s.',
       ],
@@ -23719,7 +23719,7 @@ export class SteampunkPropSystem {
 
   // -------------------------------------------------------------------------
   // NARRATIVE CHAPTER 14 (PART 1 — FLOOR 2 · ROOM BH 259 ARCHED-LUNETTE HALL):
-  // 1947 Fred Whipple Ring-Dust Ballistic Periscope, Orbit 41,194 BH 161F
+  // 1947 Fred Whipple Ring-Dust Ballistic Periscope, Orbit 41,207 BH 161F
   // Bolide Trajectory Plot & Azimuth 088° Electrostatic Skiff Glideslope Sweep
   // -------------------------------------------------------------------------
   _build259LunetteBolidePeriscopeTable(x, y, z, yaw, group, animators, interactables) {
@@ -23831,7 +23831,7 @@ export class SteampunkPropSystem {
       bCtx.fillStyle = '#fca5a5';
       bCtx.fillText('FL 1: 161F', 80, 214, 76);
 
-      // Vector 1 (Red dashed): Orbit 41,194 Bolide Impact into BH 161F below!
+      // Vector 1 (Red dashed): Orbit 41,207 Bolide Impact into BH 161F below!
       bCtx.strokeStyle = '#f87171';
       bCtx.lineWidth = 2.2;
       bCtx.setLineDash([7, 5]);
@@ -23843,10 +23843,10 @@ export class SteampunkPropSystem {
       bCtx.textAlign = 'left';
       bCtx.fillStyle = '#fca5a5';
       bCtx.font = 'bold 12px "Courier New", monospace';
-      bCtx.fillText('ORBIT 41,194 BOLIDE (AZ 094.2° · 1.84 kg)', 142, 204, 356);
+      bCtx.fillText('ORBIT 41,207 BOLIDE (AZ 094.2° · 410 kg)', 142, 204, 356);
       bCtx.fillStyle = '#cbd5e1';
       bCtx.font = '11.5px "Courier New", monospace';
-      bCtx.fillText('-> BH 161F SEALED IN 0.18 s (161D INTACT)', 142, 238, 356);
+      bCtx.fillText('-> BH 161F SEALED IN 0.4 s (161D INTACT)', 142, 238, 356);
 
       // Vector 2 (Cyan/Amber): Orbit 41,208 Azimuth 088.0° Skiff #7 Glideslope
       bCtx.strokeStyle = allFour ? '#34d399' : '#fbbf24';
@@ -23928,11 +23928,11 @@ export class SteampunkPropSystem {
       id: 'bh259_whipple_bolide_ledger',
       from: 'Dr. L. K. Whipple-IV · East-Facade Micrometeoroid & Glideslope Watch (Lunette BH 259)',
       to: 'Philosophy Quarantine File (BH 161F) & Dietrich East Portico Harbor Desk (176)',
-      date: 'Orbits 41,194–41,208 · East Pavilion Ballistic Survey',
-      subject: 'BH 161F CHONDRULE BREACH ISOLATION & AZIMUTH 088° SKIFF DUST CURTAIN',
-      salutation: 'Ballistic Periscope Logbook Clipped Beside Specimen Coupon 161F-B:',
+      date: 'Orbits 41,207–41,208 · East Pavilion Ballistic Survey',
+      subject: 'BH 161F CHONDRITE BREACH ISOLATION & AZIMUTH 088° SKIFF DUST CURTAIN',
+      salutation: 'Ballistic Periscope Logbook Clipped Beside Crust Coupon 161F-B:',
       body: [
-        '1. THE BH 161F BOLIDE (ORBIT 41,194): Fourteen orbits prior to today’s evacuation alarm, a 1.84 kg iron-nickel E-ring chondrule entered on Azimuth 094.2° East below our electrostatic curtain cutoff and punctured the window mullion of Philosophy Office BH 161F directly beneath this gallery. Hornbostel’s balanced pressure-transom tripped shut in 0.18 seconds—holding Graduate Lounge BH 161D next door at a steady 1.00 atm while Prof. Glymour’s causal quarantine placard sealed the 161F threshold.',
+        '1. YESTERDAY’S BH 161F BOLIDE (ORBIT 41,207 · 14:12): Nineteen hours prior to today’s evacuation alarm, a 410-kilogram carbonaceous chondrite entered on Azimuth 094.2° East—well above our fine-grain electrostatic deflector cutoff—shattering the east window of Philosophy Office BH 161F directly beneath this gallery (184 g spalled fusion-crust fragment 161F-B recovered from the outer sill rests beside this log). Hornbostel’s balanced bulkhead clamps sealed 161F within 0.4 seconds, holding Graduate Lounge BH 161D at 1.00 atm while Prof. Glymour posted his causal collider advisory on the door.',
         '2. EAST FORECOURT DUST CURTAIN (AZIMUTH 088.0°): Packet skiffs docking at Collar Berth #1 descend along Azimuth 088.0° East through fine Saturnian ring-frost. Whenever Riser 219-0 feeds the p5 = 11 harmonic carrier down the Baker spine, the roof-lunette Whipple vane above this periscope sweeps micron-scale ice and silicate grains clear of the approach cone.',
       ],
       signoff: '— L. K. WHIPPLE-IV, EAST-PAVILION BALLISTICS WATCH (BH 259) —',
@@ -23969,7 +23969,7 @@ export class SteampunkPropSystem {
         if (game?.inspectState && !alreadyZoomed) {
           if (allFour) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
           else sound?.playClockTick?.();
-          return `OBSERVED AT LUNETTE 259 FACADE PERISCOPE (${allFour ? 'AZ 088.0° GLIDESLOPE SWEPT CLEAR!' : `${n}/4 RELAYS · DUST CURTAIN STANDBY`})${freshObs || freshClr ? ' [Discovery Logged]' : ''} — Sighting down the East Pavilion facade directly above BH 161D and BH 161F, the plotting sheet records Orbit 41,194’s 1.84 kg chondrule strike on BH 161F (“SEALED IN 0.18 s · 161D INTACT”) beside a recovered nickel-iron fragment. ${allFour ? 'Overhead, the copper Whipple vane sweeps smoothly under an emerald jewel (“AZ 088.0° SKIFF #7 LANE: SWEPT CLEAR — 0 GRAINS”)!' : 'The copper Whipple repeller vane rests parked on standby until all 4/4 harmonic forks energize the spine.'} Press [Space] to read Dr. Whipple’s log.`;
+          return `OBSERVED AT LUNETTE 259 FACADE PERISCOPE (${allFour ? 'AZ 088.0° GLIDESLOPE SWEPT CLEAR!' : `${n}/4 RELAYS · DUST CURTAIN STANDBY`})${freshObs || freshClr ? ' [Discovery Logged]' : ''} — Sighting down the East Pavilion facade directly above BH 161D and BH 161F, the plotting sheet records yesterday’s Orbit 41,207 410 kg carbonaceous chondrite strike on BH 161F (“SEALED IN 0.4 s · 161D INTACT”) beside a 184 g spalled fusion-crust fragment. ${allFour ? 'Overhead, the copper Whipple vane sweeps smoothly under an emerald jewel (“AZ 088.0° SKIFF #7 LANE: SWEPT CLEAR — 0 GRAINS”)!' : 'The copper Whipple repeller vane rests parked on standby until all 4/4 harmonic forks energize the spine.'} Press [Space] to read Dr. Whipple’s log.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(whippleLog);
