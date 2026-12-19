@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=183';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=189';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=191';
 import { zetaCritical } from './zeta.js?v=25';
 
 export const CANONICAL_STATION_DOCS = {
@@ -6738,6 +6738,33 @@ export class SteampunkPropSystem {
     headSpot.visible = false;
     podGrp.add(podLight);
 
+    // Porter 208D Living Corner Windows (Floor 2, SE corner of Porter Hall: south wall z=40.93 & east wall x=-75.75)
+    // Glows softly warm amber from outside; answers Pod 4 double-headlamp blinks with 2 blinks, then 3 blinks!
+    const win208Mat = new THREE.MeshBasicMaterial({
+      color: '#ffd080',
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const win208S = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.75), win208Mat);
+    win208S.position.set(-79.32, 6.45, 41.08);
+    const win208E = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.75), win208Mat);
+    win208E.rotation.y = Math.PI * 0.5;
+    win208E.position.set(-75.60, 6.45, 38.30);
+    root.add(win208S, win208E);
+
+    this.miller208DWindow = {
+      pos: new THREE.Vector3(-77.5, 6.45, 39.6),
+      mat: win208Mat,
+      replyQueue: [], // array of { dur, lit }
+      replyTimer: 0,
+      currentLit: true,
+      stage: 0, // 0 = idle, 1 = answered 2 blinks, 2 = answered 3 blinks
+    };
+
     this.evaPodRig = {
       root,
       podGrp,
@@ -6755,8 +6782,23 @@ export class SteampunkPropSystem {
       pilotSilhouette,
       drawPodScreens,
       lastScreenDraw: -1,
+      miller208DWindow: this.miller208DWindow,
     };
     return this.evaPodRig;
+  }
+
+  triggerMiller208DWindowReply(blinkCount = 2) {
+    const w = this.miller208DWindow;
+    if (!w) return false;
+    if (w.replyQueue.length > 0) return false; // already replying
+    const steps = [{ dur: 1.05, lit: true }]; // thoughtful pause before answering!
+    for (let i = 0; i < blinkCount; i++) {
+      steps.push({ dur: 0.24, lit: false });
+      steps.push({ dur: 0.28, lit: true });
+    }
+    w.replyQueue = steps;
+    w.replyTimer = 0;
+    return true;
   }
 
   updateGlobalEvaPod4(t, dt) {
@@ -6802,6 +6844,24 @@ export class SteampunkPropSystem {
 
     // Headlamps & SpotLight (keep global SpotLight/PointLight disabled while docked & far from Pod Bay 4
     // so indoor floors do not compile or evaluate NUM_SPOT_LIGHTS=1 across every PBR material!)
+    const mw = this.miller208DWindow;
+    if (mw && mw.mat) {
+      if (mw.replyQueue.length > 0) {
+        mw.replyTimer += Math.min(dt || 0.016, 0.1);
+        while (mw.replyQueue.length > 0 && mw.replyTimer >= mw.replyQueue[0].dur) {
+          mw.replyTimer -= mw.replyQueue[0].dur;
+          mw.replyQueue.shift();
+        }
+        const lit = mw.replyQueue.length > 0 ? mw.replyQueue[0].lit : true;
+        mw.currentLit = lit;
+        mw.mat.color.set(lit ? '#ffd488' : '#181c24');
+        mw.mat.opacity = lit ? 0.86 : 0.18;
+      } else {
+        mw.currentLit = true;
+        mw.mat.color.set('#ffd080');
+        mw.mat.opacity = 0.62 + 0.06 * Math.sin(t * 0.9);
+      }
+    }
     const lampsOn = (st.flags & 1) !== 0;
     const lightsNear = st.status !== 0 || Boolean(this._evaLightsNearCamera);
     rig.headSpot.visible = lampsOn && lightsNear;
@@ -8042,20 +8102,34 @@ export class SteampunkPropSystem {
     const isGradLounge161D = Math.abs(x - 144.48) < 1.0 && Math.abs(z + 17.55) < 1.0;
     interactables.push({
       x, y: y + 1.1, z, radius: 2.3,
-      label: isGradLounge161D ? 'Inspect Graduate Lounge Tea Samovar & Strainer (West Corner)' : 'Check Departmental Samovar Cart',
+      is161DSamovar: isGradLounge161D,
+      label: isGradLounge161D ? 'Pour Tea at Graduate Lounge Tea Samovar (West Corner)' : 'Check Departmental Samovar Cart',
       action: (sound, game) => {
         warm = warm === 1 ? 2.4 : 1;
         sound.playSteamHiss(0.07);
         if (isGradLounge161D) {
+          const alreadyPoured = Boolean(game?.hasDiscovery?.('bh161d_poured_lindqvist_tea'));
+          const sawMugTally = Boolean(game?.hasDiscovery?.('bh161d_mug_tally_seen'));
           const knowsDelay = Boolean(
             game?.hasDiscovery?.('b6_hyperfine_lag_plate') ||
             game?.hasDiscovery?.('b6_chronometer_equalized') ||
             game?.hasDiscovery?.('orb_219_aperture_witnessed')
           );
-          if (knowsDelay) {
-            return 'Standing in this west corner behind the bookcase screen—out of direct view of the corridor doorglass—reconstructs your 03:27 routine: after setting your freshly poured crimson mug on the threshold side-stand to cool, you stepped back here for lemon and the silver strainer just before curling up on the bay sofa, leaving the 03:27:13 delayed doorway frame showing an empty couch and a steaming cup.';
+          if (!alreadyPoured) {
+            game?.recordDiscovery?.('bh161d_poured_lindqvist_tea');
+            sound?.playClockTick?.();
+            const delaySuffix = knowsDelay
+              ? ' Standing here behind the bookcase screen also reconstructs your 03:27:13 delayed doorway frame: after setting your crimson mug on the threshold side-stand to cool, you stepped back here for lemon and the silver strainer just before curling up on the bay sofa.'
+              : ' From this west corner behind the bookcase screen, the corridor doorglass is completely out of direct sight.';
+            if (sawMugTally) {
+              return `A crisp porcelain clink and a curl of Earl Grey steam—you fill a second cup from the brass spigot and set it beside the crimson mug on the side table, answering M.L.’s tally.${delaySuffix}`;
+            }
+            return `A crisp porcelain clink and a curl of Earl Grey steam—you pour a fresh second cup beside a half-sliced lemon, a silver strainer, and M. Lindqvist’s card (“Keep burner on LOW for late proof-readers”) and carry it to the side table.${delaySuffix}`;
           }
-          return 'Turned down to its low ruby keep-warm ring beside a half-sliced lemon, a silver strainer still damp with Earl Grey leaves, and a penciled card from M. Lindqvist (“Keep burner on LOW for late proof-readers”). From this west corner behind the bookcase screen, the corridor doorglass is completely out of direct sight.';
+          if (knowsDelay) {
+            return 'Two warm cups now steam on the side table. Standing in this west corner behind the bookcase screen—out of direct view of the corridor doorglass—reconstructs your 03:27:13 delayed doorway frame: after setting your crimson mug by the door to cool, you stepped back here for lemon and the silver strainer before curling up on the bay sofa.';
+          }
+          return 'The copper samovar hums on its low ruby keep-warm ring beside M. Lindqvist’s card (“Keep burner on LOW for late proof-readers”). A second steaming cup now waits beside your crimson mug on the side table.';
         }
         return 'The copper samovar is still warm—someone brewed Earl Grey just before the evacuation bell.';
       },
@@ -19163,6 +19237,45 @@ export class SteampunkPropSystem {
       steamPuffs.push(puff);
     }
 
+    // Second porcelain teacup + twin steam curl (appears once the player pours Lindqvist's cup at the 161D samovar!)
+    const secondCupGrp = new THREE.Group();
+    secondCupGrp.position.set(-0.04, 0.692, -0.17);
+    const sSaucer = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.050, 0.012, 12), this.mats.porcelain);
+    sSaucer.position.y = 0.006;
+    const sCup = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.032, 0.062, 12), this.mats.porcelain);
+    sCup.position.y = 0.040;
+    const sTea = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.006, 10), coffeeMat);
+    sTea.position.y = 0.066;
+    secondCupGrp.add(sSaucer, sCup, sTea);
+    for (let s = 0; s < 2; s++) {
+      const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.019 + s * 0.005, 8, 6), steamMat);
+      p2.position.set(0, 0.11 + s * 0.055, 0);
+      secondCupGrp.add(p2);
+    }
+    secondCupGrp.visible = false;
+    tableGrp.add(secondCupGrp);
+    animators.push(() => {
+      secondCupGrp.visible = Boolean(this.gameRef?.hasDiscovery?.('bh161d_poured_lindqvist_tea'));
+    });
+
+    interactables.push({
+      x: sideX - 0.16,
+      y: loungeY + 0.76,
+      z: sideZ - 0.14,
+      radius: 1.85,
+      noInspect: true,
+      is161DCrimsonMug: true,
+      label: 'Lift Crimson Mug (Beside Note)',
+      action: (sound, game) => {
+        sound?.playClockTick?.();
+        game?.recordDiscovery?.('bh161d_mug_tally_seen');
+        if (game?.hasDiscovery?.('bh161d_poured_lindqvist_tea')) {
+          return 'Beneath the crimson mug sits M.L.’s pencil tally (“|||| / |”) and tiny sketch of the samovar behind the bookcase: “Your turn. I did the last six. — M.L.” A second steaming porcelain cup now waits right beside it.';
+        }
+        return 'You lift the warm crimson mug. Penciled on the coaster beneath it is a six-stroke tally and a tiny sketch of the copper samovar behind the bookcase: “Your turn. I did the last six. — M.L.”';
+      },
+    });
+
     // Urgent Evacuation Warden Note + brass paperweight + subtle amber halo
     const noteSheetMat = new THREE.MeshStandardMaterial({
       color: '#f6e7c4',
@@ -21566,6 +21679,39 @@ export class SteampunkPropSystem {
         pitch: -0.18,
         dist: 0.92,
         operateLabel: 'Check Guard-Band Status [Space]',
+      },
+      minigame: {
+        id: 'w3vc_446g_lindqvist_tea',
+        getControls: (game) => {
+          const locked = isAllFourPersonal(game);
+          const poured = Boolean(game?.hasDiscovery?.('bh161d_poured_lindqvist_tea'));
+          const replied = Boolean(game?.hasDiscovery?.('w3vc_446g_lindqvist_tea_replied'));
+          if (!locked || !poured) {
+            return {
+              status: locked
+                ? 'GUARD LINK UP · K4MIA/M (TUG #3) COPY ACKNOWLEDGED'
+                : 'GUARD LINK STANDBY · AWAITING 4/4 RELAYS',
+              buttons: [],
+            };
+          }
+          return {
+            status: replied
+              ? 'K4MIA/M (M.L.): “SEVEN. I COUNTED. I’M GLAD YOU’RE AWAKE.”'
+              : 'K4MIA/M OPEN · KEY BACK TO M. LINDQVIST ABOUT THE SAMOVAR',
+            buttons: [
+              {
+                key: '1',
+                primary: !replied,
+                label: replied ? '✓ Sent “I made yours.” (Replay M.L.)' : 'Key Back to M.L.: “I made yours.”',
+                onClick: (s, gm) => {
+                  s?.playMorseDot?.() || s?.playClockTick?.();
+                  gm?.recordDiscovery?.('w3vc_446g_lindqvist_tea_replied');
+                  return 'You tap out “I MADE YOURS.” on the guard key. The Creed printer hesitates two full seconds across the Cassini gap, then clacks back — K4MIA/M (M. LINDQVIST): “SEVEN. I COUNTED. I’M GLAD YOU’RE AWAKE.”';
+                },
+              },
+            ],
+          };
+        },
       },
       action: (sound, game) => {
         const locked = isAllFourPersonal(game);

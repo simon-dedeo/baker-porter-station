@@ -4412,6 +4412,85 @@ props.setLiftFloor('porter_west', '1');
             throw new Error(`Huygens Cosmotheoros reserve slip drifted out of BH 140D across floor load orders: A=${JSON.stringify(posA)} B=${JSON.stringify(posB)} main=${JSON.stringify(posMain)}`);
           }
         }
+
+        // ?v=191 Checks:
+        // (F) 161D Crimson Mug Tally -> Samovar Second Cup -> 446G Lindqvist “SEVEN. I COUNTED.” + Pod 4 208D 2->3 Blink Window Reply:
+        {
+          const teaTraveler = makeFullStub();
+          teaTraveler.activeRelays = new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']);
+          const mugItem = (props.builtFloors.get('1')?.interactables || []).find((it) => it.is161DCrimsonMug);
+          const samovarItem = (props.builtFloors.get('1')?.interactables || []).find((it) => it.is161DSamovar);
+          const plot446Item = (props.builtFloors.get('4')?.interactables || []).find((it) => it.is446GEphemerisPlotter);
+          if (!mugItem || !samovarItem || !plot446Item) {
+            throw new Error(`Missing 161D mug/samovar or 446G plotter for ?v=191 tea test: mug=${!!mugItem} samovar=${!!samovarItem} plot=${!!plot446Item}`);
+          }
+          const mugTxt = mugItem.action(sound, teaTraveler);
+          if (!/Your turn\. I did the last six/i.test(String(mugTxt)) || !teaTraveler.hasDiscovery('bh161d_mug_tally_seen')) {
+            throw new Error(`Unexpected 161D mug tally text: ${mugTxt}`);
+          }
+          const preTeaCtrl = plot446Item.minigame.getControls(teaTraveler);
+          if (preTeaCtrl.buttons.length !== 0) {
+            throw new Error('446G should not offer “I made yours.” before pouring tea in 161D');
+          }
+          const pourTxt = samovarItem.action(sound, teaTraveler);
+          if (!/porcelain clink/i.test(String(pourTxt)) || !teaTraveler.hasDiscovery('bh161d_poured_lindqvist_tea')) {
+            throw new Error(`Unexpected 161D samovar pour response: ${pourTxt}`);
+          }
+          const postTeaCtrl = plot446Item.minigame.getControls(teaTraveler);
+          if (postTeaCtrl.buttons.length !== 1) {
+            throw new Error(`Expected 446G to offer 1 “I made yours.” button after pouring tea, got ${postTeaCtrl.buttons.length}`);
+          }
+          const mlReply = postTeaCtrl.buttons[0].onClick(sound, teaTraveler);
+          if (!/SEVEN\. I COUNTED/i.test(String(mlReply)) || !/GLAD YOU’RE AWAKE/i.test(String(mlReply))) {
+            throw new Error(`Unexpected Lindqvist 446G tea reply: ${mlReply}`);
+          }
+
+          // Pod 4 -> Porter 208D Living Window 2-blink -> 3-blink reply + Miller's quiet line:
+          const winScene = new THREE.Scene();
+          props.buildGlobalEvaPod4(winScene);
+          const toggleLampsFn = extractMethod('_toggleEvaPodHeadlamps');
+          const podTraveler = makeFullStub();
+          podTraveler.props = props;
+          podTraveler.showToast = () => {};
+          podTraveler.podFlight = { active: true, headlamps: false, millerBlinkStamps: [] };
+          // Position Pod 4 south of Porter 208D (-77.5, 6.45, 65) looking north (-Z -> yaw = 0) straight at 208D corner!
+          props.evaPodState.status = 1;
+          props.evaPodState.isLocalPilot = true;
+          props.evaPodState.x = -77.5;
+          props.evaPodState.y = 6.45;
+          props.evaPodState.z = 65.0;
+          props.evaPodState.yaw = 0;
+          props.evaPodState.pitch = 0;
+
+          // First double-blink (ON, OFF, ON) -> queues 2-blink reply (stage 1, 1 pause + 4 transitions = 5 steps):
+          toggleLampsFn.call(podTraveler);
+          toggleLampsFn.call(podTraveler);
+          toggleLampsFn.call(podTraveler);
+          if (props.miller208DWindow.stage !== 1 || props.miller208DWindow.replyQueue.length !== 5) {
+            throw new Error(`Expected first Pod 4 double-blink to queue 2-blink reply (stage=1, len=5), got stage=${props.miller208DWindow.stage}, len=${props.miller208DWindow.replyQueue.length}`);
+          }
+          // Drain first reply queue via updateGlobalEvaPod4:
+          for (let step = 0; step < 30; step++) props.updateGlobalEvaPod4(step * 0.1, 0.1);
+          if (props.miller208DWindow.replyQueue.length !== 0) {
+            throw new Error('Expected first 2-blink window reply to finish cleanly');
+          }
+          // Second double-blink (OFF, ON, OFF, ON) -> queues 3-blink reply (stage 2, 1 pause + 6 transitions = 7 steps) & records discovery:
+          toggleLampsFn.call(podTraveler);
+          toggleLampsFn.call(podTraveler);
+          toggleLampsFn.call(podTraveler);
+          toggleLampsFn.call(podTraveler);
+          if (
+            props.miller208DWindow.stage !== 2 ||
+            props.miller208DWindow.replyQueue.length !== 7 ||
+            !podTraveler.hasDiscovery('pod4_208d_window_three_blinks')
+          ) {
+            throw new Error(`Expected second Pod 4 double-blink to queue 3-blink reply (stage=2, len=7), got stage=${props.miller208DWindow.stage}, len=${props.miller208DWindow.replyQueue.length}`);
+          }
+          const millerWinLine = millerTalkCheck.action(sound, podTraveler);
+          if (!/wanted to see if you’d do three/i.test(String(millerWinLine))) {
+            throw new Error(`Expected Miller to acknowledge the 3-blink window exchange, got: ${millerWinLine}`);
+          }
+        }
       } finally {
         globalThis.localStorage = prevLS;
       }

@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=190';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
-import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=189';
+import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=191';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -204,6 +204,11 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   miller_grad_application_seen: { badge: 'FORM 140-G · ADMISSIONS', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, docId: 'miller_portico_grad_application', title: 'Form 140-G Graduate Application (J. H. Miller · “Tenure.”)', summary: 'Recovered Prof. J. H. Miller’s application for first-year doctoral residency (“Interval since last degree: Tenure.”) seeking a reference from the BH 161D graduate fellow.' },
   cosmotheoros_miller_slip_seen: { badge: 'HUNT RESERVE · QB54 .H98', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, docId: 'cosmotheoros_hunt_reserve_slip', title: 'Cosmotheoros Course-Reserve Slip (Borrower: J. H. Miller)', summary: 'Huygens’s 1698 Cosmotheoros lists J. H. Miller (Porter 208D) as last borrower: “Faculty loan expires on evacuation — how long may a student keep it?”' },
   miller_208d_grad_app_discussed: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, docId: 'miller_portico_grad_application', title: 'Residency & Reference Conversation With Prof. Miller (208D)', summary: 'Miller set down his tuning screwdriver to discuss Form 140-R, Skiff #7’s two berths, and whether he should enroll as a graduate student so you can leave.' },
+  bh161d_mug_tally_seen: { badge: 'FL 1 · BH 161D', floor: '1', room: '161D', pinX: 147.55, pinZ: -16.95, title: 'Crimson Mug Tally (“Your turn. I did the last six. — M.L.”)', summary: 'Found M. Lindqvist’s six-stroke pencil tally and tiny samovar sketch tucked beneath the warm crimson mug beside your couch.' },
+  bh161d_poured_lindqvist_tea: { badge: 'FL 1 · BH 161D', floor: '1', room: '161D', pinX: 144.48, pinZ: -17.55, title: 'Poured Second Cup From Graduate Lounge Samovar', summary: 'Filled a fresh porcelain teacup from the copper samovar behind the bookcase and set it steaming beside your crimson mug.' },
+  w3vc_446g_lindqvist_tea_replied: { badge: 'FL 4 · RM 446G', floor: '4', room: '446G', pinX: 96.36, pinZ: 5.10, title: 'Guard-Key Exchange With M. Lindqvist (“SEVEN. I COUNTED.”)', summary: 'Keyed “I made yours.” across the Cassini gap on 446G’s guard link; after a two-second pause, Lindqvist tapped back: “SEVEN. I COUNTED. I’M GLAD YOU’RE AWAKE.”' },
+  pod4_208d_window_three_blinks: { badge: 'EVA POD 4 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Three-Blink Reply From Porter 208D Corner Window', summary: 'Flashing EVA Pod 4’s headlamps twice toward Porter 208D’s warm corner window drew two blinks back—and on a second flash, an unmistakable third blink.' },
+  miller_208d_window_three_discussed: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Miller’s Window-Blink Remark (“I wanted to see if you’d do three.”)', summary: 'Prof. Miller smiled toward his corner window in Porter 208D: “That was you flashing Pod 4’s headlamps at my window, wasn’t it? I wanted to see if you’d do three.”' },
   foyer_176_skiff_beacon_lit: { badge: 'FL 1 · BH 176', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, docId: 'foyer_176_east_forecourt_berth_card', title: 'East Portico Fresnel Harbor Lantern Lit Green', summary: 'Caged Hornbostel harbor lens switched from amber standby to emerald lock on Azimuth 088° East.' },
   chapter1_custody_complete: { badge: 'HARBOR LOCK GREEN', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, docId: 'foyer_176_east_forecourt_berth_card', title: 'Collar Berth #1 Green — Packet Skiff #7 Harbor Clearance', summary: 'East Portico Fresnel beacon lit green on Azimuth 088° East under 4/4 harmonic lock (see Thread I & II above or re-read the berth record for verified vs. still-open leads).' },
   // Station Apparatus & Archival Bench Notes (All 8 Decks)
@@ -3706,6 +3711,41 @@ class BakerPorterGame {
     document.getElementById('eva-btn-lamps')?.classList.toggle('active', this.podFlight.headlamps);
     if (this.sound?.playClockTick) this.sound.playClockTick();
     this.showToast(this.podFlight.headlamps ? 'EVA Pod 4 Xenon Work-Headlamps: ON' : 'EVA Pod 4 Xenon Work-Headlamps: OFF');
+
+    // Quiet wonder: flashing Pod 4's headlamps twice toward Porter 208D's exterior corner window
+    // gets a 2-blink reply the first time, and a 3-blink reply the second time — no prompt or badge!
+    const mw = this.props?.miller208DWindow;
+    if (this.podFlight.active && this.podFlight.headlamps && mw && mw.pos) {
+      const st = this.props.evaPodState;
+      const dx = mw.pos.x - st.x;
+      const dy = mw.pos.y - st.y;
+      const dz = mw.pos.z - st.z;
+      const dist = Math.hypot(dx, dy, dz);
+      // Pod 4 forward vector from (yaw, pitch): (-sin(yaw)*cos(pitch), sin(pitch), -cos(yaw)*cos(pitch))
+      const cp = Math.cos(st.pitch || 0);
+      const fx = -Math.sin(st.yaw || 0) * cp;
+      const fy = Math.sin(st.pitch || 0);
+      const fz = -Math.cos(st.yaw || 0) * cp;
+      const aimDot = dist > 0.01 ? (dx * fx + dy * fy + dz * fz) / dist : 0;
+      if (dist <= 115 && aimDot >= 0.35) {
+        const nowMs = performance.now();
+        if (!Array.isArray(this.podFlight.millerBlinkStamps)) this.podFlight.millerBlinkStamps = [];
+        this.podFlight.millerBlinkStamps = this.podFlight.millerBlinkStamps.filter((ts) => nowMs - ts <= 4500);
+        this.podFlight.millerBlinkStamps.push(nowMs);
+        if (this.podFlight.millerBlinkStamps.length >= 2 && mw.replyQueue.length === 0) {
+          this.podFlight.millerBlinkStamps = [];
+          if (mw.stage === 0) {
+            mw.stage = 1;
+            this.props.triggerMiller208DWindowReply(2);
+          } else {
+            mw.stage = 2;
+            this.props.triggerMiller208DWindowReply(3);
+            this.discoveries?.add?.('pod4_208d_window_three_blinks');
+            this._saveInvestigationState?.();
+          }
+        }
+      }
+    }
   }
 
   _toggleEvaPodAutopilot() {

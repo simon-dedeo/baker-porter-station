@@ -13838,8 +13838,8 @@ export class AntiquitySystem {
       tex.generateMipmaps = true;
       return tex;
     };
-    const idleTex = loadStandeeTex('assets/portraits/miller_208d_idle.png');
-    const askTex = loadStandeeTex('assets/portraits/miller_208d_ask.png');
+    const idleTex = loadStandeeTex('assets/portraits/miller_208d_idle.webp');
+    const askTex = loadStandeeTex('assets/portraits/miller_208d_ask.webp');
 
     const idleStandeeMat = new THREE.MeshStandardMaterial({
       map: idleTex,
@@ -14240,6 +14240,13 @@ export class AntiquitySystem {
         const hasCosmo = Boolean(game?.hasDiscovery?.('cosmotheoros_miller_slip_seen'));
         const hasApp = Boolean(game?.hasDiscovery?.('miller_grad_application_seen'));
         const alreadyDiscussed = Boolean(game?.hasDiscovery?.('miller_208d_grad_app_discussed'));
+        if (
+          game?.hasDiscovery?.('pod4_208d_window_three_blinks') &&
+          !game?.hasDiscovery?.('miller_208d_window_three_discussed')
+        ) {
+          game?.recordDiscovery?.('miller_208d_window_three_discussed');
+          return 'Miller glances toward his dark corner window with a quiet smile beneath his orange cap: “That was you flashing Pod 4’s headlamps at my window, wasn’t it? I wanted to see if you’d do three.”';
+        }
         if ((hasCosmo || hasApp) && !alreadyDiscussed) {
           return askMillerAboutApplication(sound, game);
         }
