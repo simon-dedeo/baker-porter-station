@@ -14142,6 +14142,30 @@ export class AntiquitySystem {
       return 'Miller sets his screwdriver flat on the oak bench, slides a canary Form 140-G forward under his thumb, and lifts his chin beneath his orange cap brim: “Form 140-R keeps the Hamerschlag cupola on the active roll only while a graduate student stays resident. I thought if I enrolled, you could leave on Skiff #7. I was rather hoping you’d write me a reference.”';
     };
 
+    const knockOnWorkbench = (sound, game) => {
+      talkTimer = 5.5;
+      // Timed 2-knock -> pause -> 2-tap + quiet 3rd tap audio cadence (browser only via setTimeout)
+      sound?.playClockTick?.();
+      if (typeof setTimeout === 'function') {
+        setTimeout(() => sound?.playClockTick?.(), 170);
+        setTimeout(() => sound?.playClockTick?.(), 820);
+        setTimeout(() => sound?.playClockTick?.(), 990);
+        setTimeout(() => sound?.playClockTick?.(), 1380);
+      }
+      game?.recordDiscovery?.('miller_208d_bench_knock_tested');
+      const sawWindow = Boolean(game?.hasDiscovery?.('pod4_208d_window_three_blinks'));
+      if (sawWindow) {
+        game?.recordDiscovery?.('miller_208d_window_three_discussed');
+      }
+      const instrument = screwdriverDown
+        ? 'keeping his thumb lightly on Form 140-G, Miller answers twice with one knuckle—and just as you lift your hand away, adds a quiet third tap.'
+        : 'Miller answers twice with the butt of his red screwdriver—and just as you lift your hand away, adds a quiet third tap.';
+      if (sawWindow) {
+        return `You knock twice on the oak workbench. After a beat, ${instrument} Then he looks up beneath his orange cap brim: “Oh. You’re considerably closer than I estimated.”`;
+      }
+      return `You knock twice on the oak workbench. After a beat, ${instrument}`;
+    };
+
     interactables.push({
       x: millerWorldX,
       y: y + 1.32,
@@ -14185,6 +14209,11 @@ export class AntiquitySystem {
                     : 'Ask About Staying / Form 140-G',
                   onClick: (s, gm) => askMillerAboutApplication(s, gm),
                 },
+                {
+                  key: 'K',
+                  label: 'Knock Twice on Oak Workbench',
+                  onClick: (s, gm) => knockOnWorkbench(s, gm),
+                },
               ],
             };
           }
@@ -14227,6 +14256,11 @@ export class AntiquitySystem {
                 label: choice === 'unsigned' ? '✓ Application Unsigned' : 'Leave Application Unsigned',
                 onClick: (s, gm) => setResidencyDecision(s, gm, 'unsigned'),
               },
+              {
+                key: 'K',
+                label: 'Knock Twice on Oak Workbench',
+                onClick: (s, gm) => knockOnWorkbench(s, gm),
+              },
             ],
           };
         },
@@ -14240,13 +14274,6 @@ export class AntiquitySystem {
         const hasCosmo = Boolean(game?.hasDiscovery?.('cosmotheoros_miller_slip_seen'));
         const hasApp = Boolean(game?.hasDiscovery?.('miller_grad_application_seen'));
         const alreadyDiscussed = Boolean(game?.hasDiscovery?.('miller_208d_grad_app_discussed'));
-        if (
-          game?.hasDiscovery?.('pod4_208d_window_three_blinks') &&
-          !game?.hasDiscovery?.('miller_208d_window_three_discussed')
-        ) {
-          game?.recordDiscovery?.('miller_208d_window_three_discussed');
-          return 'Miller glances toward his dark corner window with a quiet smile beneath his orange cap: “That was you flashing Pod 4’s headlamps at my window, wasn’t it? I wanted to see if you’d do three.”';
-        }
         if ((hasCosmo || hasApp) && !alreadyDiscussed) {
           return askMillerAboutApplication(sound, game);
         }

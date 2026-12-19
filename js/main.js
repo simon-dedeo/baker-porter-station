@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=190';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
-import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=191';
+import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=192';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -208,7 +208,8 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   bh161d_poured_lindqvist_tea: { badge: 'FL 1 · BH 161D', floor: '1', room: '161D', pinX: 144.48, pinZ: -17.55, title: 'Poured Second Cup From Graduate Lounge Samovar', summary: 'Filled a fresh porcelain teacup from the copper samovar behind the bookcase and set it steaming beside your crimson mug.' },
   w3vc_446g_lindqvist_tea_replied: { badge: 'FL 4 · RM 446G', floor: '4', room: '446G', pinX: 96.36, pinZ: 5.10, title: 'Guard-Key Exchange With M. Lindqvist (“SEVEN. I COUNTED.”)', summary: 'Keyed “I made yours.” across the Cassini gap on 446G’s guard link; after a two-second pause, Lindqvist tapped back: “SEVEN. I COUNTED. I’M GLAD YOU’RE AWAKE.”' },
   pod4_208d_window_three_blinks: { badge: 'EVA POD 4 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Three-Blink Reply From Porter 208D Corner Window', summary: 'Flashing EVA Pod 4’s headlamps twice toward Porter 208D’s warm corner window drew two blinks back—and on a second flash, an unmistakable third blink.' },
-  miller_208d_window_three_discussed: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Miller’s Window-Blink Remark (“I wanted to see if you’d do three.”)', summary: 'Prof. Miller smiled toward his corner window in Porter 208D: “That was you flashing Pod 4’s headlamps at my window, wasn’t it? I wanted to see if you’d do three.”' },
+  miller_208d_window_three_discussed: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Miller’s Bench Knock & Window Recognition (“Considerably closer…”)', summary: 'After answering your two knocks on the 208D bench with a familiar third tap, Prof. Miller looked up beneath his orange cap: “Oh. You’re considerably closer than I estimated.”' },
+  miller_208d_bench_knock_tested: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Two-Knock Rhythm on Porter 208D Workbench', summary: 'Knocking twice on the oak bench in Porter 208D drew two quiet taps back from Prof. Miller—followed, just as you pulled away, by a third.' },
   foyer_176_skiff_beacon_lit: { badge: 'FL 1 · BH 176', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, docId: 'foyer_176_east_forecourt_berth_card', title: 'East Portico Fresnel Harbor Lantern Lit Green', summary: 'Caged Hornbostel harbor lens switched from amber standby to emerald lock on Azimuth 088° East.' },
   chapter1_custody_complete: { badge: 'HARBOR LOCK GREEN', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, docId: 'foyer_176_east_forecourt_berth_card', title: 'Collar Berth #1 Green — Packet Skiff #7 Harbor Clearance', summary: 'East Portico Fresnel beacon lit green on Azimuth 088° East under 4/4 harmonic lock (see Thread I & II above or re-read the berth record for verified vs. still-open leads).' },
   // Station Apparatus & Archival Bench Notes (All 8 Decks)
@@ -3712,22 +3713,20 @@ class BakerPorterGame {
     if (this.sound?.playClockTick) this.sound.playClockTick();
     this.showToast(this.podFlight.headlamps ? 'EVA Pod 4 Xenon Work-Headlamps: ON' : 'EVA Pod 4 Xenon Work-Headlamps: OFF');
 
-    // Quiet wonder: flashing Pod 4's headlamps twice toward Porter 208D's exterior corner window
-    // gets a 2-blink reply the first time, and a 3-blink reply the second time — no prompt or badge!
+    // Quiet wonder: flashing Pod 4's headlamps twice toward an unobstructed Porter 208D exterior
+    // window pane inside the headlamp cone (~28 deg) draws 2 blinks first, then 3 blinks—recording
+    // privately only when the third blink actually plays while the pilot is still watching!
     const mw = this.props?.miller208DWindow;
-    if (this.podFlight.active && this.podFlight.headlamps && mw && mw.pos) {
+    if (this.podFlight.active && this.podFlight.headlamps && mw && typeof this.props?.evaluateMiller208DWindowSightline === 'function') {
       const st = this.props.evaPodState;
-      const dx = mw.pos.x - st.x;
-      const dy = mw.pos.y - st.y;
-      const dz = mw.pos.z - st.z;
-      const dist = Math.hypot(dx, dy, dz);
-      // Pod 4 forward vector from (yaw, pitch): (-sin(yaw)*cos(pitch), sin(pitch), -cos(yaw)*cos(pitch))
-      const cp = Math.cos(st.pitch || 0);
-      const fx = -Math.sin(st.yaw || 0) * cp;
-      const fy = Math.sin(st.pitch || 0);
-      const fz = -Math.cos(st.yaw || 0) * cp;
-      const aimDot = dist > 0.01 ? (dx * fx + dy * fy + dz * fz) / dist : 0;
-      if (dist <= 115 && aimDot >= 0.35) {
+      const sight = this.props.evaluateMiller208DWindowSightline(
+        { x: st.x, y: st.y, z: st.z },
+        st.yaw,
+        st.pitch,
+        0.88,
+        115
+      );
+      if (sight.visible) {
         const nowMs = performance.now();
         if (!Array.isArray(this.podFlight.millerBlinkStamps)) this.podFlight.millerBlinkStamps = [];
         this.podFlight.millerBlinkStamps = this.podFlight.millerBlinkStamps.filter((ts) => nowMs - ts <= 4500);
@@ -3736,12 +3735,13 @@ class BakerPorterGame {
           this.podFlight.millerBlinkStamps = [];
           if (mw.stage === 0) {
             mw.stage = 1;
-            this.props.triggerMiller208DWindowReply(2);
+            this.props.triggerMiller208DWindowReply(2, null);
           } else {
-            mw.stage = 2;
-            this.props.triggerMiller208DWindowReply(3);
-            this.discoveries?.add?.('pod4_208d_window_three_blinks');
-            this._saveInvestigationState?.();
+            this.props.triggerMiller208DWindowReply(3, () => {
+              mw.stage = 2;
+              this.discoveries?.add?.('pod4_208d_window_three_blinks');
+              this._saveInvestigationState?.();
+            });
           }
         }
       }

@@ -4370,16 +4370,16 @@ props.setLiftFloor('porter_west', '1');
           };
 
           const preAsk = millerTalkCheck.minigame.getControls(millerFirst);
-          if (preAsk.buttons.length !== 1 || preAsk.buttons[0].key !== '1') {
-            throw new Error(`Expected Miller-first controls to expose only [1] Ask before he speaks aloud, got ${preAsk.buttons.map((b) => b.key).join(',')}`);
+          if (preAsk.buttons.some((b) => b.key === '2') || !preAsk.buttons.some((b) => b.key === '1') || !preAsk.buttons.some((b) => b.key === 'K')) {
+            throw new Error(`Expected Miller-first controls to expose [1] Ask and [K] Knock (no [2] Sign before he asks aloud), got ${preAsk.buttons.map((b) => b.key).join(',')}`);
           }
-          const askSpeech = preAsk.buttons[0].onClick(sound, millerFirst);
+          const askSpeech = preAsk.buttons.find((b) => b.key === '1').onClick(sound, millerFirst);
           if (modalCalls !== 0 || !/write me a reference/i.test(String(askSpeech)) || !millerFirst.hasDiscovery('miller_208d_grad_app_discussed')) {
             throw new Error(`Miller-first [1] should stay in close-up and speak aloud before opening Form 140-G: modalCalls=${modalCalls} | speech=${askSpeech}`);
           }
           const postAsk = millerTalkCheck.minigame.getControls(millerFirst);
-          if (postAsk.buttons.length !== 4) {
-            throw new Error(`Expected 4 Form 140-G buttons after Miller asks aloud, got ${postAsk.buttons.length}`);
+          if (postAsk.buttons.length !== 5) {
+            throw new Error(`Expected 5 buttons ([1..4] + [K] Knock) after Miller asks aloud, got ${postAsk.buttons.length}`);
           }
           postAsk.buttons.find((b) => b.key === '1').onClick(sound, millerFirst);
           if (modalCalls !== 1) {
@@ -4410,6 +4410,29 @@ props.setLiftFloor('porter_west', '1');
           const in140D = (p) => p && Math.hypot(p.x - r140d.center[0], p.z - r140d.center[1]) < 4.5;
           if (!in140D(posA) || !in140D(posB) || !in140D(posMain)) {
             throw new Error(`Huygens Cosmotheoros reserve slip drifted out of BH 140D across floor load orders: A=${JSON.stringify(posA)} B=${JSON.stringify(posB)} main=${JSON.stringify(posMain)}`);
+          }
+
+          // ?v=192 Book Restoration & Determinism Check across all 8 floors:
+          const getArchivalLabels = (propSys, fid) =>
+            (propSys.builtFloors.get(fid)?.interactables || [])
+              .filter((x) => /Read (?:Projected Text|Display Screen)/i.test(x.label || ''))
+              .map((x) => `${x.label}@${Math.round(x.x)},${Math.round(x.z)}`)
+              .sort();
+          const f1A = getArchivalLabels(orderA, '1');
+          const f1B = getArchivalLabels(orderB, '1');
+          const f1M = getArchivalLabels(props, '1');
+          let totalWorks = 0;
+          let hasMaxwell = false;
+          for (const fid of ALL_FLOORS) {
+            const items = (props.builtFloors.get(fid)?.interactables || []).filter((x) => /Read (?:Projected Text|Display Screen)/i.test(x.label || ''));
+            totalWorks += items.length;
+            if (items.some((x) => /James Clerk Maxwell/i.test(x.label || ''))) hasMaxwell = true;
+          }
+          if (f1A.length < 35 || totalWorks < 100 || !hasMaxwell) {
+            throw new Error(`Archival book count regressed: floor1=${f1A.length}, total=${totalWorks}, hasMaxwell=${hasMaxwell}`);
+          }
+          if (f1A.join('|') !== f1B.join('|') || f1A.join('|') !== f1M.join('|')) {
+            throw new Error(`Floor 1 archival work assignments shifted between load orders! A=${f1A.length} B=${f1B.length} M=${f1M.length}`);
           }
         }
 
@@ -4445,7 +4468,7 @@ props.setLiftFloor('porter_west', '1');
             throw new Error(`Unexpected Lindqvist 446G tea reply: ${mlReply}`);
           }
 
-          // Pod 4 -> Porter 208D Living Window 2-blink -> 3-blink reply + Miller's quiet line:
+          // Pod 4 -> Porter 208D Living Window Sightline, Cone, Pause-Turn-Away, 2->3 Blink Reply, & Bench Knock Recognition:
           const winScene = new THREE.Scene();
           props.buildGlobalEvaPod4(winScene);
           const toggleLampsFn = extractMethod('_toggleEvaPodHeadlamps');
@@ -4453,42 +4476,63 @@ props.setLiftFloor('porter_west', '1');
           podTraveler.props = props;
           podTraveler.showToast = () => {};
           podTraveler.podFlight = { active: true, headlamps: false, millerBlinkStamps: [] };
-          // Position Pod 4 south of Porter 208D (-77.5, 6.45, 65) looking north (-Z -> yaw = 0) straight at 208D corner!
           props.evaPodState.status = 1;
           props.evaPodState.isLocalPilot = true;
-          props.evaPodState.x = -77.5;
-          props.evaPodState.y = 6.45;
-          props.evaPodState.z = 65.0;
-          props.evaPodState.yaw = 0;
-          props.evaPodState.pitch = 0;
 
-          // First double-blink (ON, OFF, ON) -> queues 2-blink reply (stage 1, 1 pause + 4 transitions = 5 steps):
-          toggleLampsFn.call(podTraveler);
-          toggleLampsFn.call(podTraveler);
-          toggleLampsFn.call(podTraveler);
+          // 1. Occluded northern position (-77.5, 6.45, -55) facing south (yaw = PI) -> MUST NOT trigger!
+          props.evaPodState.x = -77.5; props.evaPodState.y = 6.45; props.evaPodState.z = -55.0;
+          props.evaPodState.yaw = Math.PI; props.evaPodState.pitch = 0;
+          toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler);
+          if (props.miller208DWindow.stage !== 0 || props.miller208DWindow.replyQueue.length !== 0) {
+            throw new Error('Occluded northern Pod 4 position should NOT trigger Porter 208D window reply!');
+          }
+
+          // 2. Southern position (-77.5, 6.45, 65) facing 65 deg off-axis -> MUST NOT trigger!
+          podTraveler.podFlight.headlamps = false;
+          props.evaPodState.z = 65.0; props.evaPodState.yaw = (65 * Math.PI) / 180;
+          toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler);
+          if (props.miller208DWindow.stage !== 0 || props.miller208DWindow.replyQueue.length !== 0) {
+            throw new Error('65 deg off-axis Pod 4 aim should NOT trigger Porter 208D window reply!');
+          }
+
+          // 3. Clear southern approach (-77.5, 6.45, 65) facing straight north (yaw = 0) -> first double-blink draws 2-blink reply:
+          podTraveler.podFlight.headlamps = false;
+          props.evaPodState.yaw = 0;
+          toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler);
           if (props.miller208DWindow.stage !== 1 || props.miller208DWindow.replyQueue.length !== 5) {
-            throw new Error(`Expected first Pod 4 double-blink to queue 2-blink reply (stage=1, len=5), got stage=${props.miller208DWindow.stage}, len=${props.miller208DWindow.replyQueue.length}`);
+            throw new Error(`Expected first clear Pod 4 double-blink to queue 2-blink reply (stage=1, len=5), got stage=${props.miller208DWindow.stage}, len=${props.miller208DWindow.replyQueue.length}`);
           }
-          // Drain first reply queue via updateGlobalEvaPod4:
           for (let step = 0; step < 30; step++) props.updateGlobalEvaPod4(step * 0.1, 0.1);
-          if (props.miller208DWindow.replyQueue.length !== 0) {
-            throw new Error('Expected first 2-blink window reply to finish cleanly');
+
+          // 4. Second double-blink, turning away during the 1.05s pause -> MUST NOT credit discovery!
+          toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler);
+          if (podTraveler.hasDiscovery('pod4_208d_window_three_blinks')) {
+            throw new Error('Discovery must NOT be recorded immediately before the third blink plays!');
           }
-          // Second double-blink (OFF, ON, OFF, ON) -> queues 3-blink reply (stage 2, 1 pause + 6 transitions = 7 steps) & records discovery:
-          toggleLampsFn.call(podTraveler);
-          toggleLampsFn.call(podTraveler);
-          toggleLampsFn.call(podTraveler);
-          toggleLampsFn.call(podTraveler);
-          if (
-            props.miller208DWindow.stage !== 2 ||
-            props.miller208DWindow.replyQueue.length !== 7 ||
-            !podTraveler.hasDiscovery('pod4_208d_window_three_blinks')
-          ) {
-            throw new Error(`Expected second Pod 4 double-blink to queue 3-blink reply (stage=2, len=7), got stage=${props.miller208DWindow.stage}, len=${props.miller208DWindow.replyQueue.length}`);
+          props.evaPodState.yaw = Math.PI; // pilot turns away during pause!
+          for (let step = 0; step < 40; step++) props.updateGlobalEvaPod4(step * 0.1, 0.1);
+          if (podTraveler.hasDiscovery('pod4_208d_window_three_blinks')) {
+            throw new Error('Pilot who turned away during the pause should NOT receive pod4_208d_window_three_blinks!');
           }
-          const millerWinLine = millerTalkCheck.action(sound, podTraveler);
-          if (!/wanted to see if you’d do three/i.test(String(millerWinLine))) {
-            throw new Error(`Expected Miller to acknowledge the 3-blink window exchange, got: ${millerWinLine}`);
+
+          // 5. Clear second double-blink while staying aimed through the 3rd blink -> credits discovery cleanly!
+          props.evaPodState.yaw = 0;
+          podTraveler.podFlight.headlamps = false;
+          toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler); toggleLampsFn.call(podTraveler);
+          if (podTraveler.hasDiscovery('pod4_208d_window_three_blinks')) {
+            throw new Error('Discovery must wait until the third blink actually plays!');
+          }
+          for (let step = 0; step < 40; step++) props.updateGlobalEvaPod4(step * 0.1, 0.1);
+          if (!podTraveler.hasDiscovery('pod4_208d_window_three_blinks')) {
+            throw new Error('Expected watching all 3 blinks from clear southern approach to record pod4_208d_window_three_blinks!');
+          }
+
+          // 6. Miller's recognizable 2->2+1 bench knock (no automatic confession on talk; recognizes you when you knock!):
+          const knockBtn = millerTalkCheck.minigame.getControls(podTraveler).buttons.find((b) => b.key === 'K');
+          if (!knockBtn) throw new Error('Missing [K] Knock Twice on Oak Workbench button in Porter 208D');
+          const knockReply = knockBtn.onClick(sound, podTraveler);
+          if (!/third tap/i.test(String(knockReply)) || !/considerably closer than I estimated/i.test(String(knockReply))) {
+            throw new Error(`Expected Miller bench knock after Pod 4 3-blink reply to include third tap and “considerably closer”, got: ${knockReply}`);
           }
         }
       } finally {

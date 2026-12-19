@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=183';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=191';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=192';
 import { zetaCritical } from './zeta.js?v=25';
 
 export const CANONICAL_STATION_DOCS = {
@@ -785,8 +785,24 @@ export class SteampunkPropSystem {
     this.floorQuoteDecks = {};
     this.cosmotheorosEntry = null;
     const CANONICAL_QUOTE_FLOORS = ['1', '2', '3', '4', 'A', 'B.5', 'B', 'C'];
+    // Eligible non-mechanical room counts per (tKey, floorId) so every archival work lands on a floor
+    // that actually has matching rooms — preserving all ~112+ works deterministically across any load order!
+    const QUOTE_FLOOR_WEIGHTS = {
+      philosophy: [['1', 52]],
+      history: [['2', 42]],
+      english: [['2', 55], ['3', 4]],
+      languages: [['1', 1]],
+      statistics: [['1', 37], ['2', 35]],
+      civil: [['1', 50], ['2', 10], ['A', 16], ['B', 3]],
+      psychology: [['3', 144], ['4', 34], ['A', 23]],
+      sds: [['2', 46], ['3', 10]],
+      architecture: [['A', 6]],
+      dietrich: [['1', 50], ['2', 13], ['3', 8], ['A', 31]],
+      engineering: [['B', 30], ['1', 5], ['B.5', 3], ['2', 2], ['A', 2], ['C', 1]],
+    };
     for (const fid of CANONICAL_QUOTE_FLOORS) this.floorQuoteDecks[fid] = {};
     const qRand = seededRand(19001203);
+    const seenGlobalQids = new Set();
     for (const [k, list] of Object.entries(ARCHIVAL_TEXTS)) {
       const deck = [];
       for (const item of list) {
@@ -794,6 +810,9 @@ export class SteampunkPropSystem {
           this.cosmotheorosEntry = item;
           continue;
         }
+        const qid = `${item.author}|${item.work}|${String(item.excerpt || '').slice(0, 32)}`;
+        if (seenGlobalQids.has(qid)) continue;
+        seenGlobalQids.add(qid);
         deck.push(item);
       }
       for (let i = deck.length - 1; i > 0; i--) {
@@ -803,11 +822,24 @@ export class SteampunkPropSystem {
         deck[j] = tmp;
       }
       this.quoteDecks[k] = deck;
-      // Partition deterministically by canonical floor so arrival/load order never moves works between rooms!
       for (const fid of CANONICAL_QUOTE_FLOORS) this.floorQuoteDecks[fid][k] = [];
-      for (let i = 0; i < deck.length; i++) {
-        const fid = CANONICAL_QUOTE_FLOORS[i % CANONICAL_QUOTE_FLOORS.length];
-        this.floorQuoteDecks[fid][k].push(deck[i]);
+      const weights = QUOTE_FLOOR_WEIGHTS[k] || [['1', 1]];
+      const totalW = weights.reduce((acc, [, w]) => acc + w, 0) || 1;
+      const quotas = weights.map(([fid, w]) => {
+        const exact = (deck.length * w) / totalW;
+        return { fid, base: Math.floor(exact), rem: exact - Math.floor(exact) };
+      });
+      let assigned = quotas.reduce((acc, q) => acc + q.base, 0);
+      const byRem = [...quotas].sort((a, b) => b.rem - a.rem);
+      for (let r = 0; assigned < deck.length && r < byRem.length; r++) {
+        byRem[r].base++;
+        assigned++;
+      }
+      let cursor = 0;
+      for (const q of quotas) {
+        for (let c = 0; c < q.base && cursor < deck.length; c++) {
+          this.floorQuoteDecks[q.fid][k].push(deck[cursor++]);
+        }
       }
     }
     this.setTex = createSetpieceTextures();
@@ -1627,13 +1659,19 @@ export class SteampunkPropSystem {
     return null;
   }
 
-  _drawUniqueArtPlate(preferredKey = null) {
-    const all = ['pittsburgh_miracle', 'miami_gaiasphere', 'dietrich_alchemy', 'alienist_mindmap'];
-    if (preferredKey && !this.usedArtPlates.has(preferredKey)) {
+  _drawUniqueArtPlate(preferredKey = null, floorId = null) {
+    const floorPlates = {
+      '1': ['dietrich_alchemy'],
+      '2': ['pittsburgh_miracle'],
+      '3': ['alienist_mindmap'],
+      A: ['miami_gaiasphere'],
+    };
+    const pool = floorId ? (floorPlates[floorId] || []) : ['pittsburgh_miracle', 'miami_gaiasphere', 'dietrich_alchemy', 'alienist_mindmap'];
+    if (preferredKey && pool.includes(preferredKey) && !this.usedArtPlates.has(preferredKey)) {
       this.usedArtPlates.add(preferredKey);
       return preferredKey;
     }
-    for (const k of all) {
+    for (const k of pool) {
       if (!this.usedArtPlates.has(k)) {
         this.usedArtPlates.add(k);
         return k;
@@ -1967,7 +2005,7 @@ export class SteampunkPropSystem {
       kind = pick(['curtaCase', 'lispMachine', 'nextCube', 'andrewWS', 'archiveBoxes', 'vt100', 'macClassic', 'oscilloscope']);
     }
     if (kind.startsWith('art:')) {
-      const aKey = this._drawUniqueArtPlate(kind.slice(4));
+      const aKey = this._drawUniqueArtPlate(kind.slice(4), floorId);
       if (!aKey) {
         kind = pick(['flatFile', 'wardianCase', 'drafting', 'archiveBoxes']);
       } else {
@@ -5043,7 +5081,7 @@ export class SteampunkPropSystem {
             const pKeys = Object.keys(HISTORICAL_PORTRAITS);
             const pKey = this._drawUniquePortrait(floorId, pKeys[curSlot % pKeys.length]);
             if (!pKey || !this.antiquities.buildHistoricalPortrait(wallX, py, wallZ, faceYaw, pKey, false, group, interactables)) {
-              const entry = this._drawUniqueQuote('dietrich');
+              const entry = this._drawUniqueQuote('dietrich', floorId);
               if (entry) {
                 const ceilH = this.world.bounds?.ceilingHeight || 4.2;
                 this.antiquities.buildStandaloneScreen(wallX, py, wallZ, faceYaw, 'wall', entry, 'Baker–Porter Hallway Display', curSlot % 2 ? 'amber' : 'cyan', ceilH, group, animators, interactables);
@@ -5093,7 +5131,7 @@ export class SteampunkPropSystem {
           } else if (kind === 41) {
             this.antiquities.buildPaperTapeReader(px, py, pz, faceYaw, group, animators, interactables);
           } else if (!edge.exterior) {
-            const entry = this._drawUniqueQuote('dietrich');
+            const entry = this._drawUniqueQuote('dietrich', floorId);
             if (entry) {
               const ceilH = this.world.bounds?.ceilingHeight || 4.2;
               this.antiquities.buildStandaloneScreen(wallX, py, wallZ, faceYaw, 'wall', entry, 'Baker–Porter Hallway Display', curSlot % 2 ? 'amber' : 'cyan', ceilH, group, animators, interactables);
@@ -6758,11 +6796,17 @@ export class SteampunkPropSystem {
 
     this.miller208DWindow = {
       pos: new THREE.Vector3(-77.5, 6.45, 39.6),
+      panes: [
+        { pos: new THREE.Vector3(-79.32, 6.45, 41.08), normal: new THREE.Vector3(0, 0, 1) },
+        { pos: new THREE.Vector3(-75.60, 6.45, 38.30), normal: new THREE.Vector3(1, 0, 0) },
+      ],
       mat: win208Mat,
-      replyQueue: [], // array of { dur, lit }
+      replyQueue: [], // array of { dur, lit, isThirdBlink? }
       replyTimer: 0,
       currentLit: true,
       stage: 0, // 0 = idle, 1 = answered 2 blinks, 2 = answered 3 blinks
+      watchingReply: true,
+      onThirdBlinkObserved: null,
     };
 
     this.evaPodRig = {
@@ -6787,17 +6831,58 @@ export class SteampunkPropSystem {
     return this.evaPodRig;
   }
 
-  triggerMiller208DWindowReply(blinkCount = 2) {
+  evaluateMiller208DWindowSightline(podPos, podYaw, podPitch, minAimDot = 0.88, maxDist = 115) {
+    const w = this.miller208DWindow;
+    if (!w || !Array.isArray(w.panes) || !podPos) return { visible: false, reason: 'no_window' };
+    const podVec = podPos.isVector3 ? podPos : new THREE.Vector3(podPos.x || 0, podPos.y || 0, podPos.z || 0);
+    const cp = Math.cos(podPitch || 0);
+    const fwd = new THREE.Vector3(-Math.sin(podYaw || 0) * cp, Math.sin(podPitch || 0), -Math.cos(podYaw || 0) * cp).normalize();
+
+    // Collect built exterior hull wall meshes for occlusion raycasting (when present)
+    const occluders = [];
+    if (this.building?.exteriorHullGroups) {
+      for (const grp of this.building.exteriorHullGroups.values()) {
+        if (grp) occluders.push(grp);
+      }
+    }
+    const raycaster = occluders.length > 0 ? new THREE.Raycaster() : null;
+
+    for (const pane of w.panes) {
+      const toPane = new THREE.Vector3().subVectors(pane.pos, podVec);
+      const dist = toPane.length();
+      if (dist < 1.0 || dist > maxDist) continue;
+      // Pane must face toward Pod 4 (dot(pod - pane, normal) > 0.5m)
+      const frontDist = -toPane.dot(pane.normal);
+      if (frontDist <= 0.5) continue;
+      const dir = toPane.clone().divideScalar(dist);
+      const aimDot = dir.dot(fwd);
+      if (aimDot < minAimDot) continue;
+      // Check exterior hull occlusion along ray from Pod 4 to just outside the pane
+      if (raycaster) {
+        raycaster.set(podVec, dir);
+        raycaster.near = 0.5;
+        raycaster.far = Math.max(0.6, dist - 0.65);
+        const hits = raycaster.intersectObjects(occluders, true);
+        if (hits.length > 0) continue;
+      }
+      return { visible: true, dist, aimDot };
+    }
+    return { visible: false };
+  }
+
+  triggerMiller208DWindowReply(blinkCount = 2, onThirdBlinkObserved = null) {
     const w = this.miller208DWindow;
     if (!w) return false;
     if (w.replyQueue.length > 0) return false; // already replying
     const steps = [{ dur: 1.05, lit: true }]; // thoughtful pause before answering!
     for (let i = 0; i < blinkCount; i++) {
       steps.push({ dur: 0.24, lit: false });
-      steps.push({ dur: 0.28, lit: true });
+      steps.push({ dur: 0.28, lit: true, isThirdBlink: blinkCount >= 3 && i === 2 });
     }
     w.replyQueue = steps;
     w.replyTimer = 0;
+    w.watchingReply = true;
+    w.onThirdBlinkObserved = onThirdBlinkObserved;
     return true;
   }
 
@@ -6847,10 +6932,26 @@ export class SteampunkPropSystem {
     const mw = this.miller208DWindow;
     if (mw && mw.mat) {
       if (mw.replyQueue.length > 0) {
+        // Verify pilot is still watching an unobstructed 208D pane during the reply!
+        if (st.isLocalPilot && st.status === 1) {
+          const check = this.evaluateMiller208DWindowSightline(
+            new THREE.Vector3(st.x, st.y, st.z),
+            st.yaw,
+            st.pitch,
+            0.65,
+            125
+          );
+          if (!check.visible) mw.watchingReply = false;
+        }
         mw.replyTimer += Math.min(dt || 0.016, 0.1);
         while (mw.replyQueue.length > 0 && mw.replyTimer >= mw.replyQueue[0].dur) {
           mw.replyTimer -= mw.replyQueue[0].dur;
-          mw.replyQueue.shift();
+          const finished = mw.replyQueue.shift();
+          if (finished?.isThirdBlink && mw.watchingReply && typeof mw.onThirdBlinkObserved === 'function') {
+            const cb = mw.onThirdBlinkObserved;
+            mw.onThirdBlinkObserved = null;
+            cb();
+          }
         }
         const lit = mw.replyQueue.length > 0 ? mw.replyQueue[0].lit : true;
         mw.currentLit = lit;
