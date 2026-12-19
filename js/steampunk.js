@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=183';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=192';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=193';
 import { zetaCritical } from './zeta.js?v=25';
 
 export const CANONICAL_STATION_DOCS = {
@@ -21806,6 +21806,16 @@ export class SteampunkPropSystem {
                 label: replied ? '✓ Sent “I made yours.” (Replay M.L.)' : 'Key Back to M.L.: “I made yours.”',
                 onClick: (s, gm) => {
                   s?.playMorseDot?.() || s?.playClockTick?.();
+                  if (typeof window !== 'undefined' && typeof gm?.showToast === 'function' && typeof setTimeout === 'function') {
+                    setTimeout(() => {
+                      s?.playClockTick?.();
+                      setTimeout(() => s?.playClockTick?.(), 130);
+                      gm?.recordDiscovery?.('w3vc_446g_lindqvist_tea_replied');
+                      gm.showToast('K4MIA/M (M. LINDQVIST): “SEVEN. I COUNTED. I’M GLAD YOU’RE AWAKE.”');
+                      if (typeof gm._renderInspectMinigame === 'function') gm._renderInspectMinigame();
+                    }, 1950);
+                    return 'You tap out “I MADE YOURS.” on the guard key. Across the Cassini gap, the Creed teleprinter falls silent…';
+                  }
                   gm?.recordDiscovery?.('w3vc_446g_lindqvist_tea_replied');
                   return 'You tap out “I MADE YOURS.” on the guard key. The Creed printer hesitates two full seconds across the Cassini gap, then clacks back — K4MIA/M (M. LINDQVIST): “SEVEN. I COUNTED. I’M GLAD YOU’RE AWAKE.”';
                 },

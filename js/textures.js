@@ -497,26 +497,32 @@ export function createTextures() {
   }
   const bakerQuarryTileMap = finishTex(quarryC, 1, 1);
 
-  // Hand-painted gouache architectural pilot (5 seamless 512x512 WebP textures, ~169 KB total!)
+  // Hand-painted gouache architectural suite (11 seamless 512x512 WebP surfaces, ~346 KB total across all 8 floors!)
+  const paintedBrick = loadPaintedArchTex('assets/textures/hornbostel_brick_painted.webp', brickMap, false);
   const paintedGuastavino = loadPaintedArchTex('assets/textures/guastavino_painted.webp', guastavinoMap, false);
   const paintedTerrazzo = loadPaintedArchTex('assets/textures/terrazzo_painted.webp', terrazzoMap, false);
   const paintedPlasterWainscot = loadPaintedArchTex('assets/textures/plaster_wainscot_painted.webp', plasterWainscotMap, true);
   const paintedWoodDoor = loadPaintedArchTex('assets/textures/oak_wood_painted.webp', woodDoorMap, false);
+  const paintedParquet = loadPaintedArchTex('assets/textures/parquet_painted.webp', parquetMap, false);
+  const paintedBrass = loadPaintedArchTex('assets/textures/brass_painted.webp', brassPlateMap, false);
+  const paintedCork = loadPaintedArchTex('assets/textures/cork_painted.webp', corkMap, false);
+  const paintedLimestone = loadPaintedArchTex('assets/textures/limestone_painted.webp', limestoneMap, false);
   const paintedCreamBrick = loadPaintedArchTex('assets/textures/cream_brick_painted.webp', creamGlazedBrickMap, false);
+  const paintedQuarryTile = loadPaintedArchTex('assets/textures/quarry_tile_painted.webp', bakerQuarryTileMap, false);
 
   return {
-    brickMap,
+    brickMap: paintedBrick,
     guastavinoMap: paintedGuastavino,
     terrazzoMap: paintedTerrazzo,
     plasterWainscotMap: paintedPlasterWainscot,
     woodDoorMap: paintedWoodDoor,
-    parquetMap,
-    brassPlateMap,
+    parquetMap: paintedParquet,
+    brassPlateMap: paintedBrass,
     labFloorMap,
-    corkMap,
-    limestoneMap,
+    corkMap: paintedCork,
+    limestoneMap: paintedLimestone,
     creamGlazedBrickMap: paintedCreamBrick,
-    bakerQuarryTileMap,
+    bakerQuarryTileMap: paintedQuarryTile,
     crateWoodMap,
     antiqueGlobeMap,
     archivalPlates,

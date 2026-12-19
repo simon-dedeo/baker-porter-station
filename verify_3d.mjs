@@ -4463,9 +4463,15 @@ props.setLiftFloor('porter_west', '1');
           if (postTeaCtrl.buttons.length !== 1) {
             throw new Error(`Expected 446G to offer 1 “I made yours.” button after pouring tea, got ${postTeaCtrl.buttons.length}`);
           }
+          let delayedToast = '';
+          teaTraveler.showToast = (msg) => { delayedToast = String(msg || ''); };
           const mlReply = postTeaCtrl.buttons[0].onClick(sound, teaTraveler);
-          if (!/SEVEN\. I COUNTED/i.test(String(mlReply)) || !/GLAD YOU’RE AWAKE/i.test(String(mlReply))) {
-            throw new Error(`Unexpected Lindqvist 446G tea reply: ${mlReply}`);
+          if (!/falls silent/i.test(String(mlReply)) || teaTraveler.hasDiscovery('w3vc_446g_lindqvist_tea_replied')) {
+            throw new Error(`Expected 446G guard key to pause in real silence before Lindqvist answers: reply=${mlReply}`);
+          }
+          await new Promise((r) => setTimeout(r, 2100));
+          if (!/SEVEN\. I COUNTED/i.test(delayedToast) || !/GLAD YOU’RE AWAKE/i.test(delayedToast) || !teaTraveler.hasDiscovery('w3vc_446g_lindqvist_tea_replied')) {
+            throw new Error(`Expected Lindqvist 446G reply after 2s Cassini-gap pause, got: ${delayedToast}`);
           }
 
           // Pod 4 -> Porter 208D Living Window Sightline, Cone, Pause-Turn-Away, 2->3 Blink Reply, & Bench Knock Recognition:
