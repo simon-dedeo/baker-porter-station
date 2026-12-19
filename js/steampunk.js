@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=183';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS } from './antiquities.js?v=185';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=186';
 import { zetaCritical } from './zeta.js?v=25';
 
 export const CANONICAL_STATION_DOCS = {
@@ -128,7 +128,7 @@ export const CANONICAL_STATION_DOCS = {
     salutation: 'RED GREASE-PENCIL MARGIN NOTE (03:46:00 STATION TIME):',
     body: [
       '“03:46 — 161D CHECKED BY SIGHT THROUGH CORRIDOR DOORGLASS: BAY CORDOVAN SOFA EMPTY, CRIMSON MUG STILL STEAMING ON ENTRY SIDE STAND. NO REPLY TO KNOCK; REACHED ONE ARM INSIDE THRESHOLD TO SLIP THIS COPY UNDER BRASS WEIGHT. ASSUMED DEPARTED WITH PHILOSOPHY GROUP. SEALING EAST PAVILION FOR 04:00:00 TUG CAST-OFF. — H.V.H.”',
-      'PRINTED DIRECTIVE 219-OMEGA (ISSUED 03:41): All manual shutdown checklists across Baker and Porter Halls are ABORTED. At 03:39 Station Time, the outbound prime-harmonic carrier into Suite 219 collapsed, driving uncompensated libration down the sloped Baker spine. Rather than risk missing the 04:12 Miami Gaiasphere Hohmann burn, explosive tug-collar bolts are armed for 04:00:00 (detonation 04:00:02).',
+      'PRINTED DIRECTIVE 219-OMEGA (ISSUED 03:41): All manual shutdown checklists across Baker and Porter Halls are ABORTED. At 03:39 Station Time—nine minutes after the prime-harmonic carrier into Suite 219 went dark—uncompensated libration tripped the Baker spine corridor alarm. Rather than risk missing the 04:12 Miami Gaiasphere Hohmann burn, all personnel are ordered to muster at the tug collars immediately; 04:00:00 collar severance awaits Emergency Quorum authorization in 319H.',
       'SYSTEMS ABANDONED LIVE UNDER LOAD:\n• SUITE 219 ROTUNDA & 319 OVERLOOK (Floors 2–3 West): Primary Orb and Six-Pen Harmonic Chronograph left energized.\n• SUB-DECKS (Rooms B6 & B50): Otto Stern 1420.405 MHz hyperfine clock tap (wired to BH 161D’s east wall) and Sperry Attitude Gyrostat left running.\n• ATTIC & HOISTWAY (Rooms 446H & 380): W3VC guard-band teleprinter recording collar telemetry; Discovery EVA Pod 4 left fuelled in Upper Shaft 380.',
       'Suite 161 personnel: step east out of 161D and south into the Grand East Foyer (176). (Press [J] anytime to open your Evidence Notebook or [G] for the Station Directory.)',
     ],
@@ -198,6 +198,70 @@ export const CANONICAL_STATION_DOCS = {
     signoff: '— L. K. WHIPPLE-IV, EAST-PAVILION BALLISTICS WATCH (BH 259) —',
     postscript: 'Permanently logged in your personal investigation record.',
     sourceTitle: 'Logged at the 1947 Whipple East-Facade Ballistic Periscope in Arched-Lunette Gallery BH 259 (Floor 2 East).',
+  },
+  quorum_319h_evacuation_minutes: {
+    id: 'quorum_319h_evacuation_minutes',
+    from: 'Emergency Quorum 219-Omega · SDS Hoistway Lounge 319H (Floor 3 West)',
+    to: 'Station Permanent Governance Archive',
+    date: 'Orbit 41,208 · 03:44 – 03:49 Station Time (Eleven Minutes Prior to Severance)',
+    subject: 'MINUTES OF VOTE 4–1 (DIRECTIVE 219-Ω) & UNANIMOUS EVA POD 4 RIDER',
+    salutation: 'Recorded on Suite 319 Strip-Chart Backing Sheet (Torn Off & Clipped 03:49:12):',
+    body: [
+      '1. LIVE RECORDER REPORT AT CONVENING (03:44): Chief Trim Engineer Scaife-VII read directly off the advancing six-pen strip-chart across the corridor in Suite 319. Prior to 03:30, all five outbound prime pens (2 · 3 · 5 · 7 · 11) and Crimson Pen 6 (p6 = 13 from L4) held steady lock. At 03:30 sharp, Pen 3 (A4) stepped flat, immediately cutting out Sum Pen 5 (11) and dropping Pen 6 (13) to search pulses; one minute later at 03:31, Pen 4 (D5) stepped flat as well, culminating in the 03:39 spine-libration corridor alarm and Warden Hornbostel’s 03:41 precautionary muster order.',
+      '2. THE CONDORCET CORRELATION DEBATE (03:46): Pointing up at the 1785 Condorcet slate on the south wall, Prof. J. H. Miller objected that four departmental alarms did not constitute four independent votes: every instrument was conditioning on the same missing chord, and sharp on-the-minute drops at :30 and :31 looked like scheduled Facilities clamping rather than structural failure. Ops Chief Vance countered that Tugs #1–3 had to sever collars on the 04:00:00 timer (detonation 04:00:02) to clear the 400 m keep-out sphere before their 04:12:00 Miami Gaiasphere Hohmann burn—leaving under eleven minutes, not enough time to sweep eight decks for silent forks.',
+      '3. RESOLUTION & ATTACHED STRIP (03:49:12): Motion authorizing 04:00:00 tug-collar severance carried 4–1 (Miller dissenting and returning downstairs to Porter 208D; Hornbostel and Scaife proceeding to Mezzanine B50 to arm Buses 1–3). On Miller and Hornbostel’s joint motion, the Quorum voted 5–0 to leave the Suite 319 chronograph energized and Discovery EVA Pod 4 fuelled and unlatched in Upper Hoistway 380. Scaife then tore the 03:25–03:49 strip off the Suite 319 platen at the serrated bar and clipped it beside these minutes.',
+    ],
+    signoff: '— ADJOURNED 03:49:20 · STRIP 03:25–03:49 ATTACHED · ARMING TUG BUSES 1–3 IN B50 —',
+    postscript: 'Permanently logged in your personal investigation record.',
+    sourceTitle: 'Pinned beside the torn 03:25–03:49 strip-chart on the seminar table in SDS Lounge 319H (Floor 3).',
+  },
+  bh254_sato_east_stair_slip: {
+    id: 'bh254_sato_east_stair_slip',
+    from: 'Apprentice T. Sato · Acoustic Maintenance Watch (Tag 41208-Q3B)',
+    to: 'K. V. Mestrovic (Level A Trunk Lead) & East Portico Harbor Desk (Room 176)',
+    date: 'Orbit 41,208 · 03:41–03:43 Station Time',
+    subject: 'RELAY D5 (BH 254) UNCLAMPED FREE · EAST FOYER HARBOR BEACON ARMED',
+    salutation: 'Carbon-Copy Apprentice Slip Clipped to East-Stairwell Keytag:',
+    body: [
+      '1. 03:31 STROBOSCOPE CHECK (UPPER ARCHIVE BH 254): Measured Upper Archive D5 at 587.31 Hz on the 12-slot disc (−0.02 Hz winter oxide drift, Q = 45,200—well inside Clarence Zener’s adiabatic bronze spec). Fitted vulcanite Clamp #4 at 03:31 sharp to buff the upper tines with Brashear rouge while Mestrovic handled Relay A4 down in PH A27B.',
+      '2. 03:41 DIRECTIVE 219-OMEGA (“ABANDON UPPER DECKS”): Unbuckled Clamp #4 immediately so the D5 tines stand mechanically free, but kept my rawhide mallet stowed—striking D5 alone while A4 was still under service on Level A would have driven an asymmetric beat down the Baker spine.',
+      '3. 03:42 DESCENT VIA EAST STAIR E-2 -> E-1 -> FOYER 176: Cut down the Baker East stairwell toward Tug #3. Paused two seconds outside Suite 161 / BH 161D at 03:42: warm lamp glowing behind the frosted glass, quiet inside, no movement. Before crossing the Grand East Portico (176), I latched the Forecourt Harbor-Lantern Pedestal onto AUTO-CLEAR so the moment all 4/4 forks ring in phase again, the East Collar beacon turns green for the return skiff.',
+    ],
+    signoff: '— T. SATO, APPRENTICE ACOUSTICIAN (BOARDING MIAMI TUG #3 VIA EAST COLLAR) —',
+    postscript: 'Permanently logged in your personal investigation record.',
+    sourceTitle: 'Clipped to the brass East-Stairwell shortcut pass on the oak library step-stool beside Relay D5 (Floor 2 · Room BH 254).',
+  },
+  miller_portico_grad_application: {
+    id: 'miller_portico_grad_application',
+    from: 'Applicant: J. H. Miller · Porter Hall 208D',
+    to: 'Dietrich College Graduate Admissions & University Registrar (Form 140-G)',
+    date: 'Orbit 41,208 · Typed 03:56 Station Time',
+    subject: 'FORM 140-G — Application for First-Year Graduate Admission',
+    salutation: 'Canary Admissions Blank Pulled Free of Telegraph Platen:',
+    body: [
+      'APPLICANT — J. H. Miller, Porter Hall 208D.  DEGREE SOUGHT — First-Year Doctoral Residency (Course 88-899).',
+      'QUESTION 4 — Please account for the interval since your last degree:  “Tenure.”',
+      'APPLICANT STATEMENT: “Registrar Form 140-R protects the Hamerschlag cupola from administrative write-off only while a matriculated graduate student remains physically resident. Packet Skiff #7 has two berths; if I enroll, our BH 161D fellow is free to go home.”',
+      'REFEREE ENDORSEMENT (RESIDENT GRADUATE FELLOW, BH 161D): [Unsigned — decide with Prof. Miller in Porter 208D].',
+    ],
+    signoff: '— J. H. MILLER, APPLICANT (PORTER 208D) —',
+    postscript: 'Saved in your Evidence Notebook [J].',
+    sourceTitle: 'Pulled from beneath the brass telegraph platen at the East Portico Harbor Pedestal (Floor 1 · Room 176) / Porter 208D.',
+  },
+  a60g_delgado_santa_fe_mail_manifest: {
+    id: 'a60g_delgado_santa_fe_mail_manifest',
+    from: 'P. R. Delgado · Sub-Portico Ring-Mail & Embarkation Clerk (Dietrich Room A60G)',
+    to: 'East Portico Harbor Desk (Foyer 176) & Packet Skiff #7 Purser (W5SFE/7)',
+    date: 'Orbit 41,208 · 03:55 Station Time (Closing Miami Pouch)',
+    subject: 'PROF. MILLER’S 14.2 kg SANTA FE BUNDLE & LAMSON AUTO-DROP #7-SFE',
+    salutation: 'Carbon Baggage Receipt Clipped to the 1914 Toledo Platform Scale:',
+    body: [
+      '1. LOT 208D-SFE (14.2 kg CANARY LEGAL PADS): At 03:52—three minutes after dissenting 4–1 in Lounge 319H—Prof. J. H. Miller sent a strapped 14.2 kg bundle of canary yellow legal pads and Santa Fe Institute preprints down the service lift with instructions underlined three times: “DO NOT LOAD ABOARD MIAMI TUGS #1–3 — HOLD FOR NEXT NEW SANTA FE PACKET SKIFF.”',
+      '2. AUTOMATIC LAMSON RELEASE (T-140F -> A60G): We locked Miami Pouches #1–3 at 03:55 and left Collar Vestibule A60G slaved to Apprentice Sato’s auto-clear relay upstairs in Foyer 176. As soon as all 4/4 tuning-fork trunks restore the green East Portico harbor lantern, Lamson Drop T-140F releases Brass Capsule #7-SFE into the catch-basket and equalizes the sub-portico collar for two outbound passengers (BH 161D and PH 208D).',
+    ],
+    signoff: '— P. R. DELGADO, DIETRICH SUB-PORTICO MAIL WATCH (A60G) —',
+    postscript: 'Permanently logged in your personal investigation record.',
+    sourceTitle: 'Clipped to the 1914 Toledo baggage scale in Dietrich Sub-Portico Mail Lock A60G (Level A East).',
   },
 };
 
@@ -3857,6 +3921,9 @@ export class SteampunkPropSystem {
         return `${entry.work} — ${entry.author}`;
       },
     });
+    if (entry && /Cosmotheoros/i.test(entry.work || '') && this.antiquities?.attachCosmotheorosReserveSlip) {
+      this.antiquities.attachCosmotheorosReserveSlip(g, x, y, z, yaw, 0.62, 0.66, 0.66, interactables);
+    }
     group.add(g);
   }
 
@@ -11437,8 +11504,8 @@ export class SteampunkPropSystem {
           mode: 0,
           floor: 'C',
           room: 'C1',
-          label: 'Pier C-1 Bedrock Deconvolution (380 ft)',
-          toast: `Separation Seismograph in C-1${who} deconvolved the 380 ft T=0 shear trace — warm copper-sandstone stillness settles over the hull…`,
+          label: 'Pier C-1 Bedrock Deconvolution (C1)',
+          toast: `Separation Seismograph in Sub-Basement C-1${who} deconvolved the departure shear trace — warm copper-sandstone stillness settles over the hull…`,
           by: game.travelerName || '',
         });
       }
@@ -13159,8 +13226,8 @@ export class SteampunkPropSystem {
           mode: 'doublet_locked',
           floor: 'B',
           room: 'B6',
-          label: `Otto Stern ${iso.sym} Spin Doublet`,
-          toast: `Porter B6 Molecular-Beam Bench${who} resolved the ${iso.sym} spin-½ doublet — mercury-vapor violet glow fills the station…`,
+          label: 'Otto Stern Spin-Doublet Lock (B6)',
+          toast: `Porter B6 Molecular-Beam Bench${who} resolved a clean spin-½ doublet — mercury-vapor violet glow fills the station…`,
           by,
         });
       }
@@ -14290,7 +14357,7 @@ export class SteampunkPropSystem {
           floor: 'B',
           room: 'B7',
           label: 'Thomas Flume Stationary Jump (B7)',
-          toast: `Hydraulics Lab B7${who} pinned a Fr = 6.0 Belanger jump on the apron — cool Monongahela river-glass light shimmers across the station…`,
+          toast: `Hydraulics Lab B7${who} stilled the Monongahela roller on the brass apron — cool river-glass light shimmers across the station…`,
           by: game.travelerName || '',
         });
       }
@@ -14836,8 +14903,8 @@ export class SteampunkPropSystem {
             mode: 2,
             floor: '3',
             room: '321',
-            label: 'Logic Theorist *2.85 Q.E.D. (321)',
-            toast: `Logic Theorist in 321${who} proved Principia *2.85 in 3 steps — golden heuristic clarity warms the station…`,
+            label: 'Logic Theorist Q.E.D. Relay (321)',
+            toast: `Logic Theorist in Sky-Gallery 321${who} rang its Q.E.D. relay — golden heuristic clarity warms the station…`,
             by: game.travelerName || '',
           });
         }
@@ -15408,7 +15475,7 @@ export class SteampunkPropSystem {
           floor: '3',
           room: '332P',
           label: 'Dodge Mirror Tachistoscope Lock (332P)',
-          toast: `Psychology Pavilion 332P${who} locked a 100 ms foveal flash — twilight indigo & xenon-amber afterimage clarity settles across the halls…`,
+          toast: `Psychology Pavilion 332P${who} certified a single-fixation xenon flash — twilight indigo & amber clarity settles across the halls…`,
           by: game.travelerName || '',
         });
       }
@@ -16628,7 +16695,7 @@ export class SteampunkPropSystem {
           floor: 'A',
           room: 'A7C',
           label: 'Pluto Bayesian Grid Lock (A7C)',
-          toast: `CMU Pluto Rover in A7C${who} cleared a multipath sonar ghost via 34 cm stereo — pale aurora clarity sweeps the decks…`,
+          toast: `CMU Pluto Rover in Bay A7C${who} cleared a corridor sonar ghost — pale aurora clarity sweeps the decks…`,
           by: game.travelerName || '',
         });
       }
@@ -17585,7 +17652,7 @@ export class SteampunkPropSystem {
           floor: '1',
           room: '140F',
           label: 'Lamson Pneumatic Dispatch (140F)',
-          toast: `Registrar Vault 140F${who} routed Capsule #19 up the 9.0 PSI riser — warm archival lamp-glow fills the halls…`,
+          toast: `A brass Lamson capsule thumps home from Registrar Vault 140F${who} — warm archival lamp-glow fills the halls…`,
           by: game.travelerName || '',
         });
       }
@@ -18157,7 +18224,7 @@ export class SteampunkPropSystem {
           floor: '2',
           room: '233A',
           label: 'Laboratory Press Broadside Pull (233A)',
-          toast: `The Laboratory Press in 233A${who} pulled Specimen No. 219 in 18-pt Goudy Garamond — warm Venetian vermilion & rag-ivory light settles across all 8 decks…`,
+          toast: `The Laboratory Press in Room 233A${who} pulled a crisp broadside proof — warm Venetian vermilion & rag-ivory light settles across all 8 decks…`,
           by: game.travelerName || '',
         });
       }
@@ -20331,27 +20398,34 @@ export class SteampunkPropSystem {
       if (dyn) return dyn;
       const has = (id) => Boolean(game?.hasDiscovery?.(id));
       const tested = has('chronograph_319_hypothesis_tested');
-      const hasDirectClamps = has('a27b_polishing_docket') || has('bh254_sato_clamp_stool');
+      const hasA27B = has('a27b_polishing_docket');
+      const hasSatoSlip = has('bh254_sato_slip_read');
       const hasQuorum = has('quorum_319h_ballot_plate');
+      const hasDirectA4 = hasA27B || (hasQuorum && hasSatoSlip);
       let body;
       if (tested) {
         let histPara;
         let verifPara;
-        if (hasDirectClamps) {
+        if (hasDirectA4) {
           histPara =
-            '2. HISTORICAL 03:30 SEQUENCE & CONFIRMED MAINTENANCE CLAMPS: Maintenance records from PH A27B / BH 254 confirm that routine Brashear-rouge tine-buffing clamps damped Relay A4 first at 03:30 (taking the gate from 4/4 to 3/4) before Relay D5 was clamped at 03:31. From a restored 4/4 baseline, the spring-return D5 Test-Clamp Lever [2] performs an analogous 4/4 -> 3/4 single-fork test at this bridge.';
+            '2. HISTORICAL 03:30 SEQUENCE & CONFIRMED MAINTENANCE CLAMPS: Maintenance records confirm that routine Brashear-rouge tine-buffing clamps damped Relay A4 first at 03:30 (taking the gate from 4/4 to 3/4) before Relay D5 was clamped at 03:31. From a restored 4/4 baseline, the spring-return D5 Test-Clamp Lever [2] performs an analogous 4/4 -> 3/4 single-fork test at this bridge.';
           verifPara =
             '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together—confirming the exact 4-of-4 gate mechanism by which clamping A4 first extinguished L4’s reply at 03:30—and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift), falsifying Model A.';
         } else if (hasQuorum) {
           histPara =
-            '2. HISTORICAL 03:30 SEQUENCE (FROM TORN 319H STRIP): On the torn 03:25–03:49 strip in Lounge 319H, Pen 3 (A4) stepped flat first at 03:30—coincident with Pen 5 (11) and Pen 6 (13) dropping—before Pen 4 (D5) fell at 03:31 (scheduled Facilities clamping inferred in Miller’s 4–1 dissent; inspect PH A27B or BH 254 for direct maintenance confirmation).';
+            '2. HISTORICAL 03:30 SEQUENCE (FROM TORN 319H STRIP): On the torn 03:25–03:49 strip in Lounge 319H, Pen 3 (A4) stepped flat first at 03:30—coincident with Pen 5 (11) and Pen 6 (13) dropping—before Pen 4 (D5) fell at 03:31 (scheduled Facilities clamping inferred in Miller’s 4–1 dissent; read the maintenance records in PH A27B or BH 254 for direct confirmation).';
           verifPara =
             '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together—reproducing the 4-of-4 gate dependence seen when Pen 3 (A4) fell first at 03:30 on 319H’s strip—and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift), falsifying Model A.';
+        } else if (hasSatoSlip) {
+          histPara =
+            '2. CONFIRMED 03:31 D5 BUFFING CLAMP (03:30 FIRST DROP STILL OPEN): Apprentice T. Sato’s BH 254 slip confirms routine Brashear-rouge tine-buffing clamps on Relay D5 at 03:31 while K. V. Mestrovic serviced Relay A4 in PH A27B—though Sato’s slip alone does not timestamp when A4 dropped. Compare Lounge 319H’s torn strip or Work Order 41208-Q3 in PH A27B to establish which fork fell first at 03:30.';
+          verifPara =
+            '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together, and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift)—confirming 4-of-4 gate dependence alongside Sato’s 03:31 D5 buffing slip while leaving A4’s exact first-drop timestamp to check in 319H or PH A27B.';
         } else {
           histPara =
             '2. SINGLE-FORK GATE PROCEDURE (HISTORICAL STRIP UNINSPECTED): The old strip above 03:49 was torn off at the serrated bar. Pulling the local D5 Test-Clamp Lever [2] tests how Pens 5 and 6 respond to a single 4/4 -> 3/4 local fork drop, while leaving open which pen fell first at 03:30—compare the torn sheet in Lounge 319H or inspect the relay benches in PH A27B / BH 254.';
           verifPara =
-            '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together, and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift)—falsifying Model A and proving 4-of-4 local gate dependence. Inspect Lounge 319H or PH A27B / BH 254 to identify which fork dropped first historically.';
+            '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together, and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift)—falsifying Model A and proving 4-of-4 local gate dependence. Inspect Lounge 319H or PH A27B to identify which fork dropped first historically.';
         }
         body = [
           '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
@@ -20360,12 +20434,15 @@ export class SteampunkPropSystem {
         ];
       } else {
         let procPara;
-        if (hasDirectClamps) {
+        if (hasDirectA4) {
           procPara =
             '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Your maintenance records confirm that A4 was clamped first at 03:30 (followed by D5 at 03:31). Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test whether a single 4/4 -> 3/4 local fork drop blanks Pen 5 (11) and silences Pen 6 (13).';
         } else if (hasQuorum) {
           procPara =
             '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): On the torn 03:25–03:49 strip in Lounge 319H, Pen 3 (A4), Pen 5 (11), and Pen 6 (13) stepped flat together at 03:30 before Pen 4 (D5) fell at 03:31. Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test an analogous 4/4 -> 3/4 single-fork drop locally at this bridge.';
+        } else if (hasSatoSlip) {
+          procPara =
+            '2. SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Apprentice Sato’s BH 254 slip logs clamping D5 at 03:31 while Mestrovic serviced A4 in PH A27B; compare 319H’s torn strip or PH A27B to verify which pen fell first at 03:30. Once all 4/4 forks are singing, commit a prediction [1] and pull D5 Test-Clamp [2] to test Pens 5 and 6.';
         } else {
           procPara =
             '2. SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): The old strip was torn off at 03:49—which pen fell first? Compare the sheet next door in Lounge 319H. Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test what a single 4/4 -> 3/4 local fork drop does to Pens 5 and 6.';
@@ -20422,20 +20499,23 @@ export class SteampunkPropSystem {
       drawnMask = mask;
       drawChartMask(mask);
 
-      const hasDirectClamps = Boolean(
-        game?.hasDiscovery?.('a27b_polishing_docket') || game?.hasDiscovery?.('bh254_sato_clamp_stool')
-      );
+      const hasA27B = Boolean(game?.hasDiscovery?.('a27b_polishing_docket'));
+      const hasSatoSlip = Boolean(game?.hasDiscovery?.('bh254_sato_slip_read'));
       const hasQuorum = Boolean(game?.hasDiscovery?.('quorum_319h_ballot_plate'));
+      const hasDirectA4 = Boolean(hasA27B || (hasQuorum && hasSatoSlip));
       if (c319State.d5TestClamped) {
         c319State.sawClampedDrop = true;
         if (c319State.predIdx === 0) {
           return 'D5 TEST-CLAMP ENGAGED — PREDICTION A FALSIFIED BY OBSERVATION! Look at the moving chart: clamping Pen 4 (D5) alone ALSO dropped Cyan Pen 5 (11) AND extinguished Crimson Pen 6 (13) while Pens 1–3 kept singing! Switch [1] to Model B and release [2] to verify recovery.';
         }
-        if (hasDirectClamps) {
+        if (hasDirectA4) {
           return 'D5 TEST-CLAMP ENGAGED — ANALOGOUS 4-OF-4 GATE DROP OBSERVED! Clamping Pen 4 (D5, 4/4 -> 3/4) alone blanked Cyan Pen 5 (11) and dropped Crimson Pen 6 (13) to search pips while Pens 1–3 stayed live—showing the exact 4-of-4 gate mechanism by which clamping A4 first silenced 11 & 13 at 03:30 (before D5 was clamped at 03:31). Release [2] to verify immediate p6 = 13 recovery!';
         }
         if (hasQuorum) {
           return 'D5 TEST-CLAMP ENGAGED — ANALOGOUS 4-OF-4 GATE DROP OBSERVED! Clamping Pen 4 (D5, 4/4 -> 3/4) alone blanked Cyan Pen 5 (11) and dropped Crimson Pen 6 (13) to search pips while Pens 1–3 stayed live—matching the 03:30 Pen 3 (A4)-first drop on 319H’s torn strip (before D5 fell at 03:31). Release [2] to verify immediate p6 = 13 recovery!';
+        }
+        if (hasSatoSlip) {
+          return 'D5 TEST-CLAMP ENGAGED — SINGLE-FORK 4-OF-4 GATE DROP OBSERVED! Clamping Pen 4 (D5, 4/4 -> 3/4) alone blanked Cyan Pen 5 (11) and dropped Crimson Pen 6 (13) to search pips while Pens 1–3 stayed live—matching Sato’s 03:31 D5 buffing clamp (check 319H or PH A27B for A4’s first-drop timestamp). Release [2] to test recovery!';
         }
         return 'D5 TEST-CLAMP ENGAGED — SINGLE-FORK 4-OF-4 GATE DROP OBSERVED! Clamping Pen 4 (D5, 4/4 -> 3/4) alone blanked Cyan Pen 5 (11) and dropped Crimson Pen 6 (13) to search pips while Pens 1–3 stayed live. Release [2] to test whether Pen 5 (11) and Pen 6 (13) recover immediately!';
       }
@@ -20450,11 +20530,13 @@ export class SteampunkPropSystem {
                 game._saveInvestigationState?.();
               }
               sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
-              const histNote = hasDirectClamps
+              const histNote = hasDirectA4
                 ? ' (confirming how routine maintenance clamping of A4 at 03:30 first silenced L4, followed by D5 at 03:31).'
                 : hasQuorum
-                  ? ' (matching Pen 3 A4 dropping first at 03:30 on 319H’s torn strip; inspect PH A27B or BH 254 for direct maintenance confirmation).'
-                  : '. Which pen fell first at 03:30? Compare the torn 03:25–03:49 sheet in Lounge 319H or inspect PH A27B / BH 254.';
+                  ? ' (matching Pen 3 A4 dropping first at 03:30 on 319H’s torn strip; read the maintenance records in PH A27B or BH 254 for direct clamping confirmation).'
+                  : hasSatoSlip
+                    ? ' (matching Sato’s 03:31 D5 buffing slip; compare 319H’s torn strip or PH A27B to verify A4’s 03:30 first-drop timestamp).'
+                    : '. Which pen fell first at 03:30? Compare the torn 03:25–03:49 sheet in Lounge 319H or inspect PH A27B.';
               return `D5 TEST-CLAMP RELEASED — MODEL B CONFIRMED BY INTERVENTION${freshTest ? ' [Discovery Logged]' : ''}! Releasing D5 immediately restored p5 = 11 on Pen 5 and Station B’s p6 = 13 reply on Crimson Pen 6—confirming that L4 depends on our 4-of-4 local fork gate${histNote}`;
             }
           }
@@ -20868,22 +20950,7 @@ export class SteampunkPropSystem {
     ballotSheet.position.set(-0.04, 0.793, -0.02);
     g.add(ballotSheet);
 
-    const quorumMinutesDoc = {
-      id: 'quorum_319h_evacuation_minutes',
-      from: 'Emergency Quorum 219-Omega · SDS Hoistway Lounge 319H (Floor 3 West)',
-      to: 'Station Permanent Governance Archive',
-      date: 'Orbit 41,208 · 03:44 – 03:49 Station Time (Eleven Minutes Prior to Severance)',
-      subject: 'MINUTES OF VOTE 4–1 (DIRECTIVE 219-Ω) & UNANIMOUS EVA POD 4 RIDER',
-      salutation: 'Recorded on Torn Suite 319 Strip-Chart Backing Sheet:',
-      body: [
-        '1. EVIDENCE BEFORE THE QUORUM (03:44): Chief Trim Engineer Scaife-VII laid the torn 03:25–03:49 strip-chart from Suite 319 across the seminar table. Prior to 03:30, all five outbound prime pens (2 · 3 · 5 · 7 · 11) and Crimson Pen 6 (p6 = 13 from L4) held steady lock. At 03:30 sharp, Pen 3 (A4) stepped flat, immediately cutting out Sum Pen 5 (11) and dropping Pen 6 (13) to search pulses; one minute later at 03:31, Pen 4 (D5) stepped flat as well.',
-        '2. THE CONDORCET CORRELATION DEBATE (03:46): Pointing up at the 1785 Condorcet slate on the south wall, Prof. J. H. Miller objected that four departmental alarms did not constitute four independent votes: every instrument was conditioning on the same missing chord, and sharp on-the-minute drops at :30 and :31 looked like scheduled Facilities clamping rather than structural failure. Ops Chief Vance countered that Tugs #1–3 had to sever collars on the 04:00:00 timer (detonation 04:00:02) to clear the 400 m keep-out sphere before their 04:12:00 Miami Gaiasphere Hohmann burn—leaving under eleven minutes, not enough time to sweep eight decks for silent forks.',
-        '3. RESOLUTION (03:49:12): Motion to evacuate carried 4–1 (Miller dissenting and returning downstairs to Porter 208D). On Miller and Warden Hornbostel’s joint motion, the Quorum voted 5–0 to leave the Suite 319 chronograph energized and to leave Discovery EVA Pod 4 fuelled, pressurized, and unlatched on its magnetic umbilical three steps north in Upper Hoistway 380.',
-      ],
-      signoff: '— ADJOURNED 03:49:20 · TUGS #1–3 BOARDING AT EAST & WEST COLLARS —',
-      postscript: 'Permanently logged in your personal investigation record.',
-      sourceTitle: 'Pinned beside the torn 03:25–03:49 strip-chart on the seminar table in SDS Lounge 319H (Floor 3).',
-    };
+    const quorumMinutesDoc = CANONICAL_STATION_DOCS.quorum_319h_evacuation_minutes;
 
     interactables.push({
       x: x - 0.04,
@@ -21664,22 +21731,7 @@ export class SteampunkPropSystem {
     passGrp.add(pFace);
     g.add(passGrp);
 
-    const satoSlip = {
-      id: 'bh254_sato_east_stair_slip',
-      from: 'Apprentice T. Sato · Acoustic Maintenance Watch (Tag 41208-Q3B)',
-      to: 'K. V. Mestrovic (Level A Trunk Lead) & East Portico Harbor Desk (Room 176)',
-      date: 'Orbit 41,208 · 03:41–03:43 Station Time',
-      subject: 'RELAY D5 (BH 254) UNCLAMPED FREE · EAST FOYER HARBOR BEACON ARMED',
-      salutation: 'Carbon-Copy Apprentice Slip Clipped to East-Stairwell Keytag:',
-      body: [
-        '1. 03:31 STROBOSCOPE CHECK (UPPER ARCHIVE BH 254): Measured Upper Archive D5 at 587.31 Hz on the 12-slot disc (−0.02 Hz winter oxide drift, Q = 45,200—well inside Clarence Zener’s adiabatic bronze spec). Fitted vulcanite Clamp #4 at 03:31 sharp to buff the upper tines with Brashear rouge while Mestrovic buffed A4 down in PH A27B.',
-        '2. 03:41 DIRECTIVE 219-OMEGA (“ABANDON UPPER DECKS”): Unbuckled Clamp #4 immediately so the D5 tines stand mechanically free, but kept my rawhide mallet stowed—striking D5 alone while A4 was still clamped on Level A would have driven an asymmetric beat down the Baker spine.',
-        '3. 03:42 DESCENT VIA EAST STAIR E-2 -> E-1 -> FOYER 176: Cut down the Baker East stairwell toward Tug #3. Paused two seconds outside Suite 161 / BH 161D at 03:42: warm lamp glowing behind the frosted glass, quiet inside, no movement. Before crossing the Grand East Portico (176), I latched the Forecourt Harbor-Lantern Pedestal onto AUTO-CLEAR so the moment all 4/4 forks ring in phase again, the East Collar beacon turns green for the return skiff.',
-      ],
-      signoff: '— T. SATO, APPRENTICE ACOUSTICIAN (BOARDING MIAMI TUG #3 VIA EAST COLLAR) —',
-      postscript: 'Permanently logged in your personal investigation record.',
-      sourceTitle: 'Clipped to the brass East-Stairwell shortcut pass on the oak library step-stool beside Relay D5 (Floor 2 · Room BH 254).',
-    };
+    const satoSlip = CANONICAL_STATION_DOCS.bh254_sato_east_stair_slip;
 
     const stoolItem = {
       x,
@@ -21695,18 +21747,19 @@ export class SteampunkPropSystem {
         fyOffset: 0.42,
         pitch: -0.44,
         dist: 0.84,
-        operateLabel: 'Read Apprentice Sato’s 03:41 Slip [Space]',
+        operateLabel: 'Read Carbon Slip on Stairwell Pass [Space]',
       },
       action: (sound, game) => {
-        const fresh = Boolean(game?.recordDiscovery?.('bh254_sato_clamp_stool'));
+        const freshStool = Boolean(game?.recordDiscovery?.('bh254_sato_clamp_stool'));
         const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playClockTick?.();
-          return `OBSERVED ON OAK STEP-STOOL BESIDE RELAY D5 (ROOM BH 254)${fresh ? ' [Discovery Logged]' : ''} — On the upper tread lie a wide-open rubber-lined brass tuning-fork clamp (“CLAMP #4 · D5”), a rouge-stained buffing stick, and a 12-slot brass stroboscope card reading “03:31 READ: 587.31 Hz (-0.02 Hz) · 03:41 CLAMP #4: UNBUCKLED FREE”. On the lower tread, a rawhide mallet rests inside an open canvas satchel beside a brass pass stamped “E-2 -> E-1 -> FOYER 176”. Press [Space] to read Apprentice Sato’s carbon slip.`;
+          return `OBSERVED ON OAK STEP-STOOL BESIDE RELAY D5 (ROOM BH 254)${freshStool ? ' [Discovery Logged]' : ''} — On the upper tread lie a wide-open rubber-lined brass tuning-fork clamp (“CLAMP #4 · D5”), a rouge-stained buffing stick, and a 12-slot brass stroboscope card reading “03:31 READ: 587.31 Hz (-0.02 Hz) · 03:41 CLAMP #4: UNBUCKLED FREE”. On the lower tread, a rawhide mallet rests inside an open canvas satchel beside a brass pass stamped “E-2 -> E-1 -> FOYER 176”. Press [Space] to read the clipped carbon slip.`;
         }
+        const freshSlip = Boolean(game?.recordDiscovery?.('bh254_sato_slip_read'));
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(satoSlip);
-        return `APPRENTICE SATO’S 03:41 EAST-STAIR SLIP (ROOM BH 254)${fresh ? ' [Discovery Logged]' : ''} — Opened Maintenance Tag 41208-Q3B.`;
+        return `APPRENTICE SATO’S 03:41 EAST-STAIR SLIP (ROOM BH 254)${freshStool || freshSlip ? ' [Discovery Logged]' : ''} — Opened Maintenance Tag 41208-Q3B.`;
       },
     };
     interactables.push(stoolItem);
@@ -21896,7 +21949,21 @@ export class SteampunkPropSystem {
     const needleBar = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.006, 0.092), this.mats.copper);
     const needleCap = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 10), this.mats.brass);
     bearingPivot.add(needleBar, needleCap);
-    deskGrp.add(azRing, bearingPivot);
+    // Snagged corner of canary Form 140-G sticking out from under the left platen rim (+18 mm proud, polygonOffset -2)
+    const canaryCorner = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.085, 0.062),
+      new THREE.MeshStandardMaterial({
+        color: '#fde047',
+        roughness: 0.72,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    canaryCorner.rotation.x = -Math.PI * 0.5;
+    canaryCorner.rotation.z = 0.24;
+    canaryCorner.position.set(-0.205, 0.060, 0.145);
+    deskGrp.add(azRing, bearingPivot, canaryCorner);
     g.add(deskGrp);
 
     // 2. 1914 Hornbostel Caged Dioptric Fresnel Harbor Lantern (shining through East Portico glass!)
@@ -21953,6 +22020,12 @@ export class SteampunkPropSystem {
       bearingPivot.rotation.y = allFour ? 0.035 + Math.sin(t * 1.1) * 0.025 : -1.12;
     });
 
+    const buildPorticoGradApp = (game) => {
+      const dyn = game?._buildDynamicStationDoc?.('miller_portico_grad_application');
+      if (dyn) return dyn;
+      return { ...CANONICAL_STATION_DOCS.miller_portico_grad_application };
+    };
+
     const buildBerthCard = (game) => {
       const dyn = game?._buildDynamicStationDoc?.('foyer_176_east_forecourt_berth_card');
       if (dyn) return dyn;
@@ -21960,10 +22033,10 @@ export class SteampunkPropSystem {
       const hasTest319 = has('chronograph_319_hypothesis_tested');
       const hasObsLock = has('chronograph_319_p13_locked') || has('c2_sympathetic_jar_verified') || has('miller_208d_coop_verified');
       const hasA27B = has('a27b_polishing_docket');
-      const has254 = has('bh254_sato_clamp_stool');
-      const hasDirectClamps = hasA27B || has254;
+      const hasSatoSlip = has('bh254_sato_slip_read');
+      const hasSatoStool = has('bh254_sato_clamp_stool');
       const hasQuorum = has('quorum_319h_ballot_plate');
-      const hasHistOrigin = hasDirectClamps || hasQuorum;
+      const hasHistOrigin = hasA27B || hasQuorum;
       const hasB6 = has('b6_hyperfine_lag_plate') || has('b6_chronometer_equalized');
       const hasW3vc = has('w3vc_severance_log');
       const has219 = has('orb_219_aperture_witnessed');
@@ -21971,13 +22044,17 @@ export class SteampunkPropSystem {
       let l4Para = '';
       if (hasTest319 && hasA27B) {
         l4Para = `1. VERIFIED GATE MECHANISM & CONFIRMED 03:30 MAINTENANCE CLAMPS: Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13—explaining how Mestrovic’s 03:30 A4 buffing clamp in PH A27B first cut off L4’s reply (followed by Sato’s 03:31 D5 clamp in BH 254) and triggered ${hasQuorum ? 'the 03:49 4–1 evacuation vote' : 'the Directive 219-Omega evacuation'}.`;
-      } else if (hasTest319 && has254) {
-        l4Para = `1. VERIFIED GATE MECHANISM & CONFIRMED TINE-BUFFING CLAMPS (BH 254 SLIP): Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13. Apprentice T. Sato’s BH 254 slip confirms routine Brashear-rouge tine-buffing clamps on D5 at 03:31 while K. V. Mestrovic buffed A4 in PH A27B (matching the 03:30 A4-first drop) prior to ${hasQuorum ? 'the 03:49 4–1 evacuation vote' : 'the 03:41 Directive 219-Omega evacuation'}.`;
+      } else if (hasTest319 && hasQuorum && hasSatoSlip) {
+        l4Para = '1. VERIFIED GATE MECHANISM, 03:30 A4-FIRST SEQUENCE & CONFIRMED BUFFING CLAMPS: Your live D5 gate intervention in Suite 319, Lounge 319H’s torn 03:25–03:49 strip, and Apprentice T. Sato’s BH 254 slip together establish that routine Brashear-rouge tine-buffing clamps silenced L4—with Pen 3 (A4) dropping first at 03:30 before Sato clamped D5 at 03:31 ahead of the 03:49 4–1 evacuation vote.';
       } else if (hasTest319 && hasQuorum) {
-        l4Para = '1. VERIFIED GATE MECHANISM & 03:30 A4-FIRST SEQUENCE (CLAMPING INFERRED FROM 319H): Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13. Combined with Lounge 319H’s torn 03:25–03:49 chart, this establishes that Pen 3 (A4) dropping first at 03:30 extinguished L4’s reply (before Pen 4 D5 dropped at 03:31) ahead of the 03:49 4–1 evacuation vote—supporting Prof. Miller’s inference of scheduled :30/:31 Facilities clamping (physical relay benches in Room A27B or BH 254 remain available for direct confirmation).';
+        l4Para = '1. VERIFIED GATE MECHANISM & 03:30 A4-FIRST SEQUENCE (CLAMPING INFERRED FROM 319H): Your live D5 gate intervention in Suite 319 confirmed that damping any single fork blanks p5 = 11 and silences passive L4 return p6 = 13. Combined with Lounge 319H’s torn 03:25–03:49 chart, this establishes that Pen 3 (A4) dropping first at 03:30 extinguished L4’s reply (before Pen 4 D5 dropped at 03:31) ahead of the 03:49 4–1 evacuation vote—supporting Prof. Miller’s inference of scheduled :30/:31 Facilities clamping (maintenance slips in Room A27B or BH 254 remain available for direct confirmation).';
+      } else if (hasTest319 && hasSatoSlip) {
+        l4Para = '1. VERIFIED GATE MECHANISM & 03:31 D5 BUFFING SLIP (03:30 FIRST DROP STILL OPEN): Your live D5 gate intervention in Suite 319 and Apprentice T. Sato’s BH 254 slip confirm 4-of-4 gate dependence and routine 03:31 Brashear-rouge tine-buffing on D5 while K. V. Mestrovic serviced A4 in PH A27B—though you have not yet checked Lounge 319H’s torn strip or Work Order 41208-Q3 in PH A27B to verify A4’s exact 03:30 first-drop timestamp.';
+      } else if (hasTest319 && hasSatoStool) {
+        l4Para = '1. VERIFIED 4-OF-4 GATE MECHANISM (UNREAD BH 254 SLIP & 03:30 SEQUENCE OPEN): Your live D5 gate intervention in Suite 319 proved 4-of-4 local gate dependence and you observed an unbuckled D5 clamp on BH 254’s step-stool, though you have not yet read the clipped BH 254 carbon slip or checked Room A27B / Lounge 319H for which fork dropped first at 03:30.';
       } else if (hasTest319) {
-        l4Para = '1. VERIFIED 4-OF-4 GATE MECHANISM (03:30 ORIGIN UNINSPECTED): Your live D5 gate intervention in Suite 319 proved that L4’s p6 = 13 return depends on our 4-of-4 local fork gate rather than an active transmitter—though you have not yet inspected the historical records (Room A27B, Room BH 254, or Lounge 319H) showing which fork first dropped at 03:30.';
-      } else if (hasObsLock || hasHistOrigin) {
+        l4Para = '1. VERIFIED 4-OF-4 GATE MECHANISM (03:30 ORIGIN UNINSPECTED): Your live D5 gate intervention in Suite 319 proved that L4’s p6 = 13 return depends on our 4-of-4 local fork gate rather than an active transmitter—though you have not yet inspected the historical records (Room A27B or Lounge 319H) showing which fork first dropped at 03:30.';
+      } else if (hasObsLock || hasHistOrigin || hasSatoSlip || hasSatoStool) {
         l4Para = '1. HARMONIC LOCK RESTORED (CAUSAL GATE UNTESTED): Restoring all 4/4 departmental forks cleared hull libration and brought p6 = 13 back online, though you have not yet run the spring-return D5 gate intervention on Suite 319’s Six-Pen Chronograph to test competing L4 models directly.';
       } else {
         l4Para = '1. HARBOR CLEARANCE BY EQUIPMENT RESET (CAUSE UNINVESTIGATED): Striking all four departmental tuning-fork relays restored 0.000 mm/s hull trim and switched Collar Berth #1 green for Packet Skiff #7. Why the prime carrier failed at 03:30—and whether L4 is an active source or a passive mirror—remains open to investigate on Suite 319’s Six-Pen Chronograph.';
@@ -22062,10 +22139,19 @@ export class SteampunkPropSystem {
           drawBerthSlate(n);
         }
         if (n < 4) {
-          harborItem.customInspect.operateLabel = 'Check Forecourt Berth Status [Space]';
+          harborItem.customInspect.operateLabel = 'Pull Snagged Canary Form [Space]';
+          const hadBerthObs = Boolean(game?.hasDiscovery?.('foyer_176_berth_observed'));
           const freshObs = Boolean(game?.recordDiscovery?.('foyer_176_berth_observed'));
-          sound?.playClockTick?.();
-          return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (AMBER QUARANTINE STANDBY)${freshObs ? ' [Discovery Logged]' : ''} — Standing just inside the East Entrance glass looking out toward Saturn’s rings, the caged dioptric Fresnel lantern glows dim amber while the brass azimuth pointer rests on COLLAR STBY. The telegraph slate reads “FORK INTERLOCK: ${n}/4 ACTIVE — ARMED 03:43 BY T. SATO (E-1) — RESTORE ALL 4 HARMONIC RELAYS TO CLEAR QUARANTINE & LIGHT EAST PORTICO HOMING LENS.”`;
+          const alreadyZoomed = Boolean(game?.inspectState?.active);
+          if ((game?.inspectState && !alreadyZoomed) || (!game?.inspectState && !hadBerthObs)) {
+            sound?.playClockTick?.();
+            return `OBSERVED AT EAST PORTICO HARBOR PEDESTAL (AMBER QUARANTINE STANDBY)${freshObs ? ' [Discovery Logged]' : ''} — Standing just inside the East Entrance glass looking out toward Saturn’s rings, the caged dioptric Fresnel lantern glows dim amber while the brass azimuth pointer rests on COLLAR STBY. The telegraph slate reads “FORK INTERLOCK: ${n}/4 ACTIVE — ARMED 03:43 BY T. SATO (E-1) — RESTORE ALL 4 HARMONIC RELAYS TO CLEAR QUARANTINE & LIGHT EAST PORTICO HOMING LENS.” A loose corner of canary paper is caught under the brass telegraph platen—press [Space] to pull it free.`;
+          }
+          const freshApp = Boolean(game?.recordDiscovery?.('miller_grad_application_seen'));
+          canaryCorner.visible = false;
+          sound?.playPageTurn?.() || sound?.playClockTick?.();
+          game?.openLetterModal?.(buildPorticoGradApp(game));
+          return `SNAGGED CANARY FORM PULLED FREE (FOYER 176 TELEGRAPH)${freshApp ? ' [Discovery Logged]' : ''} — Three brass typebars snap back as Form 140-G slides clear: “APPLICANT — J. H. Miller, Porter 208D · Please account for the interval since your last degree: Tenure.”`;
         }
 
         harborItem.customInspect.operateLabel = 'Read Harbor Clearance & Epilogue [Space]';
@@ -22079,7 +22165,8 @@ export class SteampunkPropSystem {
         }
         const fullyVerified = Array.isArray(card.followLeads) && card.followLeads.length === 0;
         const hasDirectClamps = Boolean(
-          game?.hasDiscovery?.('a27b_polishing_docket') || game?.hasDiscovery?.('bh254_sato_clamp_stool')
+          game?.hasDiscovery?.('a27b_polishing_docket') ||
+            (game?.hasDiscovery?.('quorum_319h_ballot_plate') && game?.hasDiscovery?.('bh254_sato_slip_read'))
         );
         const statusDetail = fullyVerified
           ? (hasDirectClamps
@@ -22437,13 +22524,14 @@ export class SteampunkPropSystem {
     const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
     let lastGameRef132 = null;
     const getRelayState = (game) => {
-      const gm = game || lastGameRef132;
+      if (game) lastGameRef132 = game;
+      const gm = game || lastGameRef132 || this.gameRef;
       const set = gm?.activeRelays || this.setpieces?.activeRelayIds;
       let count = 0;
       for (const id of RELAY_IDS) {
         if (set?.has?.(id)) count++;
       }
-      const hasDirectE1 = Boolean(gm?.hasDiscovery?.('a27b_polishing_docket') || gm?.hasDiscovery?.('bh254_sato_clamp_stool'));
+      const hasDirectE1 = Boolean(gm?.hasDiscovery?.('a27b_polishing_docket') || gm?.hasDiscovery?.('bh254_sato_slip_read'));
       const hasE1 = Boolean(hasDirectE1 || gm?.hasDiscovery?.('quorum_319h_ballot_plate'));
       const hasE2 = Boolean(gm?.hasDiscovery?.('chladni_107h_zener_note') || gm?.hasDiscovery?.('bh145c_causal_cutout_observed'));
       const hasObsLock = Boolean(count === 4 || gm?.hasDiscovery?.('chronograph_319_p13_locked'));
@@ -24065,14 +24153,18 @@ export class SteampunkPropSystem {
     g.rotation.y = yaw;
 
     const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
+    let lastGameRefA60G = null;
     const getMailState = (game) => {
-      const set = game?.activeRelays || this.setpieces?.activeRelayIds;
+      if (game) lastGameRefA60G = game;
+      const gm = game || lastGameRefA60G || this.gameRef;
+      const set = gm?.activeRelays || this.setpieces?.activeRelayIds;
       let cnt = 0;
       for (const id of RELAY_IDS) {
         if (set?.has?.(id)) cnt++;
       }
-      const hasCharter = Boolean(game?.hasDiscovery?.('registrar_140f_charter_slip'));
-      return { cnt, allFour: cnt === 4, hasCharter };
+      const hasCharter = Boolean(gm?.hasDiscovery?.('registrar_140f_charter_slip'));
+      const millerRecommended = gm?.millerResidencyChoice === 'recommend';
+      return { cnt, allFour: cnt === 4, hasCharter, millerRecommended };
     };
 
     // 1. Left: 1914 Cast-Iron & Brass Toledo Platform Baggage Scale + Miller's 14.2 kg Canary Pads Bundle!
@@ -24209,7 +24301,11 @@ export class SteampunkPropSystem {
 
       const rows = [
         ['POUCH #1–3 (MIAMI TUGS)', 'CLOSED 03:55 · DEPARTED 04:00', '#cbd5e1'],
-        ['SCALE LOT 208D (14.2 kg)', 'J. MILLER PADS -> HOLD FOR SFE!', '#fde047'],
+        [
+          'SCALE LOT 208D (14.2 kg)',
+          st.millerRecommended ? 'SFE (+RETURN 1 PAD -> 208D MON)' : 'J. MILLER PADS -> HOLD FOR SFE!',
+          '#fde047',
+        ],
         [
           'POUCH #7-SFE (SANTA FE)',
           st.allFour ? 'CAPSULE DROPPED · 2 BERTHS OPEN' : `QUARANTINE HOLD (${st.cnt}/4 FORKS)`,
@@ -24263,8 +24359,15 @@ export class SteampunkPropSystem {
 
     const initMail = getMailState(null);
     drawMailSlate(initMail);
-    prevMailKey = `${initMail.cnt}:${initMail.hasCharter ? 1 : 0}`;
+    prevMailKey = `${initMail.cnt}:${initMail.hasCharter ? 1 : 0}:${initMail.millerRecommended ? 1 : 0}`;
     sfeCapsule.visible = initMail.allFour;
+    this._resetHooks.push(() => {
+      lastGameRefA60G = null;
+      const rst = getMailState(null);
+      prevMailKey = `${rst.cnt}:${rst.hasCharter ? 1 : 0}:${rst.millerRecommended ? 1 : 0}`;
+      drawMailSlate(rst);
+      sfeCapsule.visible = rst.allFour;
+    });
 
     const slateFace = new THREE.Mesh(
       new THREE.PlaneGeometry(0.51, 0.34),
@@ -24286,7 +24389,7 @@ export class SteampunkPropSystem {
 
     animators.push(() => {
       const st = getMailState(null);
-      const key = `${st.cnt}:${st.hasCharter ? 1 : 0}`;
+      const key = `${st.cnt}:${st.hasCharter ? 1 : 0}:${st.millerRecommended ? 1 : 0}`;
       if (key !== prevMailKey) {
         prevMailKey = key;
         drawMailSlate(st);
@@ -24295,20 +24398,20 @@ export class SteampunkPropSystem {
       airlockJewelMat.color.set(st.allFour ? '#34d399' : '#d97706');
     });
 
-    const delgadoManifest = {
-      id: 'a60g_delgado_santa_fe_mail_manifest',
-      from: 'P. R. Delgado · Sub-Portico Ring-Mail & Embarkation Clerk (Dietrich Room A60G)',
-      to: 'East Portico Harbor Desk (Foyer 176) & Packet Skiff #7 Purser (W5SFE/7)',
-      date: 'Orbit 41,208 · 03:55 Station Time (Closing Miami Pouch)',
-      subject: 'PROF. MILLER’S 14.2 kg SANTA FE BUNDLE & LAMSON AUTO-DROP #7-SFE',
-      salutation: 'Carbon Baggage Receipt Clipped to the 1914 Toledo Platform Scale:',
-      body: [
-        '1. LOT 208D-SFE (14.2 kg CANARY LEGAL PADS): At 03:52—three minutes after dissenting 4–1 in Lounge 319H—Prof. J. H. Miller sent a strapped 14.2 kg bundle of canary yellow legal pads and Santa Fe Institute preprints down the service lift with instructions underlined three times: “DO NOT LOAD ABOARD MIAMI TUGS #1–3 — HOLD FOR NEXT NEW SANTA FE PACKET SKIFF.”',
-        '2. AUTOMATIC LAMSON RELEASE (T-140F -> A60G): We locked Miami Pouches #1–3 at 03:55 and left Collar Vestibule A60G slaved to Apprentice Sato’s auto-clear relay upstairs in Foyer 176. As soon as all 4/4 tuning-fork trunks restore the green East Portico harbor lantern, Lamson Drop T-140F releases Brass Capsule #7-SFE into the catch-basket and equalizes the sub-portico collar for two outbound passengers (BH 161D and PH 208D).',
-      ],
-      signoff: '— P. R. DELGADO, DIETRICH SUB-PORTICO MAIL WATCH (A60G) —',
-      postscript: 'Permanently logged in your personal investigation record.',
-      sourceTitle: 'Clipped to the 1914 Toledo baggage scale in Dietrich Sub-Portico Mail Lock A60G (Level A East).',
+    const buildDelgadoManifest = (game) => {
+      const dyn = game?._buildDynamicStationDoc?.('a60g_delgado_santa_fe_mail_manifest');
+      if (dyn) return dyn;
+      const base = CANONICAL_STATION_DOCS.a60g_delgado_santa_fe_mail_manifest;
+      if (game?.millerResidencyChoice === 'recommend') {
+        return {
+          ...base,
+          body: [
+            ...base.body,
+            '3. [FORWARDING LABEL ADDED TO TOP STRAP]: “Still bound for Santa Fe—except please return one canary pad to Porter 208D. Classes begin Monday. — J.H.M.”',
+          ],
+        };
+      }
+      return { ...base };
     };
 
     const mailItem = {
@@ -24329,7 +24432,7 @@ export class SteampunkPropSystem {
       },
       action: (sound, game) => {
         const st = getMailState(game);
-        const key = `${st.cnt}:${st.hasCharter ? 1 : 0}`;
+        const key = `${st.cnt}:${st.hasCharter ? 1 : 0}:${st.millerRecommended ? 1 : 0}`;
         if (key !== prevMailKey) {
           prevMailKey = key;
           drawMailSlate(st);
@@ -24338,13 +24441,16 @@ export class SteampunkPropSystem {
         const freshObs = Boolean(game?.recordDiscovery?.('a60g_mail_scale_observed'));
         const freshCap = st.allFour ? Boolean(game?.recordDiscovery?.('a60g_sfe_capsule_dropped')) : false;
         const alreadyZoomed = Boolean(game?.inspectState?.active);
+        const fwdNote = st.millerRecommended
+          ? ' Tucked under the top strap is a fresh forwarding label in Miller’s hand: “Please return one pad. Classes begin Monday.”'
+          : '';
         if (game?.inspectState && !alreadyZoomed) {
           if (st.allFour) sound?.playDiscoveryMotif?.() || sound?.playClockTick?.();
           else sound?.playClockTick?.();
-          return `OBSERVED IN SUB-PORTICO MAIL LOCK A60G (${st.allFour ? 'CAPSULE #7-SFE DROPPED · 1.00 atm!' : `${st.cnt}/4 RELAYS · QUARANTINE HOLD`})${freshObs || freshCap ? ' [Discovery Logged]' : ''} — Directly beneath Foyer 176, a 1914 Toledo platform scale weighs a strapped 14.2 kg bundle of canary legal pads tagged “PH 208D · J. MILLER -> HOLD FOR SFE!”. ${st.allFour ? 'Beside it, a gleaming brass Lamson custody capsule rests inside the #7-SFE wire catch-basket beneath an emerald airlock lamp!' : 'Beside it, Lamson Drop T-140F’s wire basket stands empty under an amber quarantine seal until Foyer 176 lights green overhead.'} Press [Space] to read Clerk Delgado’s 03:55 manifest.`;
+          return `OBSERVED IN SUB-PORTICO MAIL LOCK A60G (${st.allFour ? 'CAPSULE #7-SFE DROPPED · 1.00 atm!' : `${st.cnt}/4 RELAYS · QUARANTINE HOLD`})${freshObs || freshCap ? ' [Discovery Logged]' : ''} — Directly beneath Foyer 176, a 1914 Toledo platform scale weighs a strapped 14.2 kg bundle of canary legal pads tagged “PH 208D · J. MILLER -> HOLD FOR SFE!”.${fwdNote} ${st.allFour ? 'Beside it, a gleaming brass Lamson custody capsule rests inside the #7-SFE wire catch-basket beneath an emerald airlock lamp!' : 'Beside it, Lamson Drop T-140F’s wire basket stands empty under an amber quarantine seal until Foyer 176 lights green overhead.'} Press [Space] to read Clerk Delgado’s 03:55 manifest.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
-        game?.openLetterModal?.(delgadoManifest);
+        game?.openLetterModal?.(buildDelgadoManifest(game));
         return `SUB-PORTICO MAIL MANIFEST (ROOM A60G)${freshObs || freshCap ? ' [Discovery Logged]' : ''} — Opened Clerk Delgado’s 03:55 Santa Fe Baggage Receipt.`;
       },
     };

@@ -83,7 +83,45 @@ export const CANONICAL_ANTIQUITY_DOCS = {
     postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] at MONIAC-IX.',
     sourceTitle: 'Unlatched from the mechanical chart-recorder drum after balancing MONIAC-IX at 5.0 dm (Floor 2 · Room 222D).',
   },
+  cosmotheoros_hunt_reserve_slip: {
+    id: 'cosmotheoros_hunt_reserve_slip',
+    from: 'Hunt Library Rare-Book Circulation Desk · Call No. QB54 .H98 1698',
+    to: 'Course-Reserve Clip Beside Christiaan Huygens’s Cosmotheoros Display',
+    date: 'Orbit 41,208 · Penciled 03:51 Station Time',
+    subject: 'COURSE-RESERVE SLIP — COSMOTHEOROS (Last Borrower: J. H. Miller · Porter 208D)',
+    salutation: 'Cream Library Circulation Card Clipped Below Display Frame:',
+    body: [
+      'TITLE: COSMOTHEOROS (The Celestial Worlds Discover’d) — Christiaan Huygens (1698).',
+      'LAST BORROWER: J. H. Miller · Porter Hall 208D (Social & Decision Sciences).',
+      'CIRCULATION RULE: Faculty reserve loan expires automatically upon campus evacuation.',
+      'PENCILED IN MARGIN: “How long may a student keep it?”',
+    ],
+    signoff: '— HUNT LIBRARY SPECIAL COLLECTIONS · DIETRICH ARCHIVE —',
+    postscript: 'Saved in your Evidence Notebook [J].',
+    sourceTitle: 'Clipped separately beside the projection of Christiaan Huygens’s Cosmotheoros (1698).',
+  },
 };
+
+export function buildCosmotheorosReserveDoc(game) {
+  const dyn = game?._buildDynamicStationDoc?.('cosmotheoros_hunt_reserve_slip');
+  if (dyn) return dyn;
+  const base = CANONICAL_ANTIQUITY_DOCS.cosmotheoros_hunt_reserve_slip;
+  const choice = game?.millerResidencyChoice || 'unsigned';
+  const metMiller = Boolean(
+    game?.hasDiscovery?.('miller_208d_grad_app_discussed') || choice !== 'unsigned'
+  );
+  if (!metMiller) return { ...base };
+  const refNote =
+    choice === 'recommend'
+      ? 'SECOND PENCIL ENTRY (ADDED AFTER 208D): “Prospective graduate referee: Resident Fellow, BH 161D (Letter signed — student loan good for full doctoral residency).”'
+      : choice === 'self_first_term'
+        ? 'SECOND PENCIL ENTRY (ADDED AFTER 208D): “Prospective graduate referee: Resident Fellow, BH 161D (Staying autumn term personally; Miller’s application held in reserve).”'
+        : 'SECOND PENCIL ENTRY (ADDED AFTER 208D): “Prospective graduate referee penciled in: Resident Fellow, BH 161D.”';
+  return {
+    ...base,
+    body: [...base.body, refNote],
+  };
+}
 
 const IS_SAFARI_ANTIQ =
   typeof navigator !== 'undefined' &&
@@ -5247,7 +5285,71 @@ export class AntiquitySystem {
         return `${entry.work} — ${entry.author}`;
       },
     });
+    if (entry && /Cosmotheoros/i.test(entry.work || '')) {
+      this.attachCosmotheorosReserveSlip(g, x, y, z, yaw, 0.58, screenY - H * 0.5 - 0.14, 0.032, interactables);
+    }
     group.add(g);
+  }
+
+  attachCosmotheorosReserveSlip(g, baseX, baseY, baseZ, yaw, lx, ly, lz, interactables) {
+    const clipGrp = new THREE.Group();
+    clipGrp.position.set(lx, ly, lz);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.09, 0.016), this.mats.brass);
+    arm.position.set(0, 0.075, -0.008);
+    const cardBack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.008), this.manilaMat);
+    const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.020, 0.016), this.mats.brass);
+    clamp.position.set(0, 0.068, 0.004);
+    const cCanv = makeCanvas(320, 208);
+    const cCtx = cCanv.getContext('2d');
+    if (cCtx) {
+      cCtx.fillStyle = '#fbf4df';
+      cCtx.fillRect(0, 0, 320, 208);
+      cCtx.strokeStyle = '#7c2d12';
+      cCtx.lineWidth = 3;
+      cCtx.strokeRect(8, 8, 304, 192);
+      cCtx.fillStyle = '#7c2d12';
+      cCtx.font = 'bold 13px "Courier New", monospace';
+      cCtx.fillText('HUNT LIBRARY · COURSE RESERVE', 18, 34, 284);
+      cCtx.fillStyle = '#1e293b';
+      cCtx.font = 'bold 12px Georgia, serif';
+      cCtx.fillText('COSMOTHEOROS · Borrower: J. H. Miller', 18, 66, 284);
+      cCtx.font = '11.5px "Courier New", monospace';
+      cCtx.fillText('Porter 208D · Faculty loan expires', 18, 94, 284);
+      cCtx.fillText('on evacuation.', 18, 114, 284);
+      cCtx.fillStyle = '#1d4ed8';
+      cCtx.font = 'italic 12.5px Georgia, serif';
+      cCtx.fillText('“How long may a student keep it?”', 18, 156, 284);
+    }
+    const cTex = new THREE.CanvasTexture(cCanv);
+    cTex.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.20, 0.125),
+      new THREE.MeshBasicMaterial({ map: cTex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    );
+    face.position.z = 0.012;
+    clipGrp.add(arm, cardBack, clamp, face);
+    g.add(clipGrp);
+
+    const cosY = Math.cos(yaw);
+    const sinY = Math.sin(yaw);
+    const wx = baseX + lx * cosY + (lz + 0.12) * sinY;
+    const wz = baseZ - lx * sinY + (lz + 0.12) * cosY;
+    interactables.push({
+      x: wx,
+      y: baseY + ly,
+      z: wz,
+      radius: 1.95,
+      isCosmotheorosReserveSlip: true,
+      noInspect: true,
+      label: 'Read Course-Reserve Slip (Cosmotheoros · J. H. Miller)',
+      action: (sound, game) => {
+        const fresh = Boolean(game?.recordDiscovery?.('cosmotheoros_miller_slip_seen'));
+        sound?.playPageTurn?.() || sound?.playClockTick?.();
+        const doc = buildCosmotheorosReserveDoc(game);
+        game?.openLetterModal?.(doc);
+        return `HUNT LIBRARY COURSE-RESERVE SLIP${fresh ? ' [Discovery Logged]' : ''} — Last borrower: J. H. Miller (Porter 208D). Penciled in margin: “How long may a student keep it?”`;
+      },
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -7010,8 +7112,8 @@ export class AntiquitySystem {
             mode: 1,
             floor: 'A',
             room: 'A55A',
-            label: 'C.mmp 16×16 Crossbar HYDRA Lock (A55A)',
-            toast: `Baker Level A Room A55A C.mmp PDP-11/45${who} latched HYDRA descriptor SR=135203 on Bank Mp-13 — warm ruby-ochre minicomputer glow hums across all 8 decks…`,
+            label: 'C.mmp Crossbar HYDRA Lock (A55A)',
+            toast: `C.mmp PDP-11/45 in Room A55A${who} synchronized its crossbar lanes — warm ruby-ochre minicomputer glow hums across all 8 decks…`,
             by: game.travelerName || '',
           });
         }
@@ -7717,10 +7819,15 @@ export class AntiquitySystem {
 
         iState.solved = true;
         const newlyUnlocked = Boolean(gm?.recordDiscovery?.('interferometer_436d_brashear_note'));
+        const whoIfm = gm?.travelerName ? ` (${gm.travelerName})` : '';
         gm?.collab?.triggerWorldEffect?.('interferometer_436d_cadmium', {
           preset: 'cadmium_fringe',
           durSec: 420,
-          label: 'Brashear Cadmium-Red Zero-OPD Fringe Lock (436D)',
+          floor: '4',
+          room: '436D',
+          label: 'Brashear–Michelson Central Fringe Lock (436D)',
+          toast: `Attic Optics Lab 436D${whoIfm} locked the central white-light fringe — crisp optical clarity steadies the ridge…`,
+          by: gm?.travelerName || '',
         });
         turnTimer = 1.1;
         syncBench3D(gm);
@@ -9480,8 +9587,8 @@ export class AntiquitySystem {
           mode: 1,
           floor: '1',
           room: '107H',
-          label: 'Chladni–Zener Adiabatic Lock (107H)',
-          toast: `Porter 107H Chladni Plate${who} locked onto 580 Hz adiabatic mode (5, 2) — warm quartz-gold cymatic clarity resonates across all 8 decks…`,
+          label: 'Chladni–Zener Cymatic Resonance (107H)',
+          toast: `Someone in Porter 107H${who} has set the quartz sand singing — warm cymatic gold resonates across all 8 decks…`,
           by: game.travelerName || '',
         });
       }
@@ -10080,10 +10187,15 @@ export class AntiquitySystem {
 
         wState.solved = true;
         const newlyUnlocked = Boolean(gm?.recordDiscovery?.('wheatstone_c1_ln_note'));
+        const whoLn = gm?.travelerName ? ` (${gm.travelerName})` : '';
         gm?.collab?.triggerWorldEffect?.('wheatstone_c1_galvano', {
           preset: 'galvano_emerald',
           durSec: 420,
+          floor: 'C',
+          room: 'C1',
           label: 'Leeds & Northrup D’Arsonval Zero-Current Null (C1)',
+          toast: `Sub-Basement Vault C1${whoLn} balanced the D’Arsonval mirror spot — steady galvanometer emerald glows beneath the slab…`,
+          by: gm?.travelerName || '',
         });
         swingTimerC1 = SWING_DUR_C1;
         kickSpotX = 0.10;
@@ -10772,7 +10884,7 @@ export class AntiquitySystem {
         title: 'NeXTcube Workstation (NeXTSTEP 2.1)',
         operateLabel: 'Switch Display PostScript Workspace [Space]',
       },
-      action: (sound) => {
+      action: (sound, game) => {
         view = (view + 1) % this.nextScreenMats.length;
         crt.material = this.nextScreenMats[view];
         opTimer = 1.15;
@@ -10781,6 +10893,20 @@ export class AntiquitySystem {
           sound.playNeXTcubeAction(view, workspaces[view].ejectsMO);
         } else if (sound) {
           sound.playClockTick();
+        }
+        if (view === 3) {
+          const freshLib = Boolean(game?.recordDiscovery?.('cosmotheoros_miller_slip_seen'));
+          if (game?.savedDocs && !game.savedDocs.has('cosmotheoros_hunt_reserve_slip')) {
+            game.savedDocs.set('cosmotheoros_hunt_reserve_slip', buildCosmotheorosReserveDoc(game));
+            game._saveInvestigationState?.();
+          }
+          const metMiller = Boolean(
+            game?.hasDiscovery?.('miller_208d_grad_app_discussed') ||
+              (game?.millerResidencyChoice && game.millerResidencyChoice !== 'unsigned')
+          );
+          return metMiller
+            ? 'NeXTcube [Digital Librarian · Circulation Hold #1698]: Updated Hunt Library hold for `jmiller@sds (Porter 208D)` on Huygens’s Cosmotheoros — prospective graduate referee listed: Resident Fellow, BH 161D.'
+            : `NeXTcube [Digital Librarian · Circulation Hold #1698]${freshLib ? ' [Discovery Logged]' : ''}: Unresolved Hunt Library query from \`jmiller@sds (Porter 208D)\` on Huygens’s Cosmotheoros: “Faculty loan expires on evacuation — how long may a student keep it?”`;
         }
         return workspaces[view].msg;
       },
@@ -11743,10 +11869,15 @@ export class AntiquitySystem {
 
         vState.solved = true;
         const newlyUnlocked = Boolean(gm?.recordDiscovery?.('vacjar_b52_nichols_note'));
+        const whoVac = gm?.travelerName ? ` (${gm.travelerName})` : '';
         gm?.collab?.triggerWorldEffect?.('vacjar_b52_nichols', {
           preset: 'nichols_silver',
           durSec: 420,
+          floor: 'B.5',
+          room: 'B52',
           label: 'Nichols & Hull Mirror-Recoil Vacuum Lock (B52)',
+          toast: `Mezzanine Vault B52${whoVac} stilled the silver torsion vane under high vacuum — cool mirror-silver clarity settles through the risers…`,
+          by: gm?.travelerName || '',
         });
         wheelSpinTimer = 1.1;
         syncRig3D(gm);
@@ -12452,10 +12583,15 @@ export class AntiquitySystem {
 
         lState.solved = true;
         const newlyUnlocked = Boolean(gm?.recordDiscovery?.('lisp_340a_actr_note'));
+        const whoLisp = gm?.travelerName ? ` (${gm.travelerName})` : '';
         gm?.collab?.triggerWorldEffect?.('lisp_340a_actr', {
           preset: 'spice_ivory',
           durSec: 420,
-          label: 'CMU ACT-R & SPICE Lisp 150 ms Production Lock (340A)',
+          floor: '3',
+          room: '340A',
+          label: 'CMU ACT-R & SPICE Lisp Production Lock (340A)',
+          toast: `SPICE Lisp Machine in BH 340A${whoLisp} fired a clean archival retrieval production — warm ivory CRT glow fills the wing…`,
+          by: gm?.travelerName || '',
         });
         evalTimer340A = 1.15;
         syncLisp3D(gm);
@@ -13773,7 +13909,21 @@ export class AntiquitySystem {
     lHand.position.set(-0.04, -0.08, 0.23);
     lElbow.add(lHand);
 
+    // Resting bench screwdriver (appears flat on the oak bench whenever Miller sets his screwdriver down to discuss Form 140-G!)
+    const benchScrewdriver = new THREE.Group();
+    benchScrewdriver.position.set(0.14, 0.798, 0.20);
+    benchScrewdriver.rotation.y = 0.42;
+    const bHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.08, 6), this.crimsonSeal);
+    bHandle.rotation.z = Math.PI * 0.5;
+    const bShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.09, 6), this.mats.brass);
+    bShaft.rotation.z = Math.PI * 0.5;
+    bShaft.position.x = 0.085;
+    benchScrewdriver.add(bHandle, bShaft);
+    benchScrewdriver.visible = false;
+    g.add(benchScrewdriver);
+
     let talkTimer = 0;
+    let screwdriverDown = false;
     let turnIdx = 0;
 
     const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
@@ -13852,6 +14002,58 @@ export class AntiquitySystem {
     const padWorldZ = z - padLocalX * sinY + padLocalZ * cosY;
 
     let coopTurnIdx = 0;
+    const buildFallbackGradApp = (game) => {
+      const dyn = game?._buildDynamicStationDoc?.('miller_portico_grad_application');
+      if (dyn) return dyn;
+      const choice = game?.millerResidencyChoice || 'unsigned';
+      const refLine =
+        choice === 'recommend'
+          ? 'REFEREE ENDORSEMENT (SIGNED BY RESIDENT FELLOW, BH 161D): “Recommended without reservation for first-year doctoral admission. (Applicant asked Sub-Portico A60G to return one legal pad for Monday’s seminar.)”'
+          : choice === 'self_first_term'
+            ? 'REFEREE ENDORSEMENT (NOTE BY RESIDENT FELLOW, BH 161D): “Application held in reserve — current BH 161D fellow elects to take the autumn residency semester personally so Prof. Miller can catch Skiff #7.”'
+            : 'REFEREE ENDORSEMENT (RESIDENT GRADUATE FELLOW, BH 161D): [Unsigned — decide with Prof. Miller in Porter 208D].';
+      return {
+        id: 'miller_portico_grad_application',
+        from: 'Applicant: J. H. Miller · Porter Hall 208D',
+        to: 'Dietrich College Graduate Admissions & University Registrar (Form 140-G)',
+        date: 'Orbit 41,208 · Typed 03:56 Station Time',
+        subject: 'FORM 140-G — Application for First-Year Graduate Admission',
+        salutation: 'Canary Admissions Blank Pulled Free of Telegraph Platen:',
+        body: [
+          'APPLICANT — J. H. Miller, Porter Hall 208D.  DEGREE SOUGHT — First-Year Doctoral Residency (Course 88-899).',
+          'QUESTION 4 — Please account for the interval since your last degree:  “Tenure.”',
+          'APPLICANT STATEMENT: “Registrar Form 140-R protects the Hamerschlag cupola from administrative write-off only while a matriculated graduate student remains physically resident. Packet Skiff #7 has two berths; if I enroll, our BH 161D fellow is free to go home.”',
+          refLine,
+        ],
+        signoff: '— J. H. MILLER, APPLICANT (PORTER 208D) —',
+        postscript: 'Saved in your Evidence Notebook [J].',
+        sourceTitle: 'Form 140-G Graduate Admissions Application (J. H. Miller · Porter 208D).',
+      };
+    };
+
+    const setResidencyDecision = (sound, game, choice) => {
+      screwdriverDown = true;
+      toolHandle.visible = false;
+      toolShaft.visible = false;
+      benchScrewdriver.visible = true;
+      talkTimer = 6.5;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      game?.recordDiscovery?.('miller_grad_application_seen');
+      game?.recordDiscovery?.('miller_208d_grad_app_discussed');
+      if (typeof game?.setMillerResidencyChoice === 'function') {
+        game.setMillerResidencyChoice(choice);
+      } else if (game) {
+        game.millerResidencyChoice = choice;
+      }
+      if (choice === 'recommend') {
+        return 'SIGNED REFERENCE ON FORM 140-G — Miller sets his screwdriver flat on the oak bench and glances down at his desert boots with a quiet grin: “A first-year doctoral admit with a signed peer reference! I’ll send a tag down to A60G asking Delgado’s skiff crew to send back one canary pad—classes begin Monday.”';
+      }
+      if (choice === 'self_first_term') {
+        return 'OFFERED TO TAKE FIRST SEMESTER YOURSELF — Miller blinks behind his spectacles, touching the brim of his mug: “You’d stay on the autumn matriculation roll yourself so my 14.2 kilos of pads actually make it to Canyon Road? Hold onto Form 140-G anyway—if you change your mind before Skiff #7 docks, say the word.”';
+      }
+      return 'LEFT FORM 140-G UNSIGNED FOR NOW — Miller nods calmly beside his resting screwdriver: “Fair enough—no sense rushing graduate admissions while Saturn’s rings are right outside the window. The folder’s right here whenever you want to revisit it.”';
+    };
+
     interactables.push({
       x: millerWorldX,
       y: y + 1.32,
@@ -13867,11 +14069,101 @@ export class AntiquitySystem {
         title: 'John Miller & Adaptive Agent Lattice',
         operateLabel: 'Keep Talking [Space]',
       },
+      minigame: {
+        id: 'miller_208d_residency',
+        getControls: (game) => {
+          const choice = game?.millerResidencyChoice || 'unsigned';
+          const appKnown = Boolean(
+            game?.hasDiscovery?.('miller_grad_application_seen') ||
+              game?.hasDiscovery?.('cosmotheoros_miller_slip_seen') ||
+              game?.hasDiscovery?.('miller_208d_grad_app_discussed')
+          );
+          const status =
+            choice === 'recommend'
+              ? 'FORM 140-G: RECOMMENDED BY 161D FELLOW · 1 PAD RETURNING FROM A60G'
+              : choice === 'self_first_term'
+                ? 'FORM 140-G: HELD IN RESERVE · 161D FELLOW TAKING AUTUMN TERM'
+                : appKnown
+                  ? 'FORM 140-G ON BENCH (“Interval since last degree: Tenure.”) · UNSIGNED'
+                  : 'BENCH CONVERSATION · ASK ABOUT GRADUATE ENROLMENT & SKIFF #7';
+          return {
+            status,
+            buttons: [
+              {
+                key: '1',
+                label: appKnown ? 'Read Form 140-G Application' : 'Ask About Staying / Form 140-G',
+                onClick: (s, gm) => {
+                  screwdriverDown = true;
+                  toolHandle.visible = false;
+                  toolShaft.visible = false;
+                  benchScrewdriver.visible = true;
+                  s?.playPageTurn?.() || s?.playClockTick?.();
+                  gm?.recordDiscovery?.('miller_grad_application_seen');
+                  gm?.recordDiscovery?.('miller_208d_grad_app_discussed');
+                  if (gm?.savedDocs?.has?.('cosmotheoros_hunt_reserve_slip')) {
+                    gm.savedDocs.set('cosmotheoros_hunt_reserve_slip', buildCosmotheorosReserveDoc(gm));
+                    gm._saveInvestigationState?.();
+                  }
+                  const appDoc = buildFallbackGradApp(gm);
+                  gm?.openLetterModal?.(appDoc);
+                  return 'Miller lays his brass screwdriver down on the bench and slides over Form 140-G: “I thought if I enrolled, you could leave. I was rather hoping you’d write me a reference.”';
+                },
+              },
+              {
+                key: '2',
+                primary: choice === 'recommend',
+                label: choice === 'recommend' ? '✓ Recommended Miller' : 'Recommend Miller (Sign Reference)',
+                onClick: (s, gm) => setResidencyDecision(s, gm, 'recommend'),
+              },
+              {
+                key: '3',
+                primary: choice === 'self_first_term',
+                label: choice === 'self_first_term' ? '✓ Taking First Term Yourself' : 'Offer to Take First Semester',
+                onClick: (s, gm) => setResidencyDecision(s, gm, 'self_first_term'),
+              },
+              {
+                key: '4',
+                label: choice === 'unsigned' ? '✓ Application Unsigned' : 'Leave Application Unsigned',
+                onClick: (s, gm) => setResidencyDecision(s, gm, 'unsigned'),
+              },
+            ],
+          };
+        },
+      },
       action: (sound, game) => {
         const activeSet = game?.activeRelays || setpieces?.activeRelayIds;
         const allFour = RELAY_IDS.every((id) => Boolean(activeSet?.has?.(id)));
         talkTimer = 6.5;
         sound.playClockTick();
+
+        const hasCosmo = Boolean(game?.hasDiscovery?.('cosmotheoros_miller_slip_seen'));
+        const hasApp = Boolean(game?.hasDiscovery?.('miller_grad_application_seen'));
+        const alreadyDiscussed = Boolean(game?.hasDiscovery?.('miller_208d_grad_app_discussed'));
+        if ((hasCosmo || hasApp) && !alreadyDiscussed) {
+          screwdriverDown = true;
+          toolHandle.visible = false;
+          toolShaft.visible = false;
+          benchScrewdriver.visible = true;
+          game?.recordDiscovery?.('miller_grad_application_seen');
+          game?.recordDiscovery?.('miller_208d_grad_app_discussed');
+          const appDoc = buildFallbackGradApp(game);
+          if (game?.savedDocs) {
+            game.savedDocs.set(appDoc.id, appDoc);
+            if (game.savedDocs.has('cosmotheoros_hunt_reserve_slip')) {
+              game.savedDocs.set('cosmotheoros_hunt_reserve_slip', buildCosmotheorosReserveDoc(game));
+            }
+            game._saveInvestigationState?.();
+          }
+          if (hasCosmo) {
+            return 'Miller closes his book and sets his brass tuning screwdriver flat on the oak bench: “Huygens wondered whether other worlds had inhabitants. I’m trying to make sure this one keeps one—I filled out Form 140-G thinking if I enrolled as a graduate student, you could leave on Skiff #7. I was rather hoping you’d write me a reference.”';
+          }
+          return 'Miller sets his brass tuning screwdriver flat on the oak bench and looks down at his desert boots: “Ah—you pulled Form 140-G out of the Portico platen? ‘Interval since last degree: Tenure.’ I thought if I enrolled, Form 140-R stays satisfied and you could leave. I was rather hoping you’d write me a reference.”';
+        }
+        if (screwdriverDown || alreadyDiscussed) {
+          toolHandle.visible = false;
+          toolShaft.visible = false;
+          benchScrewdriver.visible = true;
+        }
 
         if (allFour) {
           const fresh = Boolean(game?.recordDiscovery?.('miller_208d_coop_verified'));
@@ -13908,11 +14200,13 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('w3vc_446g_skiff_ack_logged')) {
             coopLines.push('“Hold on—Lindqvist and Vance on Tug #3 copied your 4/4 all-clear up in 446G and flagged down the New Santa Fe ring-mail skiff?! Keep your voice down or everybody cramped onto that Miami Gaiasphere barge is going to demand a connecting ticket!”');
           }
-          if (game?.hasDiscovery?.('bh254_sato_clamp_stool')) {
-            coopLines.push('“And Sato’s oak library step-stool up in BH 254 seals the whole timeline! Two hundredths of a hertz of winter tarnish at 03:31, he unbuckles Clamp #4 at 03:41 when the klaxon sounds, bolts down East Stair E-2 past your warm frosted transom in 161D four minutes before Hornbostel’s sweep, and arms the East Portico beacon on his sprint to Tug #3.”');
+          if (game?.hasDiscovery?.('bh254_sato_slip_read')) {
+            coopLines.push('“And Sato’s oak library step-stool up in BH 254 seals his upper-archive run! Two hundredths of a hertz of winter tarnish at 03:31, he unbuckles Clamp #4 at 03:41 when the klaxon sounds, bolts down East Stair E-2 past your warm frosted transom in 161D, and arms the East Portico beacon on his sprint to Tug #3.”');
+          } else if (game?.hasDiscovery?.('bh254_sato_clamp_stool')) {
+            coopLines.push('“You spotted an unbuckled rubber service clamp and stroboscope card sitting on the step-stool beside Relay D5 up in BH 254?! Check the carbon slip clipped to that stairwell pass on the lower tread—whoever left it there was servicing the upper fork right before the alarm!”');
           }
           if (game?.hasDiscovery?.('foyer_176_skiff_beacon_lit')) {
-            coopLines.push('“Wait—the Fresnel harbor lantern inside the East Portico glass in Foyer 176 is burning steady green on Azimuth 088° for Packet Skiff #7, with two berths logged for 161D and 208D?! Desert boots vindicated! We still have six hours before she ties up at the Dietrich East Forecourt, so roam the halls—I just need to bundle my legal pads.”');
+            coopLines.push('“Wait—the Fresnel harbor lantern inside the East Portico glass in Foyer 176 is burning steady green on Azimuth 088° for Packet Skiff #7, with two berths logged for 161D and 208D?! He glances down at his desert boots for a quiet second: my legal pads are already strapped on the A60G scale downstairs… we just have to decide who’s actually boarding.”');
           }
           if (game?.hasDiscovery?.('bh145c_causal_cutout_observed')) {
             coopLines.push('“And checking the 2.0 g gravity-pendulum sustain cutout beside D4 in Philosophy 145C ties off why Floor 1 went quiet after 04:00! D4 kept singing right through our 03:49 vote—then the 2.4 g collar detonation tripped its breaker so the bronze tines rang down safely under Glymour’s causal-screening chalkboard.”');
@@ -13929,7 +14223,9 @@ export class AntiquitySystem {
           if (game?.hasDiscovery?.('b33_subrotunda_riser_observed')) {
             const a4Cause = game?.hasDiscovery?.('a27b_polishing_docket')
               ? 'Mestrovic’s 03:30 A4 clamp'
-              : 'losing Trunk A4 at 03:30';
+              : game?.hasDiscovery?.('quorum_319h_ballot_plate')
+                ? 'losing Trunk A4 at 03:30'
+                : 'losing any single upstream fork';
             coopLines.push(`“You traced all four tuning-fork conduits down into Milnes’s Sub-Rotunda Riser 219-0 in Basement B33?! That 4-of-4 coincidence gate is the exact mechanical reason ${a4Cause} blanked outbound eleven and silenced L4’s thirteen return.”`);
           }
           if (game?.hasDiscovery?.('bh360a_muster_board_observed')) {
@@ -14906,8 +15202,8 @@ export class AntiquitySystem {
           mode: 1,
           floor: '2',
           room: '222D',
-          label: 'MONIAC-IX 5.0 dm Ballast Lock (222D)',
-          toast: `Fluidic Lab 222D${who} balanced MONIAC-IX on the 5.0 dm ring — cool aquamarine refraction shimmers across the halls…`,
+          label: 'MONIAC-IX Hydraulic Equilibrium (222D)',
+          toast: `Fluidic Lab 222D${who} balanced MONIAC-IX’s sluice columns — cool aquamarine refraction shimmers across the halls…`,
           by: game.travelerName || '',
         });
       }

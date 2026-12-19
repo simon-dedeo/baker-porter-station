@@ -116,6 +116,14 @@ world.floors = ALL_FLOORS.map((fid) => JSON.parse(fs.readFileSync(`./data/floor_
 const dummyTex = new Proxy({ flyerTextures: [] }, { get(t, k) { return k in t ? t[k] : new THREE.Texture(); } });
 
 const collab = new StationCollabStore();
+const capturedRealWorldEffects = [];
+const _origTriggerWorldEffect = collab.triggerWorldEffect.bind(collab);
+collab.triggerWorldEffect = (id, opts = {}) => {
+  if (opts && (opts.toast || opts.label)) {
+    capturedRealWorldEffects.push({ id, opts: { ...opts } });
+  }
+  return _origTriggerWorldEffect(id, opts);
+};
 const building = new BuildingEngine(world, dummyTex);
 const props = new SteampunkPropSystem(world, building, dummyTex, collab);
 const sound = new SoundEngine();
@@ -3180,7 +3188,7 @@ props.setLiftFloor('porter_west', '1');
       const card319Quorum = (cGame._lastDoc?.body || []).join(' ');
       if (
         !/Pen 3 \(A4\)-first drop on 319H/.test(String(matchQuorum)) ||
-        !/direct maintenance confirmation/.test(String(confQuorum)) ||
+        !/direct (?:maintenance|clamping) confirmation/.test(String(confQuorum)) ||
         !/inferred/.test(card319Quorum) ||
         /routine Brashear-rouge|clamping A4 first extinguished/.test(card319Quorum)
       ) {
@@ -3753,17 +3761,61 @@ props.setLiftFloor('porter_west', '1');
           return m[1].trim();
         };
 
+        const satoInteractable = props.builtFloors.get('2')?.interactables.find((it) => it.is254SatoStepStool);
+        const millerTalkCheck = props.builtFloors.get('2')?.interactables.find((it) => it.label === 'Talk to John Miller');
         for (const route of [
-          { name: 'A27B', flag: 'a27b_polishing_docket', expectDirect: true },
-          { name: 'BH254', flag: 'bh254_sato_clamp_stool', expectDirect: true },
-          { name: 'Quorum319H', flag: 'quorum_319h_ballot_plate', expectDirect: false },
+          { name: 'A27B', setup: (st) => st.recordDiscovery('a27b_polishing_docket'), expectVerified: true, expectDirect: true },
+          { name: 'Quorum319H', setup: (st) => st.recordDiscovery('quorum_319h_ballot_plate'), expectVerified: true, expectDirect: false },
+          {
+            name: 'Quorum319H_Plus_BH254Slip',
+            setup: (st) => {
+              st.recordDiscovery('quorum_319h_ballot_plate');
+              st.inspectState = { active: false };
+              satoInteractable.action(sound, st);
+              st.inspectState = { active: true };
+              satoInteractable.action(sound, st);
+            },
+            expectVerified: true,
+            expectDirect: true,
+          },
+          {
+            name: 'BH254_SlipRead_Alone',
+            setup: (st) => {
+              st.inspectState = { active: false };
+              satoInteractable.action(sound, st);
+              st.inspectState = { active: true };
+              satoInteractable.action(sound, st);
+            },
+            expectVerified: false,
+            expectSatoSlipOnly: true,
+          },
+          {
+            name: 'BH254_StoolInspect_Only',
+            setup: (st) => {
+              st.inspectState = { active: true };
+              // First zoom-in records bh254_sato_clamp_stool WITHOUT opening satoSlip:
+              const prevActive = st.inspectState.active;
+              st.inspectState.active = true;
+              // Simulate entering zoom from walking (!alreadyZoomed):
+              const walkInspect = { active: false };
+              // Note: in main.js, inspectState.active is false BEFORE action() runs on [E], or wait:
+              // let's check stoolItem.action: `const alreadyZoomed = Boolean(game?.inspectState?.active);`
+              // Wait: in verify_3d.mjs:2123, `inspectState: { active: false }` triggers observation-first when `game?.inspectState && !alreadyZoomed`!
+              st.inspectState = walkInspect;
+              satoInteractable.action(sound, st);
+              st.inspectState = { active: prevActive };
+            },
+            expectVerified: false,
+            expectUnreadStoolOnly: true,
+          },
         ]) {
           memStore.clear();
           const stPre = makeFullStub();
+          stPre.openLetterModal = (d) => { stPre.savedDocs.set(d.id, d); stPre._saveInvestigationState(); };
           stPre.recordDiscovery('chronograph_319_hypothesis_tested');
           stPre.recordDiscovery('b6_hyperfine_lag_plate');
           stPre.recordDiscovery('orb_219_aperture_witnessed');
-          stPre.recordDiscovery(route.flag);
+          route.setup(stPre);
 
           stPre.inspectState = { active: false };
           const toastPre = f1Harbor.action(sound, stPre);
@@ -3783,28 +3835,55 @@ props.setLiftFloor('porter_west', '1');
           const cardPost = stPost._getNotebookCardMeta('chapter1_custody_complete');
           const thread2Post = renderThreadIIFor(stPost);
 
-          for (const [phase, toast, berth, chCard, th2] of [
-            ['pre-reload', toastPre, berthPre, cardPre, thread2Pre],
-            ['post-reload', toastPost, berthPost, cardPost, thread2Post],
+          for (const [phase, stCur, toast, berth, chCard, th2] of [
+            ['pre-reload', stPre, toastPre, berthPre, cardPre, thread2Pre],
+            ['post-reload', stPost, toastPost, berthPost, cardPost, thread2Post],
           ]) {
-            if (
-              !/CHAPTER I VERIFIED/.test(toast) ||
-              !/Investigation Verified/.test(berth?.subject || '') ||
-              (berth?.followLeads || []).length !== 0 ||
-              chCard?.badge !== 'CHAPTER I VERIFIED' ||
-              /Still uninspected/i.test(th2)
-            ) {
-              throw new Error(`Route ${route.name} (${phase}) failed completion/Thread-II agreement: toast=${toast} | subj=${berth?.subject} | card=${chCard?.badge} | th2=${th2}`);
-            }
             const allFourTexts = `${toast}\n${berth.body[0]}\n${chCard.summary}\n${th2}`;
-            if (route.expectDirect) {
-              if (!/Mestrovic|Sato/.test(berth.body[0]) || !/Mestrovic|Sato/.test(th2) || /4–1/.test(berth.body[0])) {
-                throw new Error(`Direct maintenance route ${route.name} (${phase}) misattributed clamps or unvisited 4–1 vote: berth=${berth.body[0]} | th2=${th2}`);
+            if (route.expectVerified) {
+              if (
+                !/CHAPTER I VERIFIED/.test(toast) ||
+                !/Investigation Verified/.test(berth?.subject || '') ||
+                (berth?.followLeads || []).length !== 0 ||
+                chCard?.badge !== 'CHAPTER I VERIFIED' ||
+                /Still uninspected/i.test(th2)
+              ) {
+                throw new Error(`Route ${route.name} (${phase}) failed completion/Thread-II agreement: toast=${toast} | subj=${berth?.subject} | card=${chCard?.badge} | th2=${th2}`);
+              }
+              if (route.expectDirect) {
+                if (!/Mestrovic|Sato/.test(berth.body[0]) || !/Mestrovic|Sato/.test(th2)) {
+                  throw new Error(`Direct maintenance route ${route.name} (${phase}) missed confirmed clamp attribution: berth=${berth.body[0]} | th2=${th2}`);
+                }
+              } else {
+                if (/Mestrovic|Sato|rouge/i.test(allFourTexts) || !/inferred|supporting Miller/i.test(berth.body[0]) || !/inferred/.test(chCard.summary) || !/supporting Miller/.test(th2)) {
+                  throw new Error(`Quorum-only route (${phase}) leaked unobtained maintenance names or missed inference bound: ${allFourTexts}`);
+                }
               }
             } else {
-              // Quorum-only route: must credit 03:30 A4-first sequence & Miller's clamping inference, with ZERO Mestrovic/Sato/rouge claims!
-              if (/Mestrovic|Sato|rouge/i.test(allFourTexts) || !/inferred|supporting Miller/i.test(berth.body[0]) || !/inferred/.test(chCard.summary) || !/supporting Miller/.test(th2)) {
-                throw new Error(`Quorum-only route (${phase}) leaked unobtained maintenance names or missed inference bound: ${allFourTexts}`);
+              // Green harbor must still light, while Chapter I remains honestly open on A4's 03:30 first-drop timestamp!
+              if (
+                !/GREEN HARBOR LOCK · OPEN THREADS REMAIN/.test(toast) ||
+                /CHAPTER I VERIFIED/.test(toast) ||
+                chCard?.badge !== 'HARBOR LOCK GREEN' ||
+                !/Still uninspected/i.test(th2) ||
+                (berth?.followLeads || []).length === 0
+              ) {
+                throw new Error(`Unverified route ${route.name} (${phase}) falsely declared CHAPTER I VERIFIED or lost green harbor: toast=${toast} | card=${chCard?.badge} | th2=${th2}`);
+              }
+              if (route.expectUnreadStoolOnly) {
+                if (stCur.hasDiscovery('bh254_sato_slip_read') || stCur.savedDocs.has('bh254_sato_east_stair_slip') || /Sato’s BH 254 slip|bolts down East Stair/i.test(allFourTexts)) {
+                  throw new Error(`Stool-only route (${phase}) cited unread Sato slip: ${allFourTexts}`);
+                }
+                for (let mi = 0; mi < 12; mi++) {
+                  const mLine = millerTalkCheck.action(sound, stCur);
+                  if (/bolts down East Stair|Sato’s oak library step-stool/i.test(String(mLine))) {
+                    throw new Error(`Miller recounted unread Sato slip on stool-only route (${phase}): ${mLine}`);
+                  }
+                }
+              } else if (route.expectSatoSlipOnly) {
+                if (!stCur.hasDiscovery('bh254_sato_slip_read') || !/Sato’s BH 254 slip/.test(berth.body[0])) {
+                  throw new Error(`Sato-slip-only route (${phase}) failed to credit read BH 254 slip: ${berth.body[0]}`);
+                }
               }
             }
           }
@@ -4027,6 +4106,251 @@ props.setLiftFloor('porter_west', '1');
             upgraded.pinnedHighlight?.id !== 'lead_434_refractor'
           ) {
             throw new Error(`Legacy v182 BH 259 save failed to upgrade Re-Read Record cleanly or lost discoveries/pin: summary=${upSummary} | reopened=${upReopened}`);
+          }
+        }
+
+        // ?v=186 Checks:
+        // (A) Real Emitted Broadcast Payloads Across All Solved Instruments Through Fresh Recipient fx_update & fx_sync + All 18 Static Blocks:
+        {
+          if (capturedRealWorldEffects.length < 16) {
+            throw new Error(`Expected >= 16 captured real triggerWorldEffect payloads during instrument verification, got ${capturedRealWorldEffects.length}`);
+          }
+          const answerLeakRe =
+            /580\s*Hz|\(5,\s*2\)|150\s*ms|9\.0\s*PSI|135203|Mp-13|Cadmium-Red|Fr\s*=\s*6\.0|100\s*ms|380\s*ft|18-pt|Goudy|5\.0\s*dm|34\s*cm|\*2\.85|39K|85Rb|87Rb|\$\{iso\.sym\}/i;
+          for (const srcTxt of [mainSrc, spSrc, aqSrc]) {
+            for (const m of srcTxt.matchAll(/triggerWorldEffect(?:\?\.)?\(\s*['"]([^'"]+)['"]\s*,\s*\{([\s\S]*?)\}\s*\)/g)) {
+              if (answerLeakRe.test(m[2])) {
+                throw new Error(`R12-1 static triggerWorldEffect payload answer leak on ${m[1]}: ${m[2]}`);
+              }
+            }
+          }
+          for (const { id, opts } of capturedRealWorldEffects) {
+            const liveRecipient = new StationCollabStore();
+            let rxToast = '';
+            liveRecipient.onEffectChange((fx, fromSelf) => {
+              if (!fromSelf && fx?.toast) rxToast = fx.toast;
+            });
+            liveRecipient._handleServerMessage({
+              t: 'fx_update',
+              from: 42,
+              fx: { id, ...opts, durMs: 360000, remainMs: 360000 },
+            });
+            const rxFx = liveRecipient.getWorldEffect(id);
+            const liveCombined = `${rxToast} | ${rxFx?.label || ''}`;
+            if (answerLeakRe.test(liveCombined)) {
+              throw new Error(`R12-1 fx_update broadcast answer leak on ${id}: ${liveCombined}`);
+            }
+
+            const lateJoinRecipient = new StationCollabStore();
+            lateJoinRecipient._handleServerMessage({
+              t: 'fx_sync',
+              effects: [{ id, ...opts, durMs: 360000, remainMs: 240000 }],
+            });
+            const syncFx = lateJoinRecipient.getWorldEffect(id);
+            if (!syncFx?.active || answerLeakRe.test(String(syncFx.label || ''))) {
+              throw new Error(`R12-1 late-join fx_sync plaque answer leak on ${id}: ${syncFx?.label}`);
+            }
+          }
+        }
+
+        // (B) Sub-Portico A60G Personal Certified Transcript Retention Across Animation Ticks, Two Travelers, Reload, & Reset:
+        {
+          let lastA60GTexts = [];
+          const origFillText = globalThis.document.createElement;
+          // Hook canvas fillText draws for A60G's 544x368 slate:
+          const trackedTexts = [];
+          const origCE = globalThis.document.createElement;
+          const faPropsA60 = props.builtFloors.get('A');
+          const a60Item = faPropsA60?.interactables.find((it) => it.isA60GMailBench);
+          if (!a60Item) throw new Error('Missing A60G mail bench for ?v=186 transcript retention test');
+
+          // Rebuild Floor A in an isolated prop system with canvas text capture to inspect exact slate redraws on animator ticks:
+          const probeProps = new SteampunkPropSystem(world, building, dummyTex, collab);
+          globalThis.document.createElement = function (...args) {
+            const cv = origCE.apply(this, args);
+            const origGC = cv.getContext.bind(cv);
+            cv.getContext = function (...gArgs) {
+              const ctx = origGC(...gArgs);
+              if (cv.width === 544 && cv.height === 368) {
+                return new Proxy(ctx, {
+                  get(t, k) {
+                    if (k === 'fillRect') {
+                      return (rx, ry, rw, rh) => {
+                        if (rx === 0 && ry === 0 && rw >= 544 && rh >= 368) lastA60GTexts = [];
+                        return t.fillRect(rx, ry, rw, rh);
+                      };
+                    }
+                    if (k === 'fillText') {
+                      return (txt, x, y, mw) => {
+                        lastA60GTexts.push(String(txt));
+                        return t.fillText(txt, x, y, mw);
+                      };
+                    }
+                    const v = t[k];
+                    return typeof v === 'function' ? v.bind(t) : v;
+                  },
+                });
+              }
+              return ctx;
+            };
+            return cv;
+          };
+          let pfAProbe;
+          try {
+            pfAProbe = probeProps.buildFloorProps('A');
+          } finally {
+            globalThis.document.createElement = origCE;
+          }
+          const probeMail = pfAProbe.interactables.find((it) => it.isA60GMailBench);
+          for (const relaySet of [
+            new Set(['relay_phil', 'relay_stat']),
+            new Set(['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist']),
+          ]) {
+            const travCertified = {
+              activeRelays: relaySet,
+              inspectState: { active: false },
+              hasDiscovery: (id) => id === 'registrar_140f_charter_slip',
+              recordDiscovery: () => false,
+            };
+            probeMail.action(sound, travCertified);
+            if (!lastA60GTexts.includes('CERTIFIED TRANSCRIPT ON FILE')) {
+              throw new Error(`A60G failed to draw CERTIFIED TRANSCRIPT ON FILE on inspection (${relaySet.size}/4 relays)`);
+            }
+            for (const fn of pfAProbe.animators) fn(2.5, 0.016);
+            if (!lastA60GTexts.includes('CERTIFIED TRANSCRIPT ON FILE') || lastA60GTexts.includes('OPTIONAL — STAMP IN VAULT 140F')) {
+              throw new Error(`A60G forgot CERTIFIED TRANSCRIPT ON FILE on subsequent animation tick (${relaySet.size}/4 relays): ${lastA60GTexts.join(' | ')}`);
+            }
+            const travUnstamped = {
+              activeRelays: relaySet,
+              inspectState: { active: false },
+              hasDiscovery: () => false,
+              recordDiscovery: () => false,
+            };
+            probeMail.action(sound, travUnstamped);
+            for (const fn of pfAProbe.animators) fn(3.0, 0.016);
+            if (!lastA60GTexts.includes('OPTIONAL — STAMP IN VAULT 140F')) {
+              throw new Error('A60G failed to switch to OPTIONAL — STAMP IN VAULT 140F for unstamped traveler');
+            }
+            // Re-inspect as certified traveler, then test resetSessionState():
+            probeMail.action(sound, travCertified);
+            for (const fn of pfAProbe.animators) fn(3.5, 0.016);
+            if (!lastA60GTexts.includes('CERTIFIED TRANSCRIPT ON FILE')) {
+              throw new Error('A60G failed to retain certified transcript before reset');
+            }
+            probeProps.resetSessionState();
+            for (const fn of pfAProbe.animators) fn(4.0, 0.016);
+            if (!lastA60GTexts.includes('OPTIONAL — STAMP IN VAULT 140F')) {
+              throw new Error('A60G failed to clear certified transcript after resetSessionState()');
+            }
+          }
+        }
+
+        // (C) Chronology Reconciliation (319H 03:44 live report -> 03:49:12 torn strip; 161D 03:39 alarm -> 03:41 muster awaiting 319H):
+        {
+          const qDoc = getCanonicalStationDoc('quorum_319h_evacuation_minutes');
+          const wDoc = getCanonicalStationDoc('evacuation_warden_wakeup_161d');
+          if (/laid the torn 03:25–03:49/i.test(qDoc.body.join(' ')) || !/tore the 03:25–03:49 strip off/i.test(qDoc.body[2])) {
+            throw new Error('319H Quorum minutes still claim Scaife possessed the 03:49 torn strip at 03:44!');
+          }
+          if (/explosive tug-collar bolts are armed for 04:00:00/i.test(wDoc.body.join(' ')) || !/awaits Emergency Quorum authorization in 319H/i.test(wDoc.body[1])) {
+            throw new Error('03:41 Directive 219-Omega still claims bolts were armed before 03:49 Quorum / 03:52 B50 arming!');
+          }
+        }
+
+        // (D) Snagged Portico Form 140-G (“Tenure.”), Cosmotheoros Course-Reserve Slip & NeXTcube Hold #1698, Miller 208D Reference, & A60G Forwarding Label:
+        {
+          memStore.clear();
+          const setChoiceFn = extractMethod('setMillerResidencyChoice');
+          const gradTraveler = makeFullStub();
+          gradTraveler.activeRelays.clear(); // 0/4 relays — newcomer walk!
+          gradTraveler.millerResidencyChoice = 'unsigned';
+          gradTraveler.setMillerResidencyChoice = function (c) { return setChoiceFn.call(this, c); };
+          let openedModal = null;
+          gradTraveler.openLetterModal = (d) => {
+            openedModal = d;
+            gradTraveler.savedDocs.set(d.id, d);
+            gradTraveler._saveInvestigationState();
+          };
+
+          // 1. Amber Portico first press observes snagged canary corner; second press pulls Form 140-G (“Tenure.”)!
+          gradTraveler.inspectState = { active: false };
+          const port1 = f1Harbor.action(sound, gradTraveler);
+          if (!/canary paper/i.test(port1) || openedModal !== null) {
+            throw new Error(`Expected amber Portico first press to mention snagged canary paper without opening modal: ${port1}`);
+          }
+          gradTraveler.inspectState = { active: true };
+          const port2 = f1Harbor.action(sound, gradTraveler);
+          if (
+            !gradTraveler.hasDiscovery('miller_grad_application_seen') ||
+            openedModal?.id !== 'miller_portico_grad_application' ||
+            !/Tenure\./.test(openedModal.body.join(' '))
+          ) {
+            throw new Error(`Expected amber Portico second press to pull Form 140-G with “Tenure.”: ${port2}`);
+          }
+
+          // 2. Huygens Cosmotheoros Course-Reserve Slip & NeXTcube Digital Librarian Hold #1698:
+          let cosmoSlipItem = null;
+          for (const fid of ALL_FLOORS) {
+            const found = (props.builtFloors.get(fid)?.interactables || []).find((it) => it.isCosmotheorosReserveSlip);
+            if (found) { cosmoSlipItem = found; break; }
+          }
+          if (!cosmoSlipItem) {
+            throw new Error('Expected visibly separate Hunt Library Course-Reserve Slip beside Christiaan Huygens Cosmotheoros display!');
+          }
+          openedModal = null;
+          cosmoSlipItem.action(sound, gradTraveler);
+          if (
+            !gradTraveler.hasDiscovery('cosmotheoros_miller_slip_seen') ||
+            openedModal?.id !== 'cosmotheoros_hunt_reserve_slip' ||
+            !/How long may a student keep it\?/.test(openedModal.body.join(' '))
+          ) {
+            throw new Error('Cosmotheoros Course-Reserve Slip failed to open expected Miller borrower query!');
+          }
+
+          const nextCubeItem = (props.builtFloors.get('1')?.interactables || []).find((it) => /NeXTcube Workstation/i.test(it.label || ''));
+          if (!nextCubeItem) throw new Error('Expected at least one NeXTcube Workstation on Floor 1');
+          let sawLibHold = false;
+          for (let ni = 0; ni < 4; ni++) {
+            const nMsg = nextCubeItem.action(sound, gradTraveler);
+            if (/Circulation Hold #1698/.test(String(nMsg)) && /how long may a student keep it\?/i.test(String(nMsg))) {
+              sawLibHold = true;
+            }
+          }
+          if (!sawLibHold) {
+            throw new Error('NeXTcube Digital Librarian failed to surface Circulation Hold #1698 for Cosmotheoros!');
+          }
+
+          // 3. Talk to John Miller in 208D at 0/4 relays -> responds to Cosmotheoros / Form 140-G, puts screwdriver down, and asks for reference:
+          const millerReply = millerTalkCheck.action(sound, gradTraveler);
+          if (!/Huygens wondered whether other worlds had inhabitants/i.test(String(millerReply)) || !/write me a reference/i.test(String(millerReply))) {
+            throw new Error(`Expected Miller to respond to Cosmotheoros slip & reference request, got: ${millerReply}`);
+          }
+          // Recommend Miller via [2] button -> persists across reload, updates NeXTcube/Cosmotheoros slip, and adds forwarding label in A60G!
+          const mControls = millerTalkCheck.minigame.getControls(gradTraveler);
+          const recToast = mControls.buttons.find((b) => b.key === '2').onClick(sound, gradTraveler);
+          if (!/classes begin Monday/i.test(String(recToast)) || gradTraveler.millerResidencyChoice !== 'recommend') {
+            throw new Error(`Recommending Miller failed to update millerResidencyChoice: ${recToast}`);
+          }
+
+          const gradReloaded = makeFullStub();
+          gradReloaded.millerResidencyChoice = 'unsigned';
+          loadFn.call(gradReloaded);
+          if (gradReloaded.millerResidencyChoice !== 'recommend') {
+            throw new Error(`Reload failed to preserve millerResidencyChoice='recommend': ${gradReloaded.millerResidencyChoice}`);
+          }
+          const upCosmoBody = (gradReloaded.savedDocs.get('cosmotheoros_hunt_reserve_slip')?.body || []).join(' ');
+          if (!/Prospective graduate referee: Resident Fellow, BH 161D/.test(upCosmoBody)) {
+            throw new Error(`Cosmotheoros reserve slip failed to record prospective referee after Miller conversation: ${upCosmoBody}`);
+          }
+          const a60Bench = (props.builtFloors.get('A')?.interactables || []).find((it) => it.isA60GMailBench);
+          gradReloaded.inspectState = { active: false };
+          const a60Banner = a60Bench.action(sound, gradReloaded);
+          gradReloaded.inspectState = { active: true };
+          let a60Doc = null;
+          gradReloaded.openLetterModal = (d) => { a60Doc = d; };
+          a60Bench.action(sound, gradReloaded);
+          if (!/Classes begin Monday/.test(String(a60Banner)) || !/Classes begin Monday/.test((a60Doc?.body || []).join(' '))) {
+            throw new Error(`A60G failed to display Miller’s forwarding label after recommendation: banner=${a60Banner}`);
           }
         }
       } finally {
