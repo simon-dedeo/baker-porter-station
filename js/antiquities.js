@@ -3530,15 +3530,15 @@ function makeNeXTScreenTexture(view = 0) {
     ctx.fillRect(354, 206, 8, 8);
     ctx.fillRect(391, 404, 8, 8);
   } else {
-    // VIEW 3: Digital Librarian (Shakespeare) + Digital Webster (256 MB Optical Cartridge)
-    drawWindow(138, 16, 426, 206, 'Digital Librarian — /NextLibrary/Literature/Shakespeare');
-    drawBevel(164, 48, 294, 24, WHT, true);
-    drawBevel(466, 48, 84, 24, LTG);
+    // VIEW 3: Digital Librarian (Shakespeare + Hunt Library Account bar) + Digital Webster
+    drawWindow(138, 16, 426, 214, 'Digital Librarian — /NextLibrary/Literature/Shakespeare');
+    drawBevel(164, 46, 294, 24, WHT, true);
+    drawBevel(466, 46, 84, 24, LTG);
     ctx.fillStyle = BLK;
     ctx.font = 'bold 11px "Courier New", monospace';
-    ctx.fillText('Find: "ten thousand" AND "stars"', 172, 64);
+    ctx.fillText('Find: "ten thousand" AND "stars"', 172, 62, 280);
     ctx.font = 'bold 11px sans-serif';
-    ctx.fillText('Search MO', 478, 64);
+    ctx.fillText('Search MO', 478, 62, 70);
     ctx.font = '11px "Courier New", monospace';
     const hits = [
       '0.98  The Tempest — Act I, Scene II (Prospero\'s Cell)',
@@ -3549,19 +3549,24 @@ function makeNeXTScreenTexture(view = 0) {
     hits.forEach((h, i) => {
       if (i === 0) {
         ctx.fillStyle = LTG;
-        ctx.fillRect(164, 82, 386, 20);
+        ctx.fillRect(164, 78, 386, 19);
       }
       ctx.fillStyle = BLK;
-      ctx.fillText(h, 168, 96 + i * 24);
+      ctx.fillText(h, 168, 91 + i * 21, 378);
     });
-    ctx.font = 'italic 11px Georgia, serif';
-    ctx.fillText('"What seest thou else in the dark backward and abysm of time?"', 168, 202);
+    ctx.font = 'italic 10.5px Georgia, serif';
+    ctx.fillText('"What seest thou else in the dark backward and abysm of time?"', 168, 178, 378);
+    // Subtle Hunt Library circulation account footer tucked beneath Shakespeare results
+    drawBevel(164, 192, 386, 28, LTG, true);
+    ctx.fillStyle = BLK;
+    ctx.font = 'bold 10.5px "Courier New", monospace';
+    ctx.fillText('HUNT LIBRARY · MY ACCOUNT   On loan: 0   Returns expected: 1', 172, 210, 370);
 
     // Digital Webster Ninth New Collegiate Dictionary window below
-    drawWindow(138, 234, 426, 230, 'Webster — Merriam-Webster Ninth New Collegiate');
+    drawWindow(138, 240, 426, 224, 'Webster — Merriam-Webster Ninth New Collegiate');
     ctx.fillStyle = BLK;
     ctx.font = 'bold 15px Georgia, serif';
-    ctx.fillText('lab·y·rinth  \\ˈla-bə-ˌrinth\\  n', 166, 274);
+    ctx.fillText('lab·y·rinth  \\ˈla-bə-ˌrinth\\  n', 166, 278, 374);
     ctx.font = '11.5px Georgia, serif';
     const defs = [
       '[ME laberinthe, fr. L labyrinthus, fr. Gk labyrinthos]',
@@ -3572,7 +3577,7 @@ function makeNeXTScreenTexture(view = 0) {
       '      "an ant\'s path across a windswept beach" (H. Simon)',
       '2 : the internal ear or its bony or membranous part.',
     ];
-    defs.forEach((ln, i) => ctx.fillText(ln, 166, 298 + i * 21));
+    defs.forEach((ln, i) => ctx.fillText(ln, 166, 300 + i * 20, 376));
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -10885,6 +10890,32 @@ export class AntiquitySystem {
         title: 'NeXTcube Workstation (NeXTSTEP 2.1)',
         operateLabel: 'Switch Display PostScript Workspace [Space]',
       },
+      minigame: {
+        id: 'nextcube_hunt_account',
+        getControls: (game) => {
+          const checked = Boolean(game?.hasDiscovery?.('nextcube_hunt_return_expected'));
+          return {
+            status: checked
+              ? 'HUNT LIBRARY · EXPECTED RETURN: RESIDENT FELLOW (BH 161D) → OAKLAND'
+              : 'HUNT LIBRARY · MY ACCOUNT · Items on loan: 0 · Returns expected: 1',
+            buttons: [
+              {
+                key: '1',
+                primary: !checked,
+                label: checked ? '✓ List returns (Hunt Library)' : 'List returns',
+                onClick: (s, gm) => {
+                  view = 3;
+                  crt.material = this.nextScreenMats[3];
+                  opTimer = 1.15;
+                  s?.playClockTick?.();
+                  gm?.recordDiscovery?.('nextcube_hunt_return_expected');
+                  return 'HUNT LIBRARY · EXPECTED RETURN (1) — RESIDENT GRADUATE FELLOW · BH 161D. Return to Hunt Library, Oakland.  Fines suspended while in transit.';
+                },
+              },
+            ],
+          };
+        },
+      },
       action: (sound, game) => {
         view = (view + 1) % this.nextScreenMats.length;
         crt.material = this.nextScreenMats[view];
@@ -14291,6 +14322,14 @@ export class AntiquitySystem {
       return `You knock twice on the oak workbench. ${twoBackText} ${thirdTapText}`;
     };
 
+    const showHuntReturnToMiller = (sound, game) => {
+      if (game) lastMillerGameRef = game;
+      talkTimer = 6.0;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      game?.recordDiscovery?.('miller_208d_oakland_walk_discussed');
+      return 'Miller takes the Hunt Library return slip and reads it twice. “Return to Hunt Library, Oakland. Fines suspended while in transit.” He looks past the CRT toward the dark glass. “I used to walk there.”';
+    };
+
     interactables.push({
       x: millerWorldX,
       y: y + 1.32,
@@ -14316,6 +14355,14 @@ export class AntiquitySystem {
             game?.hasDiscovery?.('miller_grad_application_seen') ||
               game?.hasDiscovery?.('cosmotheoros_miller_slip_seen')
           );
+          const hasHuntReturn = Boolean(game?.hasDiscovery?.('nextcube_hunt_return_expected'));
+          const huntBtn = hasHuntReturn
+            ? {
+                key: 'H',
+                label: 'Show Hunt Library Return Entry',
+                onClick: (s, gm) => showHuntReturnToMiller(s, gm),
+              }
+            : null;
           if (awaitingThirdTap && !game?.hasDiscovery?.('miller_208d_bench_knock_tested')) {
             awaitingThirdTap = false;
           }
@@ -14337,23 +14384,25 @@ export class AntiquitySystem {
                 onClick: (s, gm) => knockOnWorkbench(s, gm),
               };
           if (!askedAloud) {
+            const preBtns = [
+              {
+                key: '1',
+                primary: !awaitingThirdTap,
+                label: foundElsewhere
+                  ? 'Ask About Form 140-G / Reserve Slip'
+                  : 'Ask About Staying / Form 140-G',
+                onClick: (s, gm) => askMillerAboutApplication(s, gm),
+              },
+              knockOrTapBtn,
+            ];
+            if (huntBtn) preBtns.push(huntBtn);
             return {
               status: awaitingThirdTap
                 ? 'RED SCREWDRIVER HANDLE-FIRST ON THE OAK · MILLER IS WAITING'
                 : foundElsewhere
                   ? 'BENCH CONVERSATION · BRING UP FORM 140-G / RESERVE SLIP'
                   : 'BENCH CONVERSATION · ASK WHY MILLER STAYED ABOARD',
-              buttons: [
-                {
-                  key: '1',
-                  primary: !awaitingThirdTap,
-                  label: foundElsewhere
-                    ? 'Ask About Form 140-G / Reserve Slip'
-                    : 'Ask About Staying / Form 140-G',
-                  onClick: (s, gm) => askMillerAboutApplication(s, gm),
-                },
-                knockOrTapBtn,
-              ],
+              buttons: preBtns,
             };
           }
           const status = awaitingThirdTap
@@ -14363,41 +14412,43 @@ export class AntiquitySystem {
               : choice === 'self_first_term'
                 ? 'FORM 140-G: HELD IN RESERVE · 161D FELLOW TAKING AUTUMN TERM'
                 : 'FORM 140-G ON BENCH (“Interval since last degree: Tenure.”) · UNSIGNED';
+          const postBtns = [
+            {
+              key: '1',
+              label: 'Read Form 140-G Application',
+              onClick: (s, gm) => {
+                screwdriverDown = true;
+                heldScrewdriver.visible = false;
+                benchScrewdriver.visible = true;
+                s?.playPageTurn?.() || s?.playClockTick?.();
+                const appDoc = buildFallbackGradApp(gm);
+                gm?.openLetterModal?.(appDoc);
+                return 'Miller keeps his thumb lightly on the corner of Form 140-G while you read his graduate admissions blank.';
+              },
+            },
+            {
+              key: '2',
+              primary: choice === 'recommend',
+              label: choice === 'recommend' ? '✓ Recommended Miller' : 'Recommend Miller (Sign Reference)',
+              onClick: (s, gm) => setResidencyDecision(s, gm, 'recommend'),
+            },
+            {
+              key: '3',
+              primary: choice === 'self_first_term',
+              label: choice === 'self_first_term' ? '✓ Taking First Term Yourself' : 'Offer to Take First Semester',
+              onClick: (s, gm) => setResidencyDecision(s, gm, 'self_first_term'),
+            },
+            {
+              key: '4',
+              label: choice === 'unsigned' ? '✓ Application Unsigned' : 'Leave Application Unsigned',
+              onClick: (s, gm) => setResidencyDecision(s, gm, 'unsigned'),
+            },
+            knockOrTapBtn,
+          ];
+          if (huntBtn) postBtns.push(huntBtn);
           return {
             status,
-            buttons: [
-              {
-                key: '1',
-                label: 'Read Form 140-G Application',
-                onClick: (s, gm) => {
-                  screwdriverDown = true;
-                  heldScrewdriver.visible = false;
-                  benchScrewdriver.visible = true;
-                  s?.playPageTurn?.() || s?.playClockTick?.();
-                  const appDoc = buildFallbackGradApp(gm);
-                  gm?.openLetterModal?.(appDoc);
-                  return 'Miller keeps his thumb lightly on the corner of Form 140-G while you read his graduate admissions blank.';
-                },
-              },
-              {
-                key: '2',
-                primary: choice === 'recommend',
-                label: choice === 'recommend' ? '✓ Recommended Miller' : 'Recommend Miller (Sign Reference)',
-                onClick: (s, gm) => setResidencyDecision(s, gm, 'recommend'),
-              },
-              {
-                key: '3',
-                primary: choice === 'self_first_term',
-                label: choice === 'self_first_term' ? '✓ Taking First Term Yourself' : 'Offer to Take First Semester',
-                onClick: (s, gm) => setResidencyDecision(s, gm, 'self_first_term'),
-              },
-              {
-                key: '4',
-                label: choice === 'unsigned' ? '✓ Application Unsigned' : 'Leave Application Unsigned',
-                onClick: (s, gm) => setResidencyDecision(s, gm, 'unsigned'),
-              },
-              knockOrTapBtn,
-            ],
+            buttons: postBtns,
           };
         },
       },
@@ -14527,16 +14578,18 @@ export class AntiquitySystem {
         operateLabel: 'Read Working Paper Draft [Space]',
       },
       action: (sound, game) => {
-        const fresh = Boolean(game?.recordDiscovery?.('miller_208d_automaton_pad'));
-        const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game) lastMillerGameRef = game;
+        const alreadyZoomed = Boolean(game?.inspectState?.active);
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playClockTick?.();
           if (awaitingThirdTap) {
             return 'Beneath two pairs of pencil strokes, Miller has written “NO REPLY.” His pencil comes across the page, strikes out both words, and writes: “SUBJECT IS READING THIS.” He leaves the pencil there a moment. (Press [Space] to read the working paper, or step back to Miller and tap.)';
           }
+          const fresh = Boolean(game?.recordDiscovery?.('miller_208d_automaton_pad'));
           return `OBSERVED ON CANARY LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Beside a terracotta coffee-mug ring, black marker circles sketch a testable 2-state Moore-automaton conjecture: “AGENT A: BAKER-PORTER” (State C: 4/4 forks -> 2·3·5·7·11; State D: <4 forks -> unloaded 1420 MHz spine hum) coupled to “AGENT B: L4 REFLECTOR” (State L -> 13-reply; State P -> silent / nil). Below a 03:30 -> 03:49 trace, red ink asks: “CONJECTURE: COUPLED TIT-FOR-TAT MIRROR? TEST: DRIVE A -> STATE C (4/4 FORKS), WATCH B!” Press [Space] to read Miller’s working paper draft.`;
         }
+        const fresh = Boolean(game?.recordDiscovery?.('miller_208d_automaton_pad'));
+        game?.recordDiscovery?.('miller_208d_paper_read');
         sound?.playPageTurn?.() || sound?.playClockTick?.();
         game?.openLetterModal?.(getMillerWorkingPaper(game));
         return `JOHN MILLER LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Opened SFI / CMU Working Paper Draft #11,984-04.`;

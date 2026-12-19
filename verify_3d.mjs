@@ -4586,8 +4586,8 @@ props.setLiftFloor('porter_west', '1');
           if (!/NO REPLY/i.test(String(peekText)) || !/SUBJECT IS READING THIS/i.test(String(peekText))) {
             throw new Error(`Peeking at yellow pad while Miller waits failed to show penciled note: ${peekText}`);
           }
-          if (podTraveler.discoveries.size > discBeforePeek + 1) {
-            throw new Error('Peeking at yellow pad should not add an extra custom discovery');
+          if (podTraveler.discoveries.size !== discBeforePeek) {
+            throw new Error(`Peeking at yellow pad while Miller waits must not record a discovery (before=${discBeforePeek}, after=${podTraveler.discoveries.size})`);
           }
 
           const authorReply = tapBtn.onClick(sound, podTraveler);
@@ -4667,6 +4667,68 @@ props.setLiftFloor('porter_west', '1');
           const benchCard = legacyV191._getNotebookCardMeta('miller_208d_window_three_discussed');
           if (!/considerably closer/i.test(String(benchCard?.summary || ''))) {
             throw new Error(`v192+ bench-knock Notebook card missing expected recognition text: ${JSON.stringify(benchCard)}`);
+          }
+
+          // ?v=197 Witness discipline: peeking or inspecting pad diagram alone must NEVER leak Miller's 319H dissent in [G] Directory:
+          const miller208Highlight = {
+            id: 'miller_208d',
+            title: 'John Miller’s Workshop — Automaton Bench',
+            desc: 'Room 208D in Social & Decision Sciences: a workbench with an ivory-geared model and yellow legal pads.',
+          };
+          const padOnlyStub = makeFullStub();
+          const dirFresh = dirViewFn.call(padOnlyStub, miller208Highlight);
+          if (/Dissenting|319H/i.test(`${dirFresh.title} ${dirFresh.desc} ${dirFresh.statusPill}`)) {
+            throw new Error(`Fresh [G] Directory card leaked Miller 319H dissent: ${JSON.stringify(dirFresh)}`);
+          }
+          padOnlyStub.discoveries.add('miller_208d_automaton_pad');
+          const dirPadOnly = dirViewFn.call(padOnlyStub, miller208Highlight);
+          if (dirPadOnly.statusPill !== '✓ Pad Observed' || /Dissenting|319H/i.test(`${dirPadOnly.title} ${dirPadOnly.desc}`)) {
+            throw new Error(`Pad-only [G] Directory card leaked Miller 319H dissent: ${JSON.stringify(dirPadOnly)}`);
+          }
+          padOnlyStub.discoveries.add('miller_208d_paper_read');
+          const dirPaperRead = dirViewFn.call(padOnlyStub, miller208Highlight);
+          if (dirPaperRead.statusPill !== '✓ Paper Logged' || !/319H/i.test(dirPaperRead.title)) {
+            throw new Error(`Paper-read [G] Directory card did not unlock 319H dissent: ${JSON.stringify(dirPaperRead)}`);
+          }
+          const ballotOnlyStub = makeFullStub();
+          ballotOnlyStub.discoveries.add('quorum_319h_ballot_plate');
+          const dirBallotOnly = dirViewFn.call(ballotOnlyStub, miller208Highlight);
+          if (dirBallotOnly.statusPill !== '○ Dissenting Voter' || !/319H/i.test(dirBallotOnly.title)) {
+            throw new Error(`319H ballot plate did not unlock Dissenting Voter card: ${JSON.stringify(dirBallotOnly)}`);
+          }
+
+          // ?v=197 Hunt Library Return Account on NeXTcube + Miller 208D [H] "I used to walk there." beat:
+          const nextcubeItem = (props.builtFloors.get('1')?.interactables || []).find((it) => it.minigame?.id === 'nextcube_hunt_account');
+          if (!nextcubeItem) {
+            throw new Error('Missing Floor 1 NeXTcube Hunt Library account minigame (nextcube_hunt_account)');
+          }
+          const huntVisitor = makeFullStub();
+          if (millerTalkCheck.minigame.getControls(huntVisitor).buttons.some((b) => b.key === 'H')) {
+            throw new Error('Miller 208D must NOT expose [H] Hunt Library Return Entry before inspecting NeXTcube returns!');
+          }
+          const listReturnsBtn = nextcubeItem.minigame.getControls(huntVisitor).buttons.find((b) => b.key === '1');
+          if (!listReturnsBtn || !/List returns/i.test(listReturnsBtn.label || '')) {
+            throw new Error(`NeXTcube missing [1] List returns button: ${JSON.stringify(listReturnsBtn)}`);
+          }
+          const returnsResp = listReturnsBtn.onClick(sound, huntVisitor);
+          if (
+            !/RESIDENT GRADUATE FELLOW · BH 161D/i.test(String(returnsResp)) ||
+            !/Return to Hunt Library, Oakland/i.test(String(returnsResp)) ||
+            !/Fines suspended while in transit/i.test(String(returnsResp)) ||
+            !huntVisitor.hasDiscovery('nextcube_hunt_return_expected')
+          ) {
+            throw new Error(`NeXTcube [1] List returns failed expected payload or discovery: ${returnsResp}`);
+          }
+          const millerHuntBtn = millerTalkCheck.minigame.getControls(huntVisitor).buttons.find((b) => b.key === 'H');
+          if (!millerHuntBtn || !/Hunt Library Return Entry/i.test(millerHuntBtn.label || '')) {
+            throw new Error(`Miller 208D failed to expose [H] Show Hunt Library Return Entry after NeXTcube lookup: ${JSON.stringify(millerHuntBtn)}`);
+          }
+          const oaklandReply = millerHuntBtn.onClick(sound, huntVisitor);
+          if (!/I used to walk there\./i.test(String(oaklandReply)) || !huntVisitor.hasDiscovery('miller_208d_oakland_walk_discussed')) {
+            throw new Error(`Miller [H] Hunt Library reply failed: ${oaklandReply}`);
+          }
+          if (resolveKeyIdx(['1', 'H'], 'KeyH') !== 1) {
+            throw new Error('Close-Up keyboard routing failed for KeyH');
           }
         }
       } finally {

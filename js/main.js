@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=195';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
-import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=196';
+import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=197';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -183,6 +183,9 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   quorum_319h_ballot_plate: { badge: 'FL 3 · RM 319H', floor: '3', room: '319H', pinX: -101.60, pinZ: -1.58, docId: 'quorum_319h_evacuation_minutes', title: 'Torn 03:25–03:49 Strip-Chart & 4–1 Quorum Ballot', summary: 'Torn chart shows Pens 3 & 4 stepping flat on :30 and :31; Quorum voted 4–1 (Miller dissenting) to meet the 04:00:00 tug cast-off timer and 5–0 to leave Pod 4 fuelled in Shaft 380.' },
   orb_219_aperture_witnessed: { badge: 'FL 2 · SUITE 219', floor: '2', room: '278', pinX: -117.08, pinZ: -2.49, docId: 'orb_219_standing_wave_sightline_record', title: 'Suite 219 Meridian Ocular (Split 03:46 Lounge Sightline)', summary: 'Observed two divergent BH 161D views in the Meridian reticle—empty sofa along the corridor doorbeam vs. curled sleeper reflected in the North Mall windowpane; trace coaxial clock tap B6-E to Porter B6 to measure why the corridor beam lagged.' },
   miller_208d_automaton_pad: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, docId: 'miller_208d_coupled_automata_working_paper', title: 'John Miller’s Coupled-Automaton Conjecture Pad', summary: 'Sketches Baker–Porter (Agent A) and L4 Transponder (Agent B) as a testable 2-state Tit-for-Tat handshake.' },
+  miller_208d_paper_read: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, docId: 'miller_208d_coupled_automata_working_paper', title: 'Miller’s SFI / CMU Working Paper #11,984-04 Read', summary: 'Read Prof. Miller’s full 03:58 working paper explaining why he dissented 4–1 in Lounge 319H and waved off Tug #3.' },
+  nextcube_hunt_return_expected: { badge: 'HUNT LIBRARY · MY ACCOUNT', floor: '1', room: '143', pinX: 74.50, pinZ: -6.20, title: 'Hunt Library Expected Return (Oakland · Fines Suspended)', summary: 'Digital Librarian lists 0 items on loan and 1 expected return: RESIDENT GRADUATE FELLOW · BH 161D — Return to Hunt Library, Oakland. Fines suspended while in transit.' },
+  miller_208d_oakland_walk_discussed: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: '“I used to walk there.” (Hunt Library Return Entry)', summary: 'Showed Prof. Miller the Hunt Library Oakland return notice; he read it twice and looked toward the dark glass: “I used to walk there.”' },
   miller_208d_coop_verified: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Cooperative Equilibrium Verified with Prof. Miller', summary: 'Confirmed mutual 11 ⇄ 13 phase lock on Miller’s 208D lattice display.' },
   brashear_434_l4_silhouette: { badge: 'FL 4 · RM 434', floor: '4', room: '434', pinX: -1.20, pinZ: 3.44, title: 'Brashear 9-Inch Refractor Projection at Saturn L4', summary: 'Optical projection of Saturn L4 (λ + 60.00°) reveals the octagonal 1912 brick-and-copper Hamerschlag machinery cupola.' },
   brashear_434_blink_plates: { badge: 'FL 4 · RM 434', floor: '4', room: '434', pinX: 1.95, pinZ: 1.75, docId: 'brashear_434_keeler_plate_envelope', title: 'Keeler Blink-Comparator Occultation Plates', summary: 'Zero secular drift of the L4 Hamerschlag cupola across 10,000 orbits.' },
@@ -1219,10 +1222,12 @@ class BakerPorterGame {
         statusPill = '✓ Equilibrium Verified';
         title = 'John Miller’s Workshop — Coupled-Automaton Equilibrium';
         desc = 'Verified 11 ⇄ 13 cooperative phase lock with Prof. John H. Miller in Social & Decision Sciences.';
-      } else if (has('miller_208d_automaton_pad') || has('quorum_319h_ballot_plate')) {
-        statusPill = has('miller_208d_automaton_pad') ? '✓ Pad Logged' : '○ Dissenting Voter';
+      } else if (has('miller_208d_paper_read') || has('quorum_319h_ballot_plate')) {
+        statusPill = has('miller_208d_paper_read') ? '✓ Paper Logged' : '○ Dissenting Voter';
         title = 'John Miller’s Workshop — The Dissenting 319H Quorum Voter';
         desc = 'Talk with Prof. John H. Miller in Social & Decision Sciences and inspect his coupled-automaton working paper.';
+      } else if (has('miller_208d_automaton_pad')) {
+        statusPill = '✓ Pad Observed';
       }
     } else if (h.id === 'foyer_176') {
       if (has('chapter1_custody_complete')) {
