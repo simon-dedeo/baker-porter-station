@@ -13802,111 +13802,145 @@ export class AntiquitySystem {
         ctx.fillStyle = '#9b9a96';
         ctx.fillRect(0, 120, 148, 250);
         ctx.fillRect(364, 120, 148, 250);
-        // Painterly gray hair strokes at temples peeking out under the cap
-        for (let i = 0; i < 42; i++) {
-          ctx.fillStyle = i % 3 === 0 ? '#c8c6c0' : (i % 2 === 0 ? '#85837e' : '#6c6a66');
+        // Smooth painterly gray temple hair strokes peeking out beneath the cap
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 48; i++) {
+          ctx.strokeStyle = i % 3 === 0 ? '#cbc9c2' : (i % 2 === 0 ? '#878580' : '#6b6965');
+          ctx.lineWidth = 4.5;
           const side = i % 2 === 0 ? (116 + (i * 7) % 52) : (344 + (i * 5) % 52);
-          const py = 175 + ((i * 19) % 135);
-          ctx.fillRect(side, py, 14, 5);
+          const py = 175 + ((i * 19) % 130);
+          ctx.beginPath();
+          ctx.moveTo(side, py);
+          ctx.lineTo(side + (i % 2 === 0 ? 8 : -8), py + 12);
+          ctx.stroke();
         }
 
         // Broad sunlit gouache cheek & forehead highlights (keeps face & eyes readable under orange visor!)
-        const cheekL = ctx.createRadialGradient(212, 272, 6, 212, 272, 46);
-        cheekL.addColorStop(0, 'rgba(246, 206, 176, 0.85)');
-        cheekL.addColorStop(1, 'rgba(246, 206, 176, 0)');
+        const cheekL = ctx.createRadialGradient(212, 276, 6, 212, 276, 48);
+        cheekL.addColorStop(0, 'rgba(248, 210, 180, 0.82)');
+        cheekL.addColorStop(1, 'rgba(248, 210, 180, 0)');
         ctx.fillStyle = cheekL;
-        ctx.fillRect(160, 220, 100, 100);
-        const cheekR = ctx.createRadialGradient(300, 272, 6, 300, 272, 46);
-        cheekR.addColorStop(0, 'rgba(246, 206, 176, 0.85)');
-        cheekR.addColorStop(1, 'rgba(246, 206, 176, 0)');
+        ctx.fillRect(156, 220, 112, 112);
+        const cheekR = ctx.createRadialGradient(300, 276, 6, 300, 276, 48);
+        cheekR.addColorStop(0, 'rgba(248, 210, 180, 0.82)');
+        cheekR.addColorStop(1, 'rgba(248, 210, 180, 0)');
         ctx.fillStyle = cheekR;
-        ctx.fillRect(252, 220, 100, 100);
+        ctx.fillRect(244, 220, 112, 112);
 
-        // Warm bridge-of-nose & under-brim bounce highlight
-        const browHi = ctx.createRadialGradient(256, 224, 8, 256, 224, 62);
-        browHi.addColorStop(0, 'rgba(244, 205, 175, 0.72)');
-        browHi.addColorStop(1, 'rgba(244, 205, 175, 0)');
+        // Warm forehead & under-brim bounce highlight
+        const browHi = ctx.createRadialGradient(256, 226, 8, 256, 226, 66);
+        browHi.addColorStop(0, 'rgba(246, 208, 178, 0.72)');
+        browHi.addColorStop(1, 'rgba(246, 208, 178, 0)');
         ctx.fillStyle = browHi;
-        ctx.fillRect(184, 170, 144, 110);
+        ctx.fillRect(180, 165, 152, 120);
 
-        // Close-cropped neat white-gray beard tracing the rounded jaw & chin in broad tonal patches
+        // Close-cropped neat white-gray beard tracing the rounded jaw & chin in soft painterly washes
         ctx.save();
+        const beardGrad = ctx.createRadialGradient(256, 344, 18, 256, 346, 98);
+        beardGrad.addColorStop(0, '#c8c6bf');
+        beardGrad.addColorStop(0.65, '#aeaba4');
+        beardGrad.addColorStop(1, 'rgba(138, 134, 128, 0)');
         ctx.beginPath();
-        ctx.moveTo(164, 272);
-        ctx.quadraticCurveTo(170, 366, 256, 386);
-        ctx.quadraticCurveTo(342, 366, 348, 272);
-        ctx.lineTo(334, 276);
-        ctx.quadraticCurveTo(324, 342, 256, 354);
-        ctx.quadraticCurveTo(188, 342, 178, 276);
+        ctx.moveTo(166, 282);
+        ctx.quadraticCurveTo(172, 370, 256, 390);
+        ctx.quadraticCurveTo(340, 370, 346, 282);
+        ctx.lineTo(332, 286);
+        ctx.quadraticCurveTo(322, 340, 256, 352);
+        ctx.quadraticCurveTo(190, 340, 180, 286);
         ctx.closePath();
-        ctx.fillStyle = '#aba8a2';
+        ctx.fillStyle = beardGrad;
         ctx.fill();
 
-        // Chin & lower-cheek beard mass with warm slate under-chin shadow + pale silver gouache strokes
+        // Chin & lower-jaw tonal patch + soft warm slate under-chin shadow
+        const chinGrad = ctx.createRadialGradient(256, 348, 10, 256, 352, 68);
+        chinGrad.addColorStop(0, '#d2d0ca');
+        chinGrad.addColorStop(0.6, '#b0ada6');
+        chinGrad.addColorStop(1, 'rgba(132, 128, 122, 0)');
+        ctx.fillStyle = chinGrad;
         ctx.beginPath();
-        ctx.ellipse(256, 346, 66, 40, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#bcbab4';
+        ctx.ellipse(256, 350, 72, 42, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        const underChin = ctx.createRadialGradient(256, 378, 8, 256, 378, 54);
+        underChin.addColorStop(0, 'rgba(104, 100, 96, 0.72)');
+        underChin.addColorStop(1, 'rgba(104, 100, 96, 0)');
+        ctx.fillStyle = underChin;
         ctx.beginPath();
-        ctx.ellipse(256, 368, 52, 20, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#8b8882';
+        ctx.ellipse(256, 378, 58, 24, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Pale dry-brush silver strokes along beard edges
-        for (let i = 0; i < 64; i++) {
-          const ang = (i / 63) * Math.PI;
-          const bx = 256 + Math.cos(ang) * (58 + (i % 5) * 4);
-          const by = 296 + Math.sin(ang) * (58 + (i % 3) * 6);
-          ctx.fillStyle = i % 3 === 0 ? '#e3e1dc' : (i % 2 === 0 ? '#c8c5be' : '#7b7872');
-          ctx.fillRect(bx - 4, by - 2, 8, 4);
+
+        // Fine tapered painterly silver & slate beard bristles (zero blocky rectangles!)
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 96; i++) {
+          const ang = (i / 95) * Math.PI;
+          const rOff = 54 + ((i * 13) % 19);
+          const bx = 256 + Math.cos(ang) * rOff;
+          const by = 298 + Math.sin(ang) * (50 + ((i * 7) % 22));
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(236, 234, 228, 0.75)' : (i % 2 === 0 ? 'rgba(196, 193, 186, 0.65)' : 'rgba(116, 112, 106, 0.55)');
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          ctx.moveTo(bx, by - 4);
+          ctx.lineTo(bx + Math.cos(ang) * 2.5, by + 5);
+          ctx.stroke();
         }
         ctx.restore();
 
-        // Fuller salt-and-pepper mustache arching over the smile
+        // Fuller salt-and-pepper mustache arching smoothly over the smile
         ctx.save();
-        ctx.fillStyle = '#7c7974';
+        const stacheGrad = ctx.createLinearGradient(212, 294, 212, 326);
+        stacheGrad.addColorStop(0, '#8d8983');
+        stacheGrad.addColorStop(0.55, '#726f6a');
+        stacheGrad.addColorStop(1, '#9f9c96');
+        ctx.fillStyle = stacheGrad;
         ctx.beginPath();
-        ctx.moveTo(212, 314);
-        ctx.quadraticCurveTo(256, 286, 300, 314);
-        ctx.quadraticCurveTo(286, 326, 256, 316);
-        ctx.quadraticCurveTo(226, 326, 212, 314);
+        ctx.moveTo(212, 317);
+        ctx.quadraticCurveTo(256, 288, 300, 317);
+        ctx.quadraticCurveTo(284, 326, 256, 316);
+        ctx.quadraticCurveTo(228, 326, 212, 317);
         ctx.fill();
-        ctx.fillStyle = '#a8a59f';
-        for (let mx = 220; mx <= 292; mx += 8) {
-          ctx.fillRect(mx - 2, 300 + Math.abs(mx - 256) * 0.18, 4, 10);
+        ctx.lineCap = 'round';
+        for (let mx = 218; mx <= 294; mx += 4.5) {
+          ctx.strokeStyle = (Math.round(mx) % 2 === 0) ? 'rgba(214, 211, 204, 0.65)' : 'rgba(84, 80, 76, 0.55)';
+          ctx.lineWidth = 1.8;
+          const topY = 301 + Math.abs(mx - 256) * 0.24;
+          ctx.beginPath();
+          ctx.moveTo(mx, topY);
+          ctx.lineTo(mx + (mx < 256 ? -2 : 2), topY + 11);
+          ctx.stroke();
         }
         ctx.restore();
 
         // Small amused closed-mouth smile (warm lip tone + subtle corner upturns)
-        ctx.fillStyle = '#b9786b';
+        ctx.fillStyle = '#bc7b6e';
         ctx.beginPath();
-        ctx.ellipse(256, 322, 24, 7, 0, 0, Math.PI * 2);
+        ctx.ellipse(256, 323, 22, 6.2, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.strokeStyle = '#6c3c36';
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = 2.8;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(228, 318);
-        ctx.quadraticCurveTo(256, 328, 284, 318);
+        ctx.moveTo(230, 320);
+        ctx.quadraticCurveTo(256, 329, 282, 320);
         ctx.stroke();
 
         // Bright relaxed eyes with smile creases & subtle copperplate ink accents
         for (const side of [-1, 1]) {
           const ex = 256 + side * 34;
-          const ey = 242;
+          const ey = 248;
           // Soft socket shade
-          ctx.fillStyle = 'rgba(130, 82, 58, 0.24)';
+          ctx.fillStyle = 'rgba(130, 82, 58, 0.22)';
           ctx.beginPath();
           ctx.ellipse(ex, ey, 20, 12, 0, 0, Math.PI * 2);
           ctx.fill();
           // Sclera
-          ctx.fillStyle = '#f3ece4';
+          ctx.fillStyle = '#f5eee6';
           ctx.beginPath();
-          ctx.ellipse(ex, ey, 13.5, 7.2, 0, 0, Math.PI * 2);
+          ctx.ellipse(ex, ey, 13.5, 7.6, 0, 0, Math.PI * 2);
           ctx.fill();
           // Warm dark-hazel iris & crisp pupil
           ctx.fillStyle = '#4c3829';
           ctx.beginPath();
-          ctx.arc(ex, ey, 6.2, 0, Math.PI * 2);
+          ctx.arc(ex, ey, 6.4, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#1b1410';
           ctx.beginPath();
@@ -13915,35 +13949,35 @@ export class AntiquitySystem {
           // Warm catchlight glint
           ctx.fillStyle = '#fff9ee';
           ctx.beginPath();
-          ctx.arc(ex - 2.1, ey - 2.0, 1.7, 0, Math.PI * 2);
+          ctx.arc(ex - 2.1, ey - 2.0, 1.8, 0, Math.PI * 2);
           ctx.fill();
           // Upper lid ink line + subtle outer smile creases
           ctx.strokeStyle = '#3d281e';
-          ctx.lineWidth = 2.6;
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.moveTo(ex - 14, ey + 1);
-          ctx.quadraticCurveTo(ex, ey - 9.5, ex + 14, ey + 1);
+          ctx.quadraticCurveTo(ex, ey - 9.8, ex + 14, ey + 1);
           ctx.stroke();
-          ctx.strokeStyle = 'rgba(92, 58, 42, 0.55)';
-          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = 'rgba(92, 58, 42, 0.52)';
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.moveTo(ex + side * 14, ey + 1);
           ctx.lineTo(ex + side * 21, ey - 2);
           ctx.moveTo(ex + side * 14, ey + 4);
           ctx.lineTo(ex + side * 20, ey + 5);
           ctx.stroke();
-          // Relaxed salt-and-pepper eyebrow (faint amused arch on right)
-          ctx.strokeStyle = '#5e5852';
-          ctx.lineWidth = 5.5;
+          // Relaxed salt-and-pepper eyebrow (cleanly visible below the orange cap brim!)
+          ctx.strokeStyle = '#5c5650';
+          ctx.lineWidth = 5.2;
           ctx.beginPath();
-          ctx.moveTo(ex - 17, ey - 15 - (side > 0 ? 1.5 : 0));
-          ctx.quadraticCurveTo(ex, ey - 21 - (side > 0 ? 2.5 : 0), ex + 17, ey - 14);
+          ctx.moveTo(ex - 17, ey - 16 - (side > 0 ? 1.5 : 0));
+          ctx.quadraticCurveTo(ex, ey - 22 - (side > 0 ? 2.5 : 0), ex + 17, ey - 15);
           ctx.stroke();
-          ctx.strokeStyle = '#9c9892';
+          ctx.strokeStyle = '#9e9a94';
           ctx.lineWidth = 2.0;
           ctx.beginPath();
-          ctx.moveTo(ex - 14, ey - 16 - (side > 0 ? 1.5 : 0));
-          ctx.quadraticCurveTo(ex, ey - 21 - (side > 0 ? 2.5 : 0), ex + 14, ey - 15);
+          ctx.moveTo(ex - 14, ey - 17 - (side > 0 ? 1.5 : 0));
+          ctx.quadraticCurveTo(ex, ey - 22 - (side > 0 ? 2.5 : 0), ex + 14, ey - 16);
           ctx.stroke();
         }
       }
@@ -14013,36 +14047,30 @@ export class AntiquitySystem {
       cv.height = 512;
       const ctx = cv.getContext('2d');
       if (ctx) {
-        // Pale mint-green pique polo base with hand-painted gouache fold washes
-        const gPolo = ctx.createLinearGradient(0, 0, 512, 512);
+        // Horizontally seamless pale mint-green pique polo with soft vertical gouache wash
+        const gPolo = ctx.createLinearGradient(0, 0, 0, 512);
         gPolo.addColorStop(0, '#c6dac0');
-        gPolo.addColorStop(0.5, '#b2caa9');
-        gPolo.addColorStop(1, '#98b490');
+        gPolo.addColorStop(0.5, '#b1c9a8');
+        gPolo.addColorStop(1, '#9ab592');
         ctx.fillStyle = gPolo;
         ctx.fillRect(0, 0, 512, 512);
-        // Broad painterly cloth folds (right-hand gouache sculpt idiom)
-        for (let i = 0; i < 28; i++) {
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(230, 244, 224, 0.22)' : 'rgba(98, 124, 92, 0.16)';
-          ctx.beginPath();
-          const fx = (i * 53) % 512;
-          const fy = (i * 71) % 512;
-          ctx.ellipse(fx, fy, 46, 18, -0.35 + (i % 3) * 0.2, 0, Math.PI * 2);
-          ctx.fill();
+        // Subtle painterly cloth folds wrapped seamlessly around the torso
+        for (let i = 0; i < 16; i++) {
+          const fx = (i * 64) % 512;
+          const fy = 80 + ((i * 73) % 360);
+          const fg = ctx.createRadialGradient(fx, fy, 8, fx, fy, 74);
+          fg.addColorStop(0, i % 2 === 0 ? 'rgba(232, 245, 226, 0.22)' : 'rgba(92, 118, 86, 0.14)');
+          fg.addColorStop(1, 'rgba(180, 204, 172, 0)');
+          ctx.fillStyle = fg;
+          ctx.fillRect(fx - 74, fy - 74, 148, 148);
         }
         // Fine subtle pique weave texture
-        ctx.fillStyle = 'rgba(72, 92, 68, 0.08)';
+        ctx.fillStyle = 'rgba(72, 92, 68, 0.07)';
         for (let y0 = 0; y0 < 512; y0 += 8) {
           for (let x0 = (y0 % 16 === 0 ? 0 : 4); x0 < 512; x0 += 8) {
             ctx.fillRect(x0, y0, 2, 2);
           }
         }
-        // Subtle copperplate ink fold accents under collar & side seams
-        ctx.strokeStyle = 'rgba(64, 82, 62, 0.35)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(222, 60);
-        ctx.quadraticCurveTo(256, 128, 290, 60);
-        ctx.stroke();
       }
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -14148,37 +14176,61 @@ export class AntiquitySystem {
       new THREE.Vector2(0.078, 0.520),
       new THREE.Vector2(0.00, 0.520),
     ];
-    const torsoGeo = new THREE.LatheGeometry(torsoPts, 24);
+    const torsoGeo = new THREE.LatheGeometry(torsoPts, 28);
+    torsoGeo.rotateY(-Math.PI * 0.5); // Places u=0.50 dead-center on front chest (+Z) and seam cleanly at back (-Z)!
     torsoGeo.scale(1.18, 1.0, 0.68);
     const poloTorso = new THREE.Mesh(torsoGeo, poloMat);
     torsoPivot.add(poloTorso);
 
-    // Open polo V-neck skin inset + 3D folded collar wings + 2-button placket
-    const chestV = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.032, 0.115, 12), skinMat);
-    chestV.scale.set(1.0, 1.0, 0.48);
-    chestV.position.set(0, 0.462, 0.116);
-    chestV.rotation.x = 0.24;
-    torsoPivot.add(chestV);
-
-    const collarRoll = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.022, 10, 20, Math.PI * 1.48), poloShadeMat);
+    // 3D open polo collar roll + tailored triangular collar flaps + 2-button placket (flush against chest!)
+    const collarRoll = new THREE.Mesh(new THREE.TorusGeometry(0.080, 0.019, 10, 20, Math.PI * 1.44), poloShadeMat);
     collarRoll.rotation.x = Math.PI * 0.5;
-    collarRoll.rotation.z = -Math.PI * 0.24;
-    collarRoll.position.set(0, 0.515, -0.008);
+    collarRoll.rotation.z = -Math.PI * 0.22;
+    collarRoll.position.set(0, 0.514, -0.006);
     torsoPivot.add(collarRoll);
 
+    const makeCollarFlap = (sx) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 0);
+      sh.lineTo(sx * 0.064, -0.024);
+      sh.lineTo(sx * 0.032, -0.086);
+      sh.lineTo(sx * 0.002, -0.062);
+      sh.closePath();
+      const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2 });
+      return new THREE.Mesh(fg, poloShadeMat);
+    };
     for (const sx of [-1, 1]) {
-      const wing = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), poloMat);
-      wing.scale.set(0.85, 1.15, 0.34);
-      wing.position.set(sx * 0.074, 0.478, 0.112);
-      wing.rotation.z = sx * -0.42;
-      wing.rotation.y = sx * 0.36;
-      torsoPivot.add(wing);
+      const flap = makeCollarFlap(sx);
+      flap.position.set(sx * 0.030, 0.512, 0.102);
+      flap.rotation.y = sx * -0.32;
+      flap.rotation.x = -0.26;
+      torsoPivot.add(flap);
     }
-    const placket = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.125, 8), poloShadeMat);
-    placket.scale.set(1.0, 1.0, 0.32);
+    // Open polo V-neck skin triangle tucked flush between the collar flaps above the 2-button placket
+    const vNeckSh = new THREE.Shape();
+    vNeckSh.moveTo(-0.036, 0);
+    vNeckSh.lineTo(0.036, 0);
+    vNeckSh.lineTo(0, -0.074);
+    vNeckSh.closePath();
+    const vNeckMesh = new THREE.Mesh(
+      new THREE.ShapeGeometry(vNeckSh),
+      new THREE.MeshStandardMaterial({
+        color: '#d99f7d',
+        roughness: 0.74,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    vNeckMesh.position.set(0, 0.504, 0.118);
+    vNeckMesh.rotation.x = -0.34;
+    torsoPivot.add(vNeckMesh);
+
+    const placket = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.115, 8), poloShadeMat);
+    placket.scale.set(1.0, 1.0, 0.28);
     placket.position.set(0, 0.365, 0.138);
     torsoPivot.add(placket);
-    for (const by of [0.398, 0.348]) {
+    for (const by of [0.396, 0.348]) {
       const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.005, 8), this.mats.ivory);
       btn.rotation.x = Math.PI * 0.5;
       btn.position.set(0, by, 0.145);
@@ -14280,68 +14332,69 @@ export class AntiquitySystem {
     headPivot.add(specBridge);
 
     // Sun-faded orange baseball cap with 6-panel crown, embroidered star emblem, & curved visor!
+    // Seated cleanly above his eyebrows so his eyes & rectangular wire frames stay 100% visible beneath the brim!
     const capGroup = new THREE.Group();
-    capGroup.position.set(0, 0.148, 0.004);
-    capGroup.rotation.x = -0.10;
+    capGroup.position.set(0, 0.168, 0.002);
+    capGroup.rotation.x = -0.11;
     headPivot.add(capGroup);
 
-    const capDomeGeo = new THREE.SphereGeometry(0.125, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    const capDomeGeo = new THREE.SphereGeometry(0.124, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.53);
     capDomeGeo.rotateY(-Math.PI * 0.5); // Front star emblem at u=0.50 (+Z)!
-    capDomeGeo.scale(1.01, 0.96, 1.04);
+    capDomeGeo.scale(1.00, 0.94, 1.03);
     const capDome = new THREE.Mesh(capDomeGeo, capMat);
     capGroup.add(capDome);
 
     const capBtn = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), capMat);
     capBtn.scale.set(1, 0.55, 1);
-    capBtn.position.set(0, 0.121, -0.004);
+    capBtn.position.set(0, 0.118, -0.004);
     capGroup.add(capBtn);
 
     // Curved baseball visor arching gently downward at left/right edges over his brow
-    const visorGeo = new THREE.PlaneGeometry(0.185, 0.118, 14, 6);
+    const visorGeo = new THREE.PlaneGeometry(0.184, 0.115, 14, 6);
     visorGeo.rotateX(-Math.PI * 0.5);
     const vp = visorGeo.attributes.position;
     for (let i = 0; i < vp.count; i++) {
       const vx = vp.getX(i);
-      const vz = vp.getZ(i); // -0.059 (back) .. +0.059 (front tip)
-      const tF = (vz + 0.059) / 0.118; // 0 at crown, 1 at tip
-      const halfW = 0.095 * Math.sqrt(Math.max(0.08, 1 - tF * tF * 0.62));
-      const nx = (vx / 0.0925) * halfW;
-      const archDrop = -0.026 * Math.pow(nx / 0.095, 2) - 0.014 * tF;
+      const vz = vp.getZ(i); // -0.0575 (back) .. +0.0575 (front tip)
+      const tF = (vz + 0.0575) / 0.115; // 0 at crown, 1 at tip
+      const halfW = 0.094 * Math.sqrt(Math.max(0.08, 1 - tF * tF * 0.62));
+      const nx = (vx / 0.092) * halfW;
+      const archDrop = -0.024 * Math.pow(nx / 0.094, 2) - 0.008 * tF;
       vp.setXYZ(i, nx, archDrop, vz);
     }
     visorGeo.computeVertexNormals();
     const visorTop = new THREE.Mesh(visorGeo, capMat);
-    visorTop.position.set(0, 0.032, 0.148);
-    visorTop.rotation.x = 0.05;
+    visorTop.position.set(0, 0.022, 0.146);
+    visorTop.rotation.x = 0.02;
     capGroup.add(visorTop);
     const visorUnder = new THREE.Mesh(visorGeo.clone(), capUnderMat);
     visorUnder.scale.set(0.99, 1, 0.99);
-    visorUnder.position.set(0, 0.027, 0.147);
-    visorUnder.rotation.x = 0.05;
+    visorUnder.position.set(0, 0.017, 0.145);
+    visorUnder.rotation.x = 0.02;
     visorUnder.material.side = THREE.BackSide;
     capGroup.add(visorUnder);
 
-    // Articulated Right Arm (short mint polo sleeve + bare warm forearm + sculpted hand + single-axis screwdriver)
+    // Articulated Right Arm (relaxed tucked shoulder + short mint polo sleeve + bare warm forearm + sculpted hand)
     const rShoulder = new THREE.Group();
-    rShoulder.position.set(-0.245, 0.43, 0.015);
+    rShoulder.position.set(-0.222, 0.422, 0.012);
     torsoPivot.add(rShoulder);
-    const rCap = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), poloMat);
-    rCap.scale.set(0.92, 1.04, 0.95);
+    const rCap = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), poloMat);
+    rCap.scale.set(0.94, 0.96, 0.94);
     rShoulder.add(rCap);
-    const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.058, 0.21, 12), poloMat);
-    rSleeve.position.set(0, -0.095, 0.035);
-    rSleeve.rotation.x = -0.38;
+    const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.053, 0.20, 12), poloMat);
+    rSleeve.position.set(-0.008, -0.095, 0.032);
+    rSleeve.rotation.x = -0.36;
     rShoulder.add(rSleeve);
-    const rCuff = new THREE.Mesh(new THREE.TorusGeometry(0.057, 0.008, 8, 16), poloShadeMat);
-    rCuff.rotation.x = Math.PI * 0.5 - 0.38;
-    rCuff.position.set(0, -0.19, 0.072);
+    const rCuff = new THREE.Mesh(new THREE.TorusGeometry(0.053, 0.007, 8, 16), poloShadeMat);
+    rCuff.rotation.x = Math.PI * 0.5 - 0.36;
+    rCuff.position.set(-0.008, -0.188, 0.068);
     rShoulder.add(rCuff);
     const rElbow = new THREE.Group();
-    rElbow.position.set(0, -0.22, 0.105);
+    rElbow.position.set(-0.008, -0.215, 0.100);
     rShoulder.add(rElbow);
-    const rElbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), skinMat);
+    const rElbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), skinMat);
     rElbow.add(rElbowJoint);
-    const rFore = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.034, 0.25, 12), skinMat);
+    const rFore = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.033, 0.25, 12), skinMat);
     rFore.position.set(0.025, -0.045, 0.115);
     rFore.rotation.x = -1.18;
     rElbow.add(rFore);
@@ -14355,27 +14408,27 @@ export class AntiquitySystem {
     heldScrewdriver.rotation.x = 1.05;
     rElbow.add(heldScrewdriver);
 
-    // Articulated Left Arm (short mint polo sleeve + bare warm forearm + sculpted hand)
+    // Articulated Left Arm (relaxed tucked shoulder + short mint polo sleeve + bare warm forearm + sculpted hand)
     const lShoulder = new THREE.Group();
-    lShoulder.position.set(0.245, 0.43, 0.015);
+    lShoulder.position.set(0.222, 0.422, 0.012);
     torsoPivot.add(lShoulder);
-    const lCap = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), poloMat);
-    lCap.scale.set(0.92, 1.04, 0.95);
+    const lCap = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), poloMat);
+    lCap.scale.set(0.94, 0.96, 0.94);
     lShoulder.add(lCap);
-    const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.058, 0.21, 12), poloMat);
-    lSleeve.position.set(0, -0.095, 0.035);
-    lSleeve.rotation.x = -0.36;
+    const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.053, 0.20, 12), poloMat);
+    lSleeve.position.set(0.008, -0.095, 0.032);
+    lSleeve.rotation.x = -0.34;
     lShoulder.add(lSleeve);
-    const lCuff = new THREE.Mesh(new THREE.TorusGeometry(0.057, 0.008, 8, 16), poloShadeMat);
-    lCuff.rotation.x = Math.PI * 0.5 - 0.36;
-    lCuff.position.set(0, -0.19, 0.070);
+    const lCuff = new THREE.Mesh(new THREE.TorusGeometry(0.053, 0.007, 8, 16), poloShadeMat);
+    lCuff.rotation.x = Math.PI * 0.5 - 0.34;
+    lCuff.position.set(0.008, -0.188, 0.066);
     lShoulder.add(lCuff);
     const lElbow = new THREE.Group();
-    lElbow.position.set(0, -0.22, 0.105);
+    lElbow.position.set(0.008, -0.215, 0.100);
     lShoulder.add(lElbow);
-    const lElbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), skinMat);
+    const lElbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), skinMat);
     lElbow.add(lElbowJoint);
-    const lFore = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.034, 0.24, 12), skinMat);
+    const lFore = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.033, 0.24, 12), skinMat);
     lFore.position.set(-0.025, -0.045, 0.110);
     lFore.rotation.x = -1.12;
     lElbow.add(lFore);
