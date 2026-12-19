@@ -14142,28 +14142,89 @@ export class AntiquitySystem {
       return 'Miller sets his screwdriver flat on the oak bench, slides a canary Form 140-G forward under his thumb, and lifts his chin beneath his orange cap brim: “Form 140-R keeps the Hamerschlag cupola on the active roll only while a graduate student stays resident. I thought if I enrolled, you could leave on Skiff #7. I was rather hoping you’d write me a reference.”';
     };
 
-    const knockOnWorkbench = (sound, game) => {
+    let awaitingThirdTap = false;
+    let knockBusy = false;
+
+    const supplyThirdTap = (sound, game) => {
+      awaitingThirdTap = false;
       talkTimer = 5.5;
-      // Timed 2-knock -> pause -> 2-tap + quiet 3rd tap audio cadence (browser only via setTimeout)
+      sound?.playClockTick?.();
+      game?.recordDiscovery?.('miller_208d_first_author_tap');
+      if (typeof game?._renderInspectMinigame === 'function') game._renderInspectMinigame();
+      return 'You tap the oak workbench once with the red handle—the missing third beat. Miller draws a neat line above his own name on the yellow legal pad: “You’re first author. You started it.”';
+    };
+
+    const knockOnWorkbench = (sound, game) => {
+      if (knockBusy) {
+        return 'Listen—Miller is already answering on the oak workbench…';
+      }
+      talkTimer = 5.5;
+      const isRepeat = Boolean(game?.hasDiscovery?.('miller_208d_bench_knock_tested'));
+      const sawWindow = Boolean(game?.hasDiscovery?.('pod4_208d_window_three_blinks'));
+      const usingKnuckle = Boolean(screwdriverDown);
+      const useTimedToast =
+        typeof window !== 'undefined' &&
+        typeof game?.showToast === 'function' &&
+        typeof setTimeout === 'function';
+
+      // Initial two knocks from the visitor
       sound?.playClockTick?.();
       if (typeof setTimeout === 'function') {
         setTimeout(() => sound?.playClockTick?.(), 170);
-        setTimeout(() => sound?.playClockTick?.(), 820);
-        setTimeout(() => sound?.playClockTick?.(), 990);
-        setTimeout(() => sound?.playClockTick?.(), 1380);
       }
+
+      if (isRepeat) {
+        // Repeat encounter: Miller answers twice, turns the red screwdriver around, slides it handle-first,
+        // and waits as long as the visitor likes for them to supply the third beat!
+        if (useTimedToast) {
+          knockBusy = true;
+          setTimeout(() => {
+            sound?.playClockTick?.();
+            setTimeout(() => sound?.playClockTick?.(), 170);
+            knockBusy = false;
+            awaitingThirdTap = true;
+            benchScrewdriver.visible = true;
+            game.showToast(
+              'After a beat, Miller answers twice—then turns the red screwdriver around and slides it across the oak, handle first. He waits.'
+            );
+            if (typeof game._renderInspectMinigame === 'function') game._renderInspectMinigame();
+          }, 820);
+          return 'You knock twice on the oak workbench…';
+        }
+        awaitingThirdTap = true;
+        benchScrewdriver.visible = true;
+        return 'You knock twice on the oak workbench. After a beat, Miller answers twice—then turns the red screwdriver around and slides it across the oak, handle first. He waits for your third tap.';
+      }
+
+      // First encounter: timed visible beats unfolding alongside the sounds (including for muted visitors!)
+      const twoBackText = usingKnuckle
+        ? 'Keeping his thumb lightly on Form 140-G, Miller answers twice with one knuckle…'
+        : 'After a beat, Miller answers twice with the butt of his red screwdriver…';
+      const thirdTapText = sawWindow
+        ? '…and just as you lift your hand away, he adds a quiet third tap. Then he looks up beneath his orange cap brim: “Oh. You’re considerably closer than I estimated.”'
+        : '…and just as you lift your hand away, he adds a quiet third tap.';
+
+      if (useTimedToast) {
+        knockBusy = true;
+        setTimeout(() => {
+          sound?.playClockTick?.();
+          setTimeout(() => sound?.playClockTick?.(), 170);
+          game.showToast(twoBackText);
+        }, 820);
+        setTimeout(() => {
+          sound?.playClockTick?.();
+          knockBusy = false;
+          game?.recordDiscovery?.('miller_208d_bench_knock_tested');
+          if (sawWindow) game?.recordDiscovery?.('miller_208d_window_three_discussed');
+          game.showToast(thirdTapText);
+          if (typeof game._renderInspectMinigame === 'function') game._renderInspectMinigame();
+        }, 1380);
+        return 'You knock twice on the oak workbench…';
+      }
+
       game?.recordDiscovery?.('miller_208d_bench_knock_tested');
-      const sawWindow = Boolean(game?.hasDiscovery?.('pod4_208d_window_three_blinks'));
-      if (sawWindow) {
-        game?.recordDiscovery?.('miller_208d_window_three_discussed');
-      }
-      const instrument = screwdriverDown
-        ? 'keeping his thumb lightly on Form 140-G, Miller answers twice with one knuckle—and just as you lift your hand away, adds a quiet third tap.'
-        : 'Miller answers twice with the butt of his red screwdriver—and just as you lift your hand away, adds a quiet third tap.';
-      if (sawWindow) {
-        return `You knock twice on the oak workbench. After a beat, ${instrument} Then he looks up beneath his orange cap brim: “Oh. You’re considerably closer than I estimated.”`;
-      }
-      return `You knock twice on the oak workbench. After a beat, ${instrument}`;
+      if (sawWindow) game?.recordDiscovery?.('miller_208d_window_three_discussed');
+      return `You knock twice on the oak workbench. ${twoBackText} ${thirdTapText}`;
     };
 
     interactables.push({
@@ -14195,30 +14256,41 @@ export class AntiquitySystem {
             heldScrewdriver.visible = false;
             benchScrewdriver.visible = true;
           }
+          const knockOrTapBtn = awaitingThirdTap
+            ? {
+                key: 'T',
+                primary: true,
+                label: 'Tap (Supply the Third Beat)',
+                onClick: (s, gm) => supplyThirdTap(s, gm),
+              }
+            : {
+                key: 'K',
+                label: 'Knock Twice on Oak Workbench',
+                onClick: (s, gm) => knockOnWorkbench(s, gm),
+              };
           if (!askedAloud) {
             return {
-              status: foundElsewhere
-                ? 'BENCH CONVERSATION · BRING UP FORM 140-G / RESERVE SLIP'
-                : 'BENCH CONVERSATION · ASK WHY MILLER STAYED ABOARD',
+              status: awaitingThirdTap
+                ? 'RED SCREWDRIVER HANDLE-FIRST ON THE OAK · MILLER IS WAITING'
+                : foundElsewhere
+                  ? 'BENCH CONVERSATION · BRING UP FORM 140-G / RESERVE SLIP'
+                  : 'BENCH CONVERSATION · ASK WHY MILLER STAYED ABOARD',
               buttons: [
                 {
                   key: '1',
-                  primary: true,
+                  primary: !awaitingThirdTap,
                   label: foundElsewhere
                     ? 'Ask About Form 140-G / Reserve Slip'
                     : 'Ask About Staying / Form 140-G',
                   onClick: (s, gm) => askMillerAboutApplication(s, gm),
                 },
-                {
-                  key: 'K',
-                  label: 'Knock Twice on Oak Workbench',
-                  onClick: (s, gm) => knockOnWorkbench(s, gm),
-                },
+                knockOrTapBtn,
               ],
             };
           }
-          const status =
-            choice === 'recommend'
+          const status = awaitingThirdTap
+            ? 'RED SCREWDRIVER HANDLE-FIRST ON THE OAK · MILLER IS WAITING'
+            : choice === 'recommend'
               ? 'FORM 140-G: RECOMMENDED BY 161D FELLOW · 1 PAD RETURNING FROM A60G'
               : choice === 'self_first_term'
                 ? 'FORM 140-G: HELD IN RESERVE · 161D FELLOW TAKING AUTUMN TERM'
@@ -14256,11 +14328,7 @@ export class AntiquitySystem {
                 label: choice === 'unsigned' ? '✓ Application Unsigned' : 'Leave Application Unsigned',
                 onClick: (s, gm) => setResidencyDecision(s, gm, 'unsigned'),
               },
-              {
-                key: 'K',
-                label: 'Knock Twice on Oak Workbench',
-                onClick: (s, gm) => knockOnWorkbench(s, gm),
-              },
+              knockOrTapBtn,
             ],
           };
         },

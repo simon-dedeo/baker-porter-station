@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=183';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=193';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=194';
 import { zetaCritical } from './zeta.js?v=25';
 
 export const CANONICAL_STATION_DOCS = {
@@ -798,7 +798,7 @@ export class SteampunkPropSystem {
       sds: [['2', 46], ['3', 10]],
       architecture: [['A', 6]],
       dietrich: [['1', 50], ['2', 13], ['3', 8], ['A', 31]],
-      engineering: [['B', 30], ['1', 5], ['B.5', 3], ['2', 2], ['A', 2], ['C', 1]],
+      engineering: [['B', 30], ['1', 5]],
     };
     for (const fid of CANONICAL_QUOTE_FLOORS) this.floorQuoteDecks[fid] = {};
     const qRand = seededRand(19001203);
@@ -840,6 +840,21 @@ export class SteampunkPropSystem {
         for (let c = 0; c < q.base && cursor < deck.length; c++) {
           this.floorQuoteDecks[q.fid][k].push(deck[cursor++]);
         }
+      }
+      // Ensure both Maxwell classics (Electricity & Magnetism + Theory of Heat) always land near the top
+      // of Floor B's engineering deck so neither gets stranded behind unused lower-priority draws!
+      if (k === 'engineering' && this.floorQuoteDecks.B?.engineering) {
+        for (const fid of CANONICAL_QUOTE_FLOORS) {
+          if (fid === 'B') continue;
+          const arr = this.floorQuoteDecks[fid].engineering || [];
+          for (let idx = arr.length - 1; idx >= 0; idx--) {
+            if (/Maxwell/i.test(String(arr[idx]?.author || ''))) {
+              this.floorQuoteDecks.B.engineering.push(arr.splice(idx, 1)[0]);
+            }
+          }
+        }
+        const bEng = this.floorQuoteDecks.B.engineering;
+        bEng.sort((a, b) => (/Maxwell/i.test(String(a?.author || '')) ? 1 : 0) - (/Maxwell/i.test(String(b?.author || '')) ? 1 : 0));
       }
     }
     this.setTex = createSetpieceTextures();

@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=193';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
-import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=193';
+import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=194';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -210,6 +210,7 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   pod4_208d_window_three_blinks: { badge: 'EVA POD 4 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Three-Blink Reply From Porter 208D Corner Window', summary: 'Flashing EVA Pod 4’s headlamps twice toward Porter 208D’s warm corner window drew two blinks back—and on a second flash, an unmistakable third blink.' },
   miller_208d_window_three_discussed: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Miller’s Bench Knock & Window Recognition (“Considerably closer…”)', summary: 'After answering your two knocks on the 208D bench with a familiar third tap, Prof. Miller looked up beneath his orange cap: “Oh. You’re considerably closer than I estimated.”' },
   miller_208d_bench_knock_tested: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'Two-Knock Rhythm on Porter 208D Workbench', summary: 'Knocking twice on the oak bench in Porter 208D drew two quiet taps back from Prof. Miller—followed, just as you pulled away, by a third.' },
+  miller_208d_first_author_tap: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, title: 'First Author on Miller’s Yellow Legal Pad', summary: 'When you supplied the third tap on Porter 208D’s oak workbench, Prof. Miller drew a line above his own name on the yellow pad: “You’re first author. You started it.”' },
   foyer_176_skiff_beacon_lit: { badge: 'FL 1 · BH 176', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, docId: 'foyer_176_east_forecourt_berth_card', title: 'East Portico Fresnel Harbor Lantern Lit Green', summary: 'Caged Hornbostel harbor lens switched from amber standby to emerald lock on Azimuth 088° East.' },
   chapter1_custody_complete: { badge: 'HARBOR LOCK GREEN', floor: '1', room: '176', pinX: 152.72, pinZ: -1.70, docId: 'foyer_176_east_forecourt_berth_card', title: 'Collar Berth #1 Green — Packet Skiff #7 Harbor Clearance', summary: 'East Portico Fresnel beacon lit green on Azimuth 088° East under 4/4 harmonic lock (see Thread I & II above or re-read the berth record for verified vs. still-open leads).' },
   // Station Apparatus & Archival Bench Notes (All 8 Decks)
@@ -1250,6 +1251,13 @@ class BakerPorterGame {
   _getNotebookCardMeta(id) {
     const base = DISCOVERY_NOTEBOOK_CATALOG[id];
     if (!base) return null;
+    if (id === 'miller_208d_window_three_discussed' && !this.hasDiscovery('miller_208d_bench_knock_tested')) {
+      return {
+        ...base,
+        title: 'Miller’s Window-Blink Remark (“I wanted to see if you’d do three.”)',
+        summary: 'Prof. Miller smiled toward his corner window in Porter 208D: “That was you flashing Pod 4’s headlamps at my window, wasn’t it? I wanted to see if you’d do three.”',
+      };
+    }
     if (id === 'orb_219_aperture_witnessed') {
       const hasB6 = this.hasDiscovery('b6_hyperfine_lag_plate') || this.hasDiscovery('b6_chronometer_equalized');
       const hasW3vc = this.hasDiscovery('w3vc_severance_log');
@@ -2895,13 +2903,18 @@ class BakerPorterGame {
           return;
         }
         if (this.inspectState.item?.minigame) {
+          const keysArr = this._mgBoundKeys || [];
           let wantedKey = '';
-          if (/^Digit[1-9]$/.test(code)) wantedKey = code.slice(5);
-          else if (code === 'KeyH') wantedKey = 'H';
+          if (/^Digit[1-9]$/.test(code)) {
+            wantedKey = code.slice(5);
+          } else if (/^Key[A-Z]$/.test(code)) {
+            const letter = code.slice(3);
+            if (keysArr.includes(letter)) wantedKey = letter;
+          }
           if (wantedKey) {
-            const keysArr = this._mgBoundKeys || [];
             let idx = keysArr.indexOf(wantedKey);
-            if (idx < 0 && /^Digit[1-6]$/.test(code)) idx = Number(wantedKey) - 1;
+            const hasExplicitKeys = keysArr.some((k) => Boolean(k));
+            if (idx < 0 && !hasExplicitKeys && /^Digit[1-6]$/.test(code)) idx = Number(wantedKey) - 1;
             const fn = idx >= 0 ? this._mgBoundActions[idx] : null;
             if (typeof fn === 'function') {
               e.preventDefault();

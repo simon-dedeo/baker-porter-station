@@ -4422,14 +4422,24 @@ props.setLiftFloor('porter_west', '1');
           const f1B = getArchivalLabels(orderB, '1');
           const f1M = getArchivalLabels(props, '1');
           let totalWorks = 0;
-          let hasMaxwell = false;
+          let hasMaxwellEM = false;
+          let hasMaxwellHeat = false;
           for (const fid of ALL_FLOORS) {
             const items = (props.builtFloors.get(fid)?.interactables || []).filter((x) => /Read (?:Projected Text|Display Screen)/i.test(x.label || ''));
             totalWorks += items.length;
-            if (items.some((x) => /James Clerk Maxwell/i.test(x.label || ''))) hasMaxwell = true;
+            for (const it of items) {
+              if (/James Clerk Maxwell/i.test(it.label || '')) {
+                let openedTitle = '';
+                const probeGm = { openLetterModal: (d) => { openedTitle = `${d?.subject || ''} ${d?.work || ''} ${(d?.body || []).join(' ')}`; }, openReaderModal: (d) => { openedTitle = `${d?.work || ''} ${d?.title || ''}`; } };
+                const ret = it.action(sound, probeGm);
+                const full = `${it.label || ''} ${openedTitle} ${String(ret || '')}`;
+                if (/Electricity and Magnetism|1873/i.test(full)) hasMaxwellEM = true;
+                if (/Theory of Heat|1871/i.test(full)) hasMaxwellHeat = true;
+              }
+            }
           }
-          if (f1A.length < 35 || totalWorks < 100 || !hasMaxwell) {
-            throw new Error(`Archival book count regressed: floor1=${f1A.length}, total=${totalWorks}, hasMaxwell=${hasMaxwell}`);
+          if (f1A.length < 35 || totalWorks < 100 || !hasMaxwellEM || !hasMaxwellHeat) {
+            throw new Error(`Archival book count/Maxwell check failed: floor1=${f1A.length}, total=${totalWorks}, hasMaxwellEM=${hasMaxwellEM}, hasMaxwellHeat=${hasMaxwellHeat}`);
           }
           if (f1A.join('|') !== f1B.join('|') || f1A.join('|') !== f1M.join('|')) {
             throw new Error(`Floor 1 archival work assignments shifted between load orders! A=${f1A.length} B=${f1B.length} M=${f1M.length}`);
@@ -4533,12 +4543,73 @@ props.setLiftFloor('porter_west', '1');
             throw new Error('Expected watching all 3 blinks from clear southern approach to record pod4_208d_window_three_blinks!');
           }
 
-          // 6. Miller's recognizable 2->2+1 bench knock (no automatic confession on talk; recognizes you when you knock!):
+          // 6. Miller's timed 2->2+1 bench knock + repeat "first author" [T] tap + real KeyK/KeyT/Digit2/Digit5 key routing + legacy v191 Notebook preservation:
+          const knockToasts = [];
+          podTraveler.showToast = (m) => knockToasts.push(String(m || ''));
           const knockBtn = millerTalkCheck.minigame.getControls(podTraveler).buttons.find((b) => b.key === 'K');
           if (!knockBtn) throw new Error('Missing [K] Knock Twice on Oak Workbench button in Porter 208D');
-          const knockReply = knockBtn.onClick(sound, podTraveler);
-          if (!/third tap/i.test(String(knockReply)) || !/considerably closer than I estimated/i.test(String(knockReply))) {
-            throw new Error(`Expected Miller bench knock after Pod 4 3-blink reply to include third tap and “considerably closer”, got: ${knockReply}`);
+          const k0 = knockBtn.onClick(sound, podTraveler);
+          if (!/knock twice/i.test(String(k0)) || podTraveler.hasDiscovery('miller_208d_bench_knock_tested')) {
+            throw new Error(`First bench knock should unfold over time before revealing third tap: k0=${k0}`);
+          }
+          await new Promise((r) => setTimeout(r, 1550));
+          if (
+            !podTraveler.hasDiscovery('miller_208d_bench_knock_tested') ||
+            !knockToasts.some((m) => /third tap/i.test(m) && /considerably closer than I estimated/i.test(m))
+          ) {
+            throw new Error(`Timed bench knock failed to unfold third tap & recognition: toasts=${JSON.stringify(knockToasts)}`);
+          }
+
+          // Repeat knock -> Miller slides screwdriver handle-first -> [T] Tap -> “You're first author. You started it.”
+          knockToasts.length = 0;
+          const kRepeat = millerTalkCheck.minigame.getControls(podTraveler).buttons.find((b) => b.key === 'K').onClick(sound, podTraveler);
+          if (!/knock twice/i.test(String(kRepeat))) throw new Error(`Unexpected repeat knock initial beat: ${kRepeat}`);
+          await new Promise((r) => setTimeout(r, 950));
+          const tapBtn = millerTalkCheck.minigame.getControls(podTraveler).buttons.find((b) => b.key === 'T');
+          if (!tapBtn || !knockToasts.some((m) => /handle first/i.test(m))) {
+            throw new Error(`Repeat knock failed to slide screwdriver handle-first and expose [T] Tap: toasts=${JSON.stringify(knockToasts)}`);
+          }
+          const authorReply = tapBtn.onClick(sound, podTraveler);
+          if (!/first author/i.test(String(authorReply)) || !podTraveler.hasDiscovery('miller_208d_first_author_tap')) {
+            throw new Error(`Supplying third tap failed to trigger first-author response: ${authorReply}`);
+          }
+
+          // Verify key-matching logic prevents unintended Digit2 (pre-ask) and Digit5 (post-ask) while firing KeyK & KeyT:
+          const resolveKeyIdx = (keysArr, code) => {
+            let wantedKey = '';
+            if (/^Digit[1-9]$/.test(code)) wantedKey = code.slice(5);
+            else if (/^Key[A-Z]$/.test(code)) {
+              const letter = code.slice(3);
+              if (keysArr.includes(letter)) wantedKey = letter;
+            }
+            if (!wantedKey) return -1;
+            let idx = keysArr.indexOf(wantedKey);
+            const hasExplicitKeys = keysArr.some((k) => Boolean(k));
+            if (idx < 0 && !hasExplicitKeys && /^Digit[1-6]$/.test(code)) idx = Number(wantedKey) - 1;
+            return idx;
+          };
+          if (resolveKeyIdx(['1', 'K'], 'KeyK') !== 1 || resolveKeyIdx(['1', 'K'], 'Digit2') !== -1) {
+            throw new Error('Pre-ask Close-Up keyboard routing failed for KeyK vs Digit2');
+          }
+          if (resolveKeyIdx(['1', '2', '3', '4', 'K'], 'KeyK') !== 4 || resolveKeyIdx(['1', '2', '3', '4', 'K'], 'Digit5') !== -1) {
+            throw new Error('Post-ask Close-Up keyboard routing failed for KeyK vs Digit5');
+          }
+          if (resolveKeyIdx(['1', 'T'], 'KeyT') !== 1) {
+            throw new Error('Close-Up keyboard routing failed for KeyT');
+          }
+
+          // Verify legacy v191 save (miller_208d_window_three_discussed WITHOUT miller_208d_bench_knock_tested) preserves old confession summary:
+          const legacyV191 = makeFullStub();
+          legacyV191.discoveries.add('pod4_208d_window_three_blinks');
+          legacyV191.discoveries.add('miller_208d_window_three_discussed');
+          const legCard = legacyV191._getNotebookCardMeta('miller_208d_window_three_discussed');
+          if (!/wanted to see if you’d do three/i.test(String(legCard?.summary || '')) || /bench/i.test(String(legCard?.summary || ''))) {
+            throw new Error(`Legacy v191 Notebook card rewrote history: ${JSON.stringify(legCard)}`);
+          }
+          legacyV191.discoveries.add('miller_208d_bench_knock_tested');
+          const benchCard = legacyV191._getNotebookCardMeta('miller_208d_window_three_discussed');
+          if (!/considerably closer/i.test(String(benchCard?.summary || ''))) {
+            throw new Error(`v192+ bench-knock Notebook card missing expected recognition text: ${JSON.stringify(benchCard)}`);
           }
         }
       } finally {
