@@ -2,10 +2,10 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=193';
+import { createTextures } from './textures.js?v=195';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
-import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=194';
+import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=195';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -880,6 +880,14 @@ class BakerPorterGame {
         followLeads.push({ id: 'suite_219', floor: '2', room: '278', shortTitle: 'Suite 219 Meridian Ocular', badge: 'FL 2 · SUITE 219', pinX: -117.08, pinZ: -2.49 });
       }
 
+      const resChoice = this.millerResidencyChoice || 'unsigned';
+      const skiffPara =
+        resChoice === 'recommend'
+          ? '3. PACKET SKIFF #7 MANIFEST & RESIDENCY REFERENCE: Ring-Mail Packet Skiff #7 (Enceladus -> Baker–Porter -> New Santa Fe postal circuit) is locked onto this green Fresnel lens with two berths held open while the Registrar reviews your signed reference on Prof. Miller’s Form 140-G (Sub-Portico A60G has tagged his 14.2 kg legal-pad bundle to return one canary pad for Monday’s seminar; 6h 15m is in-world orbital coast time—zero real-time wait). Close this record anytime to explore all eight decks, pin remaining leads below, or fly Discovery EVA Pod 4 from Shaft 380.'
+          : resChoice === 'self_first_term'
+            ? '3. PACKET SKIFF #7 MANIFEST & AUTUMN RESIDENCY: Ring-Mail Packet Skiff #7 (Enceladus -> Baker–Porter -> New Santa Fe postal circuit) is locked onto this green Fresnel lens for Prof. John H. Miller (PH 208D) and his 14.2 kg bundle of canary legal pads in Sub-Portico A60G, while you have offered to hold the BH 161D autumn matriculation term yourself (Form 140-G held in reserve; 6h 15m is in-world orbital coast time—zero real-time wait). Close this record anytime to explore all eight decks, pin remaining leads below, or fly Discovery EVA Pod 4 from Shaft 380.'
+            : '3. PACKET SKIFF #7 MANIFEST & FREE CUSTODIAN ROAM: Ring-Mail Packet Skiff #7 (Enceladus -> Baker–Porter -> New Santa Fe postal circuit) is locked onto this green Fresnel lens for Resident #1 (BH 161D) and Prof. John H. Miller (PH 208D, whose 14.2 kg bundle of canary legal pads sits staged in Sub-Portico A60G; 6h 15m is in-world orbital coast time—zero real-time wait). Close this record anytime to explore all eight decks, pin remaining leads below, or fly Discovery EVA Pod 4 from Shaft 380.';
+
       const fullyVerified = hasTest319 && hasHistOrigin && hasB6 && has219;
       return {
         id: 'foyer_176_east_forecourt_berth_card',
@@ -895,7 +903,7 @@ class BakerPorterGame {
         body: [
           l4Para,
           loungePara,
-          '3. PACKET SKIFF #7 MANIFEST & FREE CUSTODIAN ROAM: Ring-Mail Packet Skiff #7 (Enceladus -> Baker–Porter -> New Santa Fe postal circuit) is locked onto this green Fresnel lens for Resident #1 (BH 161D) and Prof. John H. Miller (PH 208D, whose 14.2 kg bundle of canary legal pads sits staged in Sub-Portico A60G; 6h 15m is in-world orbital coast time—zero real-time wait). Close this record anytime to explore all eight decks, pin remaining leads below, or fly Discovery EVA Pod 4 from Shaft 380.',
+          skiffPara,
         ],
         followLeads,
         signoff: fullyVerified

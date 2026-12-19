@@ -497,7 +497,7 @@ export function createTextures() {
   }
   const bakerQuarryTileMap = finishTex(quarryC, 1, 1);
 
-  // Hand-painted gouache architectural suite (11 seamless 512x512 WebP surfaces, ~346 KB total across all 8 floors!)
+  // Hand-painted gouache architectural suite (12/12 seamless 512x512 WebP surfaces, ~364 KB total across all 8 floors!)
   const paintedBrick = loadPaintedArchTex('assets/textures/hornbostel_brick_painted.webp', brickMap, false);
   const paintedGuastavino = loadPaintedArchTex('assets/textures/guastavino_painted.webp', guastavinoMap, false);
   const paintedTerrazzo = loadPaintedArchTex('assets/textures/terrazzo_painted.webp', terrazzoMap, false);
@@ -505,6 +505,7 @@ export function createTextures() {
   const paintedWoodDoor = loadPaintedArchTex('assets/textures/oak_wood_painted.webp', woodDoorMap, false);
   const paintedParquet = loadPaintedArchTex('assets/textures/parquet_painted.webp', parquetMap, false);
   const paintedBrass = loadPaintedArchTex('assets/textures/brass_painted.webp', brassPlateMap, false);
+  const paintedLabFloor = loadPaintedArchTex('assets/textures/lab_floor_painted.webp', labFloorMap, false);
   const paintedCork = loadPaintedArchTex('assets/textures/cork_painted.webp', corkMap, false);
   const paintedLimestone = loadPaintedArchTex('assets/textures/limestone_painted.webp', limestoneMap, false);
   const paintedCreamBrick = loadPaintedArchTex('assets/textures/cream_brick_painted.webp', creamGlazedBrickMap, false);
@@ -518,7 +519,7 @@ export function createTextures() {
     woodDoorMap: paintedWoodDoor,
     parquetMap: paintedParquet,
     brassPlateMap: paintedBrass,
-    labFloorMap,
+    labFloorMap: paintedLabFloor,
     corkMap: paintedCork,
     limestoneMap: paintedLimestone,
     creamGlazedBrickMap: paintedCreamBrick,

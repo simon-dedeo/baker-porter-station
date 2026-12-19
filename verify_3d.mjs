@@ -4574,6 +4574,25 @@ props.setLiftFloor('porter_west', '1');
             throw new Error(`Supplying third tap failed to trigger first-author response: ${authorReply}`);
           }
 
+          // ?v=195 Verify Miller's yellow legal pad reflects co-authorship after [T] & green berth manifest reflects millerResidencyChoice:
+          const padItem = (props.builtFloors.get('2')?.interactables || []).find((it) => /Working Paper|Legal Pad/i.test(it.label || ''));
+          if (!padItem) throw new Error('Missing Miller 208D yellow legal pad interactable');
+          let openedPadDoc = null;
+          podTraveler.inspectState = { active: true, item: padItem };
+          podTraveler.openLetterModal = (d) => { openedPadDoc = d; };
+          padItem.action(sound, podTraveler);
+          if (!/First author/i.test(String(openedPadDoc?.from || ''))) {
+            throw new Error(`Expected Miller working paper to reflect co-authorship after [T] tap, got from=${openedPadDoc?.from}`);
+          }
+          const berthStub = makeFullStub();
+          berthStub.millerResidencyChoice = 'recommend';
+          const berthRec = berthStub._buildDynamicStationDoc('foyer_176_east_forecourt_berth_card');
+          berthStub.millerResidencyChoice = 'self_first_term';
+          const berthSelf = berthStub._buildDynamicStationDoc('foyer_176_east_forecourt_berth_card');
+          if (!/signed reference on Prof\. Miller’s Form 140-G/i.test(berthRec.body.join(' ')) || !/hold the BH 161D autumn matriculation term yourself/i.test(berthSelf.body.join(' '))) {
+            throw new Error('Green berth manifest failed to reflect millerResidencyChoice (recommend vs self_first_term)');
+          }
+
           // Verify key-matching logic prevents unintended Digit2 (pre-ask) and Digit5 (post-ask) while firing KeyK & KeyT:
           const resolveKeyIdx = (keysArr, code) => {
             let wantedKey = '';

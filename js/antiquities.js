@@ -13728,6 +13728,15 @@ export class AntiquitySystem {
     }
     const padTex = new THREE.CanvasTexture(pCanv);
     padTex.colorSpace = THREE.SRGBColorSpace;
+    let firstAuthorDrawn = false;
+    const drawFirstAuthorByline = () => {
+      if (firstAuthorDrawn || !pCtx) return;
+      firstAuthorDrawn = true;
+      pCtx.fillStyle = '#1f2937';
+      pCtx.font = 'italic bold 12px Georgia, serif';
+      pCtx.fillText('1st Author: Resident Fellow (BH 161D) — “You started it.”', 60, 354, 436);
+      padTex.needsUpdate = true;
+    };
     const padSheet = new THREE.Mesh(
       new THREE.PlaneGeometry(0.24, 0.31),
       new THREE.MeshStandardMaterial({
@@ -14145,11 +14154,27 @@ export class AntiquitySystem {
     let awaitingThirdTap = false;
     let knockBusy = false;
 
+    const getMillerWorkingPaper = (game) => {
+      const isCoAuthor = Boolean(game?.hasDiscovery?.('miller_208d_first_author_tap'));
+      if (isCoAuthor) drawFirstAuthorByline();
+      if (!isCoAuthor) return millerWorkingPaper;
+      return {
+        ...millerWorkingPaper,
+        from: 'Resident Graduate Fellow (BH 161D) & John H. Miller (PH 208D) — [Penciled above Miller’s name: “First author — you started it.”]',
+        signoff: '— RESIDENT FELLOW (161D) & JOHN H. MILLER (208D), SFI / CMU DRAFT #11,984-04 —',
+      };
+    };
+
     const supplyThirdTap = (sound, game) => {
       awaitingThirdTap = false;
       talkTimer = 5.5;
       sound?.playClockTick?.();
       game?.recordDiscovery?.('miller_208d_first_author_tap');
+      drawFirstAuthorByline();
+      if (game?.savedDocs?.has?.('miller_208d_coupled_automata_working_paper')) {
+        game.savedDocs.set('miller_208d_coupled_automata_working_paper', getMillerWorkingPaper(game));
+        game._saveInvestigationState?.();
+      }
       if (typeof game?._renderInspectMinigame === 'function') game._renderInspectMinigame();
       return 'You tap the oak workbench once with the red handle—the missing third beat. Miller draws a neat line above his own name on the yellow legal pad: “You’re first author. You started it.”';
     };
@@ -14466,7 +14491,7 @@ export class AntiquitySystem {
           return `OBSERVED ON CANARY LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Beside a terracotta coffee-mug ring, black marker circles sketch a testable 2-state Moore-automaton conjecture: “AGENT A: BAKER-PORTER” (State C: 4/4 forks -> 2·3·5·7·11; State D: <4 forks -> unloaded 1420 MHz spine hum) coupled to “AGENT B: L4 REFLECTOR” (State L -> 13-reply; State P -> silent / nil). Below a 03:30 -> 03:49 trace, red ink asks: “CONJECTURE: COUPLED TIT-FOR-TAT MIRROR? TEST: DRIVE A -> STATE C (4/4 FORKS), WATCH B!” Press [Space] to read Miller’s working paper draft.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();
-        game?.openLetterModal?.(millerWorkingPaper);
+        game?.openLetterModal?.(getMillerWorkingPaper(game));
         return `JOHN MILLER LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Opened SFI / CMU Working Paper Draft #11,984-04.`;
       },
     });
