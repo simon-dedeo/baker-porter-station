@@ -2,7 +2,7 @@
 // Begins at the Baker Hall ground floor entrance (Floor 1 east portico).
 
 import * as THREE from '../vendor/three.module.min.js';
-import { createTextures } from './textures.js?v=110';
+import { createTextures } from './textures.js?v=190';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
 import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=189';

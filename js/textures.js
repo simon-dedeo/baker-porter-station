@@ -52,6 +52,18 @@ function finishTex(canvas, rx = 1, ry = 1, isColor = true) {
   return tex;
 }
 
+function loadPaintedArchTex(url, fallbackTex, clampY = false) {
+  if (typeof Image === 'undefined') return fallbackTex;
+  const loader = new THREE.TextureLoader();
+  const tex = loader.load(url);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = clampY ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  if (fallbackTex?.repeat) tex.repeat.copy(fallbackTex.repeat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 export function createTextures() {
   const rand = seededRand(1905);
 
@@ -485,18 +497,25 @@ export function createTextures() {
   }
   const bakerQuarryTileMap = finishTex(quarryC, 1, 1);
 
+  // Hand-painted gouache architectural pilot (5 seamless 512x512 WebP textures, ~169 KB total!)
+  const paintedGuastavino = loadPaintedArchTex('assets/textures/guastavino_painted.webp', guastavinoMap, false);
+  const paintedTerrazzo = loadPaintedArchTex('assets/textures/terrazzo_painted.webp', terrazzoMap, false);
+  const paintedPlasterWainscot = loadPaintedArchTex('assets/textures/plaster_wainscot_painted.webp', plasterWainscotMap, true);
+  const paintedWoodDoor = loadPaintedArchTex('assets/textures/oak_wood_painted.webp', woodDoorMap, false);
+  const paintedCreamBrick = loadPaintedArchTex('assets/textures/cream_brick_painted.webp', creamGlazedBrickMap, false);
+
   return {
     brickMap,
-    guastavinoMap,
-    terrazzoMap,
-    plasterWainscotMap,
-    woodDoorMap,
+    guastavinoMap: paintedGuastavino,
+    terrazzoMap: paintedTerrazzo,
+    plasterWainscotMap: paintedPlasterWainscot,
+    woodDoorMap: paintedWoodDoor,
     parquetMap,
     brassPlateMap,
     labFloorMap,
     corkMap,
     limestoneMap,
-    creamGlazedBrickMap,
+    creamGlazedBrickMap: paintedCreamBrick,
     bakerQuarryTileMap,
     crateWoodMap,
     antiqueGlobeMap,
