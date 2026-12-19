@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=183';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=186';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=187';
 import { zetaCritical } from './zeta.js?v=25';
 
 export const CANONICAL_STATION_DOCS = {
@@ -782,9 +782,20 @@ export class SteampunkPropSystem {
       '4': ['w3vc_radio_shack', 'hitech_chess', 'sphinx_speech_workstation'],
     };
     this.quoteDecks = {};
+    this.floorQuoteDecks = {};
+    this.cosmotheorosEntry = null;
+    const CANONICAL_QUOTE_FLOORS = ['1', '2', '3', '4', 'A', 'B.5', 'B', 'C'];
+    for (const fid of CANONICAL_QUOTE_FLOORS) this.floorQuoteDecks[fid] = {};
     const qRand = seededRand(19001203);
     for (const [k, list] of Object.entries(ARCHIVAL_TEXTS)) {
-      const deck = [...list];
+      const deck = [];
+      for (const item of list) {
+        if (!this.cosmotheorosEntry && /cosmotheoros/i.test(String(item?.work || ''))) {
+          this.cosmotheorosEntry = item;
+          continue;
+        }
+        deck.push(item);
+      }
       for (let i = deck.length - 1; i > 0; i--) {
         const j = Math.floor(qRand() * (i + 1));
         const tmp = deck[i];
@@ -792,6 +803,12 @@ export class SteampunkPropSystem {
         deck[j] = tmp;
       }
       this.quoteDecks[k] = deck;
+      // Partition deterministically by canonical floor so arrival/load order never moves works between rooms!
+      for (const fid of CANONICAL_QUOTE_FLOORS) this.floorQuoteDecks[fid][k] = [];
+      for (let i = 0; i < deck.length; i++) {
+        const fid = CANONICAL_QUOTE_FLOORS[i % CANONICAL_QUOTE_FLOORS.length];
+        this.floorQuoteDecks[fid][k].push(deck[i]);
+      }
     }
     this.setTex = createSetpieceTextures();
     this.setpieces = new SetpieceBuilder(this.mats, this.setTex);
@@ -1577,8 +1594,13 @@ export class SteampunkPropSystem {
     return 'dietrich';
   }
 
-  _drawUniqueQuote(tKey) {
-    const deck = this.quoteDecks[tKey] || this.quoteDecks.dietrich || [];
+  _drawUniqueQuote(tKey, floorId = null) {
+    const floorMap = floorId ? this.floorQuoteDecks?.[floorId] : null;
+    const deck =
+      (floorMap && (floorMap[tKey] || floorMap.dietrich)) ||
+      this.quoteDecks[tKey] ||
+      this.quoteDecks.dietrich ||
+      [];
     while (deck.length > 0) {
       const cand = deck.pop();
       const qid = `${cand.author}|${cand.work}|${cand.excerpt.slice(0, 32)}`;
@@ -1714,11 +1736,32 @@ export class SteampunkPropSystem {
       return;
     }
 
+    // Pinned deterministic shelf: Christiaan Huygens's 1698 Cosmotheoros (+ Miller's separate Hunt Reserve slip)
+    // ALWAYS resides in Floor 1 Room 140D regardless of which floor loads first or saved-return order!
+    if (floorId === '1' && room.id === '140D' && this.cosmotheorosEntry) {
+      const ceilH = this.world.bounds?.ceilingHeight || 4.2;
+      this.antiquities.buildStandaloneScreen(
+        cx,
+        cy,
+        cz,
+        doorYaw,
+        'stanchion',
+        this.cosmotheorosEntry,
+        room.dept || 'Baker–Porter Archive',
+        'amber',
+        ceilH,
+        group,
+        animators,
+        interactables
+      );
+      return;
+    }
+
     // Departmental rooms with generous clearance (>= 1.32m) may feature a standalone screen (~60%) or projector (~40%),
     // always oriented toward the room's doorway (`doorYaw`) so the screen can be read right through the open door!
     if (!isCompactRoom && room.spaceType !== 'mechanical' && room.spaceType !== 'telecom' && rand() < 0.26) {
       const tKey = this._deptTextKey(dept);
-      const entry = this._drawUniqueQuote(tKey);
+      const entry = this._drawUniqueQuote(tKey, floorId);
       if (entry) {
         const theme = rand() > 0.45 ? 'amber' : 'cyan';
         const isGenCls =

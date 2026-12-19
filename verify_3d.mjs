@@ -4353,6 +4353,65 @@ props.setLiftFloor('porter_west', '1');
             throw new Error(`A60G failed to display Miller’s forwarding label after recommendation: banner=${a60Banner}`);
           }
         }
+
+        // ?v=187 Checks:
+        // (E) Miller-First Ask-Aloud Flow (no signing before he asks, [1] stays in close-up, no premature admission claim)
+        //     + Deterministic Huygens Cosmotheoros Shelf in BH 140D Across Floor Load Orders:
+        {
+          const setChoiceFn = extractMethod('setMillerResidencyChoice');
+          const millerFirst = makeFullStub();
+          millerFirst.activeRelays.clear();
+          millerFirst.millerResidencyChoice = 'unsigned';
+          millerFirst.setMillerResidencyChoice = function (c) { return setChoiceFn.call(this, c); };
+          let modalCalls = 0;
+          millerFirst.openLetterModal = (d) => {
+            modalCalls++;
+            millerFirst.savedDocs.set(d.id, d);
+          };
+
+          const preAsk = millerTalkCheck.minigame.getControls(millerFirst);
+          if (preAsk.buttons.length !== 1 || preAsk.buttons[0].key !== '1') {
+            throw new Error(`Expected Miller-first controls to expose only [1] Ask before he speaks aloud, got ${preAsk.buttons.map((b) => b.key).join(',')}`);
+          }
+          const askSpeech = preAsk.buttons[0].onClick(sound, millerFirst);
+          if (modalCalls !== 0 || !/write me a reference/i.test(String(askSpeech)) || !millerFirst.hasDiscovery('miller_208d_grad_app_discussed')) {
+            throw new Error(`Miller-first [1] should stay in close-up and speak aloud before opening Form 140-G: modalCalls=${modalCalls} | speech=${askSpeech}`);
+          }
+          const postAsk = millerTalkCheck.minigame.getControls(millerFirst);
+          if (postAsk.buttons.length !== 4) {
+            throw new Error(`Expected 4 Form 140-G buttons after Miller asks aloud, got ${postAsk.buttons.length}`);
+          }
+          postAsk.buttons.find((b) => b.key === '1').onClick(sound, millerFirst);
+          if (modalCalls !== 1) {
+            throw new Error(`Expected [1] Read Form 140-G after ask-aloud to open the letter modal once, got ${modalCalls}`);
+          }
+          const recMsg = postAsk.buttons.find((b) => b.key === '2').onClick(sound, millerFirst);
+          if (/first-year doctoral admit/i.test(String(recMsg)) || !/Registrar/i.test(String(recMsg))) {
+            throw new Error(`Recommended response should defer admission to the Registrar instead of declaring instant admission: ${recMsg}`);
+          }
+
+          // Verify Huygens Cosmotheoros + Miller Reserve Slip stays pinned to Floor 1 Room 140D under BOTH Floor-1-first & Floor-2-then-Floor-1 builds:
+          const r140d = world.floors.find((f) => f.id === '1')?.rooms?.find((r) => r.id === '140D');
+          if (!r140d) throw new Error('Missing Floor 1 Room 140D in world data');
+          const findCosmoPos = (propSys) => {
+            const it = (propSys.builtFloors.get('1')?.interactables || []).find((x) => x.isCosmotheorosReserveSlip);
+            return it ? { x: it.x, z: it.z } : null;
+          };
+          const orderA = new SteampunkPropSystem(world, building, dummyTex, collab);
+          orderA.buildFloorProps('1');
+          const posA = findCosmoPos(orderA);
+
+          const orderB = new SteampunkPropSystem(world, building, dummyTex, collab);
+          orderB.buildFloorProps('2');
+          orderB.buildFloorProps('1');
+          const posB = findCosmoPos(orderB);
+
+          const posMain = findCosmoPos(props);
+          const in140D = (p) => p && Math.hypot(p.x - r140d.center[0], p.z - r140d.center[1]) < 4.5;
+          if (!in140D(posA) || !in140D(posB) || !in140D(posMain)) {
+            throw new Error(`Huygens Cosmotheoros reserve slip drifted out of BH 140D across floor load orders: A=${JSON.stringify(posA)} B=${JSON.stringify(posB)} main=${JSON.stringify(posMain)}`);
+          }
+        }
       } finally {
         globalThis.localStorage = prevLS;
       }

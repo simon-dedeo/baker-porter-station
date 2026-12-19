@@ -13777,150 +13777,687 @@ export class AntiquitySystem {
       roughness: 0.30,
     });
 
-    // 2. Articulated 3D Scientist Figure — JOHN MILLER (packed for Santa Fe, fiddling with the dials!)
-    const skinMat = new THREE.MeshStandardMaterial({ color: '#dfb18b', roughness: 0.68 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: '#5c5046', roughness: 0.82 });
-    const jacketMat = new THREE.MeshStandardMaterial({ color: '#6b5840', roughness: 0.84 }); // warm desert field blazer
-    const shirtMat = new THREE.MeshStandardMaterial({ color: '#496d8a', roughness: 0.76 });  // Santa Fe chambray blue shirt
-    const trouserMat = new THREE.MeshStandardMaterial({ color: '#3b3a36', roughness: 0.82 });
+    // 2. Sculpted Hand-Painted 3D Portrait — PROF. JOHN H. MILLER (Porter 208D)
+    // Built as a painterly gouache-and-ink 3D portrait: sun-faded orange star cap,
+    // broad rounded cheeks & neat white-gray beard, thin rectangular wire frames,
+    // pale mint-green pique polo with open collar & bare forearms, sculpted hands,
+    // desert boots, light Santa Fe jacket draped over a chair beside the bench,
+    // single-axis red precision screwdriver, and physical canary Form 140-G sheet.
+    const makeMillerFaceTexture = () => {
+      const cv = document.createElement('canvas');
+      cv.width = 512;
+      cv.height = 512;
+      const ctx = cv.getContext('2d');
+      if (ctx) {
+        // Warm sunlit skin base with broad gouache washes
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, 512);
+        bgGrad.addColorStop(0, '#c89574');
+        bgGrad.addColorStop(0.45, '#dfa785');
+        bgGrad.addColorStop(0.75, '#cf9472');
+        bgGrad.addColorStop(1, '#b67d5f');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Short neat gray hair across back of head & temples (u near 0..0.28 and 0.72..1.0)
+        ctx.fillStyle = '#9b9a96';
+        ctx.fillRect(0, 120, 148, 250);
+        ctx.fillRect(364, 120, 148, 250);
+        // Painterly gray hair strokes at temples peeking out under the cap
+        for (let i = 0; i < 42; i++) {
+          ctx.fillStyle = i % 3 === 0 ? '#c8c6c0' : (i % 2 === 0 ? '#85837e' : '#6c6a66');
+          const side = i % 2 === 0 ? (116 + (i * 7) % 52) : (344 + (i * 5) % 52);
+          const py = 175 + ((i * 19) % 135);
+          ctx.fillRect(side, py, 14, 5);
+        }
+
+        // Broad sunlit gouache cheek & forehead highlights (keeps face & eyes readable under orange visor!)
+        const cheekL = ctx.createRadialGradient(212, 272, 6, 212, 272, 46);
+        cheekL.addColorStop(0, 'rgba(246, 206, 176, 0.85)');
+        cheekL.addColorStop(1, 'rgba(246, 206, 176, 0)');
+        ctx.fillStyle = cheekL;
+        ctx.fillRect(160, 220, 100, 100);
+        const cheekR = ctx.createRadialGradient(300, 272, 6, 300, 272, 46);
+        cheekR.addColorStop(0, 'rgba(246, 206, 176, 0.85)');
+        cheekR.addColorStop(1, 'rgba(246, 206, 176, 0)');
+        ctx.fillStyle = cheekR;
+        ctx.fillRect(252, 220, 100, 100);
+
+        // Warm bridge-of-nose & under-brim bounce highlight
+        const browHi = ctx.createRadialGradient(256, 224, 8, 256, 224, 62);
+        browHi.addColorStop(0, 'rgba(244, 205, 175, 0.72)');
+        browHi.addColorStop(1, 'rgba(244, 205, 175, 0)');
+        ctx.fillStyle = browHi;
+        ctx.fillRect(184, 170, 144, 110);
+
+        // Close-cropped neat white-gray beard tracing the rounded jaw & chin in broad tonal patches
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(164, 272);
+        ctx.quadraticCurveTo(170, 366, 256, 386);
+        ctx.quadraticCurveTo(342, 366, 348, 272);
+        ctx.lineTo(334, 276);
+        ctx.quadraticCurveTo(324, 342, 256, 354);
+        ctx.quadraticCurveTo(188, 342, 178, 276);
+        ctx.closePath();
+        ctx.fillStyle = '#aba8a2';
+        ctx.fill();
+
+        // Chin & lower-cheek beard mass with warm slate under-chin shadow + pale silver gouache strokes
+        ctx.beginPath();
+        ctx.ellipse(256, 346, 66, 40, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#bcbab4';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(256, 368, 52, 20, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#8b8882';
+        ctx.fill();
+        // Pale dry-brush silver strokes along beard edges
+        for (let i = 0; i < 64; i++) {
+          const ang = (i / 63) * Math.PI;
+          const bx = 256 + Math.cos(ang) * (58 + (i % 5) * 4);
+          const by = 296 + Math.sin(ang) * (58 + (i % 3) * 6);
+          ctx.fillStyle = i % 3 === 0 ? '#e3e1dc' : (i % 2 === 0 ? '#c8c5be' : '#7b7872');
+          ctx.fillRect(bx - 4, by - 2, 8, 4);
+        }
+        ctx.restore();
+
+        // Fuller salt-and-pepper mustache arching over the smile
+        ctx.save();
+        ctx.fillStyle = '#7c7974';
+        ctx.beginPath();
+        ctx.moveTo(212, 314);
+        ctx.quadraticCurveTo(256, 286, 300, 314);
+        ctx.quadraticCurveTo(286, 326, 256, 316);
+        ctx.quadraticCurveTo(226, 326, 212, 314);
+        ctx.fill();
+        ctx.fillStyle = '#a8a59f';
+        for (let mx = 220; mx <= 292; mx += 8) {
+          ctx.fillRect(mx - 2, 300 + Math.abs(mx - 256) * 0.18, 4, 10);
+        }
+        ctx.restore();
+
+        // Small amused closed-mouth smile (warm lip tone + subtle corner upturns)
+        ctx.fillStyle = '#b9786b';
+        ctx.beginPath();
+        ctx.ellipse(256, 322, 24, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#6c3c36';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(228, 318);
+        ctx.quadraticCurveTo(256, 328, 284, 318);
+        ctx.stroke();
+
+        // Bright relaxed eyes with smile creases & subtle copperplate ink accents
+        for (const side of [-1, 1]) {
+          const ex = 256 + side * 34;
+          const ey = 242;
+          // Soft socket shade
+          ctx.fillStyle = 'rgba(130, 82, 58, 0.24)';
+          ctx.beginPath();
+          ctx.ellipse(ex, ey, 20, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Sclera
+          ctx.fillStyle = '#f3ece4';
+          ctx.beginPath();
+          ctx.ellipse(ex, ey, 13.5, 7.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Warm dark-hazel iris & crisp pupil
+          ctx.fillStyle = '#4c3829';
+          ctx.beginPath();
+          ctx.arc(ex, ey, 6.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1b1410';
+          ctx.beginPath();
+          ctx.arc(ex, ey, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          // Warm catchlight glint
+          ctx.fillStyle = '#fff9ee';
+          ctx.beginPath();
+          ctx.arc(ex - 2.1, ey - 2.0, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+          // Upper lid ink line + subtle outer smile creases
+          ctx.strokeStyle = '#3d281e';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(ex - 14, ey + 1);
+          ctx.quadraticCurveTo(ex, ey - 9.5, ex + 14, ey + 1);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(92, 58, 42, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(ex + side * 14, ey + 1);
+          ctx.lineTo(ex + side * 21, ey - 2);
+          ctx.moveTo(ex + side * 14, ey + 4);
+          ctx.lineTo(ex + side * 20, ey + 5);
+          ctx.stroke();
+          // Relaxed salt-and-pepper eyebrow (faint amused arch on right)
+          ctx.strokeStyle = '#5e5852';
+          ctx.lineWidth = 5.5;
+          ctx.beginPath();
+          ctx.moveTo(ex - 17, ey - 15 - (side > 0 ? 1.5 : 0));
+          ctx.quadraticCurveTo(ex, ey - 21 - (side > 0 ? 2.5 : 0), ex + 17, ey - 14);
+          ctx.stroke();
+          ctx.strokeStyle = '#9c9892';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(ex - 14, ey - 16 - (side > 0 ? 1.5 : 0));
+          ctx.quadraticCurveTo(ex, ey - 21 - (side > 0 ? 2.5 : 0), ex + 14, ey - 15);
+          ctx.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    };
+
+    const makeMillerCapTexture = () => {
+      const cv = document.createElement('canvas');
+      cv.width = 512;
+      cv.height = 256;
+      const ctx = cv.getContext('2d');
+      if (ctx) {
+        // Sun-faded burnt orange cotton canvas with broad gouache shading
+        const gCap = ctx.createLinearGradient(0, 0, 0, 256);
+        gCap.addColorStop(0, '#ec823d');
+        gCap.addColorStop(0.55, '#de6426');
+        gCap.addColorStop(1, '#b94c19');
+        ctx.fillStyle = gCap;
+        ctx.fillRect(0, 0, 512, 256);
+        // Broad painter highlights & subtle weave
+        ctx.fillStyle = 'rgba(255, 206, 148, 0.14)';
+        for (let i = 0; i < 24; i++) {
+          ctx.fillRect((i * 41) % 490, 28 + ((i * 23) % 180), 34, 14);
+        }
+        // Subtle 6-panel copperplate ink seam stitching
+        ctx.strokeStyle = 'rgba(92, 34, 12, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        for (let p = 0; p < 6; p++) {
+          const sx = Math.round(((p + 0.5) / 6) * 512);
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, 256);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        // Small embroidered white-and-navy 5-point star emblem on front crown (u = 0.50 -> x = 256)
+        ctx.save();
+        ctx.translate(256, 152);
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const rad = k % 2 === 0 ? 28 : 11.5;
+          const a = -Math.PI / 2 + (k * Math.PI) / 5;
+          const sx = Math.cos(a) * rad;
+          const sy = Math.sin(a) * rad;
+          if (k === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#1e2c42';
+        ctx.fill();
+        ctx.strokeStyle = '#f8f4eb';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    };
+
+    const makeMillerPoloTexture = () => {
+      const cv = document.createElement('canvas');
+      cv.width = 512;
+      cv.height = 512;
+      const ctx = cv.getContext('2d');
+      if (ctx) {
+        // Pale mint-green pique polo base with hand-painted gouache fold washes
+        const gPolo = ctx.createLinearGradient(0, 0, 512, 512);
+        gPolo.addColorStop(0, '#c6dac0');
+        gPolo.addColorStop(0.5, '#b2caa9');
+        gPolo.addColorStop(1, '#98b490');
+        ctx.fillStyle = gPolo;
+        ctx.fillRect(0, 0, 512, 512);
+        // Broad painterly cloth folds (right-hand gouache sculpt idiom)
+        for (let i = 0; i < 28; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(230, 244, 224, 0.22)' : 'rgba(98, 124, 92, 0.16)';
+          ctx.beginPath();
+          const fx = (i * 53) % 512;
+          const fy = (i * 71) % 512;
+          ctx.ellipse(fx, fy, 46, 18, -0.35 + (i % 3) * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Fine subtle pique weave texture
+        ctx.fillStyle = 'rgba(72, 92, 68, 0.08)';
+        for (let y0 = 0; y0 < 512; y0 += 8) {
+          for (let x0 = (y0 % 16 === 0 ? 0 : 4); x0 < 512; x0 += 8) {
+            ctx.fillRect(x0, y0, 2, 2);
+          }
+        }
+        // Subtle copperplate ink fold accents under collar & side seams
+        ctx.strokeStyle = 'rgba(64, 82, 62, 0.35)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(222, 60);
+        ctx.quadraticCurveTo(256, 128, 290, 60);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    };
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: '#dca482', roughness: 0.72 });
+    const faceMat = new THREE.MeshStandardMaterial({ map: makeMillerFaceTexture(), roughness: 0.74 });
+    const capMat = new THREE.MeshStandardMaterial({ map: makeMillerCapTexture(), roughness: 0.86 });
+    const capUnderMat = new THREE.MeshStandardMaterial({ color: '#8f3b16', roughness: 0.92 });
+    const poloMat = new THREE.MeshStandardMaterial({ map: makeMillerPoloTexture(), roughness: 0.86 });
+    const poloShadeMat = new THREE.MeshStandardMaterial({ color: '#9ab392', roughness: 0.88 });
+    const trouserMat = new THREE.MeshStandardMaterial({ color: '#454846', roughness: 0.86 });
+    const bootSuedeMat = new THREE.MeshStandardMaterial({ color: '#7d5a3b', roughness: 0.92 });
+    const bootSoleMat = new THREE.MeshStandardMaterial({ color: '#272320', roughness: 0.94 });
+    const wireFrameMat = new THREE.MeshStandardMaterial({ color: '#cfd6dc', roughness: 0.24, metalness: 0.86 });
+    const lensMat = new THREE.MeshStandardMaterial({
+      color: '#e6f4ff',
+      transparent: true,
+      opacity: 0.16,
+      roughness: 0.08,
+      metalness: 0.15,
+      depthWrite: false,
+    });
+    const steelShaftMat = new THREE.MeshStandardMaterial({ color: '#c8d0d8', roughness: 0.28, metalness: 0.88 });
+
+    // Helper: sculpted human hand (tapered palm + angled thumb + curved grouped fingers, no ball hands!)
+    const makeSculptedHand = (sideSign) => {
+      const hg = new THREE.Group();
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), skinMat);
+      palm.scale.set(1.05, 0.52, 1.25);
+      hg.add(palm);
+      const fingers = new THREE.Mesh(new THREE.SphereGeometry(0.033, 12, 10), skinMat);
+      fingers.scale.set(0.96, 0.36, 1.38);
+      fingers.position.set(0, -0.006, 0.052);
+      fingers.rotation.x = 0.22;
+      hg.add(fingers);
+      const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.0095, 0.0115, 0.048, 8), skinMat);
+      thumb.position.set(sideSign * 0.032, -0.004, 0.022);
+      thumb.rotation.z = sideSign * -0.82;
+      thumb.rotation.x = 0.58;
+      hg.add(thumb);
+      return hg;
+    };
+
+    // Helper: single-axis precision red-handled screwdriver (fluted crimson handle + brass ferrule + steel shaft on ONE axis!)
+    const makePrecisionScrewdriver = () => {
+      const sg = new THREE.Group();
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.010, 0.088, 10), this.crimsonSeal);
+      handle.position.y = 0.0;
+      const capEnd = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), this.crimsonSeal);
+      capEnd.position.y = -0.044;
+      const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0095, 0.016, 10), this.mats.brass);
+      ferrule.position.y = 0.052;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.105, 8), steelShaftMat);
+      shaft.position.y = 0.112;
+      sg.add(handle, capEnd, ferrule, shaft);
+      return sg;
+    };
 
     const miller = new THREE.Group();
     miller.position.set(-0.34, 0, -0.34);
     miller.rotation.y = 0.18; // Angled toward both the dial console and the 208D doorway!
     g.add(miller);
 
-    // Desert hiking boots & trousers
-    for (const lx of [-0.11, 0.11]) {
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.22), this.mats.mahogany);
-      boot.position.set(lx, 0.05, 0.04);
-      miller.add(boot);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.78, 10), trouserMat);
-      leg.position.set(lx, 0.46, 0);
+    // Desert hiking boots (rounded suede toe box + ankle collar + tread sole) & sculpted trousers
+    for (const lx of [-0.115, 0.115]) {
+      const bootG = new THREE.Group();
+      bootG.position.set(lx, 0, 0.02);
+      const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.066, 0.024, 12), bootSoleMat);
+      sole.scale.set(0.95, 1, 1.85);
+      sole.position.set(0, 0.012, 0.025);
+      const vamp = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), bootSuedeMat);
+      vamp.scale.set(0.92, 0.72, 1.72);
+      vamp.position.set(0, 0.052, 0.028);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.060, 0.075, 12), bootSuedeMat);
+      collar.position.set(0, 0.095, -0.012);
+      bootG.add(sole, vamp, collar);
+      miller.add(bootG);
+
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.062, 0.78, 14), trouserMat);
+      leg.position.set(lx, 0.49, 0);
       miller.add(leg);
     }
 
-    const hips = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.21), trouserMat);
-    hips.position.set(0, 0.86, 0);
+    const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.175, 0.18, 16), trouserMat);
+    hips.scale.set(1.18, 1, 0.72);
+    hips.position.set(0, 0.87, 0);
     miller.add(hips);
 
-    // Torso pivot (leans slightly over apparatus while tinkering, straightens & turns when conversing!)
+    // Torso pivot — broad, relaxed sturdy shoulders in pale mint-green pique polo (continuous LatheGeometry!)
     const torsoPivot = new THREE.Group();
     torsoPivot.position.set(0, 0.92, 0);
     miller.add(torsoPivot);
 
-    const jacket = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.50, 0.23), jacketMat);
-    jacket.position.set(0, 0.24, 0);
-    torsoPivot.add(jacket);
-    const shirtFront = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.44, 0.24), shirtMat);
-    shirtFront.position.set(0, 0.25, 0.005);
-    torsoPivot.add(shirtFront);
-    for (const sx of [-0.10, 0.10]) {
-      const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.28, 0.245), this.mats.mahogany);
-      lapel.position.set(sx, 0.31, 0.006);
-      lapel.rotation.z = sx < 0 ? -0.14 : 0.14;
-      torsoPivot.add(lapel);
+    const torsoPts = [
+      new THREE.Vector2(0.00, 0.00),
+      new THREE.Vector2(0.178, 0.00),
+      new THREE.Vector2(0.184, 0.14),
+      new THREE.Vector2(0.205, 0.34),
+      new THREE.Vector2(0.214, 0.45),
+      new THREE.Vector2(0.155, 0.505),
+      new THREE.Vector2(0.078, 0.520),
+      new THREE.Vector2(0.00, 0.520),
+    ];
+    const torsoGeo = new THREE.LatheGeometry(torsoPts, 24);
+    torsoGeo.scale(1.18, 1.0, 0.68);
+    const poloTorso = new THREE.Mesh(torsoGeo, poloMat);
+    torsoPivot.add(poloTorso);
+
+    // Open polo V-neck skin inset + 3D folded collar wings + 2-button placket
+    const chestV = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.032, 0.115, 12), skinMat);
+    chestV.scale.set(1.0, 1.0, 0.48);
+    chestV.position.set(0, 0.462, 0.116);
+    chestV.rotation.x = 0.24;
+    torsoPivot.add(chestV);
+
+    const collarRoll = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.022, 10, 20, Math.PI * 1.48), poloShadeMat);
+    collarRoll.rotation.x = Math.PI * 0.5;
+    collarRoll.rotation.z = -Math.PI * 0.24;
+    collarRoll.position.set(0, 0.515, -0.008);
+    torsoPivot.add(collarRoll);
+
+    for (const sx of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), poloMat);
+      wing.scale.set(0.85, 1.15, 0.34);
+      wing.position.set(sx * 0.074, 0.478, 0.112);
+      wing.rotation.z = sx * -0.42;
+      wing.rotation.y = sx * 0.36;
+      torsoPivot.add(wing);
+    }
+    const placket = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.125, 8), poloShadeMat);
+    placket.scale.set(1.0, 1.0, 0.32);
+    placket.position.set(0, 0.365, 0.138);
+    torsoPivot.add(placket);
+    for (const by of [0.398, 0.348]) {
+      const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.005, 8), this.mats.ivory);
+      btn.rotation.x = Math.PI * 0.5;
+      btn.position.set(0, by, 0.145);
+      torsoPivot.add(btn);
     }
 
-    // Neck & expressive Head with wire-rimmed spectacles!
+    // Continuous collar-inset neck (runs 5 cm INSIDE the upper torso so there is ZERO neck gap!)
+    const neckCol = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.072, 0.155, 16), skinMat);
+    neckCol.position.set(0, 0.525, 0.006);
+    torsoPivot.add(neckCol);
+
+    // Sculpted Head & Painted Gouache Portrait + Thin Rectangular Wire Frames + Faded Orange Star Cap!
     const headPivot = new THREE.Group();
-    headPivot.position.set(0, 0.53, 0.01);
+    headPivot.position.set(0, 0.565, 0.012);
     torsoPivot.add(headPivot);
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.09, 10), skinMat);
-    neck.position.y = 0.03;
-    headPivot.add(neck);
-
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.118, 16, 14), skinMat);
-    skull.scale.set(0.92, 1.08, 0.96);
-    skull.position.set(0, 0.15, 0.01);
+    const headGeo = new THREE.SphereGeometry(0.118, 32, 24);
+    headGeo.rotateY(-Math.PI * 0.5); // Places UV u=0.50 dead-center on front (+Z) and seam at back (-Z)!
+    const hp = headGeo.attributes.position;
+    for (let i = 0; i < hp.count; i++) {
+      let vx = hp.getX(i);
+      let vy = hp.getY(i);
+      let vz = hp.getZ(i);
+      // Broad rounded cheeks, sturdy jaw & natural adult skull proportions
+      vx *= 0.99 + (vy < 0 ? 0.06 * Math.max(0, 1 + vy / 0.118) : -0.02 * (vy / 0.118));
+      vy *= 1.10;
+      vz *= 1.01;
+      if (vz > 0.02 && vy < -0.02) {
+        // Fullness across cheeks & rounded beard chin
+        vx *= 1.05;
+        vz += 0.009 * Math.max(0, 1 - Math.abs(vx) / 0.12);
+      }
+      if (vz > 0.04 && vy > 0.01 && vy < 0.065) {
+        // Subtle brow ridge
+        vz += 0.006;
+      }
+      hp.setXYZ(i, vx, vy, vz);
+    }
+    headGeo.computeVertexNormals();
+    const skull = new THREE.Mesh(headGeo, faceMat);
+    skull.position.set(0, 0.128, 0.006);
     headPivot.add(skull);
 
-    // Silver-streaked tousled academic hair
-    const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.123, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-    hairTop.position.set(0, 0.165, -0.005);
-    hairTop.rotation.x = -0.22;
-    headPivot.add(hairTop);
-    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.14, 0.09), hairMat);
-    hairBack.position.set(0, 0.13, -0.075);
-    headPivot.add(hairBack);
+    // Sculpted 3D nose (rounded bridge + soft tip, blended with face tone — no sharp cone!)
+    const noseBridge = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), skinMat);
+    noseBridge.scale.set(0.76, 1.32, 1.08);
+    noseBridge.position.set(0, 0.118, 0.124);
+    noseBridge.rotation.x = -0.22;
+    headPivot.add(noseBridge);
+    const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 12, 10), skinMat);
+    noseTip.scale.set(1.12, 0.82, 0.92);
+    noseTip.position.set(0, 0.104, 0.136);
+    headPivot.add(noseTip);
 
-    // Nose, eyes & brass wire-rimmed glasses
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.048, 6), skinMat);
-    nose.rotation.x = Math.PI * 0.45;
-    nose.position.set(0, 0.145, 0.122);
-    headPivot.add(nose);
-
-    for (const ex of [-0.040, 0.040]) {
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.010, 6, 6), this.charcoalKey);
-      pupil.position.set(ex, 0.162, 0.106);
-      headPivot.add(pupil);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0035, 6, 16), this.mats.brass);
-      rim.position.set(ex, 0.162, 0.116);
-      headPivot.add(rim);
+    // Sculpted 3D ears tucked neatly beneath cap temples
+    for (const ex of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), skinMat);
+      ear.scale.set(0.42, 1.25, 0.72);
+      ear.position.set(ex * 0.116, 0.124, -0.006);
+      ear.rotation.y = ex * -0.22;
+      headPivot.add(ear);
     }
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.004, 0.004), this.mats.brass);
-    bridge.position.set(0, 0.165, 0.118);
-    headPivot.add(bridge);
 
-    // Articulated Right Arm (holding brass calibration driver, actively tuning knobs!)
+    // Thin softly rectangular silver-wire spectacles centered at eye level
+    const makeRectWireFrame = () => {
+      const pts = [
+        new THREE.Vector3(-0.022, 0.013, 0),
+        new THREE.Vector3(0.022, 0.013, 0),
+        new THREE.Vector3(0.025, 0.009, 0),
+        new THREE.Vector3(0.024, -0.010, 0),
+        new THREE.Vector3(0.020, -0.014, 0),
+        new THREE.Vector3(-0.020, -0.014, 0),
+        new THREE.Vector3(-0.024, -0.010, 0),
+        new THREE.Vector3(-0.025, 0.009, 0),
+      ];
+      const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.2);
+      return new THREE.TubeGeometry(curve, 24, 0.0019, 6, true);
+    };
+    const rectFrameGeo = makeRectWireFrame();
+    for (const ex of [-0.038, 0.038]) {
+      const rim = new THREE.Mesh(rectFrameGeo, wireFrameMat);
+      rim.position.set(ex, 0.136, 0.122);
+      rim.rotation.y = ex < 0 ? -0.10 : 0.10;
+      headPivot.add(rim);
+      const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.044, 0.024), lensMat);
+      lens.position.set(ex, 0.136, 0.121);
+      lens.rotation.y = ex < 0 ? -0.10 : 0.10;
+      headPivot.add(lens);
+      // Thin wire temple arm back to ear
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.118, 6), wireFrameMat);
+      arm.rotation.x = Math.PI * 0.5;
+      arm.position.set(ex < 0 ? -0.088 : 0.088, 0.139, 0.062);
+      arm.rotation.y = ex < 0 ? -0.22 : 0.22;
+      headPivot.add(arm);
+    }
+    const specBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.024, 6), wireFrameMat);
+    specBridge.rotation.z = Math.PI * 0.5;
+    specBridge.position.set(0, 0.140, 0.125);
+    headPivot.add(specBridge);
+
+    // Sun-faded orange baseball cap with 6-panel crown, embroidered star emblem, & curved visor!
+    const capGroup = new THREE.Group();
+    capGroup.position.set(0, 0.148, 0.004);
+    capGroup.rotation.x = -0.10;
+    headPivot.add(capGroup);
+
+    const capDomeGeo = new THREE.SphereGeometry(0.125, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    capDomeGeo.rotateY(-Math.PI * 0.5); // Front star emblem at u=0.50 (+Z)!
+    capDomeGeo.scale(1.01, 0.96, 1.04);
+    const capDome = new THREE.Mesh(capDomeGeo, capMat);
+    capGroup.add(capDome);
+
+    const capBtn = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), capMat);
+    capBtn.scale.set(1, 0.55, 1);
+    capBtn.position.set(0, 0.121, -0.004);
+    capGroup.add(capBtn);
+
+    // Curved baseball visor arching gently downward at left/right edges over his brow
+    const visorGeo = new THREE.PlaneGeometry(0.185, 0.118, 14, 6);
+    visorGeo.rotateX(-Math.PI * 0.5);
+    const vp = visorGeo.attributes.position;
+    for (let i = 0; i < vp.count; i++) {
+      const vx = vp.getX(i);
+      const vz = vp.getZ(i); // -0.059 (back) .. +0.059 (front tip)
+      const tF = (vz + 0.059) / 0.118; // 0 at crown, 1 at tip
+      const halfW = 0.095 * Math.sqrt(Math.max(0.08, 1 - tF * tF * 0.62));
+      const nx = (vx / 0.0925) * halfW;
+      const archDrop = -0.026 * Math.pow(nx / 0.095, 2) - 0.014 * tF;
+      vp.setXYZ(i, nx, archDrop, vz);
+    }
+    visorGeo.computeVertexNormals();
+    const visorTop = new THREE.Mesh(visorGeo, capMat);
+    visorTop.position.set(0, 0.032, 0.148);
+    visorTop.rotation.x = 0.05;
+    capGroup.add(visorTop);
+    const visorUnder = new THREE.Mesh(visorGeo.clone(), capUnderMat);
+    visorUnder.scale.set(0.99, 1, 0.99);
+    visorUnder.position.set(0, 0.027, 0.147);
+    visorUnder.rotation.x = 0.05;
+    visorUnder.material.side = THREE.BackSide;
+    capGroup.add(visorUnder);
+
+    // Articulated Right Arm (short mint polo sleeve + bare warm forearm + sculpted hand + single-axis screwdriver)
     const rShoulder = new THREE.Group();
-    rShoulder.position.set(-0.22, 0.44, 0.02);
+    rShoulder.position.set(-0.245, 0.43, 0.015);
     torsoPivot.add(rShoulder);
-    const rUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.28, 8), jacketMat);
-    rUpper.position.set(0, -0.12, 0.05);
-    rUpper.rotation.x = -0.45;
-    rShoulder.add(rUpper);
+    const rCap = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), poloMat);
+    rCap.scale.set(0.92, 1.04, 0.95);
+    rShoulder.add(rCap);
+    const rSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.058, 0.21, 12), poloMat);
+    rSleeve.position.set(0, -0.095, 0.035);
+    rSleeve.rotation.x = -0.38;
+    rShoulder.add(rSleeve);
+    const rCuff = new THREE.Mesh(new THREE.TorusGeometry(0.057, 0.008, 8, 16), poloShadeMat);
+    rCuff.rotation.x = Math.PI * 0.5 - 0.38;
+    rCuff.position.set(0, -0.19, 0.072);
+    rShoulder.add(rCuff);
     const rElbow = new THREE.Group();
-    rElbow.position.set(0, -0.23, 0.12);
+    rElbow.position.set(0, -0.22, 0.105);
     rShoulder.add(rElbow);
-    const rFore = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.034, 0.26, 8), jacketMat);
-    rFore.position.set(0.02, -0.04, 0.12);
+    const rElbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), skinMat);
+    rElbow.add(rElbowJoint);
+    const rFore = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.034, 0.25, 12), skinMat);
+    rFore.position.set(0.025, -0.045, 0.115);
     rFore.rotation.x = -1.18;
     rElbow.add(rFore);
-    const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), skinMat);
-    rHand.position.set(0.03, -0.08, 0.25);
+    const rHand = makeSculptedHand(1);
+    rHand.position.set(0.035, -0.088, 0.242);
     rElbow.add(rHand);
-    // Brass tuning screwdriver in right hand
-    const toolHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.08, 6), this.crimsonSeal);
-    toolHandle.position.set(0.03, -0.10, 0.29);
-    toolHandle.rotation.x = 0.65;
-    rElbow.add(toolHandle);
-    const toolShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.09, 6), this.mats.brass);
-    toolShaft.position.set(0.03, -0.15, 0.33);
-    toolShaft.rotation.x = 0.65;
-    rElbow.add(toolShaft);
 
-    // Articulated Left Arm (resting near toggle bank & gesturing toward the agent lattice!)
+    // Single-axis red-handled precision screwdriver in right hand
+    const heldScrewdriver = makePrecisionScrewdriver();
+    heldScrewdriver.position.set(0.036, -0.098, 0.282);
+    heldScrewdriver.rotation.x = 1.05;
+    rElbow.add(heldScrewdriver);
+
+    // Articulated Left Arm (short mint polo sleeve + bare warm forearm + sculpted hand)
     const lShoulder = new THREE.Group();
-    lShoulder.position.set(0.22, 0.44, 0.02);
+    lShoulder.position.set(0.245, 0.43, 0.015);
     torsoPivot.add(lShoulder);
-    const lUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.28, 8), jacketMat);
-    lUpper.position.set(0, -0.12, 0.05);
-    lUpper.rotation.x = -0.42;
-    lShoulder.add(lUpper);
+    const lCap = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), poloMat);
+    lCap.scale.set(0.92, 1.04, 0.95);
+    lShoulder.add(lCap);
+    const lSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.058, 0.21, 12), poloMat);
+    lSleeve.position.set(0, -0.095, 0.035);
+    lSleeve.rotation.x = -0.36;
+    lShoulder.add(lSleeve);
+    const lCuff = new THREE.Mesh(new THREE.TorusGeometry(0.057, 0.008, 8, 16), poloShadeMat);
+    lCuff.rotation.x = Math.PI * 0.5 - 0.36;
+    lCuff.position.set(0, -0.19, 0.070);
+    lShoulder.add(lCuff);
     const lElbow = new THREE.Group();
-    lElbow.position.set(0, -0.23, 0.12);
+    lElbow.position.set(0, -0.22, 0.105);
     lShoulder.add(lElbow);
-    const lFore = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.034, 0.25, 8), jacketMat);
-    lFore.position.set(-0.03, -0.04, 0.11);
+    const lElbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), skinMat);
+    lElbow.add(lElbowJoint);
+    const lFore = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.034, 0.24, 12), skinMat);
+    lFore.position.set(-0.025, -0.045, 0.110);
     lFore.rotation.x = -1.12;
     lElbow.add(lFore);
-    const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), skinMat);
-    lHand.position.set(-0.04, -0.08, 0.23);
+    const lHand = makeSculptedHand(-1);
+    lHand.position.set(-0.038, -0.088, 0.232);
     lElbow.add(lHand);
 
-    // Resting bench screwdriver (appears flat on the oak bench whenever Miller sets his screwdriver down to discuss Form 140-G!)
-    const benchScrewdriver = new THREE.Group();
-    benchScrewdriver.position.set(0.14, 0.798, 0.20);
-    benchScrewdriver.rotation.y = 0.42;
-    const bHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.08, 6), this.crimsonSeal);
-    bHandle.rotation.z = Math.PI * 0.5;
-    const bShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.09, 6), this.mats.brass);
-    bShaft.rotation.z = Math.PI * 0.5;
-    bShaft.position.x = 0.085;
-    benchScrewdriver.add(bHandle, bShaft);
+    // Physical pale canary-yellow Form 140-G sheet on the oak workbench (under his resting right hand!)
+    const formCanv = document.createElement('canvas');
+    formCanv.width = 256;
+    formCanv.height = 320;
+    const fCtx = formCanv.getContext('2d');
+    if (fCtx) {
+      fCtx.fillStyle = '#f2dc8c';
+      fCtx.fillRect(0, 0, 256, 320);
+      fCtx.strokeStyle = 'rgba(138, 108, 48, 0.45)';
+      fCtx.lineWidth = 2;
+      fCtx.strokeRect(12, 12, 232, 296);
+      // Faint abstract typed-form rules (no micro-text)
+      fCtx.fillStyle = 'rgba(72, 56, 34, 0.42)';
+      fCtx.fillRect(28, 32, 132, 6);
+      fCtx.fillRect(28, 48, 92, 4);
+      for (let ry = 76; ry <= 264; ry += 22) {
+        fCtx.fillStyle = 'rgba(92, 72, 42, 0.22)';
+        fCtx.fillRect(28, ry, 200, 2);
+        if (ry === 142 || ry === 186) {
+          fCtx.fillStyle = 'rgba(64, 48, 30, 0.36)';
+          fCtx.fillRect(34, ry - 9, ry === 142 ? 54 : 148, 4);
+        }
+      }
+    }
+    const formTex = new THREE.CanvasTexture(formCanv);
+    formTex.colorSpace = THREE.SRGBColorSpace;
+    const canaryFormMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.21, 0.26),
+      new THREE.MeshStandardMaterial({
+        map: formTex,
+        roughness: 0.84,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    canaryFormMesh.rotation.x = -Math.PI * 0.5;
+    canaryFormMesh.rotation.z = -0.14;
+    canaryFormMesh.position.set(-0.08, 0.793, 0.25);
+    g.add(canaryFormMesh);
+
+    // Resting bench screwdriver (same single-axis precision tool lying flat beside Form 140-G!)
+    const benchScrewdriver = makePrecisionScrewdriver();
+    benchScrewdriver.position.set(0.11, 0.799, 0.26);
+    benchScrewdriver.rotation.z = Math.PI * 0.5;
+    benchScrewdriver.rotation.y = 0.28;
     benchScrewdriver.visible = false;
     g.add(benchScrewdriver);
+
+    // Light Santa Fe field jacket draped casually over an oak office chair tucked behind-left of the bench
+    const chairG = new THREE.Group();
+    chairG.position.set(-0.88, 0, -0.44);
+    chairG.rotation.y = 0.55;
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.40), this.mats.oak);
+    seat.position.y = 0.45;
+    chairG.add(seat);
+    for (const [cx0, cz0] of [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]]) {
+      const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.015, 0.45, 8), this.mats.oak);
+      cLeg.position.set(cx0, 0.225, cz0);
+      chairG.add(cLeg);
+    }
+    for (const cx0 of [-0.17, 0.17]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.46, 8), this.mats.oak);
+      post.position.set(cx0, 0.68, -0.17);
+      chairG.add(post);
+    }
+    const backRail = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, 0.03), this.mats.oak);
+    backRail.position.set(0, 0.87, -0.17);
+    chairG.add(backRail);
+    const lightJacketMat = new THREE.MeshStandardMaterial({ color: '#8e7758', roughness: 0.90 });
+    const drapedCoat = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.42, 12), lightJacketMat);
+    drapedCoat.scale.set(1.22, 1.0, 0.42);
+    drapedCoat.position.set(0, 0.72, -0.16);
+    chairG.add(drapedCoat);
+    g.add(chairG);
 
     let talkTimer = 0;
     let screwdriverDown = false;
@@ -13937,28 +14474,53 @@ export class AntiquitySystem {
         prevCoopScreen = allFour;
         latticeScreen.material = allFour ? coopLockScreenMat : this.abmLatticeMats[turnIdx % this.abmLatticeMats.length];
       }
-      if (talking) {
-        // Looks up warmly toward the visitor & gestures toward the agent lattice and ceiling!
-        torsoPivot.rotation.x = 0.04 + Math.sin(t * 2.4) * 0.02;
-        torsoPivot.rotation.y = -0.12 + Math.sin(t * 1.7) * 0.06;
-        headPivot.rotation.x = -0.04 + Math.sin(t * 5.2) * 0.035;
-        headPivot.rotation.y = -0.08 + Math.sin(t * 2.1) * 0.10;
-        rShoulder.rotation.x = -0.22 + Math.sin(t * 4.2) * 0.12;
-        rElbow.rotation.y = Math.sin(t * 3.6) * 0.18;
-        lShoulder.rotation.x = -0.32 + Math.cos(t * 3.8) * 0.16;
-        lElbow.rotation.z = 0.15 + Math.sin(t * 4.5) * 0.12;
+      heldScrewdriver.visible = !screwdriverDown;
+      benchScrewdriver.visible = screwdriverDown;
+      if (screwdriverDown) {
+        // Composed waiting-for-a-reference stance: screwdriver flat on bench, right hand resting calmly
+        // on the corner of the canary Form 140-G sheet (zero phantom wrist twist!), chin lifted just
+        // enough for the orange cap brim to clear his eyes even after talkTimer expires.
+        torsoPivot.rotation.x = 0.07 + Math.sin(t * 1.4) * 0.008;
+        torsoPivot.rotation.y = -0.06 + (talking ? Math.sin(t * 1.6) * 0.035 : 0);
+        headPivot.rotation.x = -0.11 + (talking ? Math.sin(t * 3.8) * 0.024 : Math.sin(t * 0.9) * 0.01);
+        headPivot.rotation.y = -0.05 + (talking ? Math.sin(t * 1.9) * 0.06 : Math.sin(t * 0.6) * 0.025);
+        rShoulder.rotation.x = -0.18;
+        rShoulder.rotation.z = -0.08;
+        rElbow.rotation.x = 0.14;
+        rElbow.rotation.y = 0.14;
+        rElbow.rotation.z = 0.0;
+        lShoulder.rotation.x = talking ? (-0.26 + Math.cos(t * 3.0) * 0.09) : -0.14;
+        lElbow.rotation.y = talking ? (0.12 + Math.sin(t * 2.6) * 0.08) : 0.06;
+        lElbow.rotation.z = talking ? (0.10 + Math.sin(t * 3.4) * 0.06) : 0.04;
+      } else if (talking) {
+        // Looks up warmly toward the visitor & gestures toward the agent lattice
+        torsoPivot.rotation.x = 0.04 + Math.sin(t * 2.2) * 0.018;
+        torsoPivot.rotation.y = -0.10 + Math.sin(t * 1.6) * 0.05;
+        headPivot.rotation.x = -0.08 + Math.sin(t * 4.6) * 0.03;
+        headPivot.rotation.y = -0.08 + Math.sin(t * 2.0) * 0.09;
+        rShoulder.rotation.x = -0.22 + Math.sin(t * 3.8) * 0.10;
+        rShoulder.rotation.z = 0;
+        rElbow.rotation.x = 0;
+        rElbow.rotation.y = Math.sin(t * 3.2) * 0.14;
+        rElbow.rotation.z = 0;
+        lShoulder.rotation.x = -0.30 + Math.cos(t * 3.5) * 0.14;
+        lElbow.rotation.y = 0;
+        lElbow.rotation.z = 0.14 + Math.sin(t * 4.0) * 0.10;
       } else {
-        // Absorbed in fiddling with his apparatus: leaning over knobs, twisting screwdriver, glancing at CRT!
+        // Absorbed in fiddling with his apparatus: leaning over knobs, gentle screwdriver twist, glancing at CRT!
         const glanceCRT = Math.sin(t * 0.85) > 0.35;
-        torsoPivot.rotation.x = 0.17 + Math.sin(t * 1.6) * 0.025;
-        torsoPivot.rotation.y = glanceCRT ? -0.16 : 0.05;
-        headPivot.rotation.x = glanceCRT ? 0.06 : 0.26;
-        headPivot.rotation.y = glanceCRT ? -0.34 : (0.06 + Math.sin(t * 2.2) * 0.08);
-        rShoulder.rotation.x = -0.14 + Math.sin(t * 2.8) * 0.07;
-        rShoulder.rotation.z = Math.sin(t * 1.3) * 0.11;
-        rElbow.rotation.z = Math.sin(t * 6.4) * 0.14; // brisk screwdriver twist!
-        lShoulder.rotation.x = -0.10 + Math.cos(t * 1.9) * 0.08;
-        lElbow.rotation.y = Math.sin(t * 2.1) * 0.10;
+        torsoPivot.rotation.x = 0.15 + Math.sin(t * 1.5) * 0.02;
+        torsoPivot.rotation.y = glanceCRT ? -0.14 : 0.05;
+        headPivot.rotation.x = glanceCRT ? 0.04 : 0.22;
+        headPivot.rotation.y = glanceCRT ? -0.30 : (0.05 + Math.sin(t * 2.0) * 0.07);
+        rShoulder.rotation.x = -0.14 + Math.sin(t * 2.5) * 0.06;
+        rShoulder.rotation.z = Math.sin(t * 1.2) * 0.09;
+        rElbow.rotation.x = 0;
+        rElbow.rotation.y = 0;
+        rElbow.rotation.z = Math.sin(t * 5.8) * 0.12;
+        lShoulder.rotation.x = -0.10 + Math.cos(t * 1.8) * 0.07;
+        lElbow.rotation.y = Math.sin(t * 2.0) * 0.09;
+        lElbow.rotation.z = 0;
       }
       for (let k = 0; k < knobs.length; k++) {
         knobs[k].rotation.y = Math.sin(t * (1.2 + k * 0.4)) * 0.9;
@@ -14033,8 +14595,7 @@ export class AntiquitySystem {
 
     const setResidencyDecision = (sound, game, choice) => {
       screwdriverDown = true;
-      toolHandle.visible = false;
-      toolShaft.visible = false;
+      heldScrewdriver.visible = false;
       benchScrewdriver.visible = true;
       talkTimer = 6.5;
       sound?.playPageTurn?.() || sound?.playClockTick?.();
@@ -14046,12 +14607,39 @@ export class AntiquitySystem {
         game.millerResidencyChoice = choice;
       }
       if (choice === 'recommend') {
-        return 'SIGNED REFERENCE ON FORM 140-G — Miller sets his screwdriver flat on the oak bench and glances down at his desert boots with a quiet grin: “A first-year doctoral admit with a signed peer reference! I’ll send a tag down to A60G asking Delgado’s skiff crew to send back one canary pad—classes begin Monday.”';
+        return 'SIGNED REFERENCE ON FORM 140-G — Miller leaves his screwdriver resting on the oak bench and smiles beneath the orange brim: “A signed peer reference! Let’s see what the Registrar makes of ‘Interval since last degree: Tenure.’ I’ll send a tag down to A60G asking Delgado’s skiff crew to send back one canary pad—classes begin Monday.”';
       }
       if (choice === 'self_first_term') {
-        return 'OFFERED TO TAKE FIRST SEMESTER YOURSELF — Miller blinks behind his spectacles, touching the brim of his mug: “You’d stay on the autumn matriculation roll yourself so my 14.2 kilos of pads actually make it to Canyon Road? Hold onto Form 140-G anyway—if you change your mind before Skiff #7 docks, say the word.”';
+        return 'OFFERED TO TAKE FIRST SEMESTER YOURSELF — Miller blinks behind his wire frames, resting a thumb on the canary corner: “You’d stay on the autumn matriculation roll yourself so my 14.2 kilos of pads actually make it to Canyon Road? Hold onto Form 140-G anyway—if you change your mind before Skiff #7 docks, say the word.”';
       }
       return 'LEFT FORM 140-G UNSIGNED FOR NOW — Miller nods calmly beside his resting screwdriver: “Fair enough—no sense rushing graduate admissions while Saturn’s rings are right outside the window. The folder’s right here whenever you want to revisit it.”';
+    };
+
+    const askMillerAboutApplication = (sound, game) => {
+      screwdriverDown = true;
+      heldScrewdriver.visible = false;
+      benchScrewdriver.visible = true;
+      talkTimer = 6.5;
+      sound?.playPageTurn?.() || sound?.playClockTick?.();
+      const hasCosmo = Boolean(game?.hasDiscovery?.('cosmotheoros_miller_slip_seen'));
+      const hasApp = Boolean(game?.hasDiscovery?.('miller_grad_application_seen'));
+      game?.recordDiscovery?.('miller_grad_application_seen');
+      game?.recordDiscovery?.('miller_208d_grad_app_discussed');
+      const appDoc = buildFallbackGradApp(game);
+      if (game?.savedDocs) {
+        game.savedDocs.set(appDoc.id, appDoc);
+        if (game.savedDocs.has('cosmotheoros_hunt_reserve_slip')) {
+          game.savedDocs.set('cosmotheoros_hunt_reserve_slip', buildCosmotheorosReserveDoc(game));
+        }
+        game._saveInvestigationState?.();
+      }
+      if (hasCosmo) {
+        return 'Miller sets his screwdriver flat on the oak bench and rests his thumb on a canary form: “Huygens wondered whether other worlds had inhabitants. I’m trying to make sure this one keeps one—I filled out Form 140-G thinking if I enrolled as a graduate student, you could leave on Skiff #7. I was rather hoping you’d write me a reference.”';
+      }
+      if (hasApp) {
+        return 'Miller sets his screwdriver flat on the oak bench, lifts his chin so the orange cap brim clears his eyes, and rests a thumb on the canary corner: “Ah—you pulled Form 140-G out of the Portico platen? ‘Interval since last degree: Tenure.’ I thought if I enrolled, Form 140-R stays satisfied and you could leave. I was rather hoping you’d write me a reference.”';
+      }
+      return 'Miller sets his screwdriver flat on the oak bench, slides a canary Form 140-G forward under his thumb, and lifts his chin beneath his orange cap brim: “Form 140-R keeps the Hamerschlag cupola on the active roll only while a graduate student stays resident. I thought if I enrolled, you could leave on Skiff #7. I was rather hoping you’d write me a reference.”';
     };
 
     interactables.push({
@@ -14073,40 +14661,53 @@ export class AntiquitySystem {
         id: 'miller_208d_residency',
         getControls: (game) => {
           const choice = game?.millerResidencyChoice || 'unsigned';
-          const appKnown = Boolean(
+          const askedAloud = Boolean(game?.hasDiscovery?.('miller_208d_grad_app_discussed'));
+          const foundElsewhere = Boolean(
             game?.hasDiscovery?.('miller_grad_application_seen') ||
-              game?.hasDiscovery?.('cosmotheoros_miller_slip_seen') ||
-              game?.hasDiscovery?.('miller_208d_grad_app_discussed')
+              game?.hasDiscovery?.('cosmotheoros_miller_slip_seen')
           );
+          if (askedAloud) {
+            screwdriverDown = true;
+            heldScrewdriver.visible = false;
+            benchScrewdriver.visible = true;
+          }
+          if (!askedAloud) {
+            return {
+              status: foundElsewhere
+                ? 'BENCH CONVERSATION · BRING UP FORM 140-G / RESERVE SLIP'
+                : 'BENCH CONVERSATION · ASK WHY MILLER STAYED ABOARD',
+              buttons: [
+                {
+                  key: '1',
+                  primary: true,
+                  label: foundElsewhere
+                    ? 'Ask About Form 140-G / Reserve Slip'
+                    : 'Ask About Staying / Form 140-G',
+                  onClick: (s, gm) => askMillerAboutApplication(s, gm),
+                },
+              ],
+            };
+          }
           const status =
             choice === 'recommend'
               ? 'FORM 140-G: RECOMMENDED BY 161D FELLOW · 1 PAD RETURNING FROM A60G'
               : choice === 'self_first_term'
                 ? 'FORM 140-G: HELD IN RESERVE · 161D FELLOW TAKING AUTUMN TERM'
-                : appKnown
-                  ? 'FORM 140-G ON BENCH (“Interval since last degree: Tenure.”) · UNSIGNED'
-                  : 'BENCH CONVERSATION · ASK ABOUT GRADUATE ENROLMENT & SKIFF #7';
+                : 'FORM 140-G ON BENCH (“Interval since last degree: Tenure.”) · UNSIGNED';
           return {
             status,
             buttons: [
               {
                 key: '1',
-                label: appKnown ? 'Read Form 140-G Application' : 'Ask About Staying / Form 140-G',
+                label: 'Read Form 140-G Application',
                 onClick: (s, gm) => {
                   screwdriverDown = true;
-                  toolHandle.visible = false;
-                  toolShaft.visible = false;
+                  heldScrewdriver.visible = false;
                   benchScrewdriver.visible = true;
                   s?.playPageTurn?.() || s?.playClockTick?.();
-                  gm?.recordDiscovery?.('miller_grad_application_seen');
-                  gm?.recordDiscovery?.('miller_208d_grad_app_discussed');
-                  if (gm?.savedDocs?.has?.('cosmotheoros_hunt_reserve_slip')) {
-                    gm.savedDocs.set('cosmotheoros_hunt_reserve_slip', buildCosmotheorosReserveDoc(gm));
-                    gm._saveInvestigationState?.();
-                  }
                   const appDoc = buildFallbackGradApp(gm);
                   gm?.openLetterModal?.(appDoc);
-                  return 'Miller lays his brass screwdriver down on the bench and slides over Form 140-G: “I thought if I enrolled, you could leave. I was rather hoping you’d write me a reference.”';
+                  return 'Miller keeps his thumb lightly on the corner of Form 140-G while you read his graduate admissions blank.';
                 },
               },
               {
@@ -14140,28 +14741,11 @@ export class AntiquitySystem {
         const hasApp = Boolean(game?.hasDiscovery?.('miller_grad_application_seen'));
         const alreadyDiscussed = Boolean(game?.hasDiscovery?.('miller_208d_grad_app_discussed'));
         if ((hasCosmo || hasApp) && !alreadyDiscussed) {
-          screwdriverDown = true;
-          toolHandle.visible = false;
-          toolShaft.visible = false;
-          benchScrewdriver.visible = true;
-          game?.recordDiscovery?.('miller_grad_application_seen');
-          game?.recordDiscovery?.('miller_208d_grad_app_discussed');
-          const appDoc = buildFallbackGradApp(game);
-          if (game?.savedDocs) {
-            game.savedDocs.set(appDoc.id, appDoc);
-            if (game.savedDocs.has('cosmotheoros_hunt_reserve_slip')) {
-              game.savedDocs.set('cosmotheoros_hunt_reserve_slip', buildCosmotheorosReserveDoc(game));
-            }
-            game._saveInvestigationState?.();
-          }
-          if (hasCosmo) {
-            return 'Miller closes his book and sets his brass tuning screwdriver flat on the oak bench: “Huygens wondered whether other worlds had inhabitants. I’m trying to make sure this one keeps one—I filled out Form 140-G thinking if I enrolled as a graduate student, you could leave on Skiff #7. I was rather hoping you’d write me a reference.”';
-          }
-          return 'Miller sets his brass tuning screwdriver flat on the oak bench and looks down at his desert boots: “Ah—you pulled Form 140-G out of the Portico platen? ‘Interval since last degree: Tenure.’ I thought if I enrolled, Form 140-R stays satisfied and you could leave. I was rather hoping you’d write me a reference.”';
+          return askMillerAboutApplication(sound, game);
         }
         if (screwdriverDown || alreadyDiscussed) {
-          toolHandle.visible = false;
-          toolShaft.visible = false;
+          screwdriverDown = true;
+          heldScrewdriver.visible = false;
           benchScrewdriver.visible = true;
         }
 
