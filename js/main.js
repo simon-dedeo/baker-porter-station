@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=110';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
-import { SteampunkPropSystem } from './steampunk.js?v=184';
+import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=185';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -178,7 +178,7 @@ const DISCOVERY_NOTEBOOK_CATALOG = {
   b33_p11_coincidence_locked: { badge: 'LV B · RM B33', floor: 'B', room: 'B33', pinX: -114.34, pinZ: -2.61, docId: 'b33_milnes_coincidence_gate_card', title: 'Riser 219-0 Outbound Carrier p5 = 11 Restored', summary: 'All four tuning-fork conduits closed the D-major Lissajous knot and re-energized p5 = 11 into the Orb above.' },
   chronograph_319_observed: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: 'Suite 319 Six-Pen Harmonic Strip-Chart Observed', summary: 'Below the jagged 03:49 tear bar, the six-pen chart tracks D4 (2), F#4 (3), A4 (5), D5 (7), Sum (11), and L4 Reply (13).' },
   chronograph_319_p13_locked: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: 'Crimson Pen 6 Locked (p6 = 13 L4 Reply · 0.000 mm/s)', summary: 'With 4/4 relays singing, Crimson Pen 6 resumed inking Station B’s p6 = 13 counter-phase reply.' },
-  chronograph_319_hypothesis_tested: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: '4-of-4 Gate Dependence Verified by D5 Intervention (319)', summary: 'Predicted and verified by clamping Pen 4 (D5, 4/4 -> 3/4) live: damping any single local fork blanks Pen 5 (11) and extinguishes Station B’s Pen 6 (13) reply—demonstrating why clamping A4 first silenced L4 at 03:30.' },
+  chronograph_319_hypothesis_tested: { badge: 'FL 3 · SUITE 319', floor: '3', room: '319', pinX: -109.72, pinZ: -2.04, docId: 'chronograph_319_l4_reply_ledger', title: '4-of-4 Gate Dependence Verified by D5 Intervention (319)', summary: 'Predicted and verified by clamping Pen 4 (D5, 4/4 -> 3/4) live: damping any single local fork blanks Pen 5 (11) and extinguishes Station B’s Pen 6 (13) reply.' },
   quorum_319h_ballot_plate: { badge: 'FL 3 · RM 319H', floor: '3', room: '319H', pinX: -101.60, pinZ: -1.58, docId: 'quorum_319h_evacuation_minutes', title: 'Torn 03:25–03:49 Strip-Chart & 4–1 Quorum Ballot', summary: 'Torn chart shows Pens 3 & 4 stepping flat on :30 and :31; Quorum voted 4–1 (Miller dissenting) to meet the 04:00:00 tug cast-off timer and 5–0 to leave Pod 4 fuelled in Shaft 380.' },
   orb_219_aperture_witnessed: { badge: 'FL 2 · SUITE 219', floor: '2', room: '278', pinX: -117.08, pinZ: -2.49, docId: 'orb_219_standing_wave_sightline_record', title: 'Suite 219 Meridian Ocular (Split 03:46 Lounge Sightline)', summary: 'Observed two divergent BH 161D views in the Meridian reticle—empty sofa along the corridor doorbeam vs. curled sleeper reflected in the North Mall windowpane; trace coaxial clock tap B6-E to Porter B6 to measure why the corridor beam lagged.' },
   miller_208d_automaton_pad: { badge: 'FL 2 · PH 208D', floor: '2', room: '208D', pinX: -79.32, pinZ: 38.42, docId: 'miller_208d_coupled_automata_working_paper', title: 'John Miller’s Coupled-Automaton Conjecture Pad', summary: 'Sketches Baker–Porter (Agent A) and L4 Transponder (Agent B) as a testable 2-state Tit-for-Tat handshake.' },
@@ -644,10 +644,11 @@ class BakerPorterGame {
     this.foundJournals = new Set();
     this.foundLetters = new Set();
     this.discoveries = new Set();
+    this.pinnedHighlight = null;
+    this._getCanonicalStationDoc = getCanonicalStationDoc;
     this._loadInvestigationState();
     this._floorChangedInAction = false;
     this._lastStatusSnapshot = null;
-    this.pinnedHighlight = null;
     this._allowHoverLook = false;
     this._hoverMouseInit = false;
     this._hoverLastMouse = { x: 0, y: 0 };
@@ -729,6 +730,8 @@ class BakerPorterGame {
     if (!this.savedDocs) this.savedDocs = new Map();
     this._guideTab = this._guideTab || 'directory';
     this._fieldJournalsCatalog = typeof FIELD_JOURNALS !== 'undefined' ? FIELD_JOURNALS : (this._fieldJournalsCatalog || null);
+    this._getCanonicalStationDoc =
+      typeof getCanonicalStationDoc !== 'undefined' ? getCanonicalStationDoc : (this._getCanonicalStationDoc || null);
     try {
       if (typeof localStorage === 'undefined') return;
       const raw = localStorage.getItem('bp_investigation_v1');
@@ -774,7 +777,10 @@ class BakerPorterGame {
       if (this.sound && this.activeRelays.size > 0) {
         this.sound.setHarmonicCount(this.activeRelays.size);
       }
-      this._refreshDynamicSavedDocs?.();
+      const refreshed = Boolean(this._refreshDynamicSavedDocs?.());
+      if (refreshed) {
+        this._saveInvestigationState?.();
+      }
       this._syncNotebookTabCount?.();
       this._updateBreadcrumbHUD?.();
     } catch (_) {
@@ -869,6 +875,51 @@ class BakerPorterGame {
 
     if (docId === 'chronograph_319_l4_reply_ledger') {
       const tested = has('chronograph_319_hypothesis_tested');
+      const hasDirectClamps = has('a27b_polishing_docket') || has('bh254_sato_clamp_stool');
+      const hasQuorum = has('quorum_319h_ballot_plate');
+      let body;
+      if (tested) {
+        let histPara;
+        let verifPara;
+        if (hasDirectClamps) {
+          histPara =
+            '2. HISTORICAL 03:30 SEQUENCE & CONFIRMED MAINTENANCE CLAMPS: Maintenance records from PH A27B / BH 254 confirm that routine Brashear-rouge tine-buffing clamps damped Relay A4 first at 03:30 (taking the gate from 4/4 to 3/4) before Relay D5 was clamped at 03:31. From a restored 4/4 baseline, the spring-return D5 Test-Clamp Lever [2] performs an analogous 4/4 -> 3/4 single-fork test at this bridge.';
+          verifPara =
+            '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together—confirming the exact 4-of-4 gate mechanism by which clamping A4 first extinguished L4’s reply at 03:30—and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift), falsifying Model A.';
+        } else if (hasQuorum) {
+          histPara =
+            '2. HISTORICAL 03:30 SEQUENCE (FROM TORN 319H STRIP): On the torn 03:25–03:49 strip in Lounge 319H, Pen 3 (A4) stepped flat first at 03:30—coincident with Pen 5 (11) and Pen 6 (13) dropping—before Pen 4 (D5) fell at 03:31 (scheduled Facilities clamping inferred in Miller’s 4–1 dissent; inspect PH A27B or BH 254 for direct maintenance confirmation).';
+          verifPara =
+            '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together—reproducing the 4-of-4 gate dependence seen when Pen 3 (A4) fell first at 03:30 on 319H’s strip—and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift), falsifying Model A.';
+        } else {
+          histPara =
+            '2. SINGLE-FORK GATE PROCEDURE (HISTORICAL STRIP UNINSPECTED): The old strip above 03:49 was torn off at the serrated bar. Pulling the local D5 Test-Clamp Lever [2] tests how Pens 5 and 6 respond to a single 4/4 -> 3/4 local fork drop, while leaving open which pen fell first at 03:30—compare the torn sheet in Lounge 319H or inspect the relay benches in PH A27B / BH 254.';
+          verifPara =
+            '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together, and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift)—falsifying Model A and proving 4-of-4 local gate dependence. Inspect Lounge 319H or PH A27B / BH 254 to identify which fork dropped first historically.';
+        }
+        body = [
+          '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
+          histPara,
+          verifPara,
+        ];
+      } else {
+        let procPara;
+        if (hasDirectClamps) {
+          procPara =
+            '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Your maintenance records confirm that A4 was clamped first at 03:30 (followed by D5 at 03:31). Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test whether a single 4/4 -> 3/4 local fork drop blanks Pen 5 (11) and silences Pen 6 (13).';
+        } else if (hasQuorum) {
+          procPara =
+            '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): On the torn 03:25–03:49 strip in Lounge 319H, Pen 3 (A4), Pen 5 (11), and Pen 6 (13) stepped flat together at 03:30 before Pen 4 (D5) fell at 03:31. Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test an analogous 4/4 -> 3/4 single-fork drop locally at this bridge.';
+        } else {
+          procPara =
+            '2. SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): The old strip was torn off at 03:49—which pen fell first? Compare the sheet next door in Lounge 319H. Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test what a single 4/4 -> 3/4 local fork drop does to Pens 5 and 6.';
+        }
+        body = [
+          '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
+          procPara,
+          '3. COMPETING PREDICTIONS TO OBSERVE ON PENS 5 & 6: Model A (Independent Active L4 Source) predicts only Pen 4 drops while external Pen 6 (13) continues pulsing; Model B (Passive L4 Mirror gated by 4-of-4 Coincidence) predicts damping any single fork drops both Cyan Pen 5 (11) and Crimson Pen 6 (13) until the clamp is released.',
+        ];
+      }
       return {
         id: 'chronograph_319_l4_reply_ledger',
         from: 'Leeds & Northrup Six-Pen Harmonic Chronograph · Card 319-E (Inside Recorder Lid)',
@@ -880,21 +931,11 @@ class BakerPorterGame {
           ? 'CHANNEL CARD 319-E & VERIFIED 4-OF-4 COINCIDENCE GATE TEST'
           : 'CHANNEL CARD 319-E — Six-Pen Prime Assignments & D5 Gate-Test Procedure',
         salutation: 'Factory Channel Key & Diagnostic Procedure Mounted Inside Recorder Lid:',
-        body: tested
-          ? [
-              '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
-              '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Historically on the torn 319H strip, Pen 3 (A4) dropped first at 03:30—taking the gate from 4/4 to 3/4 and silencing Pen 5 (11) and Pen 6 (13) at 03:30—before Pen 4 (D5) also dropped at 03:31 (3/4 to 2/4). From a restored 4/4 baseline, pulling the local D5 Test-Clamp Lever [2] performs an analogous 4/4 -> 3/4 single-fork test at this bridge without walking down to A27B or BH 254.',
-              '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together—demonstrating the same 4-of-4 gate dependence by which clamping A4 first extinguished L4’s reply at 03:30—and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift), falsifying Model A.',
-            ]
-          : [
-              '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
-              '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Compare the live chart below the jagged 03:49 tear bar against the torn 03:25–03:49 sheet next door in Lounge 319H (where Pen 3 A4, Pen 5, and Pen 6 dropped at 03:30, followed by Pen 4 D5 at 03:31). Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test an analogous 4/4 -> 3/4 single-fork drop locally at this bridge.',
-              '3. COMPETING PREDICTIONS TO OBSERVE ON PENS 5 & 6: Model A (Independent Active L4 Source) predicts only Pen 4 drops while external Pen 6 (13) continues pulsing; Model B (Passive L4 Mirror gated by 4-of-4 Coincidence) predicts damping any single fork drops both Cyan Pen 5 (11) and Crimson Pen 6 (13) until the clamp is released.',
-            ],
+        body,
         signoff: tested
           ? '— SUITE 319 HARMONIC CHRONOGRAPH (4-OF-4 GATE VERIFIED · CHANNELS 2 · 3 · 5 · 7 · 11 ⇄ 13) —'
           : '— SUITE 319 HARMONIC CHRONOGRAPH · OPERATOR CHANNEL CARD 319-E —',
-        postscript: 'Saved in your Evidence Notebook [J] and updated automatically upon completing the D5 gate intervention.',
+        postscript: 'Saved in your Evidence Notebook [J] and updated automatically as you verify additional leads.',
         sourceTitle: 'Mounted inside the lid of the six-pen Leeds & Northrup strip-chart chronograph on the Suite 319 East Overlook (Floor 3).',
       };
     }
@@ -973,7 +1014,7 @@ class BakerPorterGame {
       case 'lead_b50_locker':
         return has('b50_severance_locker_observed') || has('b50_l4_zero_strain_verified');
       case 'lead_b48_blueprint':
-        return has('b48_hornbostel_blueprint') || has('b48_clinometer_equalized');
+        return has('b48_hornbostel_blueprint');
       case 'lead_434_refractor':
         return has('brashear_434_l4_silhouette') || has('brashear_434_blink_plates');
       case 'lead_a60g_mail':
@@ -1103,6 +1144,26 @@ class BakerPorterGame {
         summary: 'Observed two divergent BH 161D views in the Meridian reticle—empty sofa along the corridor doorbeam vs. curled sleeper reflected in the North Mall windowpane; trace coaxial clock tap B6-E to Porter B6 to measure why the corridor beam lagged.',
       };
     }
+    if (id === 'chronograph_319_hypothesis_tested') {
+      const hasDirectClamps = this.hasDiscovery('a27b_polishing_docket') || this.hasDiscovery('bh254_sato_clamp_stool');
+      const hasQuorum = this.hasDiscovery('quorum_319h_ballot_plate');
+      if (hasDirectClamps) {
+        return {
+          ...base,
+          summary: 'Predicted and verified by clamping Pen 4 (D5, 4/4 -> 3/4) live: damping any single local fork blanks Pen 5 (11) and extinguishes Station B’s Pen 6 (13) reply—confirming the gate mechanism behind the 03:30 A4 / 03:31 D5 tine-buffing clamps.',
+        };
+      }
+      if (hasQuorum) {
+        return {
+          ...base,
+          summary: 'Predicted and verified by clamping Pen 4 (D5, 4/4 -> 3/4) live: damping any single local fork blanks Pen 5 (11) and extinguishes Station B’s Pen 6 (13) reply—matching the 03:30 Pen 3 (A4)-first drop on 319H’s torn strip (inspect PH A27B / BH 254 to confirm physical clamping).',
+        };
+      }
+      return {
+        ...base,
+        summary: 'Predicted and verified by clamping Pen 4 (D5, 4/4 -> 3/4) live: damping any single local fork blanks Pen 5 (11) and extinguishes Station B’s Pen 6 (13) reply. Which fork fell first at 03:30 remains open—compare 319H’s torn strip or PH A27B / BH 254.',
+      };
+    }
     if (id === 'chapter1_custody_complete') {
       if (this.isChapter1InvestigationVerified()) {
         const hasDirectClamps = this.hasDiscovery('a27b_polishing_docket') || this.hasDiscovery('bh254_sato_clamp_stool');
@@ -1128,16 +1189,33 @@ class BakerPorterGame {
   _refreshDynamicSavedDocs() {
     if (!this.savedDocs || this.savedDocs.size === 0) return false;
     let changed = false;
-    for (const dynId of [
+    const dynIds = new Set([
       'foyer_176_east_forecourt_berth_card',
       'chronograph_319_l4_reply_ledger',
       'orb_219_standing_wave_sightline_record',
-    ]) {
+    ]);
+    for (const dynId of dynIds) {
       if (this.savedDocs.has(dynId)) {
         const fresh = this._buildDynamicStationDoc(dynId);
         if (fresh) {
           this.savedDocs.set(dynId, fresh);
           changed = true;
+        }
+      }
+    }
+    const lookupCanon =
+      typeof getCanonicalStationDoc !== 'undefined' ? getCanonicalStationDoc : this._getCanonicalStationDoc;
+    if (typeof lookupCanon === 'function') {
+      for (const [docId, existing] of [...this.savedDocs.entries()]) {
+        if (dynIds.has(docId)) continue;
+        const canon = lookupCanon(docId);
+        if (canon && typeof canon === 'object') {
+          const prevJson = JSON.stringify(existing);
+          const merged = { ...existing, ...canon };
+          if (JSON.stringify(merged) !== prevJson) {
+            this.savedDocs.set(docId, merged);
+            changed = true;
+          }
         }
       }
     }
@@ -6658,10 +6736,12 @@ class BakerPorterGame {
     }
 
     // Draw Station Highlight Landmark diamond pins (plus gold beacon halo when pinned!)
+    let drewPinnedHighlight = false;
     for (const h of STATION_HIGHLIGHTS) {
       if (h.floor !== floorId) continue;
       const [hx, hy] = toPx(h.pinX, h.pinZ);
       const isPinned = this.pinnedHighlight?.id === h.id;
+      if (isPinned) drewPinnedHighlight = true;
       const rad = showFull ? (isPinned ? 7.5 : 5.8) : (isPinned ? 4.8 : 3.4);
       if (isPinned) {
         ctx.strokeStyle = 'rgba(255, 224, 114, 0.85)';
@@ -6674,6 +6754,32 @@ class BakerPorterGame {
       ctx.translate(hx, hy);
       ctx.rotate(Math.PI * 0.25);
       ctx.fillStyle = isPinned ? '#ffe066' : '#38bdf8';
+      ctx.fillRect(-rad * 0.72, -rad * 0.72, rad * 1.44, rad * 1.44);
+      ctx.strokeStyle = '#09111e';
+      ctx.lineWidth = 1.0;
+      ctx.strokeRect(-rad * 0.72, -rad * 0.72, rad * 1.44, rad * 1.44);
+      ctx.restore();
+    }
+
+    // Draw active pinned lead marker when its ID is not in STATION_HIGHLIGHTS (e.g. bench follow-leads & room pins)
+    if (
+      !drewPinnedHighlight &&
+      this.pinnedHighlight &&
+      this.pinnedHighlight.floor === floorId &&
+      Number.isFinite(this.pinnedHighlight.pinX) &&
+      Number.isFinite(this.pinnedHighlight.pinZ)
+    ) {
+      const [pxPin, pyPin] = toPx(this.pinnedHighlight.pinX, this.pinnedHighlight.pinZ);
+      const rad = showFull ? 7.5 : 4.8;
+      ctx.strokeStyle = 'rgba(255, 224, 114, 0.85)';
+      ctx.lineWidth = showFull ? 2.0 : 1.4;
+      ctx.beginPath();
+      ctx.arc(pxPin, pyPin, rad + (showFull ? 4.5 : 2.8), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(pxPin, pyPin);
+      ctx.rotate(Math.PI * 0.25);
+      ctx.fillStyle = '#ffe066';
       ctx.fillRect(-rad * 0.72, -rad * 0.72, rad * 1.44, rad * 1.44);
       ctx.strokeStyle = '#09111e';
       ctx.lineWidth = 1.0;

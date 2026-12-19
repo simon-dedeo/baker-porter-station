@@ -102,7 +102,7 @@ globalThis.window = { AudioContext: null, webkitAudioContext: null, addEventList
 globalThis.localStorage = { getItem() { return null; }, setItem() {}, removeItem() {} };
 
 const { BuildingEngine } = await import('./js/building.js');
-const { SteampunkPropSystem } = await import('./js/steampunk.js');
+const { SteampunkPropSystem, getCanonicalStationDoc } = await import('./js/steampunk.js');
 const { SoundEngine } = await import('./js/audio.js');
 const { StationCollabStore } = await import('./js/shadows.js');
 const { AchievementSystem } = await import('./js/achievements.js');
@@ -3130,8 +3130,13 @@ props.setLiftFloor('porter_west', '1');
       }
       cardBtn0.onClick(sound, zeroRelayGame);
       const preCardBody = (zeroRelayGame._lastDoc?.body || []).join(' ');
-      if (!preCardBody.includes('COMPETING PREDICTIONS') || preCardBody.includes('VERIFIED INTERVENTION LOGGED')) {
-        throw new Error('Expected Suite 319 Channel Card pre-test text to state competing predictions without spoiling outcome!');
+      if (
+        !preCardBody.includes('COMPETING PREDICTIONS') ||
+        !preCardBody.includes('which pen fell first') ||
+        preCardBody.includes('VERIFIED INTERVENTION LOGGED') ||
+        /Pen 3 A4|A4.*03:30|03:31/.test(preCardBody)
+      ) {
+        throw new Error(`Expected Suite 319 Channel Card at 0 history to ask which pen fell first without spoiling A4/03:30: ${preCardBody}`);
       }
 
       let cCtl = chrono.minigame.getControls(cGame);
@@ -3139,25 +3144,60 @@ props.setLiftFloor('porter_west', '1');
       if (!String(falsifyMsg).includes('FALSIFIED BY OBSERVATION') || cDisc.has('chronograph_319_hypothesis_tested')) {
         throw new Error(`Expected Model A falsification when clamping D5 on Suite 319 recorder, got: ${falsifyMsg}`);
       }
-      // Release D5 clamp, commit Model B, pull & release D5 clamp -> confirmed!
+      // Release D5 clamp, commit Model B (verify zero A4/03:30 spoiler in prediction!), pull & release D5 clamp with ZERO historical records:
       chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame); // release
-      chrono.minigame.getControls(cGame).buttons[0].onClick(sound, cGame); // -> Model B
+      const predBMsg = chrono.minigame.getControls(cGame).buttons[0].onClick(sound, cGame); // -> Model B
+      if (/A4|03:30|03:31/.test(String(predBMsg))) {
+        throw new Error(`Suite 319 Model B prediction leaked A4/03:30 before historical inspection: ${predBMsg}`);
+      }
       const matchMsg = chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame); // clamp
       const confMsg = chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame);  // release
       if (
-        !String(matchMsg).includes('ANALOGOUS 4-OF-4 GATE DROP OBSERVED') ||
-        !String(matchMsg).includes('A4 first silenced 11 & 13 at 03:30') ||
+        !String(matchMsg).includes('SINGLE-FORK 4-OF-4 GATE DROP OBSERVED') ||
+        /A4|03:31/.test(String(matchMsg)) ||
         !String(confMsg).includes('MODEL B CONFIRMED BY INTERVENTION') ||
-        !String(confMsg).includes('A4 at 03:30') ||
+        !String(confMsg).includes('Which pen fell first at 03:30?') ||
+        /clamping A4|A4.*03:30/.test(String(confMsg)) ||
         !cDisc.has('chronograph_319_hypothesis_tested')
       ) {
-        throw new Error(`Expected Model B analogous gate confirmation crediting A4 at 03:30 on Suite 319 D5 clamp cycle, got: ${matchMsg} / ${confMsg}`);
+        throw new Error(`Suite 319 D5 test with zero historical records leaked A4/clamping or missed open-question prompt: ${matchMsg} / ${confMsg}`);
       }
       cGame.openLetterModal = (doc) => { cGame._lastDoc = doc; };
       chrono.minigame.getControls(cGame).buttons.find((b) => b.key === '3')?.onClick(sound, cGame);
-      const card319Body = (cGame._lastDoc?.body || []).join(' ');
-      if (!card319Body.includes('VERIFIED INTERVENTION LOGGED') || !card319Body.includes('Pen 3 (A4) dropped first at 03:30') || card319Body.includes('03:31 blackout')) {
-        throw new Error('Expected Suite 319 Channel Card post-test text to credit A4 at 03:30 and analogous 4-of-4 gate intervention!');
+      const card319NoHist = (cGame._lastDoc?.body || []).join(' ');
+      if (
+        !card319NoHist.includes('VERIFIED INTERVENTION LOGGED') ||
+        !card319NoHist.includes('leaving open which pen fell first at 03:30') ||
+        /clamping A4|Pen 3 \(A4\) dropped first|03:31/.test(card319NoHist)
+      ) {
+        throw new Error(`Suite 319 post-test Channel Card with zero history leaked A4/clamping: ${card319NoHist}`);
+      }
+      // Now add 319H Quorum record alone -> verify A4-first sequence is added while clamping stays inferred:
+      cDisc.add('quorum_319h_ballot_plate');
+      const matchQuorum = chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame);
+      const confQuorum = chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame);
+      chrono.minigame.getControls(cGame).buttons.find((b) => b.key === '3')?.onClick(sound, cGame);
+      const card319Quorum = (cGame._lastDoc?.body || []).join(' ');
+      if (
+        !/Pen 3 \(A4\)-first drop on 319H/.test(String(matchQuorum)) ||
+        !/direct maintenance confirmation/.test(String(confQuorum)) ||
+        !/inferred/.test(card319Quorum) ||
+        /routine Brashear-rouge|clamping A4 first extinguished/.test(card319Quorum)
+      ) {
+        throw new Error(`Suite 319 with 319H alone failed inference bound: ${matchQuorum} / ${confQuorum} / ${card319Quorum}`);
+      }
+      // Now add direct maintenance record (A27B) -> verify clamping confirmation is earned:
+      cDisc.add('a27b_polishing_docket');
+      const matchMaint = chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame);
+      const confMaint = chrono.minigame.getControls(cGame).buttons[1].onClick(sound, cGame);
+      chrono.minigame.getControls(cGame).buttons.find((b) => b.key === '3')?.onClick(sound, cGame);
+      const card319Maint = (cGame._lastDoc?.body || []).join(' ');
+      if (
+        !String(matchMaint).includes('clamping A4 first silenced 11 & 13 at 03:30') ||
+        !String(confMaint).includes('routine maintenance clamping of A4 at 03:30') ||
+        !card319Maint.includes('routine Brashear-rouge tine-buffing clamps')
+      ) {
+        throw new Error(`Suite 319 with A27B maintenance record failed to confirm A4 clamping: ${matchMaint} / ${confMaint}`);
       }
       props.setpieces.activeRelayIds = new Set();
 
@@ -3323,6 +3363,7 @@ props.setLiftFloor('porter_west', '1');
           savedDocs: new Map(),
           pinnedHighlight: { id: 'chronograph_319' },
           _visitedRooms: new Set(['161D']),
+          _getCanonicalStationDoc: getCanonicalStationDoc,
           liftFloors: { baker_east: '1', porter_west: '1', adamson_lift: '1' },
           achievements: { resetAll() {} },
           sound: { setHarmonicCount() {} },
@@ -3820,6 +3861,174 @@ props.setLiftFloor('porter_west', '1');
         if (sPin2.pinnedHighlight !== null || sPin2._visitedRooms.size !== 0) {
           throw new Error('resetAllProgress() failed to clear pinnedHighlight or _visitedRooms!');
         }
+
+        // ?v=185 Codex 19:06 EST Runtime Checks (Suite 319 3-tier witness agreement, Map Pin Canvas Probe, B48 Checkmark, & v182->v185 BH 259 Save Upgrade):
+        for (const tier of [
+          { name: 'no_history', disc: [], forbidRe: /clamping A4|Pen 3 \(A4\)|03:31|Brashear-rouge/i, requireCardRe: /leaving open which pen fell first/i, requireNbRe: /Which fork fell first at 03:30 remains open/i },
+          { name: 'quorum_319h_only', disc: ['quorum_319h_ballot_plate'], forbidRe: /Brashear-rouge|tine-buffing clamps/i, requireCardRe: /inferred/i, requireNbRe: /319H’s torn strip/i },
+          { name: 'direct_maint_a27b', disc: ['a27b_polishing_docket'], forbidRe: /leaving open which pen fell first/i, requireCardRe: /routine Brashear-rouge tine-buffing clamps/i, requireNbRe: /tine-buffing clamps/i },
+        ]) {
+          memStore.clear();
+          const sTier = makeFullStub();
+          sTier.recordDiscovery('chronograph_319_hypothesis_tested');
+          for (const dId of tier.disc) sTier.recordDiscovery(dId);
+          const doc319Init = sTier._buildDynamicStationDoc('chronograph_319_l4_reply_ledger');
+          sTier.savedDocs.set(doc319Init.id, doc319Init);
+          sTier._saveInvestigationState();
+
+          const sTierRel = makeFullStub();
+          loadFn.call(sTierRel);
+          for (const [ph, stObj] of [['pre-reload', sTier], ['post-reload', sTierRel]]) {
+            const cBody = (stObj.savedDocs.get('chronograph_319_l4_reply_ledger')?.body || []).join(' ');
+            const nbCard = stObj._getNotebookCardMeta('chronograph_319_hypothesis_tested')?.summary || '';
+            const th2 = renderThreadIIFor(stObj);
+            if (
+              tier.forbidRe.test(cBody) ||
+              tier.forbidRe.test(nbCard) ||
+              !tier.requireCardRe.test(cBody) ||
+              !tier.requireNbRe.test(nbCard)
+            ) {
+              throw new Error(`?v=185 Suite 319 tier '${tier.name}' (${ph}) failed card/notebook witness agreement:\ncard=${cBody}\nnb=${nbCard}\nth2=${th2}`);
+            }
+          }
+        }
+
+        // Map Pin Canvas Probe + B48 Checkmark Trust:
+        {
+          const b48Stub = makeFullStub();
+          b48Stub.recordDiscovery('b48_clinometer_equalized'); // whistle only!
+          if (leadResFn.call(b48Stub, { id: 'lead_b48_blueprint' })) {
+            throw new Error('lead_b48_blueprint turned ✓ after using B48 whistle before inspecting the blueprint!');
+          }
+          b48Stub.recordDiscovery('b48_hornbostel_blueprint');
+          if (!leadResFn.call(b48Stub, { id: 'lead_b48_blueprint' })) {
+            throw new Error('lead_b48_blueprint failed to resolve after inspecting b48_hornbostel_blueprint!');
+          }
+
+          const drawIdx = mainSrc.indexOf('  _drawFloorCanvas(');
+          if (drawIdx < 0) throw new Error('Could not locate _drawFloorCanvas in js/main.js');
+          let dDepth = 0, dOpen = false, dEnd = drawIdx;
+          for (let i = drawIdx; i < mainSrc.length; i++) {
+            if (mainSrc[i] === '{') { dDepth++; dOpen = true; }
+            else if (mainSrc[i] === '}') { dDepth--; if (dOpen && dDepth === 0) { dEnd = i + 1; break; } }
+          }
+          const drawFloorFn = new Function(
+            'STATION_HIGHLIGHTS',
+            `return (function ${mainSrc.slice(drawIdx, dEnd).trim()});`
+          )(highlightsArr);
+
+          const countGoldPinMarkers = (mapStub, floorId, showFull) => {
+            let goldDiamonds = 0;
+            const probeCanv = {
+              width: showFull ? 900 : 200,
+              height: showFull ? 540 : 200,
+              getContext() {
+                const st = { fillStyle: '', strokeStyle: '', lineWidth: 1, font: '12px sans-serif' };
+                return new Proxy(st, {
+                  set(t, p, v) { t[p] = v; return true; },
+                  get(t, k) {
+                    if (k === 'fillRect') {
+                      return (rx, ry, rw, rh) => {
+                        if (String(t.fillStyle).toLowerCase() === '#ffe066' && rw > 3 && rw < 25) goldDiamonds++;
+                      };
+                    }
+                    return () => {};
+                  },
+                });
+              },
+            };
+            drawFloorFn.call(mapStub, probeCanv, floorId, showFull);
+            return goldDiamonds;
+          };
+
+          for (const pinLead of [
+            { id: 'lead_b48_blueprint', floor: 'B.5', room: 'B48', shortTitle: 'Mezzanine B48 Chord Blueprint', badge: 'LV B.5 · RM B48', pinX: -98.18, pinZ: -17.20 },
+            { id: 'lead_434_refractor', floor: '4', room: '434', shortTitle: 'Attic 434 Brashear Refractor', badge: 'FL 4 · RM 434', pinX: -1.20, pinZ: 3.44 },
+            { id: 'w3vc_446h', floor: '4', room: '446H', shortTitle: 'W3VC 04:00 Tape', badge: 'FL 4 · RM 446H', pinX: 91.67, pinZ: 4.10 },
+          ]) {
+            memStore.clear();
+            const mapPre = makeFullStub();
+            mapPre.world = world;
+            mapPre.activeFloorId = '1';
+            mapPre.pos = { x: 147, z: -17 };
+            mapPre.yaw = 0;
+            mapPre.pinnedHighlight = pinLead;
+            mapPre._saveInvestigationState();
+
+            if (countGoldPinMarkers(mapPre, pinLead.floor, true) !== 1 || countGoldPinMarkers(mapPre, pinLead.floor, false) !== 1) {
+              throw new Error(`Expected 1 gold marker on full map & minimap for pinned lead ${pinLead.id} on Floor ${pinLead.floor}`);
+            }
+
+            const mapPost = makeFullStub();
+            mapPost.world = world;
+            mapPost.activeFloorId = pinLead.floor;
+            mapPost.pos = { x: 0, z: 0 };
+            mapPost.yaw = 0;
+            mapPost.pinnedHighlight = null;
+            loadFn.call(mapPost);
+            if (countGoldPinMarkers(mapPost, pinLead.floor, true) !== 1 || countGoldPinMarkers(mapPost, pinLead.floor, false) !== 1) {
+              throw new Error(`Reloaded session lost gold map marker for pinned lead ${pinLead.id} on Floor ${pinLead.floor}`);
+            }
+
+            mapPost.pinnedHighlight = null;
+            if (countGoldPinMarkers(mapPost, pinLead.floor, true) !== 0 || countGoldPinMarkers(mapPost, pinLead.floor, false) !== 0) {
+              throw new Error(`Cleared pin still left gold map marker on Floor ${pinLead.floor} for ${pinLead.id}`);
+            }
+          }
+        }
+
+        // Legacy Save Upgrade Test (v182 BH 259 save -> v185 canonical refresh preserving discoveries & pins):
+        {
+          memStore.clear();
+          const legacyPin = { id: 'lead_434_refractor', floor: '4', room: '434', shortTitle: 'Attic 434 Brashear Refractor', badge: 'FL 4 · RM 434', pinX: -1.20, pinZ: 3.44 };
+          memStore.set('bp_investigation_v1', JSON.stringify({
+            v: 1,
+            relays: ['relay_phil', 'relay_stat'],
+            journals: ['grad_lounge'],
+            letters: [],
+            discoveries: ['bh259_whipple_periscope_observed'],
+            visitedRooms: ['2:259'],
+            pinnedHighlight: legacyPin,
+          }));
+          memStore.set('bp_investigation_docs_v1', JSON.stringify([
+            {
+              id: 'bh259_whipple_bolide_ledger',
+              from: 'Dr. L. K. Whipple-IV',
+              subject: 'OLD V182 BOLIDE LOG',
+              body: ['1. YESTERDAY’S BH 161F MICROMETEOROID (ORBIT 41,194): 1.84 kg iron-nickel chondrule sealed in 0.18 s.'],
+            },
+          ]));
+          const upgraded = makeFullStub();
+          upgraded.activeRelays.clear();
+          upgraded.discoveries.clear();
+          upgraded.savedDocs.clear();
+          upgraded.pinnedHighlight = null;
+          loadFn.call(upgraded);
+
+          const upSummary = upgraded._getNotebookCardMeta('bh259_whipple_periscope_observed')?.summary || '';
+          const upReopened = (upgraded.savedDocs.get('bh259_whipple_bolide_ledger')?.body || []).join(' ');
+          let inRoomDoc = null;
+          const peri259Check = (props.builtFloors.get('2')?.interactables || []).find((it) => it.is259WhipplePeriscope);
+          peri259Check?.action(sound, {
+            activeRelays: new Set(),
+            inspectState: { active: true },
+            hasDiscovery: () => true,
+            recordDiscovery: () => false,
+            openLetterModal: (d) => { inRoomDoc = d; },
+          });
+          const inRoomTxt = (inRoomDoc?.body || []).join(' ');
+          if (
+            /41,194|1\.84 kg|0\.18 s/i.test(upReopened) ||
+            !/Orbit 41,207/.test(upSummary) ||
+            !/410 kg/.test(upSummary) ||
+            !/0\.4 s/.test(upSummary) ||
+            upReopened !== inRoomTxt ||
+            !upgraded.discoveries.has('bh259_whipple_periscope_observed') ||
+            upgraded.pinnedHighlight?.id !== 'lead_434_refractor'
+          ) {
+            throw new Error(`Legacy v182 BH 259 save failed to upgrade Re-Read Record cleanly or lost discoveries/pin: summary=${upSummary} | reopened=${upReopened}`);
+          }
+        }
       } finally {
         globalThis.localStorage = prevLS;
       }
@@ -4124,6 +4333,14 @@ props.setLiftFloor('porter_west', '1');
           if (!/relayId\s*:/.test(rest) && !resolverBlock184.includes(`case '${lid}':`)) {
             throw new Error(`Follow-lead id '${lid}' in RECORD_FOLLOW_LEADS lacks resolution case in _isFollowLeadResolved`);
           }
+        }
+
+        // ?v=185 Static Witness-Boundary Checks (BH 145C desk canvas & Porter B6 log):
+        if (/BUFFING SHIFT|PEN 6 WENT NIL WHEN A4 DROPPED|UPSTREAM TINE CLAMPS/i.test(spSrc182)) {
+          throw new Error('BH 145C 3D desk pad canvas still leaks BUFFING SHIFT / A4 DROPPED / TINE CLAMPS!');
+        }
+        if (/two departmental tuning-fork channels \(A4 and D5\)/i.test(spSrc182)) {
+          throw new Error('Porter B6 hyperfine log still parenthetically leaks (A4 and D5) before Floor 3 / Level A inspection!');
         }
       }
     }

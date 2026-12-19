@@ -3,8 +3,207 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=183';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS } from './antiquities.js?v=184';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS } from './antiquities.js?v=185';
 import { zetaCritical } from './zeta.js?v=25';
+
+export const CANONICAL_STATION_DOCS = {
+  ...CANONICAL_ANTIQUITY_DOCS,
+  seismo_c1_guillotine_recoil_record: {
+    id: 'seismo_c1_guillotine_recoil_record',
+    from: 'Wiechert Foundation Seismograph Pier C-1 (-17.6 m Sub-Basement)',
+    to: 'Departure Day Structural Separation Archive',
+    date: 'T = 0 + 0.00 s → T = 0 + 9.60 s (Deconvolved 380 ft North Conduit)',
+    subject: 'DECONVOLVED T=0 GUILLOTINE STRIP — Twin Lift-Off Recoil at 380 Feet North',
+    salutation: 'High-Speed 0.05 s/div Bedrock Shear Reconstruction (CH-N · 380 ft Gate):',
+    body: [
+      '1. PRIMARY GUILLOTINE SHEAR (T = 0.00 s, RANGE 380 FT): Compressional P-wave (1.0 div) and transverse S-wave (5.0 div, Δt = 0.20 s) isolate the exact point beneath Frew & Scaife where the 12-inch cast-iron steam mains to the Hamerschlag Hall boiler house parted cleanly.',
+      '2. UNEXPECTED SECOND RECOIL (T + 4.80 s): Four-point-eight seconds after Baker–Porter’s own sandstone footings lifted clear, the severed north bedrock stump transmitted a second upward unloading rebound (0.31 × Baker–Porter’s mass impulse) before planetary contact dropped to 0.0000 mm/s.',
+      '3. MARGIN PENCIL NOTE (CUSTODIAN ENGINEER R. HORNBOSTEL): “We were told only Baker–Porter was winched out of Oakland ravine that night. Why does the north geophone show a second heavy masonry anchor lifting off the Hamerschlag cliff four seconds behind us?”',
+    ],
+    signoff: '— END OF PIER C-1 DECONVOLUTION STRIP (1.000 g TRIM / 0.0000 mm/s CRUST) —',
+    postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] on the Pier C-1 Seismograph.',
+    sourceTitle: 'Deconvolved from the Sub-Basement C-1 Separation Seismograph at the 380 ft North Steam-Tunnel range gate.',
+  },
+  b6_simpson_hyperfine_group_delay_log: {
+    id: 'b6_simpson_hyperfine_group_delay_log',
+    from: 'Dr. O. C. Simpson-VI & I. Estermann-V · Molecular-Beam Metrology Vault (Porter B6)',
+    to: 'Station Timekeeping & Interferometer Record (Open Bench Notebook B6-41208)',
+    date: 'Orbit 41,208 · 03:47 Station Time (Thirteen Minutes Before Severance)',
+    subject: 'LOG B6-41208 — Why Tap B6-E (BH 161D) Trails Hull Time by 18 Minutes 47 Seconds',
+    salutation: 'Recorded Beside the Ramsey Dual-Chronometer Comparator in Room B6:',
+    body: [
+      '1. WHERE THE 1420.405751 MHz CARRIER COMES FROM: The 21-cm line humming through the masonry spine is not an external weapon—it is our own Hydrogen-I hyperfine reference beam here in Otto Stern’s basement vault, feeding the Suite 219 -> B50 -> BH 161D optical interferometer that ranges our L4 counter-anchor.',
+      '2. THE −18m 47s BRAGG POCKET ON TAP B6-E (BH 161D): After the 4-of-4 tuning-fork carrier (p5 = 11) dropped off Riser 219-0 at 03:30, the unquenched 219 standing wave slipped into high-Q Bragg mode p_137 = 773 against BH 161D’s leaded North Mall window bay. Compare the twin clocks on this bench right now: when Hull Master Clock A reads 03:46:00, coaxial end-tap B6-E inside BH 161D reads 03:27:13—a group-velocity retardation of 1,127.4 seconds (18m 47s). Any corridor check through BH 161D’s south doorglass is currently looking at light that left the lounge eighteen minutes and forty-seven seconds earlier (whereas grazing reflections off the exterior North Mall windowpane bypass the interior Bragg stack).',
+      '3. PRE-CASTOFF FORECAST (T − 13m): When the 04:00:00 severance timer fires the north-collar bolts (+2.0 s pyrotechnic train), the mechanical hull impulse should shock BH 161D out of the unlatched Bragg pocket—registering on outbound tug telemetry as an abrupt −1,127-second Doppler step. Residual waveguide dispersion will still stutter Tap B6-E until all four departmental tuning-fork relays (D4 · F#4 · A4 · D5) are struck back into unison to lock Δt = 0.000 s.',
+    ],
+    signoff: '— O. C. SIMPSON-VI · PORTER B6 HYPERFINE METROLOGY VAULT —',
+    postscript: 'Permanently logged in your personal investigation record.',
+    sourceTitle: 'Recorded in Dr. O. C. Simpson-VI’s open notebook beneath the 1944 Hyperfine Standing-Wave Slate (Basement B · Room B6).',
+  },
+  flume_b7_harold_thomas_flood_memo: {
+    id: 'flume_b7_harold_thomas_flood_memo',
+    from: 'Prof. Harold A. Thomas Sr. (1936 Specification) & Lower-Hull Ballast Watch (Porter B7)',
+    to: 'Pittsburgh Flood Commission Archive & Station Lower-Hull Ballast Watch',
+    date: '1936 St. Patrick’s Day Model Calibration · Re-Certified Orbit 41,208',
+    subject: 'REPORT B7-36 — Stationary-Wave Energy Dissipation & Stern Vault Vibration Isolation',
+    salutation: 'Waterproof Field Card Unclipped from Downstream Sump Bracket:',
+    body: [
+      '1. PELL-EXACT BELANGER JUMP (1936 · Fr_1 = 6.0): Tilting the 3.08-meter glass channel to 5.2% accelerates the Monongahela ogee nappe to y_1 = 2.0 cm at Fr_1 = 6.0. Because 1 + 8(6.0)^2 = 289 = 17^2, the Belanger conjugate tailwater sill is exactly y_2 = 0.5 × 2.0 × (17 − 1) = 16.0 cm—pinning a steady roller dead on the brass apron datum and dissipating 58% of kinetic head into harmless eddy warmth.',
+      '2. [ORBIT 41,208 BALLAST WATCH ENDORSEMENT — PROTECTING ROOM B6]: Why keep Thomas’s 1924 open-channel flume running in orbit? Chief Engineer Scaife-VII cross-connected Porter B7’s tailwater sump as the free-surface surge suppressor between Floor 2’s MONIAC-IX return line and the Sub-Basement C-4 steam-condensate header. An oscillating jump (Fr_1 = 2.5) or swept-out jet hammers the bedrock wall shared with Room B6; pinning the 16.0 cm jump keeps Otto Stern’s molecular-beam interferometry quiet to sub-micron tolerances.',
+    ],
+    signoff: '— H. A. THOMAS SR. (1936) · ENDORSED BY LOWER-HULL BALLAST WATCH B7 (ORBIT 41,208) —',
+    postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] at the Thomas Hydraulic Flume.',
+    sourceTitle: 'Unclipped from the tailwater sump after pinning the Fr_1 = 6.0 hydraulic jump at 16.0 cm weir head (Basement B · Room B7).',
+  },
+  lt_321_ipl_v_orbital_subgoal_trace: {
+    id: 'lt_321_ipl_v_orbital_subgoal_trace',
+    from: 'JOHNNIAC IPL-V Means–Ends Co-Processor (Sky-Gallery 321)',
+    to: 'Social & Decision Sciences Navigation Desk · Floor 3',
+    date: 'Orbit 41,208 · 03:19 Station Time (Auto-Saved List Memory Dump)',
+    subject: 'IPL-V SUBGOAL TRACE — Why the 4 Departmental Relays Act Like List Cells',
+    salutation: 'Punched Paper-Tape Printout (Unlocked on 3-Step *2.85 Resonance):',
+    body: [
+      'SUBGOAL 00 (MEANS–ENDS ANALYSIS): Maintain Baker–Porter Station along the +2.65° Saturn L4 Trojan chord (Δv_drift -> 0.00 m/s) without firing chemical thrusters.',
+      'ANOMALY LOGGED AT 03:19:14 — Whenever the four departmental bronze tuning-fork relays (Philosophy D4, Statistics F#4, Level A Engineering A4, Upper Archive D5) are humming together, Suite 219’s outbound sum-comb steps through exact IPL-V prime pointer cadence (2 -> 3 -> 5 -> 7 -> 11) and elicits the passive 13-pulse counter-beat from L4.',
+      'Instead of external jamming, the coupled (2 · 3 · 5 · 7 · 11 : 13) pointer loop prunes lateral orbital-trim branches across the hull 41% faster than Newell, Shaw & Simon’s 1956 single-list heuristic. Margin note penciled by J. H. Miller’s SDS group: “Check Suite 219’s lower meridian caustic and Porter 208D—the four relays aren’t fighting L4; they’re completing a passive two-state handshake.”',
+    ],
+    signoff: '— END OF IPL-V LIST MEMORY DUMP (CELLS L0 -> L2 -> L7 -> L12) —',
+    postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] on the Logic Theorist console.',
+    sourceTitle: 'Printed from JOHNNIAC IPL-V list memory after deriving Principia Theorem *2.85 in 3 steps (Floor 3 · Room 321).',
+  },
+  tachisto_332p_perceptual_chunking_slip: {
+    id: 'tachisto_332p_perceptual_chunking_slip',
+    from: 'Chase & Simon (1973) / Just & Carpenter (1976) Protocol · Floor 3 Psychology Watch Log',
+    to: 'Floor 3 Cognitive & Perceptual Watch Archive (Rooms 332P & 321)',
+    date: '1973 / 1976 Calibration Protocol · Re-Logged Orbit 41,208',
+    subject: 'PROTOCOL 332P-76 — Single-Fixation Chunking, Mental Rotation & Evacuation Tunnel Vision',
+    salutation: 'Gerbrands Memory-Drum Calibration Slip Ejected Below Shutter:',
+    body: [
+      '1. CHRONOMETRIC SIGNATURE OF TRUE ROTATION (1976): At theta = 120 deg, an authentic superposable isometric block pair requires RT_iso = 420 + (3.5 × 120) = 840 ms of continuous mental rotation, whereas a 60 deg mirror enantiomorph (Card A) reaches 840 ms only because parity rejection adds a +210 ms post-rotation check. Gating the Dodge half-silvered mirror at tau_gate = 100 ms locks the retinal image cleanly ahead of the 150 ms saccade threshold.',
+      '2. [ORBIT 41,208 PSYCHOLOGY WATCH NOTE — PERCEPTUAL MIS-CHUNKING AT 03:30]: In a 100 ms tachistoscope flash (Chase & Simon, 1973), a master perceives a 24-piece position as four structured chunks, whereas a fatigued observer conflates unrelated cues. When the familiar p6 = 13 L4 reply ceased at 03:30 and Baker–Porter’s own unloaded 1420.405 MHz Hydrogen-I spine reference began ringing through the hull, watch officers outside SDS/Psychology mis-chunked two local symptoms (13-silence + internal 1420.405 MHz carrier hum) into a single external threat.',
+      '3. FLOOR 3 MARGIN NOTE: “Compare our 2 · 3 · 5 · 7 · 11 stimulus chunking cards against Newell, Shaw & Simon’s Logic Theorist rack down the hall in Sky-Gallery 321—both benches test the exact prime-spaced pointer cadence etched into Suite 219’s ocular.”',
+    ],
+    signoff: '— CHASE, SIMON, JUST & CARPENTER PROTOCOL · ENDORSED BY PSYCHOLOGY WATCH 332P —',
+    postscript: 'Permanently logged in your personal investigation record — readable anytime via [4] at the Mirror Tachistoscope.',
+    sourceTitle: 'Unlatched from the Gerbrands drum tray after certifying Card C (120°, 840 ms) at 100 ms shutter gate (Floor 3 · Room 332P).',
+  },
+  b48_watch_engineer_inclined_chord_folio: {
+    id: 'b48_watch_engineer_inclined_chord_folio',
+    from: 'Chief Watch-Engineer M. K. Scaife-VII · Trim Office B48 (Mezzanine B.5)',
+    to: 'Hull Attitude & Tether Watch Log (Open Desk Spread)',
+    date: 'Orbit 41,208 · 03:51 Station Time (Nine Minutes Before Tug Cast-Off)',
+    subject: 'DRAWING 14-B & MILLER’S 03:49 CLAMP CONJECTURE — Post-Castoff Clinometer Test',
+    salutation: 'Entry Written Beside the U-Tube Mercury Clinometer in Room B48:',
+    body: [
+      '1. WHY BAKER HALL SLOPES 2.65°: Hornbostel’s 1914 inclined corridor grade is not merely an Oakland hillside relic. Tilting the Suite 219 -> B50 -> BH 161D masonry spine by +2.65° aims our East–West standing-wave optical bench clear of E-ring scatter directly onto Station B—the unmanned 1912 Hamerschlag cupola drum (0.31 M₀) winched off the north steam-tunnel cliff four seconds behind us as a passive L4 counter-reflector.',
+      '2. TWO COMPETING READINGS AT 03:49: Just upstairs in 319H, four Quorum wardens read the sudden 03:30 loss of Pen 6 (p6 = 13) alongside 1420.405 MHz spine hum as a sheared L4 tether and voted 4–1 to cast off Tugs #1–3 on the 04:00:00 timer. John Miller dissented, pointing out on the torn strip that Pen 3 (A4) stepped flat at 03:30—cutting off Pen 5 (11) and Pen 6 (13) immediately—followed by Pen 4 (D5) at 03:31, consistent with scheduled :30/:31 Facilities clamping blanking our 4-of-4 outbound gate rather than any failure out at L4.',
+      '3. FALSIFIABLE POST-04:00 CLINOMETER CHECK: With nine minutes to the 04:00:00 collar sequence (04:00:02 bolt shear), I must head next door to B50 to verify Bus 4 stays un-squibbed so Tugs #1–3 do not miss their nineteen-month Miami burn. If Miller’s passive-mirror hypothesis is right, anyone who re-strikes all four departmental forks (D4 · F#4 · A4 · D5) after cast-off will level both mercury columns on my desk back onto +2.650° and restore p6 = 13 on Suite 319’s chart; if p6 = 13 stays dead under 4/4 drive, Miller’s conjecture is falsified.',
+    ],
+    signoff: '— M. K. SCAIFE-VII, CHIEF WATCH-ENGINEER (ROOM B48, STEPPING NEXT DOOR TO B50) —',
+    postscript: 'Permanently logged in your personal investigation record.',
+    sourceTitle: 'Recorded in Chief Watch-Engineer M. K. Scaife-VII’s open desk folio beside Hornbostel Blueprint 14-B (Mezzanine B.5 · Room B48).',
+  },
+  pluto_a7c_custodian_occupancy_log: {
+    id: 'pluto_a7c_custodian_occupancy_log',
+    from: 'PLUTO-VAX Autonomous Custodian Daemon (Porter Level A · Bay A7C)',
+    to: 'CMU Robotics Institute Night Telemetry Spool',
+    date: 'Orbit 41,208 · 03:52 – 04:05 Station Time (2.0 Meters / Hour Patrol)',
+    subject: 'BAYESIAN LEVEL-A PATROL DUMP — Post-Evacuation Corridor Sweep',
+    salutation: 'VAX-11/780 Coax Occupancy Summary (Unlocked on Center-Gap Traverse):',
+    body: [
+      '03:52:10  [SONAR + 34CM STEREO FUSION]: Cleared multipath pipe echo in Bay A7C Center Gap (P_occ: 0.84 -> 0.06); verified 45° vitrine glass leaf across North Gap and overturned janitor bucket in South Gap.',
+      '03:58:40  [LEVEL A OCCUPANCY & ACOUSTIC CENSUS]: Swept Porter West Machine Hall at 2.04 m/hr. Moving bipedal obstacles detected: 0. Expected 440.00 Hz trunk tone down Level A Alcove A27B reads 0.0 mV (silent; Relay A4 awaiting manual strike).',
+      '04:00:02  [CHASSIS ACCELEROMETER & COAX PICKUP]: Logged 2.4 g pyrotechnic collar-bolt shear from STA. 3+80 N; seventeen seconds later (04:00:19), registered high-frequency standing-wave relaxation transient overhead through West Rotunda Riser 219-0.',
+    ],
+    signoff: '— END OF PLUTO CUSTODIAN GRID DUMP · HOLDING STATION ON PAD A7C —',
+    postscript: 'Permanently logged in your personal investigation record — readable anytime via [4] on the Pluto Rover console.',
+    sourceTitle: 'Recovered from the VAX-11/780 occupancy-grid buffer after navigating CMU Rover “Pluto” through the stereo-verified corridor (Level A · Room A7C).',
+  },
+  evacuation_warden_wakeup_161d: {
+    id: 'evacuation_warden_wakeup_161d',
+    from: 'H. V. Hornbostel-IX, Chief Station Warden (Dietrich Habitat)',
+    to: 'Suite 161 Graduate Lounge · Left Weighted Beside Steaming Ceramic Mug',
+    date: 'Orbit 41,208 · Stamped 03:41 · Handwritten Margin Note 03:46:00',
+    subject: '03:46 DOORGLASS CHECK (“SOFA EMPTY”) & DIRECTIVE 219-OMEGA',
+    salutation: 'RED GREASE-PENCIL MARGIN NOTE (03:46:00 STATION TIME):',
+    body: [
+      '“03:46 — 161D CHECKED BY SIGHT THROUGH CORRIDOR DOORGLASS: BAY CORDOVAN SOFA EMPTY, CRIMSON MUG STILL STEAMING ON ENTRY SIDE STAND. NO REPLY TO KNOCK; REACHED ONE ARM INSIDE THRESHOLD TO SLIP THIS COPY UNDER BRASS WEIGHT. ASSUMED DEPARTED WITH PHILOSOPHY GROUP. SEALING EAST PAVILION FOR 04:00:00 TUG CAST-OFF. — H.V.H.”',
+      'PRINTED DIRECTIVE 219-OMEGA (ISSUED 03:41): All manual shutdown checklists across Baker and Porter Halls are ABORTED. At 03:39 Station Time, the outbound prime-harmonic carrier into Suite 219 collapsed, driving uncompensated libration down the sloped Baker spine. Rather than risk missing the 04:12 Miami Gaiasphere Hohmann burn, explosive tug-collar bolts are armed for 04:00:00 (detonation 04:00:02).',
+      'SYSTEMS ABANDONED LIVE UNDER LOAD:\n• SUITE 219 ROTUNDA & 319 OVERLOOK (Floors 2–3 West): Primary Orb and Six-Pen Harmonic Chronograph left energized.\n• SUB-DECKS (Rooms B6 & B50): Otto Stern 1420.405 MHz hyperfine clock tap (wired to BH 161D’s east wall) and Sperry Attitude Gyrostat left running.\n• ATTIC & HOISTWAY (Rooms 446H & 380): W3VC guard-band teleprinter recording collar telemetry; Discovery EVA Pod 4 left fuelled in Upper Shaft 380.',
+      'Suite 161 personnel: step east out of 161D and south into the Grand East Foyer (176). (Press [J] anytime to open your Evidence Notebook or [G] for the Station Directory.)',
+    ],
+    signoff: 'By order of the Evacuation Watch,\nH. V. Hornbostel-IX, Chief Station Warden',
+    postscript: 'First discrepancy logged in your Evidence Notebook [J]: You just woke up on that exact bay sofa, and the secondary wall-clock on the east wall behind you—cracked across 3:27 with a stuttering sweep hand—is wired to “1420.405 MHz <- PORTER B6”.',
+    sourceTitle: 'Stamped copy of Directive 219-Omega left beside the steaming coffee mug on the BH 161D Graduate Lounge table.',
+  },
+  bh145c_lindqvist_screening_note: {
+    id: 'bh145c_lindqvist_screening_note',
+    from: 'M. Lindqvist · Doctoral Fellow in Logic & Methodology (CMU Philosophy, BH 145C)',
+    to: 'Prof. J. H. Miller (PH 208D) & Suite 161 Philosophy Watch',
+    date: 'Orbit 41,208 · 03:38–03:42 Station Time',
+    subject: 'CAUSAL SCREENING-OFF OF p6 = 13 & THE 04:00 SEISMIC SUSTAIN CUTOUTS',
+    salutation: 'Fountain-Pen Seminar Folio Left Beside Philosophy Relay D4:',
+    body: [
+      '1. COMMON-CAUSE & SCREENING-OFF (SPIRTES, GLYMOUR & SCHEINES 1993): Everyone shouting in the corridor assumes [L4 Anchor Broken] -> [Pen 6 = nil]. Look at the faithful causal chain on our chalkboard instead: [Upstream Local Fork Silent] -> [Outbound Carrier p5 = 11 nil] -> [Passive L4 Reply p6 = 13 nil]. Here in 145C, D4 is still drawing 18.4 mA while the trunk pilot lamp for 4-of-4 sum p5 = 11 went dark at 03:30. Conditioning on p5 = 11 d-separates the L4 cupola from whichever local fork dropped—if p5 = 11 went silent first, Station B cannot possibly echo 13 even when 100% intact!',
+      '2. WHY D4 (BH 145C) & F#4 (PH 132) WILL ALSO DROP AT 04:00: Right now D4 here in 145C (293.66 Hz) and F#4 over in Statistics 132 (369.99 Hz) are still singing on their 18 mA regenerative sustain coils. However, every tuning-fork pedestal carries a 2.0 g gravity-pendulum seismic cutout so an explosive umbilical separation (>2.2 g hull impulse) disconnects the drive coil rather than slamming the bronze tines against their pole-pieces. Once the 04:00 tug bolts fire, D4 and F#4 will ring down cleanly to rest in τ = Q/(π·f) ≈ 40–50 seconds.',
+      '3. DO-CALCULUS INTERVENTION: Warden Hornbostel is herding our seminar group out through Foyer 176 toward Tug #3, so I cannot check Level A or the upper archive relays myself. Whoever remains aboard after 04:01: check all four departmental forks (BH 145C, PH 132, PH A27B, BH 254), strike each free fork back onto its sustain coil to perform do(p5 = 11 ON), and watch Crimson Pen 6 in Suite 319. If Pen 6 springs back to 13, Glymour’s graph wins.',
+    ],
+    signoff: '— M. LINDQVIST (DEPARTING FOR MIAMI TUG #3; SAMOVAR LEFT LOW IN 161D) —',
+    postscript: 'Permanently logged in your personal investigation record.',
+    sourceTitle: 'Left beside the 2.0 g Gravity-Pendulum Sustain Cutout on the Philosophy Seminar table in Room BH 145C (Floor 1).',
+  },
+  ph132_degroot_kadane_margin_slip: {
+    id: 'ph132_degroot_kadane_margin_slip',
+    from: 'Dr. N. Chakraborty · DeGroot–Kadane Bayesian Decision Seminar (CMU Statistics, PH 132)',
+    to: 'Prof. J. H. Miller (PH 208D) & Floor 1 Relay Custodians',
+    date: 'Orbit 41,208 · 03:44 Station Time (T − 16m to Collar Timer)',
+    subject: 'SUBJECTIVE BAYESIAN ODDS MODEL (H1 vs. H2) & FALSIFICATION RULE',
+    salutation: 'Statistical Watch Card Pinned Beneath the Brass Log-Odds Balance:',
+    body: [
+      '1. EXPLICIT SUBJECTIVE MODEL (DeGROOT 1970 / KADANE 1986): This slate states my personal log-likelihood model comparing H1 (L4 structural rupture, 03:39 corridor prior log10 O0 = −1.20) against H2 (Miller’s upstream local fork-loss conjecture + passive L4 reflector). Each row adds weight ONLY as you personally verify that physical evidence aboard the station.',
+      '2. 04:00 COLLAR-DETONATION PREDICTION (τ = 39.1 s): Statistics Relay F#4 (369.99 Hz) is still humming behind me at 03:44, just as Philosophy D4 is humming in BH 145C. When the 04:00:00 collar timer fires its pyrotechnic bolts (~04:00:02), a >2.0 g hull jolt will trip both sustain-coil breakers and let F#4 decay to silence in τ = Q / πf = 39.1 s (~04:00:41). Four quiet forks after 04:01 therefore remain consistent with H2.',
+      '3. FALSIFICATION CRITERION: Probability models do not prove physical state—a causal intervention does. Re-strike all four forks and pull the spring-return D5 gate clamp on the Suite 319 recorder: if Crimson Pen 6 fails to wake under 4/4 lock—or keeps pulsing independently when one local fork is damped—H2 is FALSIFIED outright.',
+    ],
+    signoff: '— N. CHAKRABORTY, DEPT. OF STATISTICS & DATA SCIENCE (PORTER 132) —',
+    postscript: 'Permanently logged in your Evidence Notebook [J].',
+    sourceTitle: 'Clipped beneath the 3D brass log-odds balance scale on the DeGroot & Kadane seminar table in Room PH 132 (Floor 1).',
+  },
+  b50_scaife_severance_locker_log: {
+    id: 'b50_scaife_severance_locker_log',
+    from: 'M. K. Scaife-VII · Chief Hull-Trim Watch-Engineer (Mezzanine B48 / B50)',
+    to: 'Station Structural & Orbital Custody Record (STA. 3+80 N Severance Locker)',
+    date: 'Orbit 41,208 · 03:52–03:54 Station Time (T − 07m to Tug Cast-Off)',
+    subject: 'WHY WE ARMED TUG BUSES 1–3 ONLY — Bus 4 (L4 Harmonic Tether) Carries Zero Charges',
+    salutation: 'Carbon Engineering Slip Clipped Inside the Two-Key Severance Cover:',
+    body: [
+      '1. THE 04:00:00 CAST-OFF DEADLINE (WRITTEN 03:53, T − 07m): John Miller made a strong case at 03:49 in 319H that Pens 3 and 4 stepping flat on :30 and :31 pointed to scheduled Facilities clamping rather than an L4 failure. Even so, Tugs #1–3 must sever mooring collars on the 04:00:00 timer (2.0 s capacitor charge -> 04:00:02 detonation) to clear the 400 m keep-out sphere before their 04:12:00 Miami Gaiasphere Hohmann burn. With seven minutes left, sending runners across eight decks to hunt un-struck forks would take twenty minutes and cost all three tugs their nineteen-month transfer window.',
+      '2. ONLY TUG BUSES 1–3 ARE ARMED (INSPECT BUS 4): Warden Hornbostel and I have rotated Keys A and B on Pyro Buses 1–3 ONLY—the explosive mooring collars for Tugs #1–3 and the temporary transfer umbilical at Sub-Basement Bulkhead C4 (4.4 m directly below this floor). Bus 4 (L4 / L5 Harmonic Tether) is a solid, un-squibbed brass bypass bar: the 04:00:00 timer will release the tugs cleanly without touching Baker–Porter’s L5 orbit.',
+      '3. POST-CASTOFF CUSTODY CHECK: Once the tugs clear at 04:00:02, anyone remaining aboard with Miller can re-strike all four departmental forks; if Miller is right, p6 = 13 will return on the Suite 319 chart and damp STA. 3+80 N foundation libration from ±0.14 mm/s to 0.000 mm/s.',
+    ],
+    signoff: '— M. K. SCAIFE-VII, CHIEF HULL-TRIM ENGINEER (BOARDING TUG #2) —',
+    postscript: 'Permanently logged in your personal investigation record.',
+    sourceTitle: 'Clipped beside Keys A & B on the STA. 3+80 N Umbilical Severance Firing Locker in Mezzanine Gallery B50 (Level B.5).',
+  },
+  bh259_whipple_bolide_ledger: {
+    id: 'bh259_whipple_bolide_ledger',
+    from: 'Dr. L. K. Whipple-IV · East-Facade Micrometeoroid & Glideslope Watch (Lunette BH 259)',
+    to: 'Philosophy Quarantine File (BH 161F) & Dietrich East Portico Harbor Desk (176)',
+    date: 'Orbits 41,207–41,208 · East Pavilion Ballistic Survey',
+    subject: 'BH 161F CHONDRITE BREACH ISOLATION & AZIMUTH 088° SKIFF DUST CURTAIN',
+    salutation: 'Ballistic Periscope Logbook Clipped Beside Crust Coupon 161F-B:',
+    body: [
+      '1. YESTERDAY’S BH 161F BOLIDE (ORBIT 41,207 · 14:12): Nineteen hours prior to today’s evacuation alarm, a 410-kilogram carbonaceous chondrite entered on Azimuth 094.2° East—well above our fine-grain electrostatic deflector cutoff—shattering the east window of Philosophy Office BH 161F directly beneath this gallery (184 g spalled fusion-crust fragment 161F-B recovered from the outer sill rests beside this log). Hornbostel’s balanced bulkhead clamps sealed 161F within 0.4 seconds, holding Graduate Lounge BH 161D at 1.00 atm while Prof. Glymour posted his causal collider advisory on the door.',
+      '2. EAST FORECOURT DUST CURTAIN (AZIMUTH 088.0°): Packet skiffs docking at Collar Berth #1 descend along Azimuth 088.0° East through fine Saturnian ring-frost. Whenever Riser 219-0 feeds the p5 = 11 harmonic carrier down the Baker spine, the roof-lunette Whipple vane above this periscope sweeps micron-scale ice and silicate grains clear of the approach cone.',
+    ],
+    signoff: '— L. K. WHIPPLE-IV, EAST-PAVILION BALLISTICS WATCH (BH 259) —',
+    postscript: 'Permanently logged in your personal investigation record.',
+    sourceTitle: 'Logged at the 1947 Whipple East-Facade Ballistic Periscope in Arched-Lunette Gallery BH 259 (Floor 2 East).',
+  },
+};
+
+export function getCanonicalStationDoc(docId) {
+  return (docId && CANONICAL_STATION_DOCS[docId]) || null;
+}
 
 const PLATE_TITLES = {
   kepler_solids: 'Kepler — Mysterium Cosmographicum (1596)',
@@ -11082,22 +11281,7 @@ export class SteampunkPropSystem {
     seismoLight.position.set(0, 1.92, 0.26);
     g.add(seismoLight);
 
-    const seismoGuillotineLetter = {
-      id: 'seismo_c1_guillotine_recoil_record',
-      from: 'Wiechert Foundation Seismograph Pier C-1 (-17.6 m Sub-Basement)',
-      to: 'Departure Day Structural Separation Archive',
-      date: 'T = 0 + 0.00 s → T = 0 + 9.60 s (Deconvolved 380 ft North Conduit)',
-      subject: 'DECONVOLVED T=0 GUILLOTINE STRIP — Twin Lift-Off Recoil at 380 Feet North',
-      salutation: 'High-Speed 0.05 s/div Bedrock Shear Reconstruction (CH-N · 380 ft Gate):',
-      body: [
-        '1. PRIMARY GUILLOTINE SHEAR (T = 0.00 s, RANGE 380 FT): Compressional P-wave (1.0 div) and transverse S-wave (5.0 div, Δt = 0.20 s) isolate the exact point beneath Frew & Scaife where the 12-inch cast-iron steam mains to the Hamerschlag Hall boiler house parted cleanly.',
-        '2. UNEXPECTED SECOND RECOIL (T + 4.80 s): Four-point-eight seconds after Baker–Porter’s own sandstone footings lifted clear, the severed north bedrock stump transmitted a second upward unloading rebound (0.31 × Baker–Porter’s mass impulse) before planetary contact dropped to 0.0000 mm/s.',
-        '3. MARGIN PENCIL NOTE (CUSTODIAN ENGINEER R. HORNBOSTEL): “We were told only Baker–Porter was winched out of Oakland ravine that night. Why does the north geophone show a second heavy masonry anchor lifting off the Hamerschlag cliff four seconds behind us?”',
-      ],
-      signoff: '— END OF PIER C-1 DECONVOLUTION STRIP (1.000 g TRIM / 0.0000 mm/s CRUST) —',
-      postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] on the Pier C-1 Seismograph.',
-      sourceTitle: 'Deconvolved from the Sub-Basement C-1 Separation Seismograph at the 380 ft North Steam-Tunnel range gate.',
-    };
+    const seismoGuillotineLetter = CANONICAL_STATION_DOCS.seismo_c1_guillotine_recoil_record;
 
     let prevBedrockVis = false;
     animators.push((t, dt) => {
@@ -13303,7 +13487,7 @@ export class SteampunkPropSystem {
       nCtx.font = 'bold 14px "Courier New", monospace';
       nCtx.fillText('03:44 B6 WATCH · O. SIMPSON-VI', 18, 36, 224);
       nCtx.font = '13px Georgia, serif';
-      nCtx.fillText('2 forks unlatched at 03:30 ->', 18, 68, 224);
+      nCtx.fillText('p5 = 11 carrier dropped 03:30 ->', 18, 68, 224);
       nCtx.fillText('219 waveguide fell into Bragg', 18, 92, 224);
       nCtx.fillText('mode p_137 = 773!', 18, 116, 224);
       nCtx.fillStyle = '#991b1b';
@@ -13547,22 +13731,7 @@ export class SteampunkPropSystem {
     lamp.position.set(0, 2.30, 0.44);
     g.add(lamp);
 
-    const simpsonHyperfineLog = {
-      id: 'b6_simpson_hyperfine_group_delay_log',
-      from: 'Dr. O. C. Simpson-VI & I. Estermann-V · Molecular-Beam Metrology Vault (Porter B6)',
-      to: 'Station Timekeeping & Interferometer Record (Open Bench Notebook B6-41208)',
-      date: 'Orbit 41,208 · 03:47 Station Time (Thirteen Minutes Before Severance)',
-      subject: 'LOG B6-41208 — Why Tap B6-E (BH 161D) Trails Hull Time by 18 Minutes 47 Seconds',
-      salutation: 'Recorded Beside the Ramsey Dual-Chronometer Comparator in Room B6:',
-      body: [
-        '1. WHERE THE 1420.405751 MHz CARRIER COMES FROM: The 21-cm line humming through the masonry spine is not an external weapon—it is our own Hydrogen-I hyperfine reference beam here in Otto Stern’s basement vault, feeding the Suite 219 -> B50 -> BH 161D optical interferometer that ranges our L4 counter-anchor.',
-        '2. THE −18m 47s BRAGG POCKET ON TAP B6-E (BH 161D): After two departmental tuning-fork channels (A4 and D5) dropped off the trunk at 03:30–03:31, the unquenched 219 standing wave slipped into high-Q Bragg mode p_137 = 773 against BH 161D’s leaded North Mall window bay. Compare the twin clocks on this bench right now: when Hull Master Clock A reads 03:46:00, coaxial end-tap B6-E inside BH 161D reads 03:27:13—a group-velocity retardation of 1,127.4 seconds (18m 47s). Any corridor check through BH 161D’s south doorglass is currently looking at light that left the lounge eighteen minutes and forty-seven seconds earlier (whereas grazing reflections off the exterior North Mall windowpane bypass the interior Bragg stack).',
-        '3. PRE-CASTOFF FORECAST (T − 13m): When the 04:00:00 severance timer fires the north-collar bolts (+2.0 s pyrotechnic train), the mechanical hull impulse should shock BH 161D out of the unlatched Bragg pocket—registering on outbound tug telemetry as an abrupt −1,127-second Doppler step. Residual waveguide dispersion will still stutter Tap B6-E until all four departmental tuning-fork relays (D4 · F#4 · A4 · D5) are struck back into unison to lock Δt = 0.000 s.',
-      ],
-      signoff: '— O. C. SIMPSON-VI · PORTER B6 HYPERFINE METROLOGY VAULT —',
-      postscript: 'Permanently logged in your personal investigation record.',
-      sourceTitle: 'Recorded in Dr. O. C. Simpson-VI’s open notebook beneath the 1944 Hyperfine Standing-Wave Slate (Basement B · Room B6).',
-    };
+    const simpsonHyperfineLog = CANONICAL_STATION_DOCS.b6_simpson_hyperfine_group_delay_log;
 
     interactables.push({
       x,
@@ -13946,21 +14115,7 @@ export class SteampunkPropSystem {
     hookStand.add(hPost, hBack, hFace);
     g.add(hookStand);
 
-    const thomasFloodMemo = {
-      id: 'flume_b7_harold_thomas_flood_memo',
-      from: 'Prof. Harold A. Thomas Sr. (1936 Specification) & Lower-Hull Ballast Watch (Porter B7)',
-      to: 'Pittsburgh Flood Commission Archive & Station Lower-Hull Ballast Watch',
-      date: '1936 St. Patrick’s Day Model Calibration · Re-Certified Orbit 41,208',
-      subject: 'REPORT B7-36 — Stationary-Wave Energy Dissipation & Stern Vault Vibration Isolation',
-      salutation: 'Waterproof Field Card Unclipped from Downstream Sump Bracket:',
-      body: [
-        '1. PELL-EXACT BELANGER JUMP (1936 · Fr_1 = 6.0): Tilting the 3.08-meter glass channel to 5.2% accelerates the Monongahela ogee nappe to y_1 = 2.0 cm at Fr_1 = 6.0. Because 1 + 8(6.0)^2 = 289 = 17^2, the Belanger conjugate tailwater sill is exactly y_2 = 0.5 × 2.0 × (17 − 1) = 16.0 cm—pinning a steady roller dead on the brass apron datum and dissipating 58% of kinetic head into harmless eddy warmth.',
-        '2. [ORBIT 41,208 BALLAST WATCH ENDORSEMENT — PROTECTING ROOM B6]: Why keep Thomas’s 1924 open-channel flume running in orbit? Chief Engineer Scaife-VII cross-connected Porter B7’s tailwater sump as the free-surface surge suppressor between Floor 2’s MONIAC-IX return line and the Sub-Basement C-4 steam-condensate header. An oscillating jump (Fr_1 = 2.5) or swept-out jet hammers the bedrock wall shared with Room B6; pinning the 16.0 cm jump keeps Otto Stern’s molecular-beam interferometry quiet to sub-micron tolerances.',
-      ],
-      signoff: '— H. A. THOMAS SR. (1936) · ENDORSED BY LOWER-HULL BALLAST WATCH B7 (ORBIT 41,208) —',
-      postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] at the Thomas Hydraulic Flume.',
-      sourceTitle: 'Unclipped from the tailwater sump after pinning the Fr_1 = 6.0 hydraulic jump at 16.0 cm weir head (Basement B · Room B7).',
-    };
+    const thomasFloodMemo = CANONICAL_STATION_DOCS.flume_b7_harold_thomas_flood_memo;
 
     let surgeWave = 0;
     let gaugeDipTimer = 0;
@@ -14568,22 +14723,7 @@ export class SteampunkPropSystem {
       toggleLevers.push(swPivot);
     }
 
-    const iplSubgoalLetter = {
-      id: 'lt_321_ipl_v_orbital_subgoal_trace',
-      from: 'JOHNNIAC IPL-V Means–Ends Co-Processor (Sky-Gallery 321)',
-      to: 'Social & Decision Sciences Navigation Desk · Floor 3',
-      date: 'Orbit 41,208 · 03:19 Station Time (Auto-Saved List Memory Dump)',
-      subject: 'IPL-V SUBGOAL TRACE — Why the 4 Departmental Relays Act Like List Cells',
-      salutation: 'Punched Paper-Tape Printout (Unlocked on 3-Step *2.85 Resonance):',
-      body: [
-        'SUBGOAL 00 (MEANS–ENDS ANALYSIS): Maintain Baker–Porter Station along the +2.65° Saturn L4 Trojan chord (Δv_drift -> 0.00 m/s) without firing chemical thrusters.',
-        'ANOMALY LOGGED AT 03:19:14 — Whenever the four departmental bronze tuning-fork relays (Philosophy D4, Statistics F#4, Level A Engineering A4, Upper Archive D5) are humming together, Suite 219’s outbound sum-comb steps through exact IPL-V prime pointer cadence (2 -> 3 -> 5 -> 7 -> 11) and elicits the passive 13-pulse counter-beat from L4.',
-        'Instead of external jamming, the coupled (2 · 3 · 5 · 7 · 11 : 13) pointer loop prunes lateral orbital-trim branches across the hull 41% faster than Newell, Shaw & Simon’s 1956 single-list heuristic. Margin note penciled by J. H. Miller’s SDS group: “Check Suite 219’s lower meridian caustic and Porter 208D—the four relays aren’t fighting L4; they’re completing a passive two-state handshake.”',
-      ],
-      signoff: '— END OF IPL-V LIST MEMORY DUMP (CELLS L0 -> L2 -> L7 -> L12) —',
-      postscript: 'Permanently logged in your personal investigation record — readable anytime via [5] on the Logic Theorist console.',
-      sourceTitle: 'Printed from JOHNNIAC IPL-V list memory after deriving Principia Theorem *2.85 in 3 steps (Floor 3 · Room 321).',
-    };
+    const iplSubgoalLetter = CANONICAL_STATION_DOCS.lt_321_ipl_v_orbital_subgoal_trace;
 
     const isLtTraceUnlocked = (game) => Boolean(game?.hasDiscovery?.('lt_321_l4_subgoal'));
 
@@ -15156,22 +15296,7 @@ export class SteampunkPropSystem {
     scopeFace.position.set(0.66, 1.05, 0.158);
     g.add(scopeBox, scopeFace);
 
-    const psychChunkingSlip = {
-      id: 'tachisto_332p_perceptual_chunking_slip',
-      from: 'Chase & Simon (1973) / Just & Carpenter (1976) Protocol · Floor 3 Psychology Watch Log',
-      to: 'Floor 3 Cognitive & Perceptual Watch Archive (Rooms 332P & 321)',
-      date: '1973 / 1976 Calibration Protocol · Re-Logged Orbit 41,208',
-      subject: 'PROTOCOL 332P-76 — Single-Fixation Chunking, Mental Rotation & Evacuation Tunnel Vision',
-      salutation: 'Gerbrands Memory-Drum Calibration Slip Ejected Below Shutter:',
-      body: [
-        '1. CHRONOMETRIC SIGNATURE OF TRUE ROTATION (1976): At theta = 120 deg, an authentic superposable isometric block pair requires RT_iso = 420 + (3.5 × 120) = 840 ms of continuous mental rotation, whereas a 60 deg mirror enantiomorph (Card A) reaches 840 ms only because parity rejection adds a +210 ms post-rotation check. Gating the Dodge half-silvered mirror at tau_gate = 100 ms locks the retinal image cleanly ahead of the 150 ms saccade threshold.',
-        '2. [ORBIT 41,208 PSYCHOLOGY WATCH NOTE — PERCEPTUAL MIS-CHUNKING AT 03:30]: In a 100 ms tachistoscope flash (Chase & Simon, 1973), a master perceives a 24-piece position as four structured chunks, whereas a fatigued observer conflates unrelated cues. When the familiar p6 = 13 L4 reply ceased at 03:30 and Baker–Porter’s own unloaded 1420.405 MHz Hydrogen-I spine reference began ringing through the hull, watch officers outside SDS/Psychology mis-chunked two local symptoms (13-silence + internal 1420.405 MHz carrier hum) into a single external threat.',
-        '3. FLOOR 3 MARGIN NOTE: “Compare our 2 · 3 · 5 · 7 · 11 stimulus chunking cards against Newell, Shaw & Simon’s Logic Theorist rack down the hall in Sky-Gallery 321—both benches test the exact prime-spaced pointer cadence etched into Suite 219’s ocular.”',
-      ],
-      signoff: '— CHASE, SIMON, JUST & CARPENTER PROTOCOL · ENDORSED BY PSYCHOLOGY WATCH 332P —',
-      postscript: 'Permanently logged in your personal investigation record — readable anytime via [4] at the Mirror Tachistoscope.',
-      sourceTitle: 'Unlatched from the Gerbrands drum tray after certifying Card C (120°, 840 ms) at 100 ms shutter gate (Floor 3 · Room 332P).',
-    };
+    const psychChunkingSlip = CANONICAL_STATION_DOCS.tachisto_332p_perceptual_chunking_slip;
 
     let flashPulse = 0;
     let curDrum = STIM_CARDS[0].drumAng;
@@ -15749,7 +15874,7 @@ export class SteampunkPropSystem {
 
       lCtx.fillStyle = '#1e293b';
       lCtx.font = '13px Georgia, serif';
-      lCtx.fillText('03:30–31 Tine service window:', 18, 64, 222);
+      lCtx.fillText('03:49 Quorum strip (319H):', 18, 64, 222);
       lCtx.fillText('• A4 (:30) then D5 (:31) flat', 18, 90, 222);
       lCtx.fillText('  on the Suite 319 recorder.', 18, 114, 222);
       lCtx.fillText('03:30 Outbound 2·3·5·7·11', 18, 146, 222);
@@ -16005,22 +16130,7 @@ export class SteampunkPropSystem {
     sconce.position.set(0, 2.16, 0.42);
     g.add(sconce);
 
-    const b48WatchEngineerFolio = {
-      id: 'b48_watch_engineer_inclined_chord_folio',
-      from: 'Chief Watch-Engineer M. K. Scaife-VII · Trim Office B48 (Mezzanine B.5)',
-      to: 'Hull Attitude & Tether Watch Log (Open Desk Spread)',
-      date: 'Orbit 41,208 · 03:51 Station Time (Nine Minutes Before Tug Cast-Off)',
-      subject: 'DRAWING 14-B & MILLER’S 03:49 CLAMP CONJECTURE — Post-Castoff Clinometer Test',
-      salutation: 'Entry Written Beside the U-Tube Mercury Clinometer in Room B48:',
-      body: [
-        '1. WHY BAKER HALL SLOPES 2.65°: Hornbostel’s 1914 inclined corridor grade is not merely an Oakland hillside relic. Tilting the Suite 219 -> B50 -> BH 161D masonry spine by +2.65° aims our East–West standing-wave optical bench clear of E-ring scatter directly onto Station B—the unmanned 1912 Hamerschlag cupola drum (0.31 M₀) winched off the north steam-tunnel cliff four seconds behind us as a passive L4 counter-reflector.',
-        '2. TWO COMPETING READINGS AT 03:49: Just upstairs in 319H, four Quorum wardens read the sudden 03:30 loss of Pen 6 (p6 = 13) alongside 1420.405 MHz spine hum as a sheared L4 tether and voted 4–1 to cast off Tugs #1–3 on the 04:00:00 timer. John Miller dissented, pointing out on the torn strip that Pen 3 (A4) stepped flat at 03:30—cutting off Pen 5 (11) and Pen 6 (13) immediately—followed by Pen 4 (D5) at 03:31, consistent with scheduled :30/:31 Facilities clamping blanking our 4-of-4 outbound gate rather than any failure out at L4.',
-        '3. FALSIFIABLE POST-04:00 CLINOMETER CHECK: With nine minutes to the 04:00:00 collar sequence (04:00:02 bolt shear), I must head next door to B50 to verify Bus 4 stays un-squibbed so Tugs #1–3 do not miss their nineteen-month Miami burn. If Miller’s passive-mirror hypothesis is right, anyone who re-strikes all four departmental forks (D4 · F#4 · A4 · D5) after cast-off will level both mercury columns on my desk back onto +2.650° and restore p6 = 13 on Suite 319’s chart; if p6 = 13 stays dead under 4/4 drive, Miller’s conjecture is falsified.',
-      ],
-      signoff: '— M. K. SCAIFE-VII, CHIEF WATCH-ENGINEER (ROOM B48, STEPPING NEXT DOOR TO B50) —',
-      postscript: 'Permanently logged in your personal investigation record.',
-      sourceTitle: 'Recorded in Chief Watch-Engineer M. K. Scaife-VII’s open desk folio beside Hornbostel Blueprint 14-B (Mezzanine B.5 · Room B48).',
-    };
+    const b48WatchEngineerFolio = CANONICAL_STATION_DOCS.b48_watch_engineer_inclined_chord_folio;
 
     interactables.push({
       x,
@@ -16335,22 +16445,7 @@ export class SteampunkPropSystem {
     monFace.position.set(0.68, 0.88, 0.018);
     g.add(monFace);
 
-    const plutoCustodianLog = {
-      id: 'pluto_a7c_custodian_occupancy_log',
-      from: 'PLUTO-VAX Autonomous Custodian Daemon (Porter Level A · Bay A7C)',
-      to: 'CMU Robotics Institute Night Telemetry Spool',
-      date: 'Orbit 41,208 · 03:52 – 04:05 Station Time (2.0 Meters / Hour Patrol)',
-      subject: 'BAYESIAN LEVEL-A PATROL DUMP — Post-Evacuation Corridor Sweep',
-      salutation: 'VAX-11/780 Coax Occupancy Summary (Unlocked on Center-Gap Traverse):',
-      body: [
-        '03:52:10  [SONAR + 34CM STEREO FUSION]: Cleared multipath pipe echo in Bay A7C Center Gap (P_occ: 0.84 -> 0.06); verified 45° vitrine glass leaf across North Gap and overturned janitor bucket in South Gap.',
-        '03:58:40  [LEVEL A OCCUPANCY & ACOUSTIC CENSUS]: Swept Porter West Machine Hall at 2.04 m/hr. Moving bipedal obstacles detected: 0. Expected 440.00 Hz trunk tone down Level A Alcove A27B reads 0.0 mV (silent; Relay A4 awaiting manual strike).',
-        '04:00:02  [CHASSIS ACCELEROMETER & COAX PICKUP]: Logged 2.4 g pyrotechnic collar-bolt shear from STA. 3+80 N; seventeen seconds later (04:00:19), registered high-frequency standing-wave relaxation transient overhead through West Rotunda Riser 219-0.',
-      ],
-      signoff: '— END OF PLUTO CUSTODIAN GRID DUMP · HOLDING STATION ON PAD A7C —',
-      postscript: 'Permanently logged in your personal investigation record — readable anytime via [4] on the Pluto Rover console.',
-      sourceTitle: 'Recovered from the VAX-11/780 occupancy-grid buffer after navigating CMU Rover “Pluto” through the stereo-verified corridor (Level A · Room A7C).',
-    };
+    const plutoCustodianLog = CANONICAL_STATION_DOCS.pluto_a7c_custodian_occupancy_log;
 
     const isPlutoLogUnlocked = (game) => Boolean(game?.hasDiscovery?.('pluto_a7c_sonar_log'));
 
@@ -18978,23 +19073,7 @@ export class SteampunkPropSystem {
     tableGrp.add(noteSheet, sealWax, noteHalo);
     group.add(tableGrp);
 
-    const wakeUpLetter = {
-      id: 'evacuation_warden_wakeup_161d',
-      from: 'H. V. Hornbostel-IX, Chief Station Warden (Dietrich Habitat)',
-      to: 'Suite 161 Graduate Lounge · Left Weighted Beside Steaming Ceramic Mug',
-      date: 'Orbit 41,208 · Stamped 03:41 · Handwritten Margin Note 03:46:00',
-      subject: '03:46 DOORGLASS CHECK (“SOFA EMPTY”) & DIRECTIVE 219-OMEGA',
-      salutation: 'RED GREASE-PENCIL MARGIN NOTE (03:46:00 STATION TIME):',
-      body: [
-        '“03:46 — 161D CHECKED BY SIGHT THROUGH CORRIDOR DOORGLASS: BAY CORDOVAN SOFA EMPTY, CRIMSON MUG STILL STEAMING ON ENTRY SIDE STAND. NO REPLY TO KNOCK; REACHED ONE ARM INSIDE THRESHOLD TO SLIP THIS COPY UNDER BRASS WEIGHT. ASSUMED DEPARTED WITH PHILOSOPHY GROUP. SEALING EAST PAVILION FOR 04:00:00 TUG CAST-OFF. — H.V.H.”',
-        'PRINTED DIRECTIVE 219-OMEGA (ISSUED 03:41): All manual shutdown checklists across Baker and Porter Halls are ABORTED. At 03:39 Station Time, the outbound prime-harmonic carrier into Suite 219 collapsed, driving uncompensated libration down the sloped Baker spine. Rather than risk missing the 04:12 Miami Gaiasphere Hohmann burn, explosive tug-collar bolts are armed for 04:00:00 (detonation 04:00:02).',
-        'SYSTEMS ABANDONED LIVE UNDER LOAD:\n• SUITE 219 ROTUNDA & 319 OVERLOOK (Floors 2–3 West): Primary Orb and Six-Pen Harmonic Chronograph left energized.\n• SUB-DECKS (Rooms B6 & B50): Otto Stern 1420.405 MHz hyperfine clock tap (wired to BH 161D’s east wall) and Sperry Attitude Gyrostat left running.\n• ATTIC & HOISTWAY (Rooms 446H & 380): W3VC guard-band teleprinter recording collar telemetry; Discovery EVA Pod 4 left fuelled in Upper Shaft 380.',
-        'Suite 161 personnel: step east out of 161D and south into the Grand East Foyer (176). (Press [J] anytime to open your Evidence Notebook or [G] for the Station Directory.)',
-      ],
-      signoff: 'By order of the Evacuation Watch,\nH. V. Hornbostel-IX, Chief Station Warden',
-      postscript: 'First discrepancy logged in your Evidence Notebook [J]: You just woke up on that exact bay sofa, and the secondary wall-clock on the east wall behind you—cracked across 3:27 with a stuttering sweep hand—is wired to “1420.405 MHz <- PORTER B6”.',
-      sourceTitle: 'Stamped copy of Directive 219-Omega left beside the steaming coffee mug on the BH 161D Graduate Lounge table.',
-    };
+    const wakeUpLetter = CANONICAL_STATION_DOCS.evacuation_warden_wakeup_161d;
 
     interactables.push({
       x: sideX,
@@ -20051,7 +20130,7 @@ export class SteampunkPropSystem {
       chartCtx.fillStyle = '#7f1d1d';
       chartCtx.font = 'bold 11.5px "Courier New", monospace';
       chartCtx.fillText('03:49', 18, 86, 44);
-      chartCtx.fillText('TEAR -> 319H QUORUM (A4/D5 FLAT; NO 13)', 68, 74, 418);
+      chartCtx.fillText('TEAR -> 319H QUORUM (03:25–03:49 STRIP REMOVED)', 68, 74, 418);
 
       // Stub traces at 03:48..03:49 above tear bar (Pens 1,2 active; 3,4,5 flat; 6 search blips)
       for (let ci = 0; ci < 6; ci++) {
@@ -20213,7 +20292,7 @@ export class SteampunkPropSystem {
       {
         id: 'HYP_B',
         short: 'Model B (Passive L4 Mirror + 4-of-4 Gate)',
-        claim: 'Damping any 1 fork (here D5: 4/4 -> 3/4) blanks Pen 5 (11) & silences Pen 6 (13), just as A4 first did at 03:30!',
+        claim: 'Damping any single local fork (here D5: 4/4 -> 3/4) blanks Pen 5 (11) and silences Pen 6 (13) until released.',
       },
     ];
 
@@ -20248,7 +20327,55 @@ export class SteampunkPropSystem {
     });
 
     const buildChronographLedger = (game) => {
-      const tested = Boolean(game?.hasDiscovery?.('chronograph_319_hypothesis_tested'));
+      const dyn = game?._buildDynamicStationDoc?.('chronograph_319_l4_reply_ledger');
+      if (dyn) return dyn;
+      const has = (id) => Boolean(game?.hasDiscovery?.(id));
+      const tested = has('chronograph_319_hypothesis_tested');
+      const hasDirectClamps = has('a27b_polishing_docket') || has('bh254_sato_clamp_stool');
+      const hasQuorum = has('quorum_319h_ballot_plate');
+      let body;
+      if (tested) {
+        let histPara;
+        let verifPara;
+        if (hasDirectClamps) {
+          histPara =
+            '2. HISTORICAL 03:30 SEQUENCE & CONFIRMED MAINTENANCE CLAMPS: Maintenance records from PH A27B / BH 254 confirm that routine Brashear-rouge tine-buffing clamps damped Relay A4 first at 03:30 (taking the gate from 4/4 to 3/4) before Relay D5 was clamped at 03:31. From a restored 4/4 baseline, the spring-return D5 Test-Clamp Lever [2] performs an analogous 4/4 -> 3/4 single-fork test at this bridge.';
+          verifPara =
+            '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together—confirming the exact 4-of-4 gate mechanism by which clamping A4 first extinguished L4’s reply at 03:30—and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift), falsifying Model A.';
+        } else if (hasQuorum) {
+          histPara =
+            '2. HISTORICAL 03:30 SEQUENCE (FROM TORN 319H STRIP): On the torn 03:25–03:49 strip in Lounge 319H, Pen 3 (A4) stepped flat first at 03:30—coincident with Pen 5 (11) and Pen 6 (13) dropping—before Pen 4 (D5) fell at 03:31 (scheduled Facilities clamping inferred in Miller’s 4–1 dissent; inspect PH A27B or BH 254 for direct maintenance confirmation).';
+          verifPara =
+            '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together—reproducing the 4-of-4 gate dependence seen when Pen 3 (A4) fell first at 03:30 on 319H’s strip—and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift), falsifying Model A.';
+        } else {
+          histPara =
+            '2. SINGLE-FORK GATE PROCEDURE (HISTORICAL STRIP UNINSPECTED): The old strip above 03:49 was torn off at the serrated bar. Pulling the local D5 Test-Clamp Lever [2] tests how Pens 5 and 6 respond to a single 4/4 -> 3/4 local fork drop, while leaving open which pen fell first at 03:30—compare the torn sheet in Lounge 319H or inspect the relay benches in PH A27B / BH 254.';
+          verifPara =
+            '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together, and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift)—falsifying Model A and proving 4-of-4 local gate dependence. Inspect Lounge 319H or PH A27B / BH 254 to identify which fork dropped first historically.';
+        }
+        body = [
+          '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
+          histPara,
+          verifPara,
+        ];
+      } else {
+        let procPara;
+        if (hasDirectClamps) {
+          procPara =
+            '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Your maintenance records confirm that A4 was clamped first at 03:30 (followed by D5 at 03:31). Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test whether a single 4/4 -> 3/4 local fork drop blanks Pen 5 (11) and silences Pen 6 (13).';
+        } else if (hasQuorum) {
+          procPara =
+            '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): On the torn 03:25–03:49 strip in Lounge 319H, Pen 3 (A4), Pen 5 (11), and Pen 6 (13) stepped flat together at 03:30 before Pen 4 (D5) fell at 03:31. Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test an analogous 4/4 -> 3/4 single-fork drop locally at this bridge.';
+        } else {
+          procPara =
+            '2. SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): The old strip was torn off at 03:49—which pen fell first? Compare the sheet next door in Lounge 319H. Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test what a single 4/4 -> 3/4 local fork drop does to Pens 5 and 6.';
+        }
+        body = [
+          '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
+          procPara,
+          '3. COMPETING PREDICTIONS TO OBSERVE ON PENS 5 & 6: Model A (Independent Active L4 Source) predicts only Pen 4 drops while external Pen 6 (13) continues pulsing; Model B (Passive L4 Mirror gated by 4-of-4 Coincidence) predicts damping any single fork drops both Cyan Pen 5 (11) and Crimson Pen 6 (13) until the clamp is released.',
+        ];
+      }
       return {
         id: 'chronograph_319_l4_reply_ledger',
         from: 'Leeds & Northrup Six-Pen Harmonic Chronograph · Card 319-E (Inside Recorder Lid)',
@@ -20260,17 +20387,7 @@ export class SteampunkPropSystem {
           ? 'CHANNEL CARD 319-E & VERIFIED 4-OF-4 COINCIDENCE GATE TEST'
           : 'CHANNEL CARD 319-E — Six-Pen Prime Assignments & D5 Gate-Test Procedure',
         salutation: 'Factory Channel Key & Diagnostic Procedure Mounted Inside Recorder Lid:',
-        body: tested
-          ? [
-              '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
-              '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Historically on the torn 319H strip, Pen 3 (A4) dropped first at 03:30—taking the gate from 4/4 to 3/4 and silencing Pen 5 (11) and Pen 6 (13) at 03:30—before Pen 4 (D5) also dropped at 03:31 (3/4 to 2/4). From a restored 4/4 baseline, pulling the local D5 Test-Clamp Lever [2] performs an analogous 4/4 -> 3/4 single-fork test at this bridge without walking down to A27B or BH 254.',
-              '3. [VERIFIED INTERVENTION LOGGED BY CUSTODIAN]: Pulling D5 Test-Clamp [2] under 4/4 lock silenced Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) together—demonstrating the same 4-of-4 gate dependence by which clamping A4 first extinguished L4’s reply at 03:30—and releasing [2] immediately restored p5 = 11 and counter-phase p6 = 13 (0.000 mm/s hull drift), falsifying Model A.',
-            ]
-          : [
-              '1. CHANNEL ASSIGNMENT: Pens 1–4 record the four departmental bronze tuning-fork trunks (D4 = 2 · BH 145C, F#4 = 3 · PH 132, A4 = 5 · PH A27B, D5 = 7 · BH 254); Cyan Pen 5 records the Sub-Rotunda B33 / Suite 219 4-of-4 coincidence carrier (p5 = 11); Crimson Pen 6 records the narrowband signal (p6 = 13) on the Saturn L4 chord (λ + 60.00°).',
-              '2. ANALOGOUS SINGLE-FORK GATE PROCEDURE (SPRING-RETURN D5 TEST-CLAMP): Compare the live chart below the jagged 03:49 tear bar against the torn 03:25–03:49 sheet next door in Lounge 319H (where Pen 3 A4, Pen 5, and Pen 6 dropped at 03:30, followed by Pen 4 D5 at 03:31). Once all 4/4 departmental forks are singing, commit a prediction [1] and pull the spring-return D5 Test-Clamp Lever [2] to test an analogous 4/4 -> 3/4 single-fork drop locally at this bridge.',
-              '3. COMPETING PREDICTIONS TO OBSERVE ON PENS 5 & 6: Model A (Independent Active L4 Source) predicts only Pen 4 drops while external Pen 6 (13) continues pulsing; Model B (Passive L4 Mirror gated by 4-of-4 Coincidence) predicts damping any single fork drops both Cyan Pen 5 (11) and Crimson Pen 6 (13) until the clamp is released.',
-            ],
+        body,
         signoff: tested
           ? '— SUITE 319 HARMONIC CHRONOGRAPH (4-OF-4 GATE VERIFIED · CHANNELS 2 · 3 · 5 · 7 · 11 ⇄ 13) —'
           : '— SUITE 319 HARMONIC CHRONOGRAPH · OPERATOR CHANNEL CARD 319-E —',
@@ -20305,12 +20422,22 @@ export class SteampunkPropSystem {
       drawnMask = mask;
       drawChartMask(mask);
 
+      const hasDirectClamps = Boolean(
+        game?.hasDiscovery?.('a27b_polishing_docket') || game?.hasDiscovery?.('bh254_sato_clamp_stool')
+      );
+      const hasQuorum = Boolean(game?.hasDiscovery?.('quorum_319h_ballot_plate'));
       if (c319State.d5TestClamped) {
         c319State.sawClampedDrop = true;
         if (c319State.predIdx === 0) {
           return 'D5 TEST-CLAMP ENGAGED — PREDICTION A FALSIFIED BY OBSERVATION! Look at the moving chart: clamping Pen 4 (D5) alone ALSO dropped Cyan Pen 5 (11) AND extinguished Crimson Pen 6 (13) while Pens 1–3 kept singing! Switch [1] to Model B and release [2] to verify recovery.';
         }
-        return 'D5 TEST-CLAMP ENGAGED — ANALOGOUS 4-OF-4 GATE DROP OBSERVED! Clamping Pen 4 (D5, 4/4 -> 3/4) alone blanked Cyan Pen 5 (11) and dropped Crimson Pen 6 (13) to search pips while Pens 1–3 stayed live—showing the exact 4-of-4 gate mechanism by which clamping A4 first silenced 11 & 13 at 03:30 (before D5 also dropped at 03:31). Release [2] to verify immediate p6 = 13 recovery!';
+        if (hasDirectClamps) {
+          return 'D5 TEST-CLAMP ENGAGED — ANALOGOUS 4-OF-4 GATE DROP OBSERVED! Clamping Pen 4 (D5, 4/4 -> 3/4) alone blanked Cyan Pen 5 (11) and dropped Crimson Pen 6 (13) to search pips while Pens 1–3 stayed live—showing the exact 4-of-4 gate mechanism by which clamping A4 first silenced 11 & 13 at 03:30 (before D5 was clamped at 03:31). Release [2] to verify immediate p6 = 13 recovery!';
+        }
+        if (hasQuorum) {
+          return 'D5 TEST-CLAMP ENGAGED — ANALOGOUS 4-OF-4 GATE DROP OBSERVED! Clamping Pen 4 (D5, 4/4 -> 3/4) alone blanked Cyan Pen 5 (11) and dropped Crimson Pen 6 (13) to search pips while Pens 1–3 stayed live—matching the 03:30 Pen 3 (A4)-first drop on 319H’s torn strip (before D5 fell at 03:31). Release [2] to verify immediate p6 = 13 recovery!';
+        }
+        return 'D5 TEST-CLAMP ENGAGED — SINGLE-FORK 4-OF-4 GATE DROP OBSERVED! Clamping Pen 4 (D5, 4/4 -> 3/4) alone blanked Cyan Pen 5 (11) and dropped Crimson Pen 6 (13) to search pips while Pens 1–3 stayed live. Release [2] to test whether Pen 5 (11) and Pen 6 (13) recover immediately!';
       }
 
           if (baseFour) {
@@ -20323,7 +20450,12 @@ export class SteampunkPropSystem {
                 game._saveInvestigationState?.();
               }
               sound?.playDiscoveryMotif?.() || sound?.playHarmonicChord?.(4);
-              return `D5 TEST-CLAMP RELEASED — MODEL B CONFIRMED BY INTERVENTION${freshTest ? ' [Discovery Logged]' : ''}! Releasing D5 immediately restored p5 = 11 on Pen 5 and Station B’s p6 = 13 reply on Crimson Pen 6—confirming that L4 depends on our 4-of-4 local fork gate (explaining why clamping A4 at 03:30 silenced L4 first, followed by D5 at 03:31).`;
+              const histNote = hasDirectClamps
+                ? ' (confirming how routine maintenance clamping of A4 at 03:30 first silenced L4, followed by D5 at 03:31).'
+                : hasQuorum
+                  ? ' (matching Pen 3 A4 dropping first at 03:30 on 319H’s torn strip; inspect PH A27B or BH 254 for direct maintenance confirmation).'
+                  : '. Which pen fell first at 03:30? Compare the torn 03:25–03:49 sheet in Lounge 319H or inspect PH A27B / BH 254.';
+              return `D5 TEST-CLAMP RELEASED — MODEL B CONFIRMED BY INTERVENTION${freshTest ? ' [Discovery Logged]' : ''}! Releasing D5 immediately restored p5 = 11 on Pen 5 and Station B’s p6 = 13 reply on Crimson Pen 6—confirming that L4 depends on our 4-of-4 local fork gate${histNote}`;
             }
           }
           return 'D5 TEST-CLAMP RELEASED — Pen 4 (D5), Cyan Pen 5 (11), and Crimson Pen 6 (13) have returned to live counter-phase lock.';
@@ -22211,12 +22343,12 @@ export class SteampunkPropSystem {
       pCtx.fillText('M. LINDQVIST · PHIL. WATCH (03:38)', 24, 42, 396);
       pCtx.fillStyle = '#1e293b';
       pCtx.font = 'bold 13.5px "Courier New", monospace';
-      pCtx.fillText('1. D4 CHECKED 03:22: 293.66 Hz (±0.00)', 24, 78, 396);
-      pCtx.fillText('2. 03:30: PEN 6 WENT NIL WHEN A4 DROPPED', 24, 108, 396);
-      pCtx.fillText('   (THEN D5 AT 03:31 — BUFFING SHIFT!)', 24, 132, 396);
+      pCtx.fillText('1. D4 CHECKED 03:22: 293.66 Hz (18.4 mA)', 24, 78, 396);
+      pCtx.fillText('2. 03:30: D4 STILL 18.4 mA AS p5=11', 24, 108, 396);
+      pCtx.fillText('   TRUNK PILOT LAMP WENT DARK.', 24, 132, 396);
       pCtx.fillStyle = '#0f766e';
       pCtx.fillText('3. d-SEP: p5=11 SCREENS OFF L4 FROM', 24, 168, 396);
-      pCtx.fillText('   UPSTREAM TINE CLAMPS (SEE SLATE).', 24, 192, 396);
+      pCtx.fillText('   UPSTREAM FORK LOSS (SEE SLATE).', 24, 192, 396);
       pCtx.fillStyle = '#991b1b';
       pCtx.fillText('4. IF 04:00 TUG BOLTS FIRE (>2.0 g),', 24, 230, 396);
       pCtx.fillText('   D4 & F#4 CUTOUTS WILL DROP TOO—', 24, 254, 396);
@@ -22248,22 +22380,7 @@ export class SteampunkPropSystem {
       ampNeedlePivot.rotation.z = latched ? -0.48 + Math.sin(t * 4.2) * 0.025 : 0.46;
     });
 
-    const lindqvistNote = {
-      id: 'bh145c_lindqvist_screening_note',
-      from: 'M. Lindqvist · Doctoral Fellow in Logic & Methodology (CMU Philosophy, BH 145C)',
-      to: 'Prof. J. H. Miller (PH 208D) & Suite 161 Philosophy Watch',
-      date: 'Orbit 41,208 · 03:38–03:42 Station Time',
-      subject: 'CAUSAL SCREENING-OFF OF p6 = 13 & THE 04:00 SEISMIC SUSTAIN CUTOUTS',
-      salutation: 'Fountain-Pen Seminar Folio Left Beside Philosophy Relay D4:',
-      body: [
-        '1. COMMON-CAUSE & SCREENING-OFF (SPIRTES, GLYMOUR & SCHEINES 1993): Everyone shouting in the corridor assumes [L4 Anchor Broken] -> [Pen 6 = nil]. Look at the faithful causal chain on our chalkboard instead: [Upstream Local Fork Silent] -> [Outbound Carrier p5 = 11 nil] -> [Passive L4 Reply p6 = 13 nil]. Here in 145C, D4 is still drawing 18.4 mA while the trunk pilot lamp for 4-of-4 sum p5 = 11 went dark at 03:30. Conditioning on p5 = 11 d-separates the L4 cupola from whichever local fork dropped—if p5 = 11 went silent first, Station B cannot possibly echo 13 even when 100% intact!',
-        '2. WHY D4 (BH 145C) & F#4 (PH 132) WILL ALSO DROP AT 04:00: Right now D4 here in 145C (293.66 Hz) and F#4 over in Statistics 132 (369.99 Hz) are still singing on their 18 mA regenerative sustain coils. However, every tuning-fork pedestal carries a 2.0 g gravity-pendulum seismic cutout so an explosive umbilical separation (>2.2 g hull impulse) disconnects the drive coil rather than slamming the bronze tines against their pole-pieces. Once the 04:00 tug bolts fire, D4 and F#4 will ring down cleanly to rest in τ = Q/(π·f) ≈ 40–50 seconds.',
-        '3. DO-CALCULUS INTERVENTION: Warden Hornbostel is herding our seminar group out through Foyer 176 toward Tug #3, so I cannot check Level A or the upper archive relays myself. Whoever remains aboard after 04:01: check all four departmental forks (BH 145C, PH 132, PH A27B, BH 254), strike each free fork back onto its sustain coil to perform do(p5 = 11 ON), and watch Crimson Pen 6 in Suite 319. If Pen 6 springs back to 13, Glymour’s graph wins.',
-      ],
-      signoff: '— M. LINDQVIST (DEPARTING FOR MIAMI TUG #3; SAMOVAR LEFT LOW IN 161D) —',
-      postscript: 'Permanently logged in your personal investigation record.',
-      sourceTitle: 'Left beside the 2.0 g Gravity-Pendulum Sustain Cutout on the Philosophy Seminar table in Room BH 145C (Floor 1).',
-    };
+    const lindqvistNote = CANONICAL_STATION_DOCS.bh145c_lindqvist_screening_note;
 
     const philItem = {
       x,
@@ -22574,22 +22691,7 @@ export class SteampunkPropSystem {
       riderWeight.position.x = -0.10 + norm * 0.22;
     });
 
-    const chakrabortySlip = {
-      id: 'ph132_degroot_kadane_margin_slip',
-      from: 'Dr. N. Chakraborty · DeGroot–Kadane Bayesian Decision Seminar (CMU Statistics, PH 132)',
-      to: 'Prof. J. H. Miller (PH 208D) & Floor 1 Relay Custodians',
-      date: 'Orbit 41,208 · 03:44 Station Time (T − 16m to Collar Timer)',
-      subject: 'SUBJECTIVE BAYESIAN ODDS MODEL (H1 vs. H2) & FALSIFICATION RULE',
-      salutation: 'Statistical Watch Card Pinned Beneath the Brass Log-Odds Balance:',
-      body: [
-        '1. EXPLICIT SUBJECTIVE MODEL (DeGROOT 1970 / KADANE 1986): This slate states my personal log-likelihood model comparing H1 (L4 structural rupture, 03:39 corridor prior log10 O0 = −1.20) against H2 (Miller’s upstream local fork-loss conjecture + passive L4 reflector). Each row adds weight ONLY as you personally verify that physical evidence aboard the station.',
-        '2. 04:00 COLLAR-DETONATION PREDICTION (τ = 39.1 s): Statistics Relay F#4 (369.99 Hz) is still humming behind me at 03:44, just as Philosophy D4 is humming in BH 145C. When the 04:00:00 collar timer fires its pyrotechnic bolts (~04:00:02), a >2.0 g hull jolt will trip both sustain-coil breakers and let F#4 decay to silence in τ = Q / πf = 39.1 s (~04:00:41). Four quiet forks after 04:01 therefore remain consistent with H2.',
-        '3. FALSIFICATION CRITERION: Probability models do not prove physical state—a causal intervention does. Re-strike all four forks and pull the spring-return D5 gate clamp on the Suite 319 recorder: if Crimson Pen 6 fails to wake under 4/4 lock—or keeps pulsing independently when one local fork is damped—H2 is FALSIFIED outright.',
-      ],
-      signoff: '— N. CHAKRABORTY, DEPT. OF STATISTICS & DATA SCIENCE (PORTER 132) —',
-      postscript: 'Permanently logged in your Evidence Notebook [J].',
-      sourceTitle: 'Clipped beneath the 3D brass log-odds balance scale on the DeGroot & Kadane seminar table in Room PH 132 (Floor 1).',
-    };
+    const chakrabortySlip = CANONICAL_STATION_DOCS.ph132_degroot_kadane_margin_slip;
 
     const statItem = {
       x,
@@ -22842,22 +22944,7 @@ export class SteampunkPropSystem {
       strainNeedlePivot.rotation.y = allFour ? 0.0 : Math.sin(t * 1.9) * 0.22;
     });
 
-    const scaifeLockerLog = {
-      id: 'b50_scaife_severance_locker_log',
-      from: 'M. K. Scaife-VII · Chief Hull-Trim Watch-Engineer (Mezzanine B48 / B50)',
-      to: 'Station Structural & Orbital Custody Record (STA. 3+80 N Severance Locker)',
-      date: 'Orbit 41,208 · 03:52–03:54 Station Time (T − 07m to Tug Cast-Off)',
-      subject: 'WHY WE ARMED TUG BUSES 1–3 ONLY — Bus 4 (L4 Harmonic Tether) Carries Zero Charges',
-      salutation: 'Carbon Engineering Slip Clipped Inside the Two-Key Severance Cover:',
-      body: [
-        '1. THE 04:00:00 CAST-OFF DEADLINE (WRITTEN 03:53, T − 07m): John Miller made a strong case at 03:49 in 319H that Pens 3 and 4 stepping flat on :30 and :31 pointed to scheduled Facilities clamping rather than an L4 failure. Even so, Tugs #1–3 must sever mooring collars on the 04:00:00 timer (2.0 s capacitor charge -> 04:00:02 detonation) to clear the 400 m keep-out sphere before their 04:12:00 Miami Gaiasphere Hohmann burn. With seven minutes left, sending runners across eight decks to hunt un-struck forks would take twenty minutes and cost all three tugs their nineteen-month transfer window.',
-        '2. ONLY TUG BUSES 1–3 ARE ARMED (INSPECT BUS 4): Warden Hornbostel and I have rotated Keys A and B on Pyro Buses 1–3 ONLY—the explosive mooring collars for Tugs #1–3 and the temporary transfer umbilical at Sub-Basement Bulkhead C4 (4.4 m directly below this floor). Bus 4 (L4 / L5 Harmonic Tether) is a solid, un-squibbed brass bypass bar: the 04:00:00 timer will release the tugs cleanly without touching Baker–Porter’s L5 orbit.',
-        '3. POST-CASTOFF CUSTODY CHECK: Once the tugs clear at 04:00:02, anyone remaining aboard with Miller can re-strike all four departmental forks; if Miller is right, p6 = 13 will return on the Suite 319 chart and damp STA. 3+80 N foundation libration from ±0.14 mm/s to 0.000 mm/s.',
-      ],
-      signoff: '— M. K. SCAIFE-VII, CHIEF HULL-TRIM ENGINEER (BOARDING TUG #2) —',
-      postscript: 'Permanently logged in your personal investigation record.',
-      sourceTitle: 'Clipped beside Keys A & B on the STA. 3+80 N Umbilical Severance Firing Locker in Mezzanine Gallery B50 (Level B.5).',
-    };
+    const scaifeLockerLog = CANONICAL_STATION_DOCS.b50_scaife_severance_locker_log;
 
     const lockerItem = {
       x,
@@ -23924,21 +24011,7 @@ export class SteampunkPropSystem {
       whippleVanePivot.rotation.y = allFour ? Math.sin(t * 1.4) * 0.42 : -0.55;
     });
 
-    const whippleLog = {
-      id: 'bh259_whipple_bolide_ledger',
-      from: 'Dr. L. K. Whipple-IV · East-Facade Micrometeoroid & Glideslope Watch (Lunette BH 259)',
-      to: 'Philosophy Quarantine File (BH 161F) & Dietrich East Portico Harbor Desk (176)',
-      date: 'Orbits 41,207–41,208 · East Pavilion Ballistic Survey',
-      subject: 'BH 161F CHONDRITE BREACH ISOLATION & AZIMUTH 088° SKIFF DUST CURTAIN',
-      salutation: 'Ballistic Periscope Logbook Clipped Beside Crust Coupon 161F-B:',
-      body: [
-        '1. YESTERDAY’S BH 161F BOLIDE (ORBIT 41,207 · 14:12): Nineteen hours prior to today’s evacuation alarm, a 410-kilogram carbonaceous chondrite entered on Azimuth 094.2° East—well above our fine-grain electrostatic deflector cutoff—shattering the east window of Philosophy Office BH 161F directly beneath this gallery (184 g spalled fusion-crust fragment 161F-B recovered from the outer sill rests beside this log). Hornbostel’s balanced bulkhead clamps sealed 161F within 0.4 seconds, holding Graduate Lounge BH 161D at 1.00 atm while Prof. Glymour posted his causal collider advisory on the door.',
-        '2. EAST FORECOURT DUST CURTAIN (AZIMUTH 088.0°): Packet skiffs docking at Collar Berth #1 descend along Azimuth 088.0° East through fine Saturnian ring-frost. Whenever Riser 219-0 feeds the p5 = 11 harmonic carrier down the Baker spine, the roof-lunette Whipple vane above this periscope sweeps micron-scale ice and silicate grains clear of the approach cone.',
-      ],
-      signoff: '— L. K. WHIPPLE-IV, EAST-PAVILION BALLISTICS WATCH (BH 259) —',
-      postscript: 'Permanently logged in your personal investigation record.',
-      sourceTitle: 'Logged at the 1947 Whipple East-Facade Ballistic Periscope in Arched-Lunette Gallery BH 259 (Floor 2 East).',
-    };
+    const whippleLog = CANONICAL_STATION_DOCS.bh259_whipple_bolide_ledger;
 
     const periItem = {
       x,
