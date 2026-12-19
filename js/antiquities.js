@@ -13729,12 +13729,16 @@ export class AntiquitySystem {
     const padTex = new THREE.CanvasTexture(pCanv);
     padTex.colorSpace = THREE.SRGBColorSpace;
     let firstAuthorDrawn = false;
-    const drawFirstAuthorByline = () => {
-      if (firstAuthorDrawn || !pCtx) return;
-      firstAuthorDrawn = true;
-      pCtx.fillStyle = '#1f2937';
-      pCtx.font = 'italic bold 12px Georgia, serif';
-      pCtx.fillText('1st Author: Resident Fellow (BH 161D) — “You started it.”', 60, 354, 436);
+    const drawFirstAuthorByline = (show = true) => {
+      if (show === firstAuthorDrawn || !pCtx) return;
+      firstAuthorDrawn = show;
+      pCtx.fillStyle = '#fef08a';
+      pCtx.fillRect(58, 342, 440, 16);
+      if (show) {
+        pCtx.fillStyle = '#1f2937';
+        pCtx.font = 'italic bold 12px Georgia, serif';
+        pCtx.fillText('1st Author: Resident Fellow (BH 161D) — “You started it.”', 60, 354, 436);
+      }
       padTex.needsUpdate = true;
     };
     const padSheet = new THREE.Mesh(
@@ -13996,7 +14000,28 @@ export class AntiquitySystem {
 
     let talkTimer = 0;
     let screwdriverDown = false;
+    let awaitingThirdTap = false;
+    let knockBusy = false;
+    let pendingKnockTimers = [];
+    let lastMillerGameRef = null;
     let turnIdx = 0;
+
+    const clearPendingKnockTimers = () => {
+      for (const tid of pendingKnockTimers) {
+        if (typeof clearTimeout === 'function') clearTimeout(tid);
+      }
+      pendingKnockTimers = [];
+    };
+
+    this._resetHooks.push(() => {
+      clearPendingKnockTimers();
+      talkTimer = 0;
+      screwdriverDown = false;
+      awaitingThirdTap = false;
+      knockBusy = false;
+      lastMillerGameRef = null;
+      drawFirstAuthorByline(false);
+    });
 
     const RELAY_IDS = ['relay_phil', 'relay_stat', 'relay_eng', 'relay_hist'];
     let prevCoopScreen = false;
@@ -14009,17 +14034,25 @@ export class AntiquitySystem {
         prevCoopScreen = allFour;
         latticeScreen.material = allFour ? coopLockScreenMat : this.abmLatticeMats[turnIdx % this.abmLatticeMats.length];
       }
-      heldScrewdriver.visible = !screwdriverDown;
-      benchScrewdriver.visible = screwdriverDown;
+      if (lastMillerGameRef) {
+        const hasCoAuthor = Boolean(lastMillerGameRef.hasDiscovery?.('miller_208d_first_author_tap'));
+        drawFirstAuthorByline(hasCoAuthor);
+        if (awaitingThirdTap && !lastMillerGameRef.hasDiscovery?.('miller_208d_bench_knock_tested')) {
+          awaitingThirdTap = false;
+        }
+      }
+      const toolOnBench = screwdriverDown || awaitingThirdTap;
+      heldScrewdriver.visible = !toolOnBench;
+      benchScrewdriver.visible = toolOnBench;
       if (glbMixer) {
         glbMixer.update(Math.min(dt, 0.1));
       }
       if (!glbLoaded) {
-        standeeMesh.material = screwdriverDown ? askStandeeMat : idleStandeeMat;
+        standeeMesh.material = toolOnBench ? askStandeeMat : idleStandeeMat;
         // Subtle organic breathing + calm conversational lean without jarring billboard spin
         const breath = 1.0 + Math.sin(t * 1.65) * 0.0055;
         standeePivot.scale.set(1.0, breath, 1.0);
-        if (screwdriverDown) {
+        if (toolOnBench) {
           standeePivot.rotation.x = 0.03 + (talking ? Math.sin(t * 2.4) * 0.012 : 0);
           standeePivot.rotation.y = -0.04 + (talking ? Math.sin(t * 1.5) * 0.03 : Math.sin(t * 0.6) * 0.012);
         } else if (talking) {
@@ -14151,12 +14184,10 @@ export class AntiquitySystem {
       return 'Miller sets his screwdriver flat on the oak bench, slides a canary Form 140-G forward under his thumb, and lifts his chin beneath his orange cap brim: “Form 140-R keeps the Hamerschlag cupola on the active roll only while a graduate student stays resident. I thought if I enrolled, you could leave on Skiff #7. I was rather hoping you’d write me a reference.”';
     };
 
-    let awaitingThirdTap = false;
-    let knockBusy = false;
-
     const getMillerWorkingPaper = (game) => {
+      if (game) lastMillerGameRef = game;
       const isCoAuthor = Boolean(game?.hasDiscovery?.('miller_208d_first_author_tap'));
-      if (isCoAuthor) drawFirstAuthorByline();
+      drawFirstAuthorByline(isCoAuthor);
       if (!isCoAuthor) return millerWorkingPaper;
       return {
         ...millerWorkingPaper,
@@ -14166,11 +14197,12 @@ export class AntiquitySystem {
     };
 
     const supplyThirdTap = (sound, game) => {
+      if (game) lastMillerGameRef = game;
       awaitingThirdTap = false;
       talkTimer = 5.5;
       sound?.playClockTick?.();
       game?.recordDiscovery?.('miller_208d_first_author_tap');
-      drawFirstAuthorByline();
+      drawFirstAuthorByline(true);
       if (game?.savedDocs?.has?.('miller_208d_coupled_automata_working_paper')) {
         game.savedDocs.set('miller_208d_coupled_automata_working_paper', getMillerWorkingPaper(game));
         game._saveInvestigationState?.();
@@ -14180,6 +14212,7 @@ export class AntiquitySystem {
     };
 
     const knockOnWorkbench = (sound, game) => {
+      if (game) lastMillerGameRef = game;
       if (knockBusy) {
         return 'Listen—Miller is already answering on the oak workbench…';
       }
@@ -14195,28 +14228,34 @@ export class AntiquitySystem {
       // Initial two knocks from the visitor
       sound?.playClockTick?.();
       if (typeof setTimeout === 'function') {
-        setTimeout(() => sound?.playClockTick?.(), 170);
+        pendingKnockTimers.push(setTimeout(() => sound?.playClockTick?.(), 170));
       }
 
       if (isRepeat) {
-        // Repeat encounter: Miller answers twice, turns the red screwdriver around, slides it handle-first,
-        // and waits as long as the visitor likes for them to supply the third beat!
+        // Repeat encounter: finish BOTH answering taps (820ms & 990ms) BEFORE offering the red screwdriver handle at 1080ms!
         if (useTimedToast) {
           knockBusy = true;
-          setTimeout(() => {
+          pendingKnockTimers.push(setTimeout(() => {
             sound?.playClockTick?.();
-            setTimeout(() => sound?.playClockTick?.(), 170);
+          }, 820));
+          pendingKnockTimers.push(setTimeout(() => {
+            sound?.playClockTick?.();
+          }, 990));
+          pendingKnockTimers.push(setTimeout(() => {
             knockBusy = false;
             awaitingThirdTap = true;
+            heldScrewdriver.visible = false;
             benchScrewdriver.visible = true;
+            standeeMesh.material = askStandeeMat;
             game.showToast(
               'After a beat, Miller answers twice—then turns the red screwdriver around and slides it across the oak, handle first. He waits.'
             );
             if (typeof game._renderInspectMinigame === 'function') game._renderInspectMinigame();
-          }, 820);
+          }, 1080));
           return 'You knock twice on the oak workbench…';
         }
         awaitingThirdTap = true;
+        heldScrewdriver.visible = false;
         benchScrewdriver.visible = true;
         return 'You knock twice on the oak workbench. After a beat, Miller answers twice—then turns the red screwdriver around and slides it across the oak, handle first. He waits for your third tap.';
       }
@@ -14231,19 +14270,19 @@ export class AntiquitySystem {
 
       if (useTimedToast) {
         knockBusy = true;
-        setTimeout(() => {
+        pendingKnockTimers.push(setTimeout(() => {
           sound?.playClockTick?.();
-          setTimeout(() => sound?.playClockTick?.(), 170);
+          pendingKnockTimers.push(setTimeout(() => sound?.playClockTick?.(), 170));
           game.showToast(twoBackText);
-        }, 820);
-        setTimeout(() => {
+        }, 820));
+        pendingKnockTimers.push(setTimeout(() => {
           sound?.playClockTick?.();
           knockBusy = false;
           game?.recordDiscovery?.('miller_208d_bench_knock_tested');
           if (sawWindow) game?.recordDiscovery?.('miller_208d_window_three_discussed');
           game.showToast(thirdTapText);
           if (typeof game._renderInspectMinigame === 'function') game._renderInspectMinigame();
-        }, 1380);
+        }, 1380));
         return 'You knock twice on the oak workbench…';
       }
 
@@ -14270,12 +14309,16 @@ export class AntiquitySystem {
       minigame: {
         id: 'miller_208d_residency',
         getControls: (game) => {
+          if (game) lastMillerGameRef = game;
           const choice = game?.millerResidencyChoice || 'unsigned';
           const askedAloud = Boolean(game?.hasDiscovery?.('miller_208d_grad_app_discussed'));
           const foundElsewhere = Boolean(
             game?.hasDiscovery?.('miller_grad_application_seen') ||
               game?.hasDiscovery?.('cosmotheoros_miller_slip_seen')
           );
+          if (awaitingThirdTap && !game?.hasDiscovery?.('miller_208d_bench_knock_tested')) {
+            awaitingThirdTap = false;
+          }
           if (askedAloud) {
             screwdriverDown = true;
             heldScrewdriver.visible = false;
@@ -14285,7 +14328,7 @@ export class AntiquitySystem {
             ? {
                 key: 'T',
                 primary: true,
-                label: 'Tap (Supply the Third Beat)',
+                label: 'Tap',
                 onClick: (s, gm) => supplyThirdTap(s, gm),
               }
             : {
@@ -14486,8 +14529,12 @@ export class AntiquitySystem {
       action: (sound, game) => {
         const fresh = Boolean(game?.recordDiscovery?.('miller_208d_automaton_pad'));
         const alreadyZoomed = Boolean(game?.inspectState?.active);
+        if (game) lastMillerGameRef = game;
         if (game?.inspectState && !alreadyZoomed) {
           sound?.playClockTick?.();
+          if (awaitingThirdTap) {
+            return 'Beneath two pairs of pencil strokes, Miller has written “NO REPLY.” His pencil comes across the page, strikes out both words, and writes: “SUBJECT IS READING THIS.” He leaves the pencil there a moment. (Press [Space] to read the working paper, or step back to Miller and tap.)';
+          }
           return `OBSERVED ON CANARY LEGAL PAD (ROOM 208D)${fresh ? ' [Discovery Logged]' : ''} — Beside a terracotta coffee-mug ring, black marker circles sketch a testable 2-state Moore-automaton conjecture: “AGENT A: BAKER-PORTER” (State C: 4/4 forks -> 2·3·5·7·11; State D: <4 forks -> unloaded 1420 MHz spine hum) coupled to “AGENT B: L4 REFLECTOR” (State L -> 13-reply; State P -> silent / nil). Below a 03:30 -> 03:49 trace, red ink asks: “CONJECTURE: COUPLED TIT-FOR-TAT MIRROR? TEST: DRIVE A -> STATE C (4/4 FORKS), WATCH B!” Press [Space] to read Miller’s working paper draft.`;
         }
         sound?.playPageTurn?.() || sound?.playClockTick?.();

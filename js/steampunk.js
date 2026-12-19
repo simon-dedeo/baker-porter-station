@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ARCHIVAL_TEXTS, makeProjectionScreenTexture, makeMakingMathFlyerTexture } from './media.js?v=110';
 import { createSetpieceTextures, SetpieceBuilder } from './setpieces.js?v=183';
-import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=195';
+import { AntiquitySystem, DROPPED_LETTERS, HISTORICAL_PORTRAITS, CANONICAL_ANTIQUITY_DOCS, buildCosmotheorosReserveDoc } from './antiquities.js?v=196';
 import { zetaCritical } from './zeta.js?v=25';
 
 export const CANONICAL_STATION_DOCS = {
@@ -1812,8 +1812,10 @@ export class SteampunkPropSystem {
 
     // Departmental rooms with generous clearance (>= 1.32m) may feature a standalone screen (~60%) or projector (~40%),
     // always oriented toward the room's doorway (`doorYaw`) so the screen can be read right through the open door!
-    if (!isCompactRoom && room.spaceType !== 'mechanical' && room.spaceType !== 'telecom' && rand() < 0.26) {
-      const tKey = this._deptTextKey(dept);
+    const tKeyPre = this._deptTextKey(dept);
+    const quoteChance = floorId === 'B' && tKeyPre === 'engineering' ? 0.58 : 0.26;
+    if (!isCompactRoom && room.spaceType !== 'mechanical' && room.spaceType !== 'telecom' && rand() < quoteChance) {
+      const tKey = tKeyPre;
       const entry = this._drawUniqueQuote(tKey, floorId);
       if (entry) {
         const theme = rand() > 0.45 ? 'amber' : 'cyan';

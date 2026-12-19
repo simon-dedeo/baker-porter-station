@@ -5,7 +5,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { createTextures } from './textures.js?v=195';
 import { createSolarSystem } from './solarSystem.js?v=96';
 import { BuildingEngine } from './building.js?v=181';
-import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=195';
+import { SteampunkPropSystem, getCanonicalStationDoc } from './steampunk.js?v=196';
 import { SoundEngine } from './audio.js?v=137';
 import { AchievementSystem, readTravelerCookie, writeTravelerCookie, clearTravelerCookie } from './achievements.js?v=171';
 import { ShadowVisitorSystem, UsageTelemetry, StationCollabStore } from './shadows.js?v=134';
@@ -1392,6 +1392,24 @@ class BakerPorterGame {
           this.savedDocs.set(dynId, fresh);
           changed = true;
         }
+      }
+    }
+    if (this.savedDocs.has('miller_208d_coupled_automata_working_paper')) {
+      const curPad = this.savedDocs.get('miller_208d_coupled_automata_working_paper');
+      const isCoAuthor = this.hasDiscovery('miller_208d_first_author_tap');
+      const targetFrom = isCoAuthor
+        ? 'Resident Graduate Fellow (BH 161D) & John H. Miller (PH 208D) — [Penciled above Miller’s name: “First author — you started it.”]'
+        : 'John H. Miller · Room 208D (Social & Decision Sciences / Santa Fe Institute)';
+      const targetSignoff = isCoAuthor
+        ? '— RESIDENT FELLOW (161D) & JOHN H. MILLER (208D), SFI / CMU DRAFT #11,984-04 —'
+        : '— JOHN H. MILLER, PORTER 208D (STILL WAITING FOR THE SANTA FE CONNECTING SHUTTLE) —';
+      if (curPad && (curPad.from !== targetFrom || curPad.signoff !== targetSignoff)) {
+        this.savedDocs.set('miller_208d_coupled_automata_working_paper', {
+          ...curPad,
+          from: targetFrom,
+          signoff: targetSignoff,
+        });
+        changed = true;
       }
     }
     const lookupCanon =

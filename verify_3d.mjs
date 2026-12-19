@@ -4424,22 +4424,24 @@ props.setLiftFloor('porter_west', '1');
           let totalWorks = 0;
           let hasMaxwellEM = false;
           let hasMaxwellHeat = false;
+          let hasSandReckoner = false;
           for (const fid of ALL_FLOORS) {
             const items = (props.builtFloors.get(fid)?.interactables || []).filter((x) => /Read (?:Projected Text|Display Screen)/i.test(x.label || ''));
             totalWorks += items.length;
             for (const it of items) {
-              if (/James Clerk Maxwell/i.test(it.label || '')) {
+              if (/James Clerk Maxwell|Archimedes/i.test(it.label || '')) {
                 let openedTitle = '';
-                const probeGm = { openLetterModal: (d) => { openedTitle = `${d?.subject || ''} ${d?.work || ''} ${(d?.body || []).join(' ')}`; }, openReaderModal: (d) => { openedTitle = `${d?.work || ''} ${d?.title || ''}`; } };
+                const probeGm = { openLetterModal: (d) => { openedTitle = `${d?.subject || ''} ${d?.work || ''} ${(d?.body || []).join(' ')}`; }, openReaderModal: (d) => { openedTitle = `${d?.work || ''} ${d?.title || ''}`; }, openTextReader: (d) => { openedTitle = `${d?.work || ''} ${d?.author || ''}`; } };
                 const ret = it.action(sound, probeGm);
                 const full = `${it.label || ''} ${openedTitle} ${String(ret || '')}`;
                 if (/Electricity and Magnetism|1873/i.test(full)) hasMaxwellEM = true;
                 if (/Theory of Heat|1871/i.test(full)) hasMaxwellHeat = true;
+                if (/Sand-Reckoner|Archimedes/i.test(full)) hasSandReckoner = true;
               }
             }
           }
-          if (f1A.length < 35 || totalWorks < 100 || !hasMaxwellEM || !hasMaxwellHeat) {
-            throw new Error(`Archival book count/Maxwell check failed: floor1=${f1A.length}, total=${totalWorks}, hasMaxwellEM=${hasMaxwellEM}, hasMaxwellHeat=${hasMaxwellHeat}`);
+          if (f1A.length < 35 || totalWorks < 105 || !hasMaxwellEM || !hasMaxwellHeat || !hasSandReckoner) {
+            throw new Error(`Archival book count/Maxwell/Archimedes check failed: floor1=${f1A.length}, total=${totalWorks}, hasMaxwellEM=${hasMaxwellEM}, hasMaxwellHeat=${hasMaxwellHeat}, hasSandReckoner=${hasSandReckoner}`);
           }
           if (f1A.join('|') !== f1B.join('|') || f1A.join('|') !== f1M.join('|')) {
             throw new Error(`Floor 1 archival work assignments shifted between load orders! A=${f1A.length} B=${f1B.length} M=${f1M.length}`);
@@ -4560,29 +4562,65 @@ props.setLiftFloor('porter_west', '1');
             throw new Error(`Timed bench knock failed to unfold third tap & recognition: toasts=${JSON.stringify(knockToasts)}`);
           }
 
-          // Repeat knock -> Miller slides screwdriver handle-first -> [T] Tap -> “You're first author. You started it.”
+          // Repeat knock -> wait past 820ms (not yet offered!) -> after 1080ms (both answering taps finished!),
+          // [T] "Tap" appears, survives Floor 2 animation ticks, and peeking at the yellow pad catches "SUBJECT IS READING THIS."!
           knockToasts.length = 0;
           const kRepeat = millerTalkCheck.minigame.getControls(podTraveler).buttons.find((b) => b.key === 'K').onClick(sound, podTraveler);
           if (!/knock twice/i.test(String(kRepeat))) throw new Error(`Unexpected repeat knock initial beat: ${kRepeat}`);
-          await new Promise((r) => setTimeout(r, 950));
-          const tapBtn = millerTalkCheck.minigame.getControls(podTraveler).buttons.find((b) => b.key === 'T');
-          if (!tapBtn || !knockToasts.some((m) => /handle first/i.test(m))) {
-            throw new Error(`Repeat knock failed to slide screwdriver handle-first and expose [T] Tap: toasts=${JSON.stringify(knockToasts)}`);
+          await new Promise((r) => setTimeout(r, 900));
+          if (millerTalkCheck.minigame.getControls(podTraveler).buttons.some((b) => b.key === 'T')) {
+            throw new Error('[T] Tap must NOT become available at 900ms before Miller finishes his second answering tap at 990ms!');
           }
+          await new Promise((r) => setTimeout(r, 260));
+          const tapBtn = millerTalkCheck.minigame.getControls(podTraveler).buttons.find((b) => b.key === 'T');
+          if (!tapBtn || tapBtn.label !== 'Tap' || !knockToasts.some((m) => /handle first/i.test(m))) {
+            throw new Error(`Repeat knock failed to slide screwdriver handle-first and expose [T] "Tap": btn=${JSON.stringify(tapBtn)} toasts=${JSON.stringify(knockToasts)}`);
+          }
+          // Tick Floor 2 animators while waiting (pre-Form-140-G!) -> [T] and bench screwdriver must persist!
+          for (const fn of (props.builtFloors.get('2')?.animators || [])) fn(5.0, 0.016);
+          const padItem = (props.builtFloors.get('2')?.interactables || []).find((it) => /Working Paper|Legal Pad/i.test(it.label || ''));
+          if (!padItem) throw new Error('Missing Miller 208D yellow legal pad interactable');
+          const discBeforePeek = podTraveler.discoveries.size;
+          podTraveler.inspectState = { active: false };
+          const peekText = padItem.action(sound, podTraveler);
+          if (!/NO REPLY/i.test(String(peekText)) || !/SUBJECT IS READING THIS/i.test(String(peekText))) {
+            throw new Error(`Peeking at yellow pad while Miller waits failed to show penciled note: ${peekText}`);
+          }
+          if (podTraveler.discoveries.size > discBeforePeek + 1) {
+            throw new Error('Peeking at yellow pad should not add an extra custom discovery');
+          }
+
           const authorReply = tapBtn.onClick(sound, podTraveler);
           if (!/first author/i.test(String(authorReply)) || !podTraveler.hasDiscovery('miller_208d_first_author_tap')) {
             throw new Error(`Supplying third tap failed to trigger first-author response: ${authorReply}`);
           }
 
-          // ?v=195 Verify Miller's yellow legal pad reflects co-authorship after [T] & green berth manifest reflects millerResidencyChoice:
-          const padItem = (props.builtFloors.get('2')?.interactables || []).find((it) => /Working Paper|Legal Pad/i.test(it.label || ''));
-          if (!padItem) throw new Error('Missing Miller 208D yellow legal pad interactable');
+          // ?v=195/v196 Verify Miller's yellow legal pad reflects co-authorship after [T], legacy v194 save upgrades automatically,
+          // resetSessionState clears pending [T], & green berth manifest reflects millerResidencyChoice:
           let openedPadDoc = null;
           podTraveler.inspectState = { active: true, item: padItem };
           podTraveler.openLetterModal = (d) => { openedPadDoc = d; };
           padItem.action(sound, podTraveler);
           if (!/First author/i.test(String(openedPadDoc?.from || ''))) {
             throw new Error(`Expected Miller working paper to reflect co-authorship after [T] tap, got from=${openedPadDoc?.from}`);
+          }
+          // Legacy v194 coauthor save with previously saved solo draft upgrades automatically via _refreshDynamicSavedDocs():
+          const v194CoAuthor = makeFullStub();
+          v194CoAuthor.discoveries.add('miller_208d_first_author_tap');
+          v194CoAuthor.savedDocs.set('miller_208d_coupled_automata_working_paper', {
+            id: 'miller_208d_coupled_automata_working_paper',
+            from: 'John H. Miller · Room 208D (Social & Decision Sciences / Santa Fe Institute)',
+            signoff: '— JOHN H. MILLER, PORTER 208D (STILL WAITING FOR THE SANTA FE CONNECTING SHUTTLE) —',
+          });
+          v194CoAuthor._refreshDynamicSavedDocs();
+          if (!/First author/i.test(String(v194CoAuthor.savedDocs.get('miller_208d_coupled_automata_working_paper')?.from || ''))) {
+            throw new Error('Legacy v194 coauthor save failed to upgrade saved Notebook working paper byline!');
+          }
+          // Resetting progress while Miller is waiting clears [T] cleanly:
+          props.resetSessionState();
+          const freshAfterReset = makeFullStub();
+          if (millerTalkCheck.minigame.getControls(freshAfterReset).buttons.some((b) => b.key === 'T')) {
+            throw new Error('resetSessionState failed to clear Miller awaitingThirdTap [T] button!');
           }
           const berthStub = makeFullStub();
           berthStub.millerResidencyChoice = 'recommend';
